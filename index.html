@@ -30,6 +30,8 @@ Crumple (same day): hold a slide for 3 seconds (CRUMPLE.TRIGGER) and it crumples
 down = save, up = send, each with a heavy haptic and a pop-up message; double-tap the ball and the text
 unravels. Settings: CRUMPLE. Liked / saved / nah'd ids are kept in localStorage ("lexicon-feed-shelf") and
 shown from the Shelf row in the sheet.
+Strip paper (2026-11-12): on Strips the strip can be made of two papers taking turns down the feed (gold and brown), each
+written in the other's colour, punctuation in platinum. Settings: PAPER (menu > Look > Strip paper).
 Held words (2026-11-12): on Feed the capture corners are the same travelling frame as on Strips; the words they hold
 get a glow under them and stand a touch bigger. Settings: HELD (menu > Look > Capture corners).
 Lock (same day): single tap locks the feed in on one word - the word with every definition, then each quote
@@ -729,6 +731,15 @@ eBook #29765. Public domain.
   #seal-name button { appearance: none; -webkit-appearance: none; font: inherit; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; margin-top: 6px; padding: 7px 14px; border-radius: 999px; background: transparent; color: #7a2a1e; border: 1px solid #7a2a1e; }
   #seal-name button[hidden] { display: none; }
   #seal-name input { display: block; width: 100%; border: 0; outline: 0; background: transparent; color: #2a1a12; text-align: center; font: 500 20px/30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 0; -webkit-user-select: text; user-select: text; touch-action: auto; }
+  /* ---- strip paper: two papers taking turns down the feed, punctuation in its own colour (added 2026-11-12; see PAPER) ---- */
+  body.strips.papered .slide[data-paper="a"] > .sentence, body.strips.papered .slide[data-paper="a"] > h1.word { --st-band: var(--pa-band); --st-ink: var(--pa-ink); border-color: var(--pa-rule); }
+  body.strips.papered .slide[data-paper="b"] > .sentence, body.strips.papered .slide[data-paper="b"] > h1.word { --st-band: var(--pb-band); --st-ink: var(--pb-ink); border-color: var(--pb-rule); }
+  body.strips.papered .slide[data-paper="a"] > :is(.sentence, h1.word) .pn { color: var(--pa-mark); -webkit-text-stroke: var(--pa-edge-w) var(--pa-edge); paint-order: stroke fill; }
+  body.strips.papered .slide[data-paper="b"] > :is(.sentence, h1.word) .pn { color: var(--pb-mark); -webkit-text-stroke: var(--pb-edge-w) var(--pb-edge); paint-order: stroke fill; }
+  body.strips.papered .slide[data-paper="a"] > .sentence.quoted::before, body.strips.papered .slide[data-paper="a"] > .sentence.quoted::after { color: var(--pa-mark); -webkit-text-stroke: var(--pa-edge-w) var(--pa-edge); paint-order: stroke fill; opacity: 1; }   /* the quotation marks are punctuation too */
+  body.strips.papered .slide[data-paper="b"] > .sentence.quoted::before, body.strips.papered .slide[data-paper="b"] > .sentence.quoted::after { color: var(--pb-mark); -webkit-text-stroke: var(--pb-edge-w) var(--pb-edge); paint-order: stroke fill; opacity: 1; }
+  body.strips.papered .slide[data-paper="a"] > .srcline { color: var(--pa-ink); }
+  body.strips.papered .slide[data-paper="b"] > .srcline { color: var(--pb-ink); }
   /* ---- held words: a glow under them, a touch bigger; on Feed the corners travel as on Strips (added 2026-11-12) ---- */
   body.fd-corners.rolling .slide.active .rw.on { padding: 0; margin: 0; background: none; animation: none; }   /* the corners are drawn by #st-frame, as on Strips */
   body.held-glow.rolling .slide.active .rw.on,
@@ -972,6 +983,8 @@ eBook #29765. Public domain.
     </div>
     <p class="sheet-label">Size</p>
     <div class="shelf size-box" role="radiogroup" aria-label="Strip size"></div>
+    <p class="sheet-label">Strip paper</p>
+    <div class="looks paper-box" role="radiogroup" aria-label="Strip paper"></div>
     <p class="sheet-label">Finish</p>
     <div class="looks finish-box" role="radiogroup" aria-label="When a strip is finished"></div>
     <p class="sheet-note">Chosen for the look you are in; each look keeps its own.</p>
@@ -1240,7 +1253,7 @@ eBook #29765. Public domain.
   // a row not listed lands in OTHER. NEST false gives the old flat menu.
   const MENU = { KEY: "lexicon-feed-menu", NEST: true, OPEN: "Feed", ONE_AT_A_TIME: true, OTHER: "More",
     CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People"]], ["Play", ["Tournament", "Memorize"]],
-           ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Finish", "Portal shape", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
+           ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Strip paper", "Finish", "Portal shape", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
   // MEMO (menu > Play > Memorize): with it on, tossing a scroll opens a page to write it back from memory.
   // "word for word" scores the words you got, in order (F-score on the longest run in common); "in my own words"
   // counts how many of the scroll's key words (everything not in STOP) came back, in any form or order.
@@ -2155,7 +2168,7 @@ eBook #29765. Public domain.
     }
     s.hidden = false;
     const c = list[i];
-    s.dataset.index = String(i);
+    s.dataset.index = String(i); s.dataset.paper = i % 2 ? "b" : "a";   // strip papers take turns down the feed (see PAPER)
     s.dataset.id = idOf(c);
     if (c < 0 && entryOf(c).kind === "sentence") {
       const e = shownVersion(entryOf(c));                    // the version now showing (the original unless you moved sideways)
@@ -3447,7 +3460,7 @@ eBook #29765. Public domain.
     strip.mirrorX = typeof m.mirrorX === "boolean" ? m.mirrorX : MORE.MIRROR_X; strip.mirrorY = typeof m.mirrorY === "boolean" ? m.mirrorY : MORE.MIRROR_Y;
     strip.portal = !!m.portal; strip.pshape = typeof m.pshape === "string" ? m.pshape : ""; strip.finish = Object.assign({}, MORE.FINISH, m.finish || {}); strip.kinds = []; strip.q = "";
   })();
-  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame })); } catch (err) { /* private mode */ } }
+  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame, paper: strip.paper })); } catch (err) { /* private mode */ } }
   function lookNow() { return strip.portal ? "portal" : strip.on ? "strips" : "feed"; }
   function sideDir(right) {                                  // +1 forward, -1 back, for a sideways swipe or scrub
     const asRight = right !== !!strip.mirrorX;
@@ -3471,7 +3484,8 @@ eBook #29765. Public domain.
     set("[data-mirror]", b => b.dataset.mirror === "x" ? strip.mirrorX : strip.mirrorY); set("[data-finish]", b => b.dataset.finish === finishStyle());
     set("[data-pshape]", b => b.dataset.pshape === (PORTAL.SHAPES[strip.pshape] ? strip.pshape : PORTAL.SHAPE));
     set("[data-held]", b => strip[HELD.FIELD[b.dataset.held]] !== false);
-    sheet.querySelectorAll("[data-tapempty], [data-sidel], [data-finish], [data-pshape]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("aria-checked") || b.getAttribute("aria-pressed")));
+    set("[data-paperstyle]", b => b.dataset.paperstyle === (PAPER.STYLES[strip.paper] ? strip.paper : PAPER.STYLE));
+    sheet.querySelectorAll("[data-tapempty], [data-sidel], [data-finish], [data-pshape], [data-paperstyle]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("aria-checked") || b.getAttribute("aria-pressed")));
   }
   sheet.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -3481,6 +3495,7 @@ eBook #29765. Public domain.
     else if (b.dataset.finish) { setFinish(b.dataset.finish); return; }
     else if (b.dataset.pshape) { setPortalShape(b.dataset.pshape); return; }
     else if (b.dataset.held) { setHeld(b.dataset.held); return; }
+    else if (b.dataset.paperstyle) { setPaper(b.dataset.paperstyle); return; }
     else return;
     saveMore(); syncMore();
   });
@@ -3507,7 +3522,7 @@ eBook #29765. Public domain.
   const fxEl = document.getElementById("st-fx");
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function fxClone(slot, el, r) {                            // a look-alike of the strip, to lay exactly over it
-    const wrap = document.createElement("div"); wrap.className = slot.className + " fx-wrap"; wrap.style.cssText = slot.style.cssText;
+    const wrap = document.createElement("div"); wrap.className = slot.className + " fx-wrap"; wrap.style.cssText = slot.style.cssText; if (slot.dataset.paper) wrap.dataset.paper = slot.dataset.paper;
     Object.assign(wrap.style, { position: "absolute", left: "0", top: "0", width: r.width + "px", height: r.height + "px", display: "block", padding: "0", margin: "0", minHeight: "0", overflow: "visible", background: "none", transform: "none", opacity: "1", animation: "none" });
     const c = el.cloneNode(true); c.removeAttribute("id");
     c.style.setProperty("margin", "0", "important"); c.style.setProperty("animation", "none", "important"); c.style.setProperty("transition", "none", "important");
@@ -3763,6 +3778,74 @@ eBook #29765. Public domain.
     if (row) HELD.CHIPS.forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.held = k; b.textContent = label; row.appendChild(b); });
   })();
   applyHeld(); syncMore();
+
+  // ---------------- strip paper (round 16, 2026-11-12) ----------------
+  // What the strip itself is made of on the Strips look. "plain" is the strip as it always was. Any other style has two
+  // papers, a and b, that take turns from one line to the next. For each: band = the strip's background, ink = its lettering,
+  // rule = its two rules, mark = its punctuation, edge / edgeW = an outline round the punctuation (edgeW in em, 0 = none),
+  // frame = the capture corners' metal at rest as "dark|light" (empty = as usual). MARKS: what counts as punctuation.
+  // A new pair of papers is one more entry in STYLES; it shows up in menu > Look > Strip paper by itself.
+  const PAPER = { STYLE: "plain", MARKS: /[.,;:!?'"‘’“”\-–—()…]/,
+    STYLES: {
+      plain: { label: "Plain" },
+      gold: { label: "Gold & brown",
+        a: { band: "linear-gradient(118deg, #a8780f 0%, #c4901f 10%, #f6d36e 26%, #fff4c4 40%, #f6d36e 52%, #c4901f 70%, #e9bf52 86%, #b98a1e 100%)",
+             ink: "#3a2313", rule: "#3a2313", mark: "#e9e8e6", edge: "#7c4a1c", edgeW: 0.11, frame: "#2e1a0c|#9a6a34" },
+        b: { band: "#3a2313", ink: "#f2cd63", rule: "#241408", mark: "#e9e8e6", edge: "transparent", edgeW: 0, frame: "" } }
+    } };
+  (function loadPaper() {
+    let m = null; try { m = JSON.parse(localStorage.getItem(MORE.KEY) || "null"); } catch (err) { /* nothing saved */ }
+    strip.paper = m && PAPER.STYLES[m.paper] ? m.paper : PAPER.STYLE;
+  })();
+  function paperStyle() { const st = PAPER.STYLES[strip.paper]; return st && st.a && st.b ? st : null; }
+  function paperOn() { return strip.on && !!paperStyle(); }
+  function paperFrame(slot) { const st = paperOn() && slot ? paperStyle()[slot.dataset.paper] : null; return st && st.frame ? st.frame : ""; }
+  function applyPaper() {                                    // the chosen papers, handed to the stylesheet
+    const st = paperStyle(), R = document.documentElement.style;
+    ["a", "b"].forEach(k => { const p = st ? st[k] : null;
+      ["band", "ink", "rule", "mark", "edge"].forEach(f => { if (p) R.setProperty("--p" + k + "-" + f, p[f]); else R.removeProperty("--p" + k + "-" + f); });
+      if (p) R.setProperty("--p" + k + "-edge-w", p.edgeW + "em"); else R.removeProperty("--p" + k + "-edge-w"); });
+  }
+  function unpaintMarks(slot) {                              // back to plain text
+    const ps = slot.querySelectorAll(".pn"); if (!ps.length) return false;
+    ps.forEach(sp => { const p = sp.parentNode; sp.replaceWith(document.createTextNode(sp.textContent)); p.normalize(); });
+    return true;
+  }
+  function paintMarks(slot) {                                // each punctuation mark in its own span, so it can take its own colour
+    let did = false;
+    slot.querySelectorAll(":scope > .sentence, :scope > h1.word").forEach(el => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        if (!PAPER.MARKS.test(node.nodeValue) || (node.parentElement && node.parentElement.closest(".pn"))) return;
+        const frag = document.createDocumentFragment(); let buf = "";
+        for (const ch of node.nodeValue) {
+          if (!PAPER.MARKS.test(ch)) { buf += ch; continue; }
+          if (buf) { frag.appendChild(document.createTextNode(buf)); buf = ""; }
+          const sp = document.createElement("span"); sp.className = "pn"; sp.textContent = ch; frag.appendChild(sp);
+        }
+        if (buf) frag.appendChild(document.createTextNode(buf));
+        node.parentNode.replaceChild(frag, node); did = true;
+      });
+    });
+    return did;
+  }
+  function paperPass() {                                     // every slide in the window: marks painted while a paper is on, plain text otherwise
+    const on = paperOn(); let did = false;
+    document.body.classList.toggle("papered", on);
+    slots.forEach(slot => { if (slot && !slot.hidden) did = (on ? paintMarks(slot) : unpaintMarks(slot)) || did; });
+    if (did) rollWatch.takeRecords();                        // those changes are ours, not news
+  }
+  function setPaper(v) {
+    if (!PAPER.STYLES[v]) return strip.paper;
+    strip.paper = v; saveMore(); applyPaper(); stFit.clear(); syncMore(); applyStrip();
+    return v;
+  }
+  (function () {
+    const row = sheet.querySelector(".paper-box");
+    if (row) Object.keys(PAPER.STYLES).forEach(k => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.paperstyle = k; b.textContent = PAPER.STYLES[k].label; row.appendChild(b); });
+  })();
+  applyPaper(); syncMore();
 
   // ---- people lock, sources, comparison ----
   const quoteLive = e => e.kind === "sentence" && e.origin === "quote" && !e.versionOf && !e.gone && !isHidden(e.id);
@@ -4056,7 +4139,13 @@ eBook #29765. Public domain.
   }
   document.documentElement.style.setProperty("--roll-dim", String(ROLL.DIM));
 
-  function rollWords(slot) {                                 // the slide's words, each in its own span
+  function rollWords(slot) {                                 // the words; punctuation keeps its own span while a strip paper is on
+    if (!slot.querySelector(".rw") && unpaintMarks(slot)) rollWatch.takeRecords();   // the wrapping below wants its text whole
+    const ws = rollWordsCore(slot);
+    if (paperOn() && paintMarks(slot)) rollWatch.takeRecords();
+    return ws;
+  }
+  function rollWordsCore(slot) {                             // the slide's words, each in its own span
     injectNests(slot);                                       // its nests are words to roll through too
     if (!slot.querySelector(".rw")) {
       slot.querySelectorAll(ROLL.PARTS).forEach(part => {
@@ -4438,7 +4527,7 @@ eBook #29765. Public domain.
   }
   function stSetKey(w) {                                     // what the frame turns to when it rests on this run
     const C = STRIP.CORNER, slot = w.closest(".slide"), curated = !!(slot && slot.querySelector(".use .rw.on, h1.word .rw.on"));
-    if (!C.MOOD_METAL || !curated) return C.SET;
+    if (!C.MOOD_METAL || !curated) return paperFrame(slot) || C.SET;   // on a gold paper, gold corners would be lost
     const A = window.CornerArt, g = (slot && slot.style.getPropertyValue("--glow").trim()) || NEUTRAL_GLOW;
     return /^#[0-9a-f]{6}$/i.test(g) ? A.mix(g, "#000000", 0.3) + "|" + A.mix(g, "#ffffff", 0.35) + (C.JEWEL ? "|j" : "") : C.SET;
   }
@@ -4536,6 +4625,7 @@ eBook #29765. Public domain.
     stRaf = 0;
     if (roll.on && list.length && roll.key !== currentId + "#" + current) applyRoll();   // swiped to another slide while rolling: catch its first words
     document.body.classList.toggle("strips", strip.on);
+    paperPass();                                             // the strip paper, if one is chosen
     if (!strip.on) {
       document.querySelectorAll(".slide .st-one, .slide [style*='max-height']").forEach(el => { el.classList.remove("st-one"); el.style.fontSize = ""; el.style.maxHeight = ""; });
       placePins(); placeFrame();
@@ -5457,6 +5547,7 @@ eBook #29765. Public domain.
     SOURCES, SENTENCE_SORT, sourceOf, journeyPool, journeyCentroids, sortedSentenceCodes,
     SEALS, sealTap, nameSeal, sealStamp, sealRemove,
     HEART, setHeart, heartStep, get heart() { return { on: heart.on, bpm: heart.bpm, pace: heart.pace, momentum: heart.momentum, streak: heart.streak, beats: heart.beats, fade: heart.fade, audio: heart.ctx ? heart.ctx.state : null }; },
+    PAPER, setPaper, get paper() { return strip.paper; },
     HELD, setHeld, get heldNow() { return { glow: strip.heldGlow, big: strip.heldBig, frame: strip.feedFrame, framed: feedFramed() }; },
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
