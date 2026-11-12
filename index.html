@@ -30,6 +30,8 @@ Crumple (same day): hold a slide for 3 seconds (CRUMPLE.TRIGGER) and it crumples
 down = save, up = send, each with a heavy haptic and a pop-up message; double-tap the ball and the text
 unravels. Settings: CRUMPLE. Liked / saved / nah'd ids are kept in localStorage ("lexicon-feed-shelf") and
 shown from the Shelf row in the sheet.
+Held words (2026-11-12): on Feed the capture corners are the same travelling frame as on Strips; the words they hold
+get a glow under them and stand a touch bigger. Settings: HELD (menu > Look > Capture corners).
 Lock (same day): single tap locks the feed in on one word - the word with every definition, then each quote
 and sentence with it; tap again to release. Settings: LOCK. Since 2026-11-12 the lock is the pill under the text
 (and, on the Strips look, a tinted word pressed directly); a tap in empty space starts roll reading (MORE.TAP_EMPTY).
@@ -727,6 +729,21 @@ eBook #29765. Public domain.
   #seal-name button { appearance: none; -webkit-appearance: none; font: inherit; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; margin-top: 6px; padding: 7px 14px; border-radius: 999px; background: transparent; color: #7a2a1e; border: 1px solid #7a2a1e; }
   #seal-name button[hidden] { display: none; }
   #seal-name input { display: block; width: 100%; border: 0; outline: 0; background: transparent; color: #2a1a12; text-align: center; font: 500 20px/30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 0; -webkit-user-select: text; user-select: text; touch-action: auto; }
+  /* ---- held words: a glow under them, a touch bigger; on Feed the corners travel as on Strips (added 2026-11-12) ---- */
+  body.fd-corners.rolling .slide.active .rw.on { padding: 0; margin: 0; background: none; animation: none; }   /* the corners are drawn by #st-frame, as on Strips */
+  body.held-glow.rolling .slide.active .rw.on,
+  body.held-glow.strips.st-corners.rolling .slide.active .rw.on {
+    text-shadow: 0 0 var(--held-halo, .3em) color-mix(in srgb, var(--glow) var(--held-mix, 80%), transparent),
+                 0 var(--held-drop, .18em) var(--held-pool, .8em) color-mix(in srgb, var(--glow) var(--held-mix, 80%), transparent);
+  }
+  body.held-big.rolling .slide.active .rw { display: inline-block; line-height: normal; transition: transform var(--held-ms, 140ms) ease-out; }   /* line-height: the box stays as tall as the letters, so the corners fit as before */
+  body.held-big.rolling .slide.active .rw.on { transform: translateX(var(--hx, 0px)) scale(var(--held-scale, 1.08)); }   /* --hx: see heldLayout() */
+  #st-frame.under .lens { box-shadow: 0 .55em 1.5em -.3em var(--held-c, transparent); }
+  body.fd-corners.rolling .slide.active > .sentence, body.fd-corners.rolling .slide.active > h1.word, body.fd-corners.rolling .slide.active .def {
+    word-spacing: var(--fd-roll-gap, .4em); line-height: var(--fd-roll-lh, 1.7);          /* room for the corners, as on Strips */
+  }
+  body.fd-corners #st-frame .lens { background: linear-gradient(135deg, rgba(255,255,255,var(--fd-lens, .07)), rgba(190,225,255,var(--fd-lens, .07))); }
+  @media (prefers-reduced-motion: reduce) { body.held-big.rolling .slide.active .rw { transition: none; } }
   /* ---- round 14: finishes, multiplier, portal look, search and kinds (added 2026-11-12) ---- */
   #st-fx { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
   #st-fx .fx-box { position: fixed; }
@@ -960,6 +977,8 @@ eBook #29765. Public domain.
     <p class="sheet-note">Chosen for the look you are in; each look keeps its own.</p>
     <p class="sheet-label">Portal shape</p>
     <div class="looks pshape-box" role="radiogroup" aria-label="Portal shape"></div>
+    <p class="sheet-label">Capture corners</p>
+    <div class="looks held-box" role="group" aria-label="Capture corners"></div>
     <p class="sheet-label">Progress</p>
     <div class="looks" role="radiogroup" aria-label="Progress design on one-line strips">
       <button type="button" data-prog="helix">Helix</button>
@@ -1221,7 +1240,7 @@ eBook #29765. Public domain.
   // a row not listed lands in OTHER. NEST false gives the old flat menu.
   const MENU = { KEY: "lexicon-feed-menu", NEST: true, OPEN: "Feed", ONE_AT_A_TIME: true, OTHER: "More",
     CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People"]], ["Play", ["Tournament", "Memorize"]],
-           ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Finish", "Portal shape", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
+           ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Finish", "Portal shape", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
   // MEMO (menu > Play > Memorize): with it on, tossing a scroll opens a page to write it back from memory.
   // "word for word" scores the words you got, in order (F-score on the longest run in common); "in my own words"
   // counts how many of the scroll's key words (everything not in STOP) came back, in any form or order.
@@ -3377,7 +3396,7 @@ eBook #29765. Public domain.
     applyStrip(); syncSize();
   }
   const sizeBox = sheet.querySelector(".size-box");
-  function syncSize() { if (sizeBox) sizeBox.querySelectorAll("[data-size]").forEach(b => b.setAttribute("aria-checked", +b.dataset.size === stSize() ? "true" : "false")); }
+  function syncSize() { if (sizeBox) sizeBox.querySelectorAll("[data-size]").forEach(b => { const on = +b.dataset.size === stSize() ? "true" : "false"; b.setAttribute("aria-checked", on); b.setAttribute("aria-pressed", on); }); }   // aria-pressed: so the current size shows as chosen
   if (sizeBox) {
     stSizeCfg().SIZES.forEach(v => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.size = String(v); b.textContent = v + "×"; sizeBox.appendChild(b); });
     sizeBox.addEventListener("click", e => { const b = e.target.closest("[data-size]"); if (b) setStripSize(+b.dataset.size); });
@@ -3428,7 +3447,7 @@ eBook #29765. Public domain.
     strip.mirrorX = typeof m.mirrorX === "boolean" ? m.mirrorX : MORE.MIRROR_X; strip.mirrorY = typeof m.mirrorY === "boolean" ? m.mirrorY : MORE.MIRROR_Y;
     strip.portal = !!m.portal; strip.pshape = typeof m.pshape === "string" ? m.pshape : ""; strip.finish = Object.assign({}, MORE.FINISH, m.finish || {}); strip.kinds = []; strip.q = "";
   })();
-  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish })); } catch (err) { /* private mode */ } }
+  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame })); } catch (err) { /* private mode */ } }
   function lookNow() { return strip.portal ? "portal" : strip.on ? "strips" : "feed"; }
   function sideDir(right) {                                  // +1 forward, -1 back, for a sideways swipe or scrub
     const asRight = right !== !!strip.mirrorX;
@@ -3451,6 +3470,7 @@ eBook #29765. Public domain.
     set("[data-tapempty]", b => b.dataset.tapempty === strip.tapEmpty); set("[data-sidel]", b => b.dataset.sidel === strip.sideLeft);
     set("[data-mirror]", b => b.dataset.mirror === "x" ? strip.mirrorX : strip.mirrorY); set("[data-finish]", b => b.dataset.finish === finishStyle());
     set("[data-pshape]", b => b.dataset.pshape === (PORTAL.SHAPES[strip.pshape] ? strip.pshape : PORTAL.SHAPE));
+    set("[data-held]", b => strip[HELD.FIELD[b.dataset.held]] !== false);
     sheet.querySelectorAll("[data-tapempty], [data-sidel], [data-finish], [data-pshape]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("aria-checked") || b.getAttribute("aria-pressed")));
   }
   sheet.addEventListener("click", e => {
@@ -3460,6 +3480,7 @@ eBook #29765. Public domain.
     else if (b.dataset.mirror) { if (b.dataset.mirror === "x") strip.mirrorX = !strip.mirrorX; else strip.mirrorY = !strip.mirrorY; applyMirror(); }
     else if (b.dataset.finish) { setFinish(b.dataset.finish); return; }
     else if (b.dataset.pshape) { setPortalShape(b.dataset.pshape); return; }
+    else if (b.dataset.held) { setHeld(b.dataset.held); return; }
     else return;
     saveMore(); syncMore();
   });
@@ -3495,7 +3516,7 @@ eBook #29765. Public domain.
   }
   function finishBegin() {
     const slot = slots[current - winStart], el = stripOf(slot), rolling = roll.on;
-    stRefill.on = true; stRefill.t0 = performance.now(); document.body.classList.add("st-refill");
+    stRefill.on = true; stRefill.fx = true; stRefill.t0 = performance.now(); document.body.classList.add("st-refill");   // fx: no frame while it shatters or burns
     if (stFrame) { stStop(); stCur.w = null; stCur.run = null; stFrame.hidden = true; }
     fxEl.replaceChildren(); fxEl.hidden = false;
     const r = el.getBoundingClientRect(), box = document.createElement("div"); box.className = "fx-box";
@@ -3503,7 +3524,7 @@ eBook #29765. Public domain.
     return { slot, el, rolling, r, box, left: el.scrollLeft };
   }
   function finishEnd(c, then) {
-    stRefill.on = false; document.body.classList.remove("st-refill"); fxEl.hidden = true; fxEl.replaceChildren(); c.el.style.visibility = "";
+    stRefill.on = false; stRefill.fx = false; document.body.classList.remove("st-refill"); fxEl.hidden = true; fxEl.replaceChildren(); c.el.style.visibility = "";
     if (roll.on && c.rolling) { roll.i = 0; applyRoll(); applyStrip(); } else if (c.el.isConnected) c.el.scrollLeft = 0;
     then && then();
   }
@@ -3695,6 +3716,53 @@ eBook #29765. Public domain.
   if (kindBox) kindBox.addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (!b) return; const g = b.dataset.kind;
     setKinds(strip.kinds.includes(g) ? strip.kinds.filter(x => !genrePath(x).includes(g)) : strip.kinds.concat(g)); });
   drawKinds(); syncFilter(); syncMore();
+
+  // ---------------- held words (round 15, 2026-11-12) ----------------
+  // The words in the capture corners. GLOW: a soft light under them (HALO / DROP / POOL in em, MIX = how much of the mood's
+  // colour, LENS = the pool under the frame). BIG: they stand a touch bigger (SCALE, over MS). FEED_FRAME: the Feed look uses
+  // the same travelling frame as Strips (off = its old brackets drawn on each word). CHIPS: the row in menu > Look.
+  const HELD = { GLOW: true, BIG: true, FEED_FRAME: true, SCALE: 1.08, MS: 140, HALO: ".3em", DROP: ".18em", POOL: ".8em", MIX: 80, LENS: 50,
+                 FEED_GAP: 0.5, FEED_LH: 1.7, FEED_LENS: 0.07, FEED_PAD: 0.85,   // on Feed while rolling: extra space between words (em), line height, how strong the glass is, the frame's padding next to Strips' (1 = the same)
+                 FIELD: { glow: "heldGlow", big: "heldBig", frame: "feedFrame" }, CHIPS: [["glow", "Glow under words"], ["big", "Bigger words"], ["frame", "Strip-style on Feed"]] };
+  (function loadHeld() {
+    let m = null; try { m = JSON.parse(localStorage.getItem(MORE.KEY) || "null"); } catch (err) { /* nothing saved */ }
+    m = m || {};
+    strip.heldGlow = typeof m.heldGlow === "boolean" ? m.heldGlow : HELD.GLOW; strip.heldBig = typeof m.heldBig === "boolean" ? m.heldBig : HELD.BIG;
+    strip.feedFrame = typeof m.feedFrame === "boolean" ? m.feedFrame : HELD.FEED_FRAME;
+  })();
+  function feedFramed() { return !strip.on && !strip.portal && strip.feedFrame !== false && STRIP.CURSOR === "corners"; }
+  function applyHeld() {
+    const R = document.documentElement.style;
+    R.setProperty("--held-scale", String(HELD.SCALE)); R.setProperty("--held-ms", HELD.MS + "ms"); R.setProperty("--held-halo", HELD.HALO);
+    R.setProperty("--held-drop", HELD.DROP); R.setProperty("--held-pool", HELD.POOL); R.setProperty("--held-mix", HELD.MIX + "%");
+    R.setProperty("--fd-roll-gap", HELD.FEED_GAP + "em"); R.setProperty("--fd-roll-lh", String(HELD.FEED_LH)); R.setProperty("--fd-lens", String(HELD.FEED_LENS));
+    document.body.classList.toggle("held-glow", strip.heldGlow !== false); document.body.classList.toggle("held-big", strip.heldBig !== false);
+  }
+  function heldLayout(slot) {                                // bigger as one piece: each line of the run grows about its own middle, so its spaces grow with it
+    if (strip.heldBig === false) return;
+    const k = HELD.SCALE - 1, lines = new Map();
+    slot.querySelectorAll(".rw.on").forEach(w => { const t = Math.round(w.offsetTop); if (!lines.has(t)) lines.set(t, []); lines.get(t).push(w); });
+    lines.forEach(ws => { const mid = (Math.min(...ws.map(w => w.offsetLeft)) + Math.max(...ws.map(w => w.offsetLeft + w.offsetWidth))) / 2;
+      ws.forEach(w => w.style.setProperty("--hx", ((w.offsetLeft + w.offsetWidth / 2 - mid) * k).toFixed(2) + "px")); });
+  }
+  function heldRect(w) {                                     // where a word sits before it is made bigger, so the corners keep the size they had
+    const r = w.getBoundingClientRect();
+    if (strip.heldBig === false || !w.classList || !w.classList.contains("on")) return r;
+    const t = getComputedStyle(w).transform; if (!t || t === "none") return r;
+    const m = new DOMMatrixReadOnly(t), wd = r.width / (m.a || 1), ht = r.height / (m.d || 1), cx = r.left + r.width / 2 - m.e, cy = r.top + r.height / 2 - m.f;
+    return { left: cx - wd / 2, right: cx + wd / 2, top: cy - ht / 2, bottom: cy + ht / 2, width: wd, height: ht };
+  }
+  function setHeld(k, on) {                                  // k: "glow" | "big" | "frame"; no second argument = toggle
+    const f = HELD.FIELD[k]; if (!f) return undefined;
+    strip[f] = on === undefined ? strip[f] === false : !!on;
+    saveMore(); applyHeld(); syncMore(); applyStrip();
+    return strip[f];
+  }
+  (function () {
+    const row = sheet.querySelector(".held-box");
+    if (row) HELD.CHIPS.forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.held = k; b.textContent = label; row.appendChild(b); });
+  })();
+  applyHeld(); syncMore();
 
   // ---- people lock, sources, comparison ----
   const quoteLive = e => e.kind === "sentence" && e.origin === "quote" && !e.versionOf && !e.gone && !isHidden(e.id);
@@ -4051,7 +4119,7 @@ eBook #29765. Public domain.
     if (next >= 0 && next < words.length) {
       const r = runRange(words, next); roll.i = r[0];
       words.forEach((w, k) => w.classList.toggle("on", k >= r[0] && k < r[1]));
-      if (strip.on) applyStrip();
+      if (strip.on) applyStrip(); else placeFrame();          // the corners go with the run on every look that has them
       buzz(ROLL.HAPTIC);
       return true;
     }
@@ -4388,11 +4456,12 @@ eBook #29765. Public domain.
     return on.length ? { first: on[0], last: on[on.length - 1], all: on, text: on.map(x => x.textContent).join(" ") } : null;
   }
   function stBox(run, pad) {
-    const fr = run.first.getBoundingClientRect(), lr = run.last.getBoundingClientRect(), fs = run.fs || parseFloat(getComputedStyle(run.first).fontSize) || STRIP.FONT;
+    if (!strip.on) pad = [pad[0] * HELD.FEED_PAD, pad[1] * HELD.FEED_PAD];   // the Feed look's lines sit closer together
+    const fr = heldRect(run.first), lr = heldRect(run.last), fs = run.fs || parseFloat(getComputedStyle(run.first).fontSize) || STRIP.FONT;
     const split = !run.whole && lr.top > fr.top + fr.height * 0.5;   // the run wraps onto another line
     let l = fr.left, r = lr.right;
     if (run.whole) { l = Math.min(fr.left, lr.left); r = Math.max(fr.right, lr.right); }
-    if (split || run.whole) run.all.forEach(x => { const q = x.getBoundingClientRect(); l = Math.min(l, q.left); r = Math.max(r, q.right); });
+    if (split || run.whole) run.all.forEach(x => { const q = heldRect(x); l = Math.min(l, q.left); r = Math.max(r, q.right); });
     if (run.clip) { const cb = run.clip.getBoundingClientRect(), m = pad[0] * fs + 4; l = Math.max(l, cb.left + m); r = Math.min(r, cb.right - m); }   // never wider than the strip
     const px = pad[0] * fs, py = pad[1] * fs, w = r - l + 2 * px, h = lr.bottom - fr.top + 2 * py;
     return { left: (l - px) + "px", top: (fr.top - py) + "px", width: w + "px", height: h + "px", fs, w, h, split,
@@ -4420,8 +4489,10 @@ eBook #29765. Public domain.
   function placeFrame() {
     if (!stFrame) return;
     const slot = list.length ? slots[current - winStart] : null;
-    const run = strip.on && (roll.on || stRefill.on) && STRIP.CURSOR === "corners" && !ball && (stRefill.on || !stAuto.done) && slot && !slot.hidden ? stRun(slot) : null;
-    document.body.classList.toggle("st-corners", strip.on && STRIP.CURSOR === "corners");
+    const framed = strip.on ? STRIP.CURSOR === "corners" : feedFramed();   // Strips, and the Feed look when it borrows the same frame
+    if (roll.on && slot && !slot.hidden) heldLayout(slot);
+    const run = framed && (roll.on || stRefill.on) && !stRefill.fx && !ball && (stRefill.on || !stAuto.done) && slot && !slot.hidden ? stRun(slot) : null;
+    document.body.classList.toggle("st-corners", strip.on && STRIP.CURSOR === "corners"); document.body.classList.toggle("fd-corners", !strip.on && framed);
     if (!run) { stStop(); stCur.w = null; stCur.run = null; stFrame.hidden = true; stFrame.dataset.state = "off"; return; }
     const w = run.first, el = w.closest(".sentence, h1.word, .nt"), C = STRIP.CORNER, A = window.CornerArt;
     if (el && !run.whole) {                                  // keep the run inside the blinds
@@ -4457,6 +4528,8 @@ eBook #29765. Public domain.
       const st = u.style; st.width = (52 * k) + "px"; st.height = (20 * k) + "px"; st.marginLeft = (-26 * k) + "px";
       st.top = st.bottom = ""; st[i ? "bottom" : "top"] = (-6 * k) + "px";
     });
+    stFrame.classList.toggle("under", strip.heldGlow !== false && !run.whole);   // a pool of the mood's light under the held words
+    stFrame.style.setProperty("--held-c", "color-mix(in srgb, " + ((slot.style.getPropertyValue("--glow") || "").trim() || NEUTRAL_GLOW) + " " + HELD.LENS + "%, transparent)");
     stFrame.hidden = false;
   }
   function applyStrip() {                                    // make the screen match strip.on / strip.lines
@@ -4474,7 +4547,7 @@ eBook #29765. Public domain.
   const queueStrip = () => { if (!stRaf) stRaf = requestAnimationFrame(applyStrip); };
   new MutationObserver(queueStrip).observe(feed, { childList: true, subtree: true });   // slides are refilled as the feed moves
   feed.addEventListener("scroll", () => {                    // the rule handles and corners sit out a swipe, then find their strip again
-    if (!strip.on) return;
+    if (!strip.on && !feedFramed()) return;
     if (stPins) stPins.hidden = true;
     if (stFrame && !stFrame.hidden) { stStop(); stCur.w = null; stCur.run = null; stFrame.hidden = true; }
     clearTimeout(stScrollT); stScrollT = setTimeout(queueStrip, 140);
@@ -4483,7 +4556,7 @@ eBook #29765. Public domain.
   let stSeen = "";
   (function stTrack() {                                      // the corners and the rule handles stay glued to their words: if the layout
     requestAnimationFrame(stTrack);                          // moves under them for any reason (a late snap, an entrance, a font), they follow
-    if (!strip.on || ball) return;
+    if ((!strip.on && !feedFramed()) || ball) return;
     const slot = list.length ? slots[current - winStart] : null, el = stripOf(slot);
     if (!el) return;
     const a = el.getBoundingClientRect(), w = stFrame && !stFrame.hidden && stCur.run && !stCur.anim ? stCur.run.first : null, b = w && w.isConnected ? w.getBoundingClientRect() : null;
@@ -5384,6 +5457,7 @@ eBook #29765. Public domain.
     SOURCES, SENTENCE_SORT, sourceOf, journeyPool, journeyCentroids, sortedSentenceCodes,
     SEALS, sealTap, nameSeal, sealStamp, sealRemove,
     HEART, setHeart, heartStep, get heart() { return { on: heart.on, bpm: heart.bpm, pace: heart.pace, momentum: heart.momentum, streak: heart.streak, beats: heart.beats, fade: heart.fade, audio: heart.ctx ? heart.ctx.state : null }; },
+    HELD, setHeld, get heldNow() { return { glow: strip.heldGlow, big: strip.heldBig, frame: strip.feedFrame, framed: feedFramed() }; },
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     DEFS, setDefs, defStep, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
