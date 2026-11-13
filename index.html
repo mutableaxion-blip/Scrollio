@@ -811,6 +811,18 @@ eBook #29765. Public domain.
   body.held-big.rolling .slide.active .rw { display: inline-block; line-height: normal; transition: transform var(--held-ms, 140ms) ease-out; }   /* line-height: the box stays as tall as the letters, so the corners fit as before */
   body.held-big.rolling .slide.active .rw.on { transform: translateX(var(--hx, 0px)) scale(var(--held-scale, 1.08)); }   /* --hx: see heldLayout() */
   #st-frame.under .lens { box-shadow: 0 .55em 1.5em -.3em var(--held-c, transparent); }
+  /* round 23: Shine — the captured words outshine the rest (the rest are no longer dimmed; see HELD.SHINE) */
+  body.held-shine.held-glow.rolling .slide.active .rw.on,
+  body.held-shine.held-glow.strips.st-corners.rolling .slide.active .rw.on {
+    text-shadow: 0 0 var(--shine-core, .08em) color-mix(in srgb, #fff var(--shine-white, 70%), var(--glow)),
+                 0 0 var(--shine-halo, .48em) color-mix(in srgb, var(--glow) var(--shine-mix, 95%), transparent),
+                 0 var(--held-drop, .18em) var(--shine-pool, 1.15em) color-mix(in srgb, var(--glow) var(--shine-mix, 95%), transparent);
+  }
+  body.held-shine.rolling #st-frame { filter: drop-shadow(0 0 var(--shine-glint, 4px) rgba(255, 255, 255, .65)) brightness(var(--shine-bright, 1.12)); }
+  body.held-shine.rolling #st-frame .lens { background: none; }   /* the glass sat over the letters and greyed them: with Shine the light goes behind them instead */
+  body.held-shine.strips.st-corners.rolling .slide.active .rw.on,
+  body.held-shine.fd-corners.rolling .slide.active .rw.on {     /* a pool of light behind each captured word */
+    background: radial-gradient(closest-side, rgba(255, 253, 244, var(--shine-lens, .8)), rgba(255, 249, 232, calc(var(--shine-lens, .8) * .4)) 70%, rgba(255, 249, 232, 0)); }
   body.fd-corners.rolling .slide.active > .sentence, body.fd-corners.rolling .slide.active > h1.word, body.fd-corners.rolling .slide.active .def {
     word-spacing: var(--fd-roll-gap, .4em); line-height: var(--fd-roll-lh, 1.7);          /* room for the corners, as on Strips */
   }
@@ -1428,7 +1440,7 @@ eBook #29765. Public domain.
     WHEEL_MS: 110,                            // mouse wheel: one roll at most per this many ms
     HAPTIC: 6, HAPTIC_EDGE: [4, 30, 4],       // per word; at the very start or end of the feed
     HAPTIC_ON: 18, HAPTIC_OFF: 10,
-    DIM: 0.5,                                 // how faint the words outside the corners are (0 to 1)
+    DIM: 1,                                   // how faint the words outside the corners are (0 to 1); round 23: 1 = full opacity, nothing dimmed (was 0.5)
     REMEMBER: true,                           // keep roll reading on from one visit to the next
     MSG_ON: "roll reading on", MSG_OFF: "roll reading off"
   };
@@ -3656,7 +3668,7 @@ eBook #29765. Public domain.
     strip.mirrorX = typeof m.mirrorX === "boolean" ? m.mirrorX : MORE.MIRROR_X; strip.mirrorY = typeof m.mirrorY === "boolean" ? m.mirrorY : MORE.MIRROR_Y;
     strip.portal = !!m.portal; strip.pshape = typeof m.pshape === "string" ? m.pshape : ""; strip.finish = Object.assign({}, MORE.FINISH, m.finish || {}); strip.kinds = []; strip.q = "";
   })();
-  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame, paper: strip.paper })); } catch (err) { /* private mode */ } }
+  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame, heldShine: strip.heldShine, paper: strip.paper })); } catch (err) { /* private mode */ } }
   function lookNow() { return strip.portal ? "portal" : strip.on ? "strips" : "feed"; }
   function sideDir(right) {                                  // +1 forward, -1 back, for a sideways swipe or scrub
     const asRight = right !== !!strip.mirrorX;
@@ -3935,12 +3947,16 @@ eBook #29765. Public domain.
   // the same travelling frame as Strips (off = its old brackets drawn on each word). CHIPS: the row in menu > Look.
   const HELD = { GLOW: true, BIG: true, FEED_FRAME: true, SCALE: 1.08, MS: 140, HALO: ".3em", DROP: ".18em", POOL: ".8em", MIX: 80, LENS: 50,
                  FEED_GAP: 0.5, FEED_LH: 1.7, FEED_LENS: 0.07, FEED_PAD: 0.85,   // on Feed while rolling: extra space between words (em), line height, how strong the glass is, the frame's padding next to Strips' (1 = the same)
-                 FIELD: { glow: "heldGlow", big: "heldBig", frame: "feedFrame" }, CHIPS: [["glow", "Glow under words"], ["big", "Bigger words"], ["frame", "Strip-style on Feed"]] };
+                 // SHINE (round 23): the captured words shine brighter than the rest — a bright core behind the letters (CORE, WHITE), a wider
+                 // halo and a deeper pool of the mood's light (HALO, POOL, MIX), a glint on the corners (GLINT, BRIGHT) and lit glass inside them (LENS: how strong the light behind the words is)
+                 SHINE: { ON: true, CORE: ".12em", WHITE: 88, HALO: ".6em", POOL: "1.4em", MIX: 100, GLINT: "5px", BRIGHT: 1.25, LENS: 0.8 },
+                 FIELD: { glow: "heldGlow", big: "heldBig", frame: "feedFrame", shine: "heldShine" }, CHIPS: [["glow", "Glow under words"], ["shine", "Shine"], ["big", "Bigger words"], ["frame", "Strip-style on Feed"]] };
   (function loadHeld() {
     let m = null; try { m = JSON.parse(localStorage.getItem(MORE.KEY) || "null"); } catch (err) { /* nothing saved */ }
     m = m || {};
     strip.heldGlow = typeof m.heldGlow === "boolean" ? m.heldGlow : HELD.GLOW; strip.heldBig = typeof m.heldBig === "boolean" ? m.heldBig : HELD.BIG;
     strip.feedFrame = typeof m.feedFrame === "boolean" ? m.feedFrame : HELD.FEED_FRAME;
+    strip.heldShine = typeof m.heldShine === "boolean" ? m.heldShine : HELD.SHINE.ON;
   })();
   function feedFramed() { return !strip.on && !strip.portal && strip.feedFrame !== false && STRIP.CURSOR === "corners"; }
   function applyHeld() {
@@ -3949,6 +3965,9 @@ eBook #29765. Public domain.
     R.setProperty("--held-drop", HELD.DROP); R.setProperty("--held-pool", HELD.POOL); R.setProperty("--held-mix", HELD.MIX + "%");
     R.setProperty("--fd-roll-gap", HELD.FEED_GAP + "em"); R.setProperty("--fd-roll-lh", String(HELD.FEED_LH)); R.setProperty("--fd-lens", String(HELD.FEED_LENS));
     document.body.classList.toggle("held-glow", strip.heldGlow !== false); document.body.classList.toggle("held-big", strip.heldBig !== false);
+    const S = HELD.SHINE; R.setProperty("--shine-core", S.CORE); R.setProperty("--shine-white", S.WHITE + "%"); R.setProperty("--shine-halo", S.HALO); R.setProperty("--shine-pool", S.POOL);
+    R.setProperty("--shine-mix", S.MIX + "%"); R.setProperty("--shine-glint", S.GLINT); R.setProperty("--shine-bright", String(S.BRIGHT)); R.setProperty("--shine-lens", String(S.LENS));
+    document.body.classList.toggle("held-shine", strip.heldShine !== false);
   }
   function heldLayout(slot) {                                // bigger as one piece: each line of the run grows about its own middle, so its spaces grow with it
     if (strip.heldBig === false) return;
