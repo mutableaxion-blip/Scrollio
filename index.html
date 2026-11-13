@@ -863,6 +863,25 @@ eBook #29765. Public domain.
   body.strips.defs-open .slide.active > h1.word ~ .defs { display: flex; }
   body.strips .slide > h1.word ~ .defs .def { display: none; }
   body.strips .slide > h1.word ~ .defs .def.cur { display: block; text-align: center; }
+  /* round 21: the progress in miniature under each line of the definition being read (see DEFPROG) */
+  body.strips .slide > h1.word ~ .defs .def.cur { position: relative; }
+  .def-prog { position: absolute; height: 8px; pointer-events: none; z-index: 1; }
+  .def-prog i { position: absolute; left: 0; top: 0; bottom: 0; display: block; transition: width .25s ease-out; }
+  .def-prog.solid i { top: 3px; bottom: auto; height: 2px; border-radius: 999px 2px 2px 999px; background: repeating-linear-gradient(90deg, var(--st-ink) 0 3px, color-mix(in srgb, var(--st-ink) 62%, #d9a08a) 3px 4px); animation: dpCrawl 1.1s linear infinite; }
+  .def-prog.solid i::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 4px; margin-top: -2px; border-radius: 45% 60% 60% 45%;
+    background: radial-gradient(circle at 70% 35%, #fff 0 .4px, #120a06 .5px .8px, transparent .9px), color-mix(in srgb, var(--st-ink) 80%, #d9a08a); }
+  .def-prog.solid.done i { animation: none; background: linear-gradient(90deg, #f6d36e, #c4901f); }
+  .def-prog.solid.done i::after { background: radial-gradient(circle at 70% 35%, #fff 0 .4px, #120a06 .5px .8px, transparent .9px), linear-gradient(#f6d36e, #c4901f); }
+  .def-prog.serpent i { background-image: var(--sp-wave), var(--sp-staff); background-repeat: repeat-x, no-repeat; background-position: 0 50%, 0 50%;
+    background-size: calc(var(--sp-p) / 2) calc(var(--sp-h) / 2), 100% 0px; transition: background-size .7s cubic-bezier(.3, 1.3, .5, 1), width .25s ease-out; animation: dpSlither .9s linear infinite; }
+  .def-prog.serpent i::after { content: ""; position: absolute; right: -3px; top: 50%; width: 9px; height: 8px; margin-top: -4px; background: var(--sp-head) center / contain no-repeat; transition: all .5s; }
+  .def-prog.serpent.done i { animation: none; background-size: calc(var(--sp-p) / 2) 0px, 100% 3px; border-radius: 2px; }
+  .def-prog.serpent.done i::after { background-image: var(--sp-knob); width: 7px; height: 7px; margin-top: -3.5px; right: -1px; }
+  .def-prog.helix { background: var(--hx-unread) 0 50% / 15px 8px repeat-x; }
+  .def-prog.helix i { background: var(--hx-silver) 0 50% / 15px 8px repeat-x; }
+  .def-prog.helix.done i { background-image: var(--hx-gold); }
+  @keyframes dpCrawl { to { background-position: 4px 0; } }
+  @keyframes dpSlither { to { background-position: calc(var(--sp-p) / -2) 50%, 0 50%; } }
   .defs .defs-count { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; text-align: center; margin: 0; }
   /* ---- nested menu, memorize (added 2026-11-12) ---- */
   #sheet details.cat { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
@@ -4892,8 +4911,12 @@ eBook #29765. Public domain.
   const adaptMemo = new WeakMap();                           // part element -> { key, runs }
   function adaptRuns(words, ps, pe) {                        // split one part into runs of 1 to 4 words by length and by what belongs together
     const part = words[ps].closest(ROLL.PARTS), cs = part ? getComputedStyle(part) : null;
-    const room = part ? (part.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * RUN.ADAPT.FIT : 0, gap = cs ? parseFloat(cs.fontSize) * 0.3 : 0;
-    const key = ps + ":" + pe + ":" + Math.round(room) + ":" + words[ps].textContent + words[pe - 1].textContent, memo = adaptMemo.get(part);
+    // round 20: the room is what is actually on screen (the line's width or the screen's, whichever is less), less the held
+    // words' growth; the runs are worked out again whenever the letters change size (one line vs. three, strip size)
+    const pad = part ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0, vis = part ? Math.min(part.clientWidth, innerWidth) - (pad < part.clientWidth * 0.5 ? pad : 0) : 0;   // a one-line strip pads half the screen each side so its ends can reach the middle: that is not room
+    const room = vis * RUN.ADAPT.FIT / (strip.heldBig === false ? 1 : HELD.SCALE), gap = cs ? parseFloat(cs.fontSize) * 0.3 : 0;
+    const drawn = words[ps].offsetWidth > 0;                   // not laid out yet: work it out next time, don't keep it
+    const key = ps + ":" + pe + ":" + Math.round(room) + ":" + (cs ? cs.fontSize + cs.whiteSpace : "") + ":" + words[ps].textContent + words[pe - 1].textContent, memo = adaptMemo.get(part);
     if (memo && memo.key === key) return memo.runs;
     const A = RUN.ADAPT, lean = new Set(A.LEANERS), runs = [];
     const bare = k => words[k].textContent.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
@@ -4903,13 +4926,13 @@ eBook #29765. Public domain.
       let e = k + 1, wide = words[k].offsetWidth;
       while (e < pe && e - k < A.MAX && !stops(e - 1)) {
         const w2 = wide + gap + words[e].offsetWidth;
-        if (e - k >= A.MIN && room > 0 && w2 > room) break;      // past MIN words, only what fits the screen's width
+        if (drawn && room > 0 && w2 > room) break;               // round 20: only what fits on screen, even below MIN (the corners must stay in view)
         wide = w2; e++;
       }
       while (e - k > A.MIN && e < pe && !stops(e - 1) && lean.has(bare(e - 1))) e--;                   // no joining word left dangling: it leads the next run
       runs.push([k, e]); k = e;
     }
-    adaptMemo.set(part, { key, runs });
+    if (drawn) adaptMemo.set(part, { key, runs });
     return runs;
   }
   function setRun(v, quiet) {
@@ -5102,8 +5125,34 @@ eBook #29765. Public domain.
   const stPT = document.getElementById("st-pt"), stPB = document.getElementById("st-pb"), autoBtn = document.getElementById("auto-btn"), autoPick = document.getElementById("auto-pick"), stGust = document.getElementById("st-gust");
   const stRefill = { on: false, t0: 0 };
   let pbSeen = "";
+  // DEFPROG (round 21): while a definition is rolled, each of its lines gets the chosen progress (helix, worm or serpent)
+  // in miniature underneath, filling as that line is read; when the whole definition is read they all finish (gold, or the staff).
+  const DEFPROG = { ON: true, GAP: 1 };
+  let dpSeen = "";
+  function defProg() {
+    const slot = list.length ? slots[current - winStart] : null, def = DEFPROG.ON && roll.on && defs.on && slot ? slot.querySelector(":scope > .defs .def.cur") : null;
+    const ws = def ? [...def.querySelectorAll(".rw")].filter(w => w.offsetWidth > 0) : [];
+    if (!ws.length) { if (dpSeen) { document.querySelectorAll(".def-prog").forEach(b => b.remove()); dpSeen = ""; } return; }
+    const ons = slot.querySelectorAll(".rw.on"), last = ons.length ? ons[ons.length - 1] : null;
+    const read = w => w.classList.contains("on") || (!!last && !!(w.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const lines = new Map();
+    ws.forEach(w => { const t = Math.round(w.offsetTop); if (!lines.has(t)) lines.set(t, []); lines.get(t).push(w); });
+    const st = CHARGE.PROGRESS.STYLE === "serpent" || CHARGE.PROGRESS.STYLE === "solid" ? CHARGE.PROGRESS.STYLE : "helix", all = ws.every(read);
+    const rows = [...lines.values()].map(l => { const a = l[0].offsetLeft, b = l[l.length - 1].offsetLeft + l[l.length - 1].offsetWidth, rd = l.filter(read);
+      const fill = all ? 1 : rd.length ? (rd[rd.length - 1].offsetLeft + rd[rd.length - 1].offsetWidth - a) / Math.max(1, b - a) : 0;
+      return { a, b, y: Math.max(...l.map(w => w.offsetTop + w.offsetHeight)) + DEFPROG.GAP, fill }; });
+    const key = st + all + rows.map(r => [r.a, r.b, r.y, r.fill.toFixed(3)].join(",")).join("|") + (def.dataset.dp || "");
+    if (key === dpSeen && def.querySelector(".def-prog")) return;
+    dpSeen = key;
+    document.querySelectorAll(".def-prog").forEach(b => { if (b.parentNode !== def) b.remove(); });
+    let bars = [...def.querySelectorAll(":scope > .def-prog")];
+    while (bars.length > rows.length) bars.pop().remove();
+    while (bars.length < rows.length) { const b = document.createElement("span"); b.appendChild(document.createElement("i")); def.appendChild(b); bars.push(b); }
+    rows.forEach((r, k) => { const b = bars[k]; b.className = "def-prog " + st + (all ? " done" : ""); b.style.left = r.a + "px"; b.style.width = (r.b - r.a) + "px"; b.style.top = r.y + "px"; b.firstChild.style.width = (r.fill * 100) + "%"; });
+  }
   requestAnimationFrame(function pbLoop() {                  // (started on the next frame: everything it reads exists by then)
     requestAnimationFrame(pbLoop);
+    try { defProg(); } catch (err) { /* never let it stop the main progress */ }
     if (autoBtn) { const on = stAuto.on || stScroll.on; if ((autoBtn.getAttribute("aria-pressed") === "true") !== on) autoBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
     if (!stPT || !stPB) return;
     let p = stProgress();
