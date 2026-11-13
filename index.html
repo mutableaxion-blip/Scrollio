@@ -859,6 +859,10 @@ eBook #29765. Public domain.
   body.strips.prov-open .slide.active[data-kind="sentence"] > :is(.srcline, .source) { display: block; }
   body.strips:not(.prov-open) .slide[data-kind="sentence"] > .sentence.has-src,
   body.strips .slide[data-kind="sentence"]:not(.active) > .sentence.has-src { padding-bottom: var(--st-pad-y); }
+  /* round 22: the author alone, kept showing while the source is tucked (R22.AUTHOR); the full line replaces it when pulled */
+  .slide > .source.byline { display: none; }
+  body.strips.author-always .slide[data-kind="sentence"] > .source.byline { display: block; }
+  body.strips.prov-open .slide.active[data-kind="sentence"] > .source.byline { display: none; }
   body.strips .slide > h1.word ~ .defs { display: none; }
   body.strips.defs-open .slide.active > h1.word ~ .defs { display: flex; }
   body.strips .slide > h1.word ~ .defs .def { display: none; }
@@ -1076,6 +1080,7 @@ eBook #29765. Public domain.
     <p class="sheet-note" id="crumple-note"></p>
     <p class="sheet-label">People</p>
     <div class="shelf people-box" role="group" aria-label="People"></div>
+    <div class="looks" role="group" aria-label="Author on quotes"><button type="button" data-r22="author">Author always showing</button></div>
     <p class="sheet-label">Tournament</p>
     <div class="shelf tour-box" role="group" aria-label="Tournament"><button type="button" data-tour="new">New tournament</button></div>
     <p class="sheet-label">Memorize</p>
@@ -1143,6 +1148,7 @@ eBook #29765. Public domain.
       <button type="button" data-def="mix">Mix two</button>
       <button type="button" data-def="all">All</button>
     </div>
+    <div class="looks" role="group" aria-label="Rolling definitions"><button type="button" data-r22="rollDefs">Roll through definitions</button></div>
     <div class="mixpick" role="group" aria-label="Pick two sources" hidden>
       <button type="button" data-pick="wiktionary">Wiktionary</button>
       <button type="button" data-pick="dictionary">Dictionary</button>
@@ -1701,6 +1707,11 @@ eBook #29765. Public domain.
   // ORDER (round 18): SHUFFLE: the feed comes in a new order every time the app opens (stable while it stays open);
   // a journey keeps its curated order. OPEN_MODE: what the app opens on ("mixed" = every quote and every defined word,
   // then the dictionary; null = whatever was last chosen). DICT_TOO: the dictionary words follow, shuffled too.
+  // R22 (round 22): ROLL_DEFS: roll reading goes on into a word's definition (only the one you can see); AUTHOR: a quote's
+  // author stays showing on the Strips look while the rest of its source waits for the pull. Both saved under R22.KEY.
+  const R22 = { KEY: "lexicon-feed-r22", ROLL_DEFS: true, AUTHOR: true };
+  R22.rollDefs = R22.ROLL_DEFS; R22.author = R22.AUTHOR;
+  try { const m = JSON.parse(localStorage.getItem(R22.KEY) || "null"); if (m) { if (typeof m.rollDefs === "boolean") R22.rollDefs = m.rollDefs; if (typeof m.author === "boolean") R22.author = m.author; } } catch (err) { /* nothing saved */ }
   const ORDER = { SHUFFLE: true, OPEN_MODE: "mixed", DICT_TOO: true, SEED: (Math.random() * 4294967296) >>> 0 };
   let moods = new Set([...MOODS, UNTAGGED]);
   let defMode = "all";                     // start with all texts of the semantic unit (every dictionary)
@@ -2322,6 +2333,7 @@ eBook #29765. Public domain.
       s.innerHTML = '<p class="sentence' + long + quoted + (stx ? " has-src" : "") + '">' + emphasize(e.text, e.uses) + "</p>" +
         (stx ? '<p class="srcline"' + (surl ? ' data-src="' + ESC(surl) + '"' : "") + ">" + ESC(stx) + "<i></i></p>" : "") +
         '<p class="source provenance">' + provHtml(e, prov) + "</p>" +
+        (peopleOf(e).length ? '<p class="source byline">' + (e.status === "attributed" ? '<i class="attr">' + ESC(PEOPLE.ATTRIBUTED) + "</i> · " : "") + peopleOf(e).map(nm => '<b class="who' + (who.has(nm) ? " on" : "") + '" data-who="' + ESC(nm) + '">' + ESC(nm) + "</b>").join(" · ") + "</p>" : "") +
         '<span class="tag">' + ESC(tag) + "</span>" +
         (fsum ? '<p class="facetline">' + ESC(fsum) + "</p>" : "") + vaReadout(e, i);
       return;
@@ -3589,9 +3601,10 @@ eBook #29765. Public domain.
     defs.on = on; defs.id = on ? currentId : null; defs.i = 0;
     document.body.classList.toggle("defs-open", on);
     if (on) { defShow(); buzz(DEFS.HAPTIC); }
+    if (roll.on) applyRoll();                                // round 22: what can be rolled just changed
     return true;
   }
-  function defStep(d) { if (!defs.on) return false; defs.i += d; defShow(); buzz(DEFS.HAPTIC); return true; }
+  function defStep(d) { if (!defs.on) return false; defs.i += d; defShow(); buzz(DEFS.HAPTIC); if (roll.on) applyRoll(); return true; }
   let defDown = null;
   feed.addEventListener("pointerdown", e => { defDown = defs.on ? { x: e.clientX, y: e.clientY } : null; }, true);
   feed.addEventListener("pointerup", e => {
@@ -3614,6 +3627,19 @@ eBook #29765. Public domain.
     return true;
   }
   if (!PROV.HIDE) document.body.classList.add("prov-open");
+  document.body.classList.toggle("author-always", !!R22.author);
+  function setR22(k, on) {                                   // "rollDefs" | "author"; no second argument = toggle
+    if (!(k in R22) || typeof R22[k] !== "boolean") return undefined;
+    R22[k] = on === undefined ? !R22[k] : !!on;
+    try { localStorage.setItem(R22.KEY, JSON.stringify({ rollDefs: R22.rollDefs, author: R22.author })); } catch (err) { /* private mode */ }
+    document.body.classList.toggle("author-always", !!R22.author);
+    if (k === "rollDefs" && roll.on) applyRoll();
+    if (typeof applyStrip === "function") applyStrip();
+    syncR22(); return R22[k];
+  }
+  function syncR22() { sheet.querySelectorAll("[data-r22]").forEach(b => b.setAttribute("aria-pressed", R22[b.dataset.r22] ? "true" : "false")); }
+  sheet.addEventListener("click", e => { const b = e.target.closest("[data-r22]"); if (b) setR22(b.dataset.r22); });
+  syncR22();
   setInterval(() => { if (PROV.HIDE && prov.on && currentId !== prov.id) setProv(false); }, 200);
 
   // ---------------- round 14 (2026-11-12) ----------------
@@ -4312,7 +4338,10 @@ eBook #29765. Public domain.
 
   function rollWords(slot) {                                 // the words; punctuation keeps its own span while a strip paper is on
     if (!slot.querySelector(".rw") && unpaintMarks(slot)) rollWatch.takeRecords();   // the wrapping below wants its text whole
-    const ws = rollWordsCore(slot);
+    const ws = rollWordsCore(slot).filter(w => {           // round 22: a definition is rolled only when that option is on and it is in sight
+      const d = w.closest(".def"); if (!d) return true;
+      const keep = R22.rollDefs && d.offsetParent !== null; if (!keep) w.classList.remove("on"); return keep;
+    });
     if (paperOn() && paintMarks(slot)) rollWatch.takeRecords();
     return ws;
   }
@@ -5847,7 +5876,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
+    R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
     PEOPLE, SOURCE, personToggle, peopleOff, peopleOf, srcText, srcUrl, openCompare, closeCompare, cmpStep, cmp, get who() { return [...who]; }, get seals() { return JSON.parse(JSON.stringify(seals)); },
