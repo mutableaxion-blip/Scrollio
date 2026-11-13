@@ -5331,6 +5331,8 @@ eBook #29765. Public domain.
   // (DOWN "forward"; "door" = down only ever works the door). Moving on to a different strip by hand drops the steps ahead, as a browser does.
   // A strip that the current lock, shelf or search keeps out is stepped over. BUTTONS: two slim arrows at the top centre (Settings, off by default).
   const HISTORY = { ON: true, KEY: "lexicon-feed-history", DWELL_MS: 600, LIMIT: 300, SAVE: true, UP_DEG: 34, BACK_DEG: 20, DOWN: "forward", BUTTONS: false,
+                    // round 30: FWD_AT_START true = down goes forward only at the start of a strip, as the door does (Jordan's call); back works anywhere
+                    FWD_AT_START: true, MSG_FWD_LOCKED: "forward works at the start of a strip",
                     ARRIVE_MS: 340, SHIFT: 7, HAPTIC_ARM: 6, HAPTIC_STEP: [14, 36, 14], HAPTIC_EDGE: [6, 30, 6, 30, 6],
                     MSG: true, MSG_BACK: "back", MSG_FWD: "forward", MSG_FIRST: "nothing further back", MSG_LAST: "nothing further forward" };
   const HIST_MODES = ["mixed", "sentences", "words"];
@@ -5404,7 +5406,8 @@ eBook #29765. Public domain.
     if (door.busy || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault(); e.stopPropagation();
     histNote(true);                                          // round 29: the strip you're on is remembered before the lever moves
-    door.drag = { y: e.clientY, id: e.pointerId, open: doorAtStart(), dy: 0, up: 0, fwd: HISTORY.ON && histLeverFwd(), armed: 0 };
+    const atStart = doorAtStart(), fwdAny = HISTORY.ON && histLeverFwd(), fwd = fwdAny && (!HISTORY.FWD_AT_START || atStart);
+    door.drag = { y: e.clientY, id: e.pointerId, open: atStart, dy: 0, up: 0, fwd, fwdLater: fwdAny && !fwd, armed: 0 };
     try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     dh.classList.add("dh-drag");
   });
@@ -5422,7 +5425,7 @@ eBook #29765. Public domain.
     if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
     if (d.fwd && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
     if (d.open && door.a >= DOOR.OPEN_DEG) { doorOpen(); return; }
-    if (!d.open && d.dy > 12) { buzz(DOOR.HAPTIC_LOCKED); popup(DOOR.MSG_LOCKED, null); }
+    if (!d.open && d.dy > 12) { buzz(DOOR.HAPTIC_LOCKED); popup(d.fwdLater ? HISTORY.MSG_FWD_LOCKED : DOOR.MSG_LOCKED, null); }
     doorAngle(0);
   };
   dhLever.addEventListener("pointerup", doorUp); dhLever.addEventListener("pointercancel", doorUp);
