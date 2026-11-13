@@ -910,7 +910,9 @@ eBook #29765. Public domain.
   #door-handle .dh-root { width: var(--dh-root); background-image: var(--dh-art-root) !important; pointer-events: auto; }
   #door-handle .dh-mid { width: calc(var(--dh-mid) + var(--dh-x, 0px)); background-image: var(--dh-art-mid) !important; transition: width .25s ease-out; }
   #door-handle .dh-tip { width: var(--dh-tip); background-image: var(--dh-art-tip) !important; pointer-events: auto; }
-  #door-handle.dh-home .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* the strip is done: back to form, with a spring */
+  #door-handle.dh-spring .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* done, or reset: it springs into place */
+  #door-handle .dh-lever { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), filter .6s ease; }
+  #door-handle.dh-gold .dh-lever { filter: var(--dh-gold); }   /* round 26: the strip is done — the lever turns gold, full width, until the strip is reset */
   #door-way { position: fixed; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .3s ease;
     background: radial-gradient(ellipse at 50% 50%, #fffdf6 0%, #fdf1dc 38%, #f6dcc0 100%); }
   #door-way.on { opacity: 1; }
@@ -5207,6 +5209,9 @@ eBook #29765. Public domain.
   // (the worm, serpent and helix line under the strip are hidden while it shows).
   const DOOR = { ON: true, KEY: "lexicon-feed-door", K: 0.38, DROP: -1, REACH: 1, MIN_Y: 0.18, MAX_Y: 0.86,
                  PLATE: false, HUB: false, HUB_CUT: 31, PIVOT_EDGE: [31, 284], PROGRESS: true,
+                 // round 26: DONE "gold" = at the end of the strip the lever turns gold and reaches the full width of the screen until
+                 // the strip is reset ("return" = the old spring back to form); GOLD: the look of the gold lever (a CSS filter)
+                 DONE: "gold", GOLD: "sepia(.85) saturate(2.4) hue-rotate(-6deg) brightness(1.2) contrast(1.06) drop-shadow(0 0 4px rgba(255, 206, 84, .8))", SPRING_MS: 750,
                  PULL: 0.7, MAX_DEG: 40, OPEN_DEG: 24, LOCKED_DEG: 7, SWING_DEG: -96, SWING_MS: 640, ARRIVE_MS: 480, PERSPECTIVE: 1100,
                  HAPTIC_OPEN: [20, 40, 60], HAPTIC_LOCKED: [8, 40, 8],
                  FEEDS: [["Everything", "mixed"], ["Quotes", "sentences"], ["Words", "words"], ["Journey", "journey"]],
@@ -5225,6 +5230,7 @@ eBook #29765. Public domain.
     const K = DOOR.K, R = dh.style, P = DOOR.PIVOT;
     dh.querySelector(".dh-plate").src = DOOR.ART.plate; dh.querySelector(".dh-plate").hidden = !DOOR.PLATE;
     R.setProperty("--dh-w", DOOR.PLATE_WH[0] * K + "px"); R.setProperty("--dh-h", DOOR.PLATE_WH[1] * K + "px");
+    R.setProperty("--dh-gold", DOOR.GOLD);
     R.setProperty("--dh-shift", (DOOR.HUB ? 0 : -DOOR.HUB_CUT * K) + "px");
     R.setProperty("--dh-top", DOOR.LEVER_TOP * K + "px"); R.setProperty("--dh-lh", DOOR.H * K + "px");
     R.setProperty("--dh-ox", P[0] * K + "px"); R.setProperty("--dh-oy", (P[1] - DOOR.LEVER_TOP) * K + "px");
@@ -5241,7 +5247,7 @@ eBook #29765. Public domain.
     return el.scrollLeft <= 2 && el.scrollTop <= 2;
   }
   function doorProgress(el) {                                // { p: 0..1 read, done }
-    if (stRefill.on) return { p: 0, done: true };
+    if (stRefill.on) return { p: 0, done: false };            // round 26: the strip is being reset, so the lever goes back to form
     const ws = el.querySelectorAll(".rw");
     if (roll.on && ws.length) {
       const on = el.querySelectorAll(".rw.on"); if (!on.length) return { p: 0, done: false };
@@ -5263,8 +5269,12 @@ eBook #29765. Public domain.
     }
     document.body.classList.toggle("door-progress", !!DOOR.PROGRESS);   // the lever is the progress: the line under the strip steps aside
     const pr = doorProgress(el), rest = (DOOR.SLICES[0] + DOOR.SLICES[1] + DOOR.SLICES[2] - (DOOR.HUB ? 0 : DOOR.HUB_CUT)) * DOOR.K;
-    const x = pr.done ? 0 : Math.max(0, pr.p * (innerWidth * DOOR.REACH - rest));
-    if (pr.done !== door.done) { door.done = pr.done; dh.classList.toggle("dh-home", pr.done); }
+    const gold = DOOR.DONE === "gold";
+    const x = pr.done ? (gold ? Math.max(0, innerWidth - rest) : 0) : Math.max(0, pr.p * (innerWidth * DOOR.REACH - rest));
+    if (pr.done !== door.done) {
+      door.done = pr.done; dh.classList.toggle("dh-home", pr.done); dh.classList.toggle("dh-gold", pr.done && gold);
+      dh.classList.add("dh-spring"); clearTimeout(door.springT); door.springT = setTimeout(() => dh.classList.remove("dh-spring"), DOOR.SPRING_MS + 80);
+    }
     if (Math.abs(x - door.x) > 0.5) { door.x = x; dh.style.setProperty("--dh-x", x.toFixed(1) + "px"); }
   }
   function doorNext() { const F = DOOR.FEEDS, k = journeyActive() ? "journey" : mode, i = F.findIndex(f => f[1] === k); return F[(i + 1) % F.length]; }
