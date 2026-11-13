@@ -912,7 +912,16 @@ eBook #29765. Public domain.
   #door-handle .dh-tip { width: var(--dh-tip); background-image: var(--dh-art-tip) !important; pointer-events: auto; }
   #door-handle.dh-spring .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* done, or reset: it springs into place */
   #door-handle .dh-lever { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), filter .6s ease; }
-  #door-handle.dh-gold .dh-lever { filter: var(--dh-gold); }   /* round 26: the strip is done — the lever turns gold, full width, until the strip is reset */
+  #door-handle.dh-gold .dh-lever { filter: var(--dh-gold); }
+  /* round 29: back and forward arrows (an option; the lever turned up is the main way back) */
+  #hist-btns { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 7; display: flex; gap: 14px; transition: opacity .2s ease; }
+  #hist-btns[hidden] { display: none; }
+  #hist-btns button { width: 32px; height: 32px; padding: 0; border-radius: 50%; appearance: none; -webkit-appearance: none; cursor: pointer; display: grid; place-items: center;
+    background: rgba(12,12,14,.4); border: 1px solid rgba(245,245,247,.16); color: rgba(245,245,247,.5); transition: opacity .2s ease; }
+  #hist-btns button:disabled { opacity: .28; cursor: default; }
+  #hist-btns svg { width: 15px; height: 15px; display: block; }
+  body.strips #hist-btns button { background: color-mix(in srgb, var(--st-page) 70%, transparent); border-color: color-mix(in srgb, var(--st-ink) 40%, transparent); color: color-mix(in srgb, var(--st-ink) 78%, transparent); }
+  #crumple-layer:not([hidden]) ~ #hist-btns { opacity: 0; pointer-events: none; }   /* round 26: the strip is done — the lever turns gold, full width, until the strip is reset */
   #door-way { position: fixed; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .3s ease;
     background: radial-gradient(ellipse at 50% 50%, #fffdf6 0%, #fdf1dc 38%, #f6dcc0 100%); }
   #door-way.on { opacity: 1; }
@@ -1063,6 +1072,7 @@ eBook #29765. Public domain.
 <div id="st-charge" hidden aria-hidden="true"></div>
 <div id="nest-write" hidden><span class="nwho"></span><input type="text" enterkeyhint="done" autocomplete="off" aria-label="Your nest"><textarea aria-label="Your nest" rows="3"></textarea><div class="nacts"><button type="button" data-nw="cancel">Cancel</button><button type="button" data-nw="save">Nest it</button></div></div>
 <button id="auto-btn" type="button" aria-pressed="false" aria-label="Auto roll" title="Auto roll"><svg class="play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.6v10.8L13.2 8z"/></svg><svg class="pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.8 2.8h3v10.4h-3zM9.2 2.8h3v10.4h-3z"/></svg></button>
+<div id="hist-btns" hidden role="group" aria-label="Back and forward"><button type="button" data-hist="-1" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.8 2.5 6.8l3 3"/><path d="M2.5 6.8h7a3.3 3.3 0 0 1 0 6.6H8"/></svg></button><button type="button" data-hist="1" aria-label="Forward" title="Forward"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.8l3 3-3 3"/><path d="M13.5 6.8h-7a3.3 3.3 0 0 0 0 6.6H8"/></svg></button></div>
 <div id="auto-pick" role="radiogroup" aria-label="Auto roll speed" hidden></div>
 <div class="st-pbar top" id="st-pt" hidden style="display:none !important;"><i></i></div><div class="st-pbar bot" id="st-pb" hidden role="progressbar" aria-label="How far through this strip" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <div id="st-gust" hidden aria-hidden="true"></div>
@@ -1146,7 +1156,7 @@ eBook #29765. Public domain.
       <button type="button" data-prog="solid">Worm</button>
       <button type="button" data-prog="serpent">Serpent</button>
     </div>
-    <div class="looks" role="group" aria-label="Door handle"><button type="button" data-door="on">Door handle</button><button type="button" data-doorpull="refresh">Pull: a new bunch</button><button type="button" data-doorpull="next">Pull: next feed</button></div>
+    <div class="looks" role="group" aria-label="Door handle"><button type="button" data-door="on">Door handle</button><button type="button" data-doorpull="refresh">Pull: a new bunch</button><button type="button" data-doorpull="next">Pull: next feed</button><button type="button" data-histbtns="on">Back &amp; forward arrows</button></div>
     <p class="sheet-label">Roll-up</p>
     <div class="looks" role="radiogroup" aria-label="What a held strip becomes">
       <button type="button" data-shape="scroll">Scroll</button>
@@ -5315,21 +5325,102 @@ eBook #29765. Public domain.
     };
     return true;
   }
+  // ---------------- back and forward (round 29) ----------------
+  // HISTORY: the strips you stopped on (for DWELL_MS or more), in order; kept across a new bunch, a change of feed and a new launch (SAVE).
+  // Turn the lever UP past BACK_DEG to go back one strip. After going back, pulling it DOWN past the door's OPEN_DEG goes forward again
+  // (DOWN "forward"; "door" = down only ever works the door). Moving on to a different strip by hand drops the steps ahead, as a browser does.
+  // A strip that the current lock, shelf or search keeps out is stepped over. BUTTONS: two slim arrows at the top centre (Settings, off by default).
+  const HISTORY = { ON: true, KEY: "lexicon-feed-history", DWELL_MS: 600, LIMIT: 300, SAVE: true, UP_DEG: 34, BACK_DEG: 20, DOWN: "forward", BUTTONS: false,
+                    ARRIVE_MS: 340, SHIFT: 7, HAPTIC_ARM: 6, HAPTIC_STEP: [14, 36, 14], HAPTIC_EDGE: [6, 30, 6, 30, 6],
+                    MSG: true, MSG_BACK: "back", MSG_FWD: "forward", MSG_FIRST: "nothing further back", MSG_LAST: "nothing further forward" };
+  const HIST_MODES = ["mixed", "sentences", "words"];
+  const hist = { list: [], pos: -1, seen: null, t: 0, buttons: HISTORY.BUTTONS, key: "" };
+  try {
+    const m = JSON.parse(localStorage.getItem(HISTORY.KEY) || "null");
+    if (m && Array.isArray(m.list)) { hist.list = m.list.filter(x => x && typeof x.id === "string" && HIST_MODES.includes(x.mode)).slice(-HISTORY.LIMIT); hist.pos = hist.list.length - 1; }
+    if (m && typeof m.buttons === "boolean") hist.buttons = m.buttons;
+  } catch (err) { /* nothing saved */ }
+  function histSave() { try { localStorage.setItem(HISTORY.KEY, JSON.stringify({ list: HISTORY.SAVE ? hist.list : [], buttons: hist.buttons })); } catch (err) { /* private mode */ } }
+  function histNote(force) {                                 // the strip you're on joins the history once you've stopped on it (or touched the lever)
+    if (!HISTORY.ON || !list.length || !currentId || currentId === "empty" || ball || door.busy) return;
+    const id = currentId, at = hist.list[hist.pos];
+    if (at && at.id === id) { hist.seen = id; return; }
+    const now = performance.now();
+    if (!force) { if (hist.seen !== id) { hist.seen = id; hist.t = now; return; } if (touching || now - hist.t < HISTORY.DWELL_MS) return; }
+    hist.list.length = hist.pos + 1;                         // a new strip: the steps ahead are dropped
+    hist.list.push({ id, mode, journey: !!journeyOn, seed: ORDER.SEED });
+    if (hist.list.length > HISTORY.LIMIT) hist.list.splice(0, hist.list.length - HISTORY.LIMIT);
+    hist.pos = hist.list.length - 1; hist.seen = id; histSave();
+  }
+  const histHere = () => !!hist.list[hist.pos] && hist.list[hist.pos].id === currentId;
+  const histCanBack = () => HISTORY.ON && (hist.pos > 0 || (hist.pos === 0 && !histHere()));
+  const histCanFwd = () => HISTORY.ON && hist.pos < hist.list.length - 1 && histHere();
+  const histLeverFwd = () => HISTORY.DOWN === "forward" && histCanFwd();
+  function histIndex(L, id) { for (let i = 0; i < L.length; i++) if (idOf(L[i]) === id) return i; return -1; }
+  function histReach(en) {                                   // where that strip is now: { i } in this feed, { ctx } once its own feed is back, or null
+    const sameSeed = en.seed === ORDER.SEED || !ORDER.SHUFFLE || en.journey;
+    if (en.mode === mode && en.journey === !!journeyOn && sameSeed) { const i = histIndex(list, en.id); return i >= 0 ? { i } : null; }
+    const keep = [mode, journeyOn, ORDER.SEED];
+    mode = en.mode; journeyOn = en.journey; ORDER.SEED = en.seed >>> 0;
+    if (en.journey || keep[1]) return { ctx: true };         // a journey keeps its own path: go and see
+    if (histIndex(playlist(), en.id) >= 0) return { ctx: true };
+    [mode, journeyOn, ORDER.SEED] = keep; return null;
+  }
+  function histArrive(dir) {
+    if (noMotion()) return;
+    feed.animate([{ transform: "translateY(" + (dir < 0 ? -HISTORY.SHIFT : HISTORY.SHIFT) + "%)", opacity: 0 }, { transform: "none", opacity: 1 }],
+                 { duration: HISTORY.ARRIVE_MS, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  function histStep(dir) {                                   // -1 back, +1 forward
+    if (!HISTORY.ON || door.busy || ball) return false;
+    histNote(true);
+    for (let k = hist.pos + dir; k >= 0 && k < hist.list.length; k += dir) {
+      const en = hist.list[k]; if (en.id === currentId) continue;
+      const r = histReach(en); if (!r) continue;
+      hist.pos = k; hist.seen = en.id; buzz(HISTORY.HAPTIC_STEP);
+      if (r.ctx) { savePrefs(); syncSheet(); render(en.id); histArrive(dir); }
+      else if (r.i >= winStart && r.i < winStart + WIN && Math.abs(r.i - current) <= HALF) go(r.i);   // close by: the feed glides there
+      else { jumpTo(r.i); histArrive(dir); }
+      if (HISTORY.MSG) popup(dir < 0 ? HISTORY.MSG_BACK : HISTORY.MSG_FWD, null);
+      hist.key = ""; return true;
+    }
+    buzz(HISTORY.HAPTIC_EDGE); if (HISTORY.MSG) popup(dir < 0 ? HISTORY.MSG_FIRST : HISTORY.MSG_LAST, null);
+    return false;
+  }
+  const histBox = document.getElementById("hist-btns");
+  function histSync() {                                      // the arrows (when shown) and the setting
+    const key = [HISTORY.ON, hist.buttons, hist.pos, hist.list.length, currentId].join("|");
+    if (key === hist.key) return; hist.key = key;
+    if (histBox) {
+      histBox.hidden = !(HISTORY.ON && hist.buttons);
+      histBox.querySelector('[data-hist="-1"]').disabled = !histCanBack(); histBox.querySelector('[data-hist="1"]').disabled = !histCanFwd();
+    }
+    sheet.querySelectorAll("[data-histbtns]").forEach(b => b.setAttribute("aria-pressed", hist.buttons ? "true" : "false"));
+  }
+  function setHistButtons(on) { hist.buttons = on === undefined ? !hist.buttons : !!on; histSave(); hist.key = ""; histSync(); return hist.buttons; }
+  if (histBox) histBox.addEventListener("click", e => { const b = e.target.closest("[data-hist]"); if (b && !b.disabled) histStep(+b.dataset.hist); });
+  sheet.addEventListener("click", e => { if (e.target.closest("[data-histbtns]")) setHistButtons(); });
   dhLever.addEventListener("pointerdown", e => {
     if (door.busy || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault(); e.stopPropagation();
-    door.drag = { y: e.clientY, id: e.pointerId, open: doorAtStart(), dy: 0 };
+    histNote(true);                                          // round 29: the strip you're on is remembered before the lever moves
+    door.drag = { y: e.clientY, id: e.pointerId, open: doorAtStart(), dy: 0, up: 0, fwd: HISTORY.ON && histLeverFwd(), armed: 0 };
     try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     dh.classList.add("dh-drag");
   });
   dhLever.addEventListener("pointermove", e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
-    e.stopPropagation(); d.dy = Math.max(0, e.clientY - d.y);
-    doorAngle(d.open ? Math.min(DOOR.MAX_DEG, d.dy * DOOR.PULL) : DOOR.LOCKED_DEG * (1 - Math.exp(-d.dy / 40)));   // locked: it gives a little, no more
+    e.stopPropagation(); const raw = e.clientY - d.y; d.dy = Math.max(0, raw); d.up = HISTORY.ON ? Math.max(0, -raw) : 0;
+    if (d.up > 0) doorAngle(-Math.min(HISTORY.UP_DEG, d.up * DOOR.PULL));   // round 29: turned upwards = back
+    else doorAngle(d.open || d.fwd ? Math.min(DOOR.MAX_DEG, d.dy * DOOR.PULL) : DOOR.LOCKED_DEG * (1 - Math.exp(-d.dy / 40)));   // locked: it gives a little, no more
+    const arm = door.a <= -HISTORY.BACK_DEG ? -1 : d.fwd && door.a >= DOOR.OPEN_DEG ? 1 : 0;
+    if (arm !== d.armed) { d.armed = arm; if (arm) buzz(HISTORY.HAPTIC_ARM); }   // a small click where letting go will step
   });
   const doorUp = e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
     e.stopPropagation(); door.drag = null; dh.classList.remove("dh-drag");
+    if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
+    if (d.fwd && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
     if (d.open && door.a >= DOOR.OPEN_DEG) { doorOpen(); return; }
     if (!d.open && d.dy > 12) { buzz(DOOR.HAPTIC_LOCKED); popup(DOOR.MSG_LOCKED, null); }
     doorAngle(0);
@@ -5377,6 +5468,7 @@ eBook #29765. Public domain.
     requestAnimationFrame(pbLoop);
     try { defProg(); } catch (err) { /* never let it stop the main progress */ }
     try { doorTick(); } catch (err) { /* nor the door */ }
+    try { histNote(false); histSync(); } catch (err) { /* nor the history */ }
     if (autoBtn) { const on = stAuto.on || stScroll.on; if ((autoBtn.getAttribute("aria-pressed") === "true") !== on) autoBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
     if (!stPT || !stPB) return;
     let p = stProgress();
@@ -6071,7 +6163,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
     PEOPLE, SOURCE, personToggle, peopleOff, peopleOf, srcText, srcUrl, openCompare, closeCompare, cmpStep, cmp, get who() { return [...who]; }, get seals() { return JSON.parse(JSON.stringify(seals)); },
