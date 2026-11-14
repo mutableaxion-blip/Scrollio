@@ -1332,6 +1332,8 @@ eBook #29765. Public domain.
       <button type="button" data-sidel="back">Rolls back</button>
       <button type="button" data-sidel="forward">Rolls forward</button>
     </div>
+    <p class="sheet-label">Your place in a strip</p>
+    <div class="looks" role="radiogroup" aria-label="Your place in a strip"><button type="button" data-place="on">Remembered</button><button type="button" data-place="off">Starts over</button></div>
     <p class="sheet-label">Invert gestures</p>
     <div class="looks" role="group" aria-label="Invert gestures"><button type="button" data-mirror="x">Left ↔ right</button><button type="button" data-mirror="y">Up ↔ down tosses</button></div>
     <p class="sheet-note">Left ↔ right swaps the sideways tosses, the sideways roll swipes and the definition swipes. Up ↔ down swaps the two vertical tosses.</p>
@@ -1632,6 +1634,101 @@ eBook #29765. Public domain.
     MSG_ON: "roll reading on", MSG_OFF: "roll reading off"
   };
   const roll = { on: false, i: 0, key: null, pending: null };
+
+  // round 50 (Jordan): "Remember exactly where you were inside the strip, even if you swipe down or swipe up or pull a lever."
+  // PLACE: each strip keeps your place in it: the run you were rolling, or how far the one line was slid along (the first word in view
+  // and where it sat, in letter heights, so a new text size or the blinds keep the same word in the same spot). Swipe on and back, pull
+  // a lever, open a new bunch, turn rolling off and on, close the app: the strip opens there again. A rewind or a restart is a new start.
+  // Kept on this device by strip (KEY), the newest MAX. ROLL / PAN: which places are kept. ACROSS "place" = rolling off one strip into
+  // the next opens that one at your place too (when it has one); "edge" = at its start (rolling back: its end), as before.
+  // ON false = every strip opens at its start. Menu > Your place in a strip.
+  const PLACE = { ON: true, KEY: "lexicon-feed-place", MAX: 400, ROLL: true, PAN: true, ACROSS: "place", SAVE_MS: 400 };
+  let places = {}, placeT = 0;
+  try { const o = JSON.parse(localStorage.getItem(PLACE.KEY) || "null");
+        if (o && typeof o === "object") { if (typeof o.on === "boolean") PLACE.ON = o.on; if (o.at && typeof o.at === "object") places = o.at; } } catch (err) { /* nothing saved */ }
+  function placeKeep() {                                     // write the places down; the oldest go past MAX
+    clearTimeout(placeT); placeT = 0;
+    const ids = Object.keys(places);
+    if (ids.length > PLACE.MAX) ids.sort((a, b) => places[a].t - places[b].t).slice(0, ids.length - PLACE.MAX).forEach(id => { delete places[id]; });
+    try { localStorage.setItem(PLACE.KEY, JSON.stringify({ on: PLACE.ON, at: places })); } catch (err) { /* private mode */ }
+  }
+  function placeSet(id, p) {
+    const o = places[id];
+    if (o && o.k === p.k && o.d === p.d && o.i === p.i) return;
+    p.t = Math.round(Date.now() / 1000); places[id] = p;
+    if (!placeT) placeT = setTimeout(placeKeep, PLACE.SAVE_MS);
+  }
+  function placeToks(el) {                                   // the strip's words as rolling cuts them, without touching the page: [text node, from, to]
+    const out = [], walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode, p = node.parentElement;
+      if (!p || !p.closest(ROLL.PARTS) || (ROLL.SKIP && p.closest(ROLL.SKIP)) || p.classList.contains("rx")) continue;
+      if (p.classList.contains("rw")) { out.push([node, 0, node.nodeValue.length]); continue; }   // already cut: one span, one word
+      const re = /\S+/g; let m;
+      while ((m = re.exec(node.nodeValue))) if (/[\p{L}\p{N}]/u.test(m[0])) out.push([node, m.index, m.index + m[0].length]);
+    }
+    return out;
+  }
+  function placeRect(t) { const r = document.createRange(); r.setStart(t[0], t[1]); r.setEnd(t[0], t[2]); const rs = r.getClientRects(); return rs.length ? rs[0] : r.getBoundingClientRect(); }
+  const placeSig = el => (el.parentElement ? el.parentElement.dataset.id : "") + "|" + el.textContent.length + "|" + (el.classList.contains("st-one") ? 1 : 0) + "|"
+    + el.clientWidth + "|" + el.clientHeight + "|" + el.scrollWidth + "|" + el.scrollHeight;
+  const placeRoom = (el, one) => one ? el.scrollWidth - el.clientWidth > 1 : el.scrollHeight - el.clientHeight > 1;   // is any of it out of view?
+  function placeShow(el, p) {                                // slide the strip so its word k sits where it sat
+    const one = el.classList.contains("st-one");
+    if (!placeRoom(el, one)) return;
+    if (p.k === 0 && p.d === 0) { if (one) el.scrollLeft = 0; else el.scrollTop = 0; el._placeAt = 0; return; }
+    const toks = placeToks(el); if (!toks.length) return;
+    const r = placeRect(toks[Math.max(0, Math.min(p.k, toks.length - 1))]), box = el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+    if (one) el.scrollLeft += p.d === null ? r.left + r.width / 2 - box.left - box.width / 2 : r.left - box.left - p.d * fs;   // d null: from a roll: the word in the middle
+    else el.scrollTop += p.d === null ? r.top + r.height / 2 - box.top - box.height / 2 : r.top - box.top - p.d * fs;
+    el._placeAt = one ? el.scrollLeft : el.scrollTop;          // this slide is ours, not yours: it is not noted as a new place
+  }
+  function placePan() {                                      // a strip just laid out (filled, the blinds moved, a new size) opens where you were
+    if (!PLACE.ON || !strip.on) return;
+    slots.forEach(slot => {
+      const el = stripOf(slot); if (!el || !slot.dataset.id) return;
+      const sig = placeSig(el); if (el._placeSig === sig) return;
+      el._placeSig = sig;
+      if (!PLACE.PAN || (roll.on && slot === slots[current - winStart])) return;   // the strip being rolled: rolling keeps the place
+      const p = places[slot.dataset.id]; if (p) placeShow(el, p);
+    });
+  }
+  function placeNotePan(el) {                                // the line was slid along: note the first word in view and where it sits
+    el._placeRaf = 0;
+    const slot = el.parentElement;
+    if (!PLACE.ON || !PLACE.PAN || roll.on || stRefill.on || !slot || !el.isConnected || slot.hidden || !list.length || slot !== slots[current - winStart]) return;
+    if (el._placeSig !== placeSig(el)) { queueStrip(); return; }   // the layout moved under it (the blinds, the size): not your doing
+    const one = el.classList.contains("st-one");
+    if (!placeRoom(el, one)) return;                         // all of it in view: the place stands for when it is not
+    const at = one ? el.scrollLeft : el.scrollTop;
+    if (el._placeAt != null && Math.abs(at - el._placeAt) < 1) return;   // where placeShow put it: the place it came from stands
+    el._placeAt = null;
+    let k = 0, d = 0;
+    if (one ? el.scrollLeft > 1 : el.scrollTop > 1) {
+      const box = el.getBoundingClientRect(), toks = placeToks(el), fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+      if (!toks.length) return;
+      k = toks.length - 1;
+      for (let j = 0; j < toks.length; j++) { const r = placeRect(toks[j]); if (one ? r.left + r.width / 2 >= box.left : r.top + r.height / 2 >= box.top) { k = j; break; } }
+      const r = placeRect(toks[k]); d = Math.round((one ? r.left - box.left : r.top - box.top) / fs * 100) / 100;
+    }
+    placeSet(slot.dataset.id, { k, d, i: null });
+  }
+  function placeNoteRoll() {                                 // a run was rolled to: that is your place
+    if (!PLACE.ON || !PLACE.ROLL || !roll.on || stRefill.on || !list.length || roll.key !== currentId + "#" + current) return;
+    const slot = rollSlot(); if (!slot || slot.dataset.id !== currentId) return;
+    const words = rollWords(slot), w = words[roll.i]; if (!w) return;
+    const el = stripOf(slot), ws = el ? [...el.querySelectorAll(".rw")] : [], k = ws.indexOf(w);
+    placeSet(currentId, k >= 0 ? { k, d: null, i: null } : { k: Math.max(0, ws.length - 1), d: null, i: roll.i });   // i: a run in a nest under the strip
+  }
+  function placeRollAt(slot, words, edge) {                  // where rolling picks up on this strip (edge: where it would without a place)
+    const p = PLACE.ON && PLACE.ROLL ? places[currentId] : null;
+    if (!p || (roll.pending && PLACE.ACROSS !== "place")) return edge;
+    if (p.i != null && words[p.i]) return p.i;
+    const el = stripOf(slot), ws = el ? el.querySelectorAll(".rw") : [];
+    if (!ws.length) return edge;
+    const at = words.indexOf(ws[Math.max(0, Math.min(p.k, ws.length - 1))]);
+    return at >= 0 ? at : edge;
+  }
 
   // ---------------- strip view (added 2026-11-11) ----------------
   // The Scroll Strips look for this feed: each entry is one strip held between thick rules that run edge
@@ -2858,6 +2955,11 @@ eBook #29765. Public domain.
       return;
     }
     if (!sheetRoot.hidden) return;
+    if (document.body.classList.contains("reading")) {         // round 49: inside a whole work ↓ / ↑ (and the page keys, space) scroll the work; the feed stays put
+      const b = document.querySelector("#reader .rd-body"), page = /^Page| /.test(e.key), d = ["ArrowDown", "PageDown", " "].includes(e.key) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) ? -1 : 0;
+      if (d && b) { e.preventDefault(); b.scrollBy({ top: d * (page ? b.clientHeight * 0.85 : 64), behavior: "smooth" }); }
+      return;
+    }
     if (["ArrowDown", "PageDown", " ", "j"].includes(e.key)) { e.preventDefault(); go(base() + 1); }
     if (["ArrowUp", "PageUp", "k"].includes(e.key))          { e.preventDefault(); go(base() - 1); }
   });
@@ -5145,6 +5247,7 @@ eBook #29765. Public domain.
 
   // Keys (capture, so the feed's own arrows do not scroll under a ball): c = crumple / unravel,
   // arrows = flick, Escape or Enter = unravel; with no ball out, Enter = lock / release, r = roll reading.
+  const KEYS = { ON: true };                                  // round 49: arrows on a laptop (see below); ON false = the old keys
   addEventListener("keydown", e => {
     if (editRoot && !editRoot.hidden) {                      // typing in the editor: the feed's keys stay out of it
       if (e.key === "Escape") closeEdit();
@@ -5155,14 +5258,23 @@ eBook #29765. Public domain.
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "r" || e.key === "R") { e.preventDefault(); setRoll(!roll.on); return; }
       if (e.key === "p" || e.key === "P") { e.preventDefault(); setPoke(!poke.on); return; }
-      if (roll.on) {                                         // roll reading: the feed's own keys roll words
-        const fwd = ["ArrowDown", "ArrowRight", "PageDown", " ", "j"].includes(e.key);
-        if (fwd || ["ArrowUp", "ArrowLeft", "PageUp", "k"].includes(e.key)) {
-          e.preventDefault(); e.stopImmediatePropagation(); rollStep(fwd ? 1 : -1); return;
-        }
+      // round 49 (Jordan): KEYS: on a laptop → rolls forward and ← rolls back (the first press starts roll reading), inside a whole
+      // work too; ↓ / ↑ go to the next strip and back even while rolling (the feed's handler below). Shift + → / ← = a slide's versions.
+      if (KEYS.ON && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        const d = e.key === "ArrowRight" ? 1 : -1;
+        if (e.shiftKey) { if (versionStep(d)) e.preventDefault(); return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!roll.on) { setRoll(true); return; }
+        if (document.body.classList.contains("reading")) rrStep(d); else rollStep(d);
+        return;
+      }
+      if (roll.on) {                                         // roll reading: space, j / k and the page keys roll words (and the arrows, KEYS off)
+        const keys = KEYS.ON ? [[" ", "j", "PageDown"], ["k", "PageUp"]] : [["ArrowDown", "ArrowRight", "PageDown", " ", "j"], ["ArrowUp", "ArrowLeft", "PageUp", "k"]];
+        const fwd = keys[0].includes(e.key);
+        if (fwd || keys[1].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); rollStep(fwd ? 1 : -1); return; }
       }
       if (e.key === "e" || e.key === "E") { e.preventDefault(); openEdit(); return; }
-      if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && versionStep(e.key === "ArrowRight" ? 1 : -1)) { e.preventDefault(); return; }
+      if (!KEYS.ON && (e.key === "ArrowRight" || e.key === "ArrowLeft") && versionStep(e.key === "ArrowRight" ? 1 : -1)) { e.preventDefault(); return; }
       if (e.key === "c" || e.key === "C") { e.preventDefault(); crumple(); }
       else if (e.key === "Enter") { e.preventDefault(); singleTap(null, true); }     // lock / release
       return;
@@ -5225,14 +5337,14 @@ eBook #29765. Public domain.
     const slot = list.length ? slots[current - winStart] : null;
     return slot && !slot.hidden && slot.dataset.kind !== "empty" ? slot : null;
   };
-  function applyRoll() { applyRollCore(); if (strip.portal) portalSync(); }
+  function applyRoll() { applyRollCore(); placeNoteRoll(); if (strip.portal) portalSync(); }
   function applyRollCore() {                                 // catch the right word on the slide in view
     rollRaf = 0;
     if (!roll.on) return;
     const slot = rollSlot();
     if (!slot) return;
     const words = rollWords(slot), key = currentId + "#" + current;
-    if (key !== roll.key) { roll.key = key; roll.i = roll.pending === "end" ? words.length - 1 : 0; }
+    if (key !== roll.key) { roll.key = key; roll.i = placeRollAt(slot, words, roll.pending === "end" ? words.length - 1 : 0); }   // round 50: your place
     roll.pending = null;
     roll.i = Math.max(0, Math.min(words.length - 1, roll.i));
     { const r = runRange(words, roll.i); roll.i = r[0]; words.forEach((w, k) => w.classList.toggle("on", k >= r[0] && k < r[1])); }   // the run, not just one word
@@ -5251,6 +5363,7 @@ eBook #29765. Public domain.
     const i0 = roll.i, id0 = currentId;
     heart.depth++;
     let r; try { r = rollStepCore(dir, opts); } finally { heart.depth--; }
+    placeNoteRoll();                                         // round 50
     if (r && !heart.depth && (roll.i !== i0 || currentId !== id0)) heartStep();
     return r;
   }
@@ -5698,6 +5811,7 @@ eBook #29765. Public domain.
       return;
     }
     slots.forEach(fitStrip);
+    placePan();                                              // round 50: each strip where you were in it
     placePins(); placeFrame();
   }
   const queueStrip = () => { if (!stRaf) stRaf = requestAnimationFrame(applyStrip); };
@@ -6951,6 +7065,23 @@ eBook #29765. Public domain.
   }
   sheet.addEventListener("click", e => { const b = e.target.closest("[data-side]"); if (b) setSideRight(b.dataset.side); });
 
+  // round 50: PLACE (see its config by roll): the one line slid along is noted as it moves; the menu switch; kept as the app goes
+  document.addEventListener("scroll", e => {
+    const el = e.target;
+    if (!PLACE.ON || !el || el.nodeType !== 1 || el._placeRaf || !el.matches(".slide > .sentence, .slide > h1.word")) return;
+    el._placeRaf = requestAnimationFrame(() => placeNotePan(el));
+  }, { capture: true, passive: true });
+  addEventListener("pagehide", () => { if (placeT) placeKeep(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && placeT) placeKeep(); });
+  function syncPlace() { sheet.querySelectorAll("[data-place]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.place === "on") === PLACE.ON ? "true" : "false")); }
+  function setPlace(on) {
+    PLACE.ON = on === undefined ? !PLACE.ON : !!on;
+    if (PLACE.ON) slots.forEach(sl => { const el = stripOf(sl); if (el) delete el._placeSig; });   // back on: each strip finds its place again
+    placeKeep(); syncPlace(); queueStrip(); return PLACE.ON;
+  }
+  sheet.addEventListener("click", e => { const b = e.target.closest("[data-place]"); if (b) { setPlace(b.dataset.place === "on"); buzz(ROLL.HAPTIC_ON); } });
+  syncPlace();
+
   // ---- one line, not rolling: a tap feeds the text along, so what the screen cuts off can be read ----
   function tapFeed(x) {                                      // true if the tap moved the line
     if (!strip.on || roll.on || ball || !list.length || stScroll.on) return false;
@@ -7235,7 +7366,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, openSearch, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, openSearch, KEYS, PLACE, setPlace, placeKeep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
