@@ -5,11 +5,17 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.GZIPInputStream;
 
 /** Scrollio: the one-file app (assets/index.html) in a WebView. Links to sources open in the browser. */
 public class MainActivity extends Activity {
@@ -40,7 +46,28 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
+        web.addJavascriptInterface(new Library(), "ScrollioBridge");
         if (state == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(state);
+    }
+
+    /** Scrolio's library: the whole text of a quoted work, from the APK's assets (works/<key>.txt.gz), for the reading layer. */
+    public class Library {
+        @JavascriptInterface
+        public String work(String key) {
+            if (key == null || !key.matches("[a-z0-9-]{1,40}")) return "";
+            try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gz"), 65536)) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536]; int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            } catch (IOException e) { return ""; }
+        }
+    }
+
+    /** The phone's back button closes the whole work first (if it is open), and only then leaves the app. */
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("(window.__scrollioBack && window.__scrollioBack()) ? 1 : 0", v -> { if (!"1".equals(v)) finish(); });
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
