@@ -897,25 +897,49 @@ eBook #29765. Public domain.
   .def-prog.helix i { background: var(--hx-silver) 0 50% / 15px 8px repeat-x; }
   .def-prog.helix.done i { background-image: var(--hx-gold); }
   /* round 24: the door handle (see DOOR) */
-  #door-handle { position: fixed; left: 0; top: 0; width: var(--dh-w); height: var(--dh-h); z-index: 8; pointer-events: none; }   /* round 27: above the strip's rule handles (#st-pins, 7), now that the lever sits on the rule */
-  #door-handle[hidden] { display: none; }
-  #door-handle .dh-plate { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; user-select: none; }
-  #door-handle .dh-plate[hidden] { display: none; }
+  .dh-box { position: fixed; left: 0; top: 0; width: var(--dh-w); height: var(--dh-h); z-index: 8; pointer-events: none; }   /* round 27: above the strip's rule handles (#st-pins, 7), now that the lever sits on the rule */
+  .dh-box[hidden] { display: none; }
+  .dh-box .dh-plate { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+  .dh-box .dh-plate[hidden] { display: none; }
   body.door-progress .st-pbar { display: none !important; }   /* round 25: the lever is the progress */
-  #door-handle .dh-arm { position: absolute; left: var(--dh-shift, 0px); top: var(--dh-top); height: var(--dh-lh); filter: drop-shadow(-1px 4px 3px rgba(60, 35, 18, .42)); pointer-events: none; }
-  #door-handle .dh-lever { position: absolute; left: 0; top: 0; height: 100%; display: flex; transform-origin: var(--dh-ox) var(--dh-oy);
+  .dh-box .dh-arm { position: absolute; left: var(--dh-shift, 0px); top: var(--dh-top); height: var(--dh-lh); filter: drop-shadow(-1px 4px 3px rgba(60, 35, 18, .42)); pointer-events: none; }
+  .dh-box .dh-lever { position: absolute; left: 0; top: 0; height: 100%; display: flex; transform-origin: var(--dh-ox) var(--dh-oy);
     transform: rotate(var(--dh-a, 0deg)); transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); pointer-events: none; touch-action: none; }
-  #door-handle.dh-drag .dh-lever, #door-handle.dh-snap .dh-lever { transition: none; }
-  #door-handle .dh-lever i { display: block; height: 100%; flex: none; background: no-repeat 0 0 / 100% 100%; touch-action: none; }
-  #door-handle .dh-root { width: var(--dh-root); background-image: var(--dh-art-root) !important; pointer-events: auto; }
-  #door-handle .dh-mid { width: calc(var(--dh-mid) + var(--dh-x, 0px)); background-image: var(--dh-art-mid) !important; transition: width .25s ease-out; }
-  #door-handle .dh-tip { width: var(--dh-tip); background-image: var(--dh-art-tip) !important; pointer-events: auto; }
-  #door-handle.dh-spring .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* done, or reset: it springs into place */
-  #door-handle .dh-lever { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), filter .6s ease; }
-  #door-handle.dh-gold .dh-lever { filter: var(--dh-gold); }
+  .dh-box.dh-drag .dh-lever, .dh-box.dh-snap .dh-lever { transition: none; }
+  .dh-box .dh-lever i { display: block; height: 100%; flex: none; background: no-repeat 0 0 / 100% 100%; touch-action: none; }
+  .dh-box .dh-root { width: var(--dh-root); background-image: var(--dh-art-root) !important; pointer-events: auto; }
+  .dh-box .dh-mid { width: calc(var(--dh-mid) + var(--dh-x, 0px)); background-image: var(--dh-art-mid) !important; transition: width .25s ease-out; }
+  .dh-box .dh-tip { width: var(--dh-tip); background-image: var(--dh-art-tip) !important; pointer-events: auto; }
+  .dh-box.dh-spring .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* done, or reset: it springs into place */
+  .dh-box .dh-lever { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), filter .6s ease; }
+  .dh-box.dh-gold .dh-lever { filter: var(--dh-gold); }
   /* round 34: the rod under the words being rolled, gold; the knob at the end of the run */
-  #door-handle .dh-run { width: var(--dh-u, 0px); background-image: var(--dh-art-mid) !important; filter: var(--dh-gold); transition: width .25s ease-out; }
-  #door-handle.dh-gold .dh-run { filter: none; }
+  .dh-box .dh-run { width: var(--dh-u, 0px); background-image: var(--dh-art-mid) !important; filter: var(--dh-gold); transition: width .25s ease-out; }
+  .dh-box.dh-gold .dh-run { filter: none; }
+  /* round 37: the mirror lever on the right; when the two meet in the middle, the gems shine */
+  .dh-box.dh-r { left: auto; right: 0; }
+  .dh-box.dh-r .dh-mirror { position: absolute; inset: 0; transform: scaleX(-1); }
+  .dh-box .dh-tip { position: relative; }
+  .dh-box.dh-meet .dh-tip { animation: dh-gemglow 2.4s ease-in-out var(--dh-shine-delay, .75s) infinite; }
+  .dh-box.dh-meet .dh-tip::after { content: "\2726"; position: absolute; right: calc(var(--dh-gem, 10px) - .5em); top: var(--dh-oy, 50%); width: 1em; margin-top: -.55em; text-align: center; font: 400 15px/1 system-ui, sans-serif;
+    color: #fff7cf; text-shadow: 0 0 5px #ffd76a, 0 0 11px #ffbf2e; pointer-events: none;
+    animation: dh-twinkle 1.2s cubic-bezier(.2,.8,.2,1) var(--dh-shine-delay, .75s) both, dh-glint 2.4s ease-in-out calc(var(--dh-shine-delay, .75s) + 1.2s) infinite; }
+  @keyframes dh-twinkle { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 40% { transform: scale(1.7) rotate(15deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+  @keyframes dh-glint { 0%, 100% { transform: scale(1) rotate(0deg); opacity: .85; } 50% { transform: scale(1.3) rotate(20deg); opacity: 1; } }
+  @keyframes dh-gemglow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 214, 90, .6)); } 50% { filter: drop-shadow(0 0 9px rgba(255, 214, 90, 1)); } }
+  @media (prefers-reduced-motion: reduce) { .dh-box.dh-meet .dh-tip, .dh-box.dh-meet .dh-tip::after { animation: none; } }
+  /* round 38: the north star, and the whole text glowing */
+  #north-star { position: fixed; left: 0; top: 0; width: 30px; height: 30px; z-index: 9; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #north-star[hidden] { display: none; }
+  #north-star svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 4px rgba(255, 214, 106, .95)); }
+  #north-star.born svg { animation: ns-born 1.1s cubic-bezier(.2,.8,.2,1) both, ns-twinkle 2.6s ease-in-out 1.1s infinite; }
+  #north-star.lit svg { filter: drop-shadow(0 0 6px #fff3b0) drop-shadow(0 0 14px rgba(255, 196, 64, .95)); }
+  @keyframes ns-born { 0% { transform: scale(0) rotate(-120deg); opacity: 0; } 55% { transform: scale(1.6) rotate(12deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+  @keyframes ns-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  body.door-swing #north-star, #crumple-layer:not([hidden]) ~ #north-star { display: none; }
+  .slide.all-glow > .sentence, .slide.all-glow > h1.word, .slide.all-glow .def { text-shadow: 0 0 9px rgba(255, 206, 84, .95), 0 0 22px rgba(255, 190, 60, .55); animation: all-glow 2.8s ease-in-out infinite; }
+  @keyframes all-glow { 50% { text-shadow: 0 0 14px rgba(255, 214, 100, 1), 0 0 30px rgba(255, 190, 60, .7); } }
+  @media (prefers-reduced-motion: reduce) { #north-star.born svg, .slide.all-glow > .sentence, .slide.all-glow > h1.word, .slide.all-glow .def { animation: none; } }
   /* round 34: ghost corners: the capture corners still move, unseen */
   body.corners-ghost #st-frame i, body.corners-ghost #st-frame b, body.corners-ghost #st-frame u { opacity: 0 !important; }
   #run-pick button[data-ghost] { border-left: 1px solid rgba(245,245,247,.16); border-radius: 0 999px 999px 0; white-space: nowrap; }
@@ -5572,6 +5596,13 @@ eBook #29765. Public domain.
                  // round 36 (Jordan's red mark): PLACE "below" = the lever sits at the left edge just under the slide's last piece (the mood pill),
                  // BELOW_GAP px from it to the lever's axis; "strip" = under the strip, as before. FOLLOW_LINE true still puts it under the line read.
                  PLACE: "below", BELOW_GAP: 22,
+                 // round 37 (Jordan): MIRROR: a second lever on the right edge, mirrored, that works the same. ON = the two grow toward each other,
+                 // each by the words being rolled (the gold rod at each knob is the run's share), and meet in the middle at the end of the strip;
+                 // then the gems shine (SHINE_DELAY ms after, HAPTIC_MEET). Off = one lever, the knob level with the end of the run.
+                 MIRROR: { ON: true, SHINE_DELAY: 750, HAPTIC_MEET: [10, 40, 10, 40, 30], GEM: 50,
+                   // round 38 (Jordan): GAP px left between the two knobs when they meet; STAR: a north star is born there (DELAY ms after they
+                   // meet); a tap on it makes the whole text glow (GLOW), another tap lets it rest
+                   GAP: 16, STAR: { ON: true, SIZE: 30, DELAY: 1150, HAPTIC_BORN: [6, 50, 12], HAPTIC_TAP: [8, 30, 16], GLOW: true } },
                  DONE: "gold", GOLD: "sepia(.85) saturate(2.4) hue-rotate(-6deg) brightness(1.2) contrast(1.06) drop-shadow(0 0 4px rgba(255, 206, 84, .8))", SPRING_MS: 750,
                  PULL: 0.7, MAX_DEG: 40, OPEN_DEG: 24, LOCKED_DEG: 7, SWING_DEG: -96, SWING_MS: 640, ARRIVE_MS: 480, PERSPECTIVE: 1100,
                  HAPTIC_OPEN: [20, 40, 60], HAPTIC_LOCKED: [8, 40, 8],
@@ -5585,7 +5616,16 @@ eBook #29765. Public domain.
   dh.id = "door-handle"; dh.hidden = true; dh.setAttribute("aria-hidden", "true");
   dh.innerHTML = '<img class="dh-plate" alt="" draggable="false"><div class="dh-arm"><div class="dh-lever"><i class="dh-root"></i><i class="dh-mid"></i><i class="dh-run"></i><i class="dh-tip"></i></div></div>';
   dway.id = "door-way"; dway.setAttribute("aria-hidden", "true"); dway.innerHTML = "<b></b>";
-  document.body.appendChild(dh); document.body.insertBefore(dway, document.body.firstChild);
+  dh.className = "dh-box";
+  const dhR = document.createElement("div");                // round 37: the mirror lever
+  dhR.id = "door-handle-r"; dhR.className = "dh-box dh-r"; dhR.hidden = true; dhR.setAttribute("aria-hidden", "true");
+  dhR.innerHTML = '<div class="dh-mirror">' + dh.innerHTML + "</div>";
+  const dhs = [dh, dhR];
+  const nstar = document.createElement("button");           // round 38: the north star between the knobs
+  nstar.type = "button"; nstar.id = "north-star"; nstar.hidden = true; nstar.setAttribute("aria-label", "North star: let the whole text glow");
+  nstar.innerHTML = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><defs><radialGradient id="ns-g"><stop offset="0" stop-color="#fffef4"/><stop offset=".45" stop-color="#ffe9a3"/><stop offset="1" stop-color="#e0a92e"/></radialGradient></defs>' +
+                    '<path d="M0-12L1.7-1.7L6.5 0L1.7 1.7L0 12L-1.7 1.7L-6.5 0L-1.7-1.7Z" fill="url(#ns-g)"/><path d="M0-5L.9-.9L5 0L.9.9L0 5L-.9.9L-5 0L-.9-.9Z" transform="rotate(45)" fill="#fff6cc" opacity=".85"/><circle r="1.5" fill="#fff"/></svg>';
+  document.body.appendChild(dh); document.body.appendChild(dhR); document.body.appendChild(nstar); document.body.insertBefore(dway, document.body.firstChild);
   (function () {
     if (!DOOR.HUB) DOOR.PIVOT = DOOR.PIVOT_EDGE;               // the arm turns where it leaves the screen's edge
     const K = DOOR.K, R = dh.style, P = DOOR.PIVOT;
@@ -5597,9 +5637,15 @@ eBook #29765. Public domain.
     R.setProperty("--dh-ox", P[0] * K + "px"); R.setProperty("--dh-oy", (P[1] - DOOR.LEVER_TOP) * K + "px");
     R.setProperty("--dh-root", DOOR.SLICES[0] * K + "px"); R.setProperty("--dh-mid", DOOR.SLICES[1] * K + "px"); R.setProperty("--dh-tip", DOOR.SLICES[2] * K + "px");
     R.setProperty("--dh-art-root", "url(" + (DOOR.HUB ? DOOR.ART.rootHub : DOOR.ART.root) + ")"); R.setProperty("--dh-art-mid", "url(" + DOOR.ART.mid + ")"); R.setProperty("--dh-art-tip", "url(" + DOOR.ART.tip + ")");
+    R.setProperty("--dh-gem", DOOR.MIRROR.GEM * K + "px"); R.setProperty("--dh-shine-delay", DOOR.MIRROR.SHINE_DELAY + "ms");
+    for (let k = 0; k < R.length; k++) { const p = R[k]; if (p.startsWith("--")) dhR.style.setProperty(p, R.getPropertyValue(p)); }   // the mirror wears the same art
+    dhR.querySelector(".dh-plate").hidden = true;
   })();
-  const dhLever = dh.querySelector(".dh-lever");
-  function doorAngle(a) { door.a = a; dh.style.setProperty("--dh-a", a.toFixed(2) + "deg"); }
+  const dhLever = dh.querySelector(".dh-lever"), dhLeverR = dhR.querySelector(".dh-lever");
+  function doorAngle(a) {                                    // the lever in your hand turns (both rest together)
+    door.a = a; const v = a.toFixed(2) + "deg";
+    if (a === 0) dhs.forEach(h => h.style.setProperty("--dh-a", v)); else (door.box || dh).style.setProperty("--dh-a", v);
+  }
   function doorAtStart() {                                   // the start of a strip: nothing read past its first run (or its first view)
     const slot = list.length ? slots[current - winStart] : null, el = slot ? stripOf(slot) : null;
     if (!el || stRefill.on) return !stRefill.on;
@@ -5611,6 +5657,10 @@ eBook #29765. Public domain.
     const kids = [...slot.children].filter(k => k.offsetParent !== null && !k.classList.contains("va"));
     for (let k = kids.length - 1; k >= 0; k--) { const b = kids[k].getBoundingClientRect(); if (b.height > 0) return b.bottom; }
     return null;
+  }
+  function doorSpan(el) {                                    // round 37: { a, b }: where the run being rolled starts and ends, as shares of the strip's words
+    const ws = [...el.querySelectorAll(".rw")], on = el.querySelectorAll(".rw.on"); if (!ws.length || !on.length) return null;
+    return { a: ws.indexOf(on[0]) / ws.length, b: (ws.indexOf(on[on.length - 1]) + 1) / ws.length };
   }
   function doorRun(el) {                                     // round 34: the words being rolled, on the line where the run begins: { left, right, bottom }
     const ons = el.querySelectorAll(".rw.on"); if (!ons.length) return null;
@@ -5634,14 +5684,14 @@ eBook #29765. Public domain.
   function doorTick() {                                      // every frame: where the handle sits and how far it has stretched
     const slot = list.length ? slots[current - winStart] : null, el = slot && !slot.hidden ? stripOf(slot) : null;
     const show = door.on && !!el && !ball && !strip.portal;
-    if (dh.hidden === show) dh.hidden = !show;
-    if (!show) { document.body.classList.remove("door-progress"); return; }
-    const U = DOOR.UNDERLINE, run = U && U.ON && roll.on ? doorRun(el) : null;   // round 34: the words being rolled
+    dhs.forEach(h => { const hide = !show || (h === dhR && !DOOR.MIRROR.ON); if (h.hidden !== hide) h.hidden = hide; });
+    if (!show) { document.body.classList.remove("door-progress"); starTick(false); return; }
+    const MIR = DOOR.MIRROR && DOOR.MIRROR.ON, U = DOOR.UNDERLINE, run = U && U.ON && roll.on && !MIR ? doorRun(el) : null;   // round 34: the words being rolled
     if (!door.busy) {
       const r = el.getBoundingClientRect(), low = DOOR.PLACE === "below" ? doorBelow(slot) : null;
       const base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : low !== null ? low + DOOR.BELOW_GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
       const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, base));
-      if (Math.abs(y - door.y) > 0.5) { door.y = y; dh.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }
+      if (Math.abs(y - door.y) > 0.5) { door.y = y; dhs.forEach(h => { h.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
     }
     document.body.classList.toggle("door-progress", !!DOOR.PROGRESS);   // the lever is the progress: the line under the strip steps aside
     const pr = doorProgress(el), rest = (DOOR.SLICES[0] + DOOR.SLICES[1] + DOOR.SLICES[2] - (DOOR.HUB ? 0 : DOOR.HUB_CUT)) * DOOR.K;
@@ -5651,13 +5701,36 @@ eBook #29765. Public domain.
       const K = DOOR.K, T = DOOR.SLICES[2] * K, start = (DOOR.HUB ? 0 : -DOOR.HUB_CUT * K) + (DOOR.SLICES[0] + DOOR.SLICES[1]) * K, end = Math.min(innerWidth, run.right);
       u = Math.max(0, end - run.left - T); x = Math.max(0, end - T - u - start); u = Math.max(0, end - T - start - x);   // a run near the edge: the rod can't be shorter than at rest
     }
-    if (Math.abs(u - (door.u || 0)) > 0.5) { door.u = u; dh.style.setProperty("--dh-u", u.toFixed(1) + "px"); }
-    if (pr.done !== door.done) {
-      door.done = pr.done; dh.classList.toggle("dh-home", pr.done); dh.classList.toggle("dh-gold", pr.done && gold);
-      dh.classList.add("dh-spring"); clearTimeout(door.springT); door.springT = setTimeout(() => dh.classList.remove("dh-spring"), DOOR.SPRING_MS + 80);
+    if (MIR) {                                               // round 37: two levers, each reaching half way; the run's share is the gold rod
+      const S = Math.max(0, innerWidth / 2 - rest - (DOOR.MIRROR.GAP || 0) / 2), sp = roll.on && !pr.done ? doorSpan(el) : null;   // round 38: they stop GAP apart
+      if (pr.done) { x = S; u = 0; } else if (sp) { x = sp.a * S; u = (sp.b - sp.a) * S; } else { x = pr.p * S; u = 0; }
     }
-    if (Math.abs(x - door.x) > 0.5) { door.x = x; dh.style.setProperty("--dh-x", x.toFixed(1) + "px"); }
+    if (Math.abs(u - (door.u || 0)) > 0.5) { door.u = u; dhs.forEach(h => h.style.setProperty("--dh-u", u.toFixed(1) + "px")); }
+    if (pr.done !== door.done) {
+      door.done = pr.done; dhs.forEach(h => { h.classList.toggle("dh-home", pr.done); h.classList.toggle("dh-gold", pr.done && gold); h.classList.toggle("dh-meet", pr.done && MIR); h.classList.add("dh-spring"); });
+      clearTimeout(door.springT); door.springT = setTimeout(() => dhs.forEach(h => h.classList.remove("dh-spring")), DOOR.SPRING_MS + 80);
+      clearTimeout(door.meetT); if (pr.done && MIR) door.meetT = setTimeout(() => { if (door.done) buzz(DOOR.MIRROR.HAPTIC_MEET); }, DOOR.MIRROR.SHINE_DELAY);
+    }
+    if (Math.abs(x - door.x) > 0.5) { door.x = x; dhs.forEach(h => h.style.setProperty("--dh-x", x.toFixed(1) + "px")); }
+    starTick(MIR && pr.done && !door.busy);
   }
+  // round 38: the north star is born where the knobs meet; a tap lets the whole text glow (the glow belongs to that strip, until it is reset or left)
+  let glowSlot = null, glowId = null;
+  function glowOff() { if (glowSlot) glowSlot.classList.remove("all-glow"); glowSlot = null; glowId = null; nstar.classList.remove("lit"); }
+  function starTick(on) {
+    const ST = DOOR.MIRROR.STAR; on = on && ST && ST.ON;
+    if (!on) { clearTimeout(door.starT); door.starT = 0; if (!nstar.hidden) { nstar.hidden = true; nstar.classList.remove("born"); } glowOff(); return; }
+    if (nstar.hidden && !door.starT) door.starT = setTimeout(() => { door.starT = 0; if (!door.done) return; nstar.hidden = false; nstar.classList.remove("born"); void nstar.offsetWidth; nstar.classList.add("born"); buzz(ST.HAPTIC_BORN); }, ST.DELAY);
+    if (!nstar.hidden) { const z = ST.SIZE; nstar.style.width = nstar.style.height = z + "px"; nstar.style.left = (innerWidth / 2 - z / 2) + "px"; nstar.style.top = (door.y - z / 2) + "px"; }
+    if (glowSlot && (glowId !== currentId || !glowSlot.classList.contains("active"))) glowOff();
+  }
+  nstar.addEventListener("click", e => {
+    e.stopPropagation();
+    const slot = list.length ? slots[current - winStart] : null; if (!slot || !DOOR.MIRROR.STAR.GLOW) return;
+    if (glowSlot === slot) { glowOff(); buzz(DOOR.MIRROR.STAR.HAPTIC_TAP); return; }
+    glowOff(); glowSlot = slot; glowId = currentId; slot.classList.add("all-glow"); nstar.classList.add("lit"); buzz(DOOR.MIRROR.STAR.HAPTIC_TAP);
+  });
+  ["pointerdown", "pointerup", "touchstart", "touchend"].forEach(t => nstar.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   function doorPull() { return door.pull === "next" ? doorNext() : [DOOR.REFRESH_NAME, "refresh"]; }
   function doorNext() { const F = DOOR.FEEDS, k = journeyActive() ? "journey" : mode, i = F.findIndex(f => f[1] === k); return F[(i + 1) % F.length]; }
   function doorGo(f) {                                       // step into that feed, from its start
@@ -5674,19 +5747,19 @@ eBook #29765. Public domain.
     document.body.classList.add("door-swing");
     feed.style.background = getComputedStyle(document.body).backgroundColor;   // a solid door while it swings
     feed.style.transformOrigin = "100% 50%";
-    const hr = dh.getBoundingClientRect(); dh.style.transformOrigin = (innerWidth - hr.left) + "px " + (innerHeight / 2 - hr.top) + "px";
+    dhs.forEach(h => { const hr = h.getBoundingClientRect(); h.style.transformOrigin = (innerWidth - hr.left) + "px " + (innerHeight / 2 - hr.top) + "px"; });
     const P = "perspective(" + DOOR.PERSPECTIVE + "px) ", kf = [{ transform: P + "rotateY(0deg)" }, { transform: P + "rotateY(" + DOOR.SWING_DEG + "deg)" }];
     const opt = { duration: DOOR.SWING_MS, easing: "cubic-bezier(.45,0,.7,.45)", fill: "forwards" };
     dway.classList.add("on");
-    const a1 = feed.animate(kf, opt); dh.animate(kf, opt);
+    const a1 = feed.animate(kf, opt); dhs.forEach(h => h.animate(kf, opt));
     a1.onfinish = () => {
       doorGo(f);
-      feed.getAnimations().forEach(a => a.cancel()); dh.getAnimations().forEach(a => a.cancel());
-      dh.classList.add("dh-snap"); doorAngle(0); door.y = -1; door.x = -1;
+      feed.getAnimations().forEach(a => a.cancel()); dhs.forEach(h => h.getAnimations().forEach(a => a.cancel()));
+      dhs.forEach(h => h.classList.add("dh-snap")); doorAngle(0); door.y = -1; door.x = -1;
       const a2 = feed.animate([{ transform: "scale(.86)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: DOOR.ARRIVE_MS, easing: "cubic-bezier(.2,.8,.2,1)" });
-      dh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DOOR.ARRIVE_MS });
+      dhs.forEach(h => h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DOOR.ARRIVE_MS }));
       dway.classList.remove("on");
-      a2.onfinish = () => { document.body.classList.remove("door-swing"); dh.classList.remove("dh-snap"); feed.style.transformOrigin = ""; feed.style.background = ""; dh.style.transformOrigin = ""; door.busy = false; popup(DOOR.MSG(f[0]), null); };
+      a2.onfinish = () => { document.body.classList.remove("door-swing"); dhs.forEach(h => { h.classList.remove("dh-snap"); h.style.transformOrigin = ""; }); feed.style.transformOrigin = ""; feed.style.background = ""; door.busy = false; popup(DOOR.MSG(f[0]), null); };
     };
     return true;
   }
@@ -5768,34 +5841,38 @@ eBook #29765. Public domain.
   function setHistButtons(on) { hist.buttons = on === undefined ? !hist.buttons : !!on; histSave(); hist.key = ""; histSync(); return hist.buttons; }
   if (histBox) histBox.addEventListener("click", e => { const b = e.target.closest("[data-hist]"); if (b && !b.disabled) histStep(+b.dataset.hist); });
   sheet.addEventListener("click", e => { if (e.target.closest("[data-histbtns]")) setHistButtons(); });
-  dhLever.addEventListener("pointerdown", e => {
+  const doorDown = e => {
     if (door.busy || (e.pointerType === "mouse" && e.button !== 0)) return;
+    door.box = e.currentTarget.closest(".dh-box") || dh;     // round 37: whichever lever is in your hand
     e.preventDefault(); e.stopPropagation();
     histNote(true);                                          // round 29: the strip you're on is remembered before the lever moves
     const atStart = doorAtStart(), fwdAny = HISTORY.ON && histLeverFwd(), fwd = fwdAny && (!HISTORY.FWD_AT_START || atStart);
     door.drag = { y: e.clientY, id: e.pointerId, open: atStart, dy: 0, up: 0, fwd, fwdLater: fwdAny && !fwd, armed: 0 };
     try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
-    dh.classList.add("dh-drag");
-  });
-  dhLever.addEventListener("pointermove", e => {
+    door.box.classList.add("dh-drag");
+  };
+  const doorMove = e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
     e.stopPropagation(); const raw = e.clientY - d.y; d.dy = Math.max(0, raw); d.up = HISTORY.ON ? Math.max(0, -raw) : 0;
     if (d.up > 0) doorAngle(-Math.min(HISTORY.UP_DEG, d.up * DOOR.PULL));   // round 29: turned upwards = back
     else doorAngle(d.open || d.fwd ? Math.min(DOOR.MAX_DEG, d.dy * DOOR.PULL) : DOOR.LOCKED_DEG * (1 - Math.exp(-d.dy / 40)));   // locked: it gives a little, no more
     const arm = door.a <= -HISTORY.BACK_DEG ? -1 : d.fwd && door.a >= DOOR.OPEN_DEG ? 1 : 0;
     if (arm !== d.armed) { d.armed = arm; if (arm) buzz(HISTORY.HAPTIC_ARM); }   // a small click where letting go will step
-  });
+  };
   const doorUp = e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
-    e.stopPropagation(); door.drag = null; dh.classList.remove("dh-drag");
+    e.stopPropagation(); door.drag = null; dhs.forEach(h => h.classList.remove("dh-drag"));
     if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
     if (d.fwd && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
     if (d.open && door.a >= DOOR.OPEN_DEG) { doorOpen(); return; }
     if (!d.open && d.dy > 12) { buzz(DOOR.HAPTIC_LOCKED); popup(d.fwdLater ? HISTORY.MSG_FWD_LOCKED : DOOR.MSG_LOCKED, null); }
     doorAngle(0);
   };
-  dhLever.addEventListener("pointerup", doorUp); dhLever.addEventListener("pointercancel", doorUp);
-  ["click", "touchstart", "touchend"].forEach(t => dhLever.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  [dhLever, dhLeverR].forEach(lv => {                      // both levers work the same
+    lv.addEventListener("pointerdown", doorDown); lv.addEventListener("pointermove", doorMove);
+    lv.addEventListener("pointerup", doorUp); lv.addEventListener("pointercancel", doorUp);
+    ["click", "touchstart", "touchend"].forEach(t => lv.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  });
   function setDoor(on) {
     door.on = on === undefined ? !door.on : !!on;
     doorSave(); syncDoor(); return door.on;
