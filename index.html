@@ -913,6 +913,12 @@ eBook #29765. Public domain.
   #door-handle.dh-spring .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* done, or reset: it springs into place */
   #door-handle .dh-lever { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), filter .6s ease; }
   #door-handle.dh-gold .dh-lever { filter: var(--dh-gold); }
+  /* round 34: the rod under the words being rolled, gold; the knob at the end of the run */
+  #door-handle .dh-run { width: var(--dh-u, 0px); background-image: var(--dh-art-mid) !important; filter: var(--dh-gold); transition: width .25s ease-out; }
+  #door-handle.dh-gold .dh-run { filter: none; }
+  /* round 34: ghost corners: the capture corners still move, unseen */
+  body.corners-ghost #st-frame i, body.corners-ghost #st-frame b, body.corners-ghost #st-frame u { opacity: 0 !important; }
+  #run-pick button[data-ghost] { border-left: 1px solid rgba(245,245,247,.16); border-radius: 0 999px 999px 0; white-space: nowrap; }
   /* round 31: the Focus strip under each quote, edge to edge, and its details */
   .slide > .fx-strip { align-self: stretch; flex: none; position: relative; z-index: 2; height: 26px; margin: 12px -28px 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: .7em; padding: 0 36px;
     border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
@@ -1005,6 +1011,10 @@ eBook #29765. Public domain.
   #tour .t-why li { font-size: 13px; line-height: 1.35; margin: 0 14px 8px 30px; }
   .tour-box small { margin-left: 6px; }
   /* ---- people lock, source fine print inside the strip, comparison (added 2026-11-11) ---- */
+  .slide .source.opens { cursor: pointer; }   /* round 33: the source line is a link to the text */
+  .slide .source .nm { font-weight: 700; color: inherit; }
+  .slide .source .place { font-weight: 400; opacity: .82; }
+  .slide .source .go { font-style: normal; font-weight: 400; opacity: .5; margin-left: .35em; font-size: .85em; }
   .slide .provenance .who { font-weight: 700; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
   .slide .provenance .who.on { color: var(--glow); text-decoration-style: solid; }
   body.strips .slide .provenance .who.on { color: color-mix(in srgb, var(--glow) 60%, var(--st-ink)); }
@@ -2410,8 +2420,8 @@ eBook #29765. Public domain.
       const stx = srcText(e), surl = stx ? srcUrl(e) : "";
       s.innerHTML = '<p class="sentence' + long + quoted + (stx ? " has-src" : "") + '">' + emphasize(e.text, e.uses) + "</p>" +
         (stx ? '<p class="srcline"' + (surl ? ' data-src="' + ESC(surl) + '"' : "") + ">" + ESC(stx) + "<i></i></p>" : "") +
-        '<p class="source provenance">' + provHtml(e, prov) + "</p>" +
-        (peopleOf(e).length ? '<p class="source byline">' + (e.status === "attributed" ? '<i class="attr">' + ESC(PEOPLE.ATTRIBUTED) + "</i> · " : "") + peopleOf(e).map(nm => '<b class="who' + (who.has(nm) ? " on" : "") + '" data-who="' + ESC(nm) + '">' + ESC(nm) + "</b>").join(" · ") + "</p>" : "") +
+        '<p class="source provenance' + provOpenAttr(e) + ">" + provHtml(e, prov) + "</p>" +
+        bylineHtml(e) +                                       // round 33: names · place, a tap opens the text there
         (FX_READY && e.origin === "quote" ? fxStripHtml(i) : "") +     // round 31: the Focus strip, always showing
         '<span class="tag">' + ESC(tag) + "</span>" +
         (fsum ? '<p class="facetline">' + ESC(fsum) + "</p>" : "") + vaReadout(e, i);
@@ -2434,7 +2444,7 @@ eBook #29765. Public domain.
     const cls = text.length > 16 ? "word xlong" : text.length > 11 ? "word long" : "word";
     s.innerHTML = '<h1 class="' + cls + '">' + ESC(text) + '</h1><p class="defs-hint">' + defsHint() + '</p><div class="defs">' +
       defs.map(d => '<p class="def">' + ESC(d.text) + (d.label ? '<span class="src">' + ESC(d.label) + "</span>" : "") + "</p>").join("") +
-      '</div><span class="tag">' + ESC(tag) + "</span>";
+      '</div>' + (FX_READY ? fxStripHtml(i) : "") + '<span class="tag">' + ESC(tag) + "</span>";   // round 32: word slides get the Focus strip too
   }
 
   // Debug only (?debug=1 or the "v/a" chip): faint position dot on a tiny circumplex + numbers.
@@ -3696,6 +3706,14 @@ eBook #29765. Public domain.
   // push it back up to tuck them away. A new slide starts tucked. PROV.HIDE false = always shown, as before.
   // round 28: SHOW_ID puts each line's permanent number (uid, e.g. Q00412) at the end of its provenance, so a line can be named exactly.
   const PROV = { HIDE: true, PULL: 34, HAPTIC: 12, SHOW_ID: true };
+  // round 33 (Jordan): PROVTAP. MODE "open" = a tap on the source line (the names, and the full line when pulled down) opens the text
+  // online at that place; "lock" = the old way (a name locks the feed on that person). PLACE: the verse, act and scene, chapter or
+  // numbered saying sits beside the names (printed page numbers to come as editions are checked; none of the texts have them yet).
+  // FRAGMENT: the link carries the quote's first words (WORDS, at least MIN_WORDS) so the browser scrolls to them; if the source's
+  // wording differs (modern spelling), the page simply opens at its top. A Gutenberg book page opens as its readable text.
+  const PROVTAP = { MODE: "open", PLACE: true, PLACE_SKIP: /^(modern spelling)$/i, ARROW: true, FRAGMENT: true, WORDS: 6, MIN_WORDS: 3, MOVE: 10, TAP_MS: 600,
+                    HAPTIC: [12, 30, 12], MSG: "opening the source\u2026",
+                    GUTENBERG_TEXT: num => "https://www.gutenberg.org/cache/epub/" + num + "/pg" + num + "-images.html" };
   const prov = { on: false, id: null };
   function quoteStrip() { const sl = strip.on && list.length ? slots[current - winStart] : null; return !!(sl && sl.dataset.kind === "sentence" && sl.querySelector(":scope > .srcline, :scope > .source")); }
   function setProv(on) {
@@ -4146,10 +4164,31 @@ eBook #29765. Public domain.
     let h = ESC(prov);
     peopleOf(e).forEach(name => {
       const k = ESC(name), i = h.indexOf(k);
-      if (i >= 0) h = h.slice(0, i) + '<b class="who' + (who.has(name) ? " on" : "") + '" data-who="' + k + '">' + k + "</b>" + h.slice(i + k.length);
+      if (i >= 0) h = h.slice(0, i) + (PROVTAP.MODE === "open" ? '<b class="nm">' + k + "</b>" : '<b class="who' + (who.has(name) ? " on" : "") + '" data-who="' + k + '">' + k + "</b>") + h.slice(i + k.length);
     });
     if (PROV.SHOW_ID && e.uid) h += ' <span class="uid">' + ESC(e.uid) + "</span>";
     return (e.status === "attributed" ? '<i class="attr">' + ESC(PEOPLE.ATTRIBUTED) + "</i> · " : "") + h;
+  }
+  function provPlace(e) { const p = String(e.loc || "").replace(/,\s*excerpt$/i, "").trim(); return p && !PROVTAP.PLACE_SKIP.test(p) ? p : ""; }
+  function srcPlaceUrl(e) {                                  // the text itself, scrolled to the quote's first words where the browser can
+    let url = srcUrl(e); if (!url) return "";
+    const m = /^https?:\/\/www\.gutenberg\.org\/ebooks\/(\d+)\/?$/.exec(url); if (m) url = PROVTAP.GUTENBERG_TEXT(m[1]);
+    if (!PROVTAP.FRAGMENT) return url;
+    const words = [];
+    for (const w of String(e.text).trim().split(/\s+/)) {
+      if (words.length >= PROVTAP.WORDS || !/^[A-Za-z\u00C0-\u024F]+[,;:.!?]?$/.test(w)) break;
+      words.push(w.replace(/[,;:.!?]$/, "")); if (/[,;:.!?]$/.test(w)) break;
+    }
+    if (words.length < PROVTAP.MIN_WORDS) return url;
+    return url + (url.includes("#") ? ":~:text=" : "#:~:text=") + encodeURIComponent(words.join(" ")).replace(/-/g, "%2D");
+  }
+  function provOpenAttr(e) { const u = PROVTAP.MODE === "open" ? srcPlaceUrl(e) : ""; return u ? ' opens" data-open="' + ESC(u) + '"' : '"'; }
+  function bylineHtml(e) {                                   // the line under the quote: names · place, and (MODE "open") a link to the text
+    const ppl = peopleOf(e); if (!ppl.length) return "";
+    const open = PROVTAP.MODE === "open", url = open ? srcPlaceUrl(e) : "", place = PROVTAP.PLACE ? provPlace(e) : "";
+    const names = ppl.map(nm => open ? '<b class="nm">' + ESC(nm) + "</b>" : '<b class="who' + (who.has(nm) ? " on" : "") + '" data-who="' + ESC(nm) + '">' + ESC(nm) + "</b>").join(" · ");
+    return '<p class="source byline' + (url ? ' opens" data-open="' + ESC(url) + '"' : '"') + ">" + (e.status === "attributed" ? '<i class="attr">' + ESC(PEOPLE.ATTRIBUTED) + "</i> · " : "") + names +
+           (place ? '<span class="place"> \u00b7 ' + ESC(place) + "</span>" : "") + (url && PROVTAP.ARROW ? '<i class="go" aria-hidden="true">\u2197</i>' : "") + "</p>";
   }
   function personToggle(name, quiet) {
     if (!name || ball) return false;
@@ -4270,7 +4309,10 @@ eBook #29765. Public domain.
   var FX_READY = false;
   const FOCUS = { ON: true, KEY: "lexicon-feed-focus", TAP: "now", HOLD_MS: 480, MOVE: 10, SLIDE: 38, WIDEN: "right", PANEL_MAX: "46vh", CLEAR: 84, PANEL_MIN: 140, CONTAINER_MIN: 3,
                   HAPTIC_ON: 24, HAPTIC_OFF: 12, HAPTIC_PICK: 6, HAPTIC_HOLD: [10, 40, 18], HAPTIC_EDGE: [6, 30, 6],
-                  ICONS: { author: "\u270d\ufe0f", work: "\ud83d\udcd6", character: "\ud83d\udc64" }, NEST: "\u300b",
+                  ICONS: { author: "\u270d\ufe0f", work: "\ud83d\udcd6", bible: "\ud83d\udcd7", character: "\ud83d\udc64" }, NEST: "\u300b",
+                  // round 32 (Jordan): ✍️ only for an author who is a person; a "author" that is a book (BOOK_RE, or a book inside a Bible) gets 📖;
+                  // a work holding CONTAINER_MIN or more books gets 📗
+                  BOOK_RE: /^(The |Homeric |Pirke |Book of |Epistle |Gospel |First |Second |Third |Acts of |Wisdom of |Ecclesiast|Revelation$|Tobit$|Susanna$|1 Esdras$)/,
                   LABELS: { idea: "Idea", question: "Question", word: "Word", source: "Source" }, DRAFT_NOTE: " \u00b7 ideas are draft tags",
                   MSG_ON: s => "focus \u00b7 " + s, MSG_OFF: "focus released", MSG_NONE: "nothing holds all of these", MSG_WIDE: "no wider idea", MSG_NARROW: "no narrower idea",
                   PICKED: k => k + " picked",
@@ -4327,16 +4369,26 @@ eBook #29765. Public domain.
     ENTRIES.forEach(e => { if (e.kind === "sentence" && e.origin === "quote" && e.work && e.author) { if (!by.has(e.work)) by.set(e.work, new Set()); by.get(e.work).add(e.author); } });
     return new Set([...by].filter(([w, a]) => a.size >= FOCUS.CONTAINER_MIN).map(([w]) => w));
   })();
+  const fxBooks = (() => {                                   // "authors" that are books, not people
+    const out = new Set();
+    ENTRIES.forEach(e => { if (e.kind === "sentence" && e.origin === "quote" && e.author && ((e.work && fxContainers.has(e.work)) || FOCUS.BOOK_RE.test(e.author))) out.add(e.author); });
+    return out;
+  })();
   function fxSourceNest(e) {                                 // [[key, icon, label], ...] widest first
-    const a = e.author ? ["p:" + e.author, FOCUS.ICONS.author, e.author] : null, w = e.work ? ["k:" + e.work, FOCUS.ICONS.work, e.work] : null;
+    const bible = !!e.work && fxContainers.has(e.work);
+    const a = e.author ? ["p:" + e.author, fxBooks.has(e.author) ? FOCUS.ICONS.work : FOCUS.ICONS.author, e.author] : null;
+    const w = e.work && e.work !== e.author ? ["k:" + e.work, bible ? FOCUS.ICONS.bible : FOCUS.ICONS.work, e.work] : null;
     const c = e.speaker && e.speaker !== e.author ? ["p:" + e.speaker, FOCUS.ICONS.character, e.speaker] : null;
-    return ((w && fxContainers.has(e.work)) ? [w, a, c] : [a, w, c]).filter(Boolean);
+    return (bible ? [w, a, c] : [a, w, c]).filter(Boolean);
   }
   function fxIsOn(k) { return k.startsWith("p:") ? who.has(k.slice(2)) : fx.keys.has(k); }
+  function fxChip(k, label, num, extra) {
+    return '<span class="fx-c' + (fxIsOn(k) ? " on" : "") + (fx.pick.has(k) ? " pick" : "") + '" role="button" data-fx="' + ESC(k) + '"' + (extra || "") + ">" + label +
+           (num !== null ? "<small>" + num + "</small>" : "") + "</span>";
+  }
   function fxPanelHtml(e) {
     const d = fxData(e), rows = [], nest = '<span class="fx-g">' + FOCUS.NEST + "</span>";
-    const chip = (k, label, num, extra) => '<span class="fx-c' + (fxIsOn(k) ? " on" : "") + (fx.pick.has(k) ? " pick" : "") + '" role="button" data-fx="' + ESC(k) + '"' + (extra || "") + ">" + label +
-                                           (num !== null ? "<small>" + num + "</small>" : "") + "</span>";
+    const chip = fxChip;
     const ladders = d.tf.map((c, j) => { const f = c.split(".")[0], L = (c.includes(".") ? ["t:" + c] : []).concat(["t:" + f]); if (j === 0 && d.groups.includes("truth")) L.push("g:truth"); return L; });
     ladders.forEach((L, j) => rows.push([j ? "" : FOCUS.LABELS.idea, L.map(k => chip(k, ESC(fxKeyLabel(k)), fxCount(k), ' data-ladder="' + ESC(L.join("|")) + '"')).join(nest)]));
     const usedTruth = ladders.length > 0 && ladders[0].includes("g:truth"), gs = d.groups.filter(g => !(usedTruth && g === "truth"));
@@ -4351,11 +4403,20 @@ eBook #29765. Public domain.
            '<p class="fx-hint">' + ESC(FOCUS.HINT[fx.tap] + (FOCUS.DRAFT_NOTE || "")) + "</p></div>";
   }
   function fxSlot() { return list.length ? slots[current - winStart] : null; }
+  const fxIsQuote = c => c < 0 && entryOf(c).kind === "sentence";
+  function fxWordOf(c) { if (c < 0) { const e = entryOf(c); return { text: String(e.text || ""), mood: e.mood || null }; } const r = dictRow(c); return { text: r[0], mood: r[3] === "" ? null : MOODS[+r[3]] }; }
+  function fxPanelWordHtml(c) {                              // a word slide: the quotes that use this word, or its mood's group
+    const w = fxWordOf(c), k = "w:" + w.text.toLowerCase(), rows = [[FOCUS.LABELS.word, fxChip(k, ESC(w.text.toLowerCase()), fxCount(k))]];
+    if (w.mood && FOCUS_GROUPS[w.mood]) rows.push([FOCUS.LABELS.idea, fxChip("g:" + w.mood, ESC(fxKeyLabel("g:" + w.mood)), fxCount("g:" + w.mood))]);
+    return '<div class="fx-panel">' + rows.map(r => '<div class="fx-row"><span>' + ESC(r[0]) + "</span><div>" + r[1] + "</div></div>").join("") +
+           '<p class="fx-hint">' + ESC(FOCUS.HINT[fx.tap]) + "</p></div>";
+  }
   function fxOpen() {
     const slot = fxSlot(), st = slot && slot.querySelector(":scope > .fx-strip");
     if (!st) return false;
     fxClose(true);
-    st.classList.add("open"); st.insertAdjacentHTML("afterend", fxPanelHtml(entryOf(list[current]))); fx.open = slot;
+    const c = list[current];
+    st.classList.add("open"); st.insertAdjacentHTML("afterend", fxIsQuote(c) ? fxPanelHtml(entryOf(c)) : fxPanelWordHtml(c)); fx.open = slot;
     fxFit(slot); return true;
   }
   function fxFit(slot) {                                     // a long quote: the details scroll inside, so the quote and the pill stay clear of the buttons (CLEAR px top and bottom)
@@ -4374,11 +4435,11 @@ eBook #29765. Public domain.
     slots.forEach(sl => { const st = sl.querySelector(":scope > .fx-strip"); if (!st || sl.hidden) return; const open = st.classList.contains("open");
       st.outerHTML = fxStripHtml(+sl.dataset.index); if (open) sl.querySelector(":scope > .fx-strip").classList.add("open"); });
   }
-  function fxAfter(msg, on, back) {                          // the feed redrawn on the new focus, staying on this line
-    const reopen = !!fx.open && fx.tap === "now";
+  function fxAfter(msg, on, back) {                          // the feed redrawn on the new focus, staying on this line (from a word slide: its first quote)
+    const stay = !!list.length && fxIsQuote(list[current]), reopen = !!fx.open && fx.tap === "now" && stay && !back;
     fx.open = null;
     document.body.classList.toggle("who-on", who.size > 0);
-    render(back || currentId);
+    render(back || (stay ? currentId : null));
     syncPeople(); if (cmp.on) { if (who.size >= PEOPLE.COMPARE_MIN) drawCompare(); else closeCompare(); }
     buzz(on ? FOCUS.HAPTIC_ON : FOCUS.HAPTIC_OFF); if (msg) popup(msg, null);
     if (reopen) fxOpen();
@@ -4416,7 +4477,8 @@ eBook #29765. Public domain.
     fxAfter(FOCUS.MSG_ON(fxLabel()), true);
     return true;
   }
-  function fxHold() {                                        // straight to the line's narrowest idea
+  function fxHold() {                                        // straight to the line's narrowest idea (on a word slide: the word)
+    if (!fxIsQuote(list[current])) { buzz(FOCUS.HAPTIC_HOLD); return fxSet(["w:" + fxWordOf(list[current]).text.toLowerCase()], { on: true }); }
     const d = fxData(entryOf(list[current]));
     if (!d.tf.length && !d.groups.length) return false;
     const c = d.tf[0], L = c ? (c.includes(".") ? ["t:" + c] : []).concat(["t:" + c.split(".")[0]]).concat(d.groups.includes("truth") ? ["g:truth"] : []) : ["g:" + d.groups[0]];
@@ -4478,6 +4540,18 @@ eBook #29765. Public domain.
   }, true);
   document.addEventListener("pointercancel", () => { if (fxDown) { clearTimeout(fxDown.hold); fxDown = null; } }, true);
   document.addEventListener("contextmenu", e => { if (e.target && e.target.closest && e.target.closest(".fx-strip, .fx-panel")) e.preventDefault(); });
+  // round 33: a tap on the source line opens the text at that place (a drag still pulls the source down; it never rolls, crumples or locks)
+  let poDown = null;
+  document.addEventListener("pointerdown", e => { const el = PROVTAP.MODE === "open" && e.target && e.target.closest ? e.target.closest(".slide.active > .opens") : null;
+    poDown = el ? { el, x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null; }, true);
+  document.addEventListener("pointerup", e => {
+    const d = poDown; poDown = null; if (!d || e.pointerId !== d.id) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > PROVTAP.MOVE || performance.now() - d.t > PROVTAP.TAP_MS || ball || !sheetRoot.hidden) return;
+    e.stopImmediatePropagation(); e.stopPropagation(); feedDown = null; feedTap = null; clearHold(); cancelLp();
+    buzz(PROVTAP.HAPTIC); popup(PROVTAP.MSG, null);
+    try { SOURCE.OPEN(d.el.dataset.open); } catch (err) { /* blocked */ }
+  }, true);
+  document.addEventListener("pointercancel", () => { poDown = null; }, true);
   FX_READY = true;
 
   // ---- lock: single tap ----
@@ -5281,9 +5355,20 @@ eBook #29765. Public domain.
     buzz(ROLL.HAPTIC);
     return runSize;
   }
-  function syncRunPick() { if (runPick) runPick.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.run) === String(runSize) ? "true" : "false")); }
+  function syncRunPick() { if (runPick) runPick.querySelectorAll("button[data-run]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.run) === String(runSize) ? "true" : "false")); syncGhost(); }
+  // round 34 (Jordan): GHOST: the capture corners can be made invisible; they keep moving exactly as if they were there (the glow under the words stays)
+  const GHOST = { KEY: "lexicon-feed-ghost", LABEL: on => on ? "corners hidden" : "corners shown" };
+  let ghost = false;
+  try { ghost = localStorage.getItem(GHOST.KEY) === "1"; } catch (err) { /* nothing saved */ }
+  function setGhost(on) { ghost = on === undefined ? !ghost : !!on; try { localStorage.setItem(GHOST.KEY, ghost ? "1" : "0"); } catch (err) { /* private mode */ } syncGhost(); return ghost; }
+  function syncGhost() {
+    document.body.classList.toggle("corners-ghost", ghost);
+    const b = runPick && runPick.querySelector("[data-ghost]"); if (b) { b.textContent = GHOST.LABEL(ghost); b.setAttribute("aria-pressed", ghost ? "true" : "false"); }
+  }
   if (runPick) {
     RUN.SIZES.forEach(v => { const b = document.createElement("button"); b.type = "button"; b.dataset.run = String(v); b.textContent = v === "phrase" ? "words on screen" : String(v); b.setAttribute("aria-label", RUN.MSG(v)); runPick.appendChild(b); });
+    { const g = document.createElement("button"); g.type = "button"; g.dataset.ghost = "1"; g.setAttribute("aria-label", "Capture corners shown or hidden"); runPick.appendChild(g); syncGhost(); }
+    runPick.addEventListener("click", e => { if (e.target.closest("[data-ghost]")) { setGhost(); buzz(ROLL.HAPTIC_ON); return; } });
     runPick.addEventListener("click", e => { const b = e.target.closest("[data-run]"); if (!b) return; const v = /^\d+$/.test(b.dataset.run) ? +b.dataset.run : b.dataset.run; runPick.hidden = true; setRun(v); });
     document.addEventListener("pointerdown", e => { if (!runPick.hidden && !runPick.contains(e.target) && !(rollBtn && rollBtn.contains(e.target))) { runPick.hidden = true; e.stopPropagation(); } }, true);
   }
@@ -5480,6 +5565,10 @@ eBook #29765. Public domain.
                  // round 27: PULL "refresh" = the door opens on a new bunch (the same feed, freshly shuffled: new material first);
                  // "next" = the door opens on the next feed in FEEDS. REFRESH_NAME: what the doorway says.
                  PULL: "refresh", REFRESH_NAME: "A new bunch",
+                 // round 34: UNDERLINE (Jordan): while roll reading the knob underlines the run: the lever reaches the end of the words being
+                 // rolled and the rod under them glows gold, as wide as the run. FOLLOW_LINE true = the lever also drops to sit under the line
+                 // the run is on (its rod GAP px below the words); false = it stays under the strip. Off = the lever stretches with progress as before.
+                 UNDERLINE: { ON: true, FOLLOW_LINE: true, GAP: 4 },
                  DONE: "gold", GOLD: "sepia(.85) saturate(2.4) hue-rotate(-6deg) brightness(1.2) contrast(1.06) drop-shadow(0 0 4px rgba(255, 206, 84, .8))", SPRING_MS: 750,
                  PULL: 0.7, MAX_DEG: 40, OPEN_DEG: 24, LOCKED_DEG: 7, SWING_DEG: -96, SWING_MS: 640, ARRIVE_MS: 480, PERSPECTIVE: 1100,
                  HAPTIC_OPEN: [20, 40, 60], HAPTIC_LOCKED: [8, 40, 8],
@@ -5491,7 +5580,7 @@ eBook #29765. Public domain.
   try { const m = JSON.parse(localStorage.getItem(DOOR.KEY) || "null"); if (m && typeof m.on === "boolean") door.on = m.on; if (m && (m.pull === "refresh" || m.pull === "next")) door.pull = m.pull; } catch (err) { /* nothing saved */ }
   const dh = document.createElement("div"), dway = document.createElement("div");
   dh.id = "door-handle"; dh.hidden = true; dh.setAttribute("aria-hidden", "true");
-  dh.innerHTML = '<img class="dh-plate" alt="" draggable="false"><div class="dh-arm"><div class="dh-lever"><i class="dh-root"></i><i class="dh-mid"></i><i class="dh-tip"></i></div></div>';
+  dh.innerHTML = '<img class="dh-plate" alt="" draggable="false"><div class="dh-arm"><div class="dh-lever"><i class="dh-root"></i><i class="dh-mid"></i><i class="dh-run"></i><i class="dh-tip"></i></div></div>';
   dway.id = "door-way"; dway.setAttribute("aria-hidden", "true"); dway.innerHTML = "<b></b>";
   document.body.appendChild(dh); document.body.insertBefore(dway, document.body.firstChild);
   (function () {
@@ -5515,6 +5604,13 @@ eBook #29765. Public domain.
     if (roll.on && ws.length) { const on = el.querySelector(".rw.on"); return !on || ws[0].classList.contains("on"); }
     return el.scrollLeft <= 2 && el.scrollTop <= 2;
   }
+  function doorRun(el) {                                     // round 34: the words being rolled, on the line where the run begins: { left, right, bottom }
+    const ons = el.querySelectorAll(".rw.on"); if (!ons.length) return null;
+    const f = ons[0].getBoundingClientRect(); let left = f.left, right = f.right, bottom = f.bottom;
+    for (let k = 1; k < ons.length; k++) { const r = ons[k].getBoundingClientRect(); if (Math.abs(r.top - f.top) > f.height / 2) break; left = Math.min(left, r.left); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
+    const box = el.getBoundingClientRect(); if (right < box.left || left > box.right || !(right > left)) return null;
+    return { left: Math.max(box.left, left), right: Math.min(box.right, right), bottom };
+  }
   function doorProgress(el) {                                // { p: 0..1 read, done }
     if (stRefill.on) return { p: 0, done: false };            // round 26: the strip is being reset, so the lever goes back to form
     const ws = el.querySelectorAll(".rw");
@@ -5532,14 +5628,21 @@ eBook #29765. Public domain.
     const show = door.on && !!el && !ball && !strip.portal;
     if (dh.hidden === show) dh.hidden = !show;
     if (!show) { document.body.classList.remove("door-progress"); return; }
+    const U = DOOR.UNDERLINE, run = U && U.ON && roll.on ? doorRun(el) : null;   // round 34: the words being rolled
     if (!door.busy) {
-      const r = el.getBoundingClientRect(), y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, r.bottom + DOOR.DROP));
+      const r = el.getBoundingClientRect(), base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
+      const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, base));
       if (Math.abs(y - door.y) > 0.5) { door.y = y; dh.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }
     }
     document.body.classList.toggle("door-progress", !!DOOR.PROGRESS);   // the lever is the progress: the line under the strip steps aside
     const pr = doorProgress(el), rest = (DOOR.SLICES[0] + DOOR.SLICES[1] + DOOR.SLICES[2] - (DOOR.HUB ? 0 : DOOR.HUB_CUT)) * DOOR.K;
     const gold = DOOR.DONE === "gold";
-    const x = pr.done ? (gold ? Math.max(0, innerWidth - rest) : 0) : Math.max(0, pr.p * (innerWidth * DOOR.REACH - rest));
+    let x = pr.done ? (gold ? Math.max(0, innerWidth - rest) : 0) : Math.max(0, pr.p * (innerWidth * DOOR.REACH - rest)), u = 0;
+    if (run && !pr.done) {                                   // the knob ends where the run ends; the rod under the run is gold
+      const K = DOOR.K, T = DOOR.SLICES[2] * K, start = (DOOR.HUB ? 0 : -DOOR.HUB_CUT * K) + (DOOR.SLICES[0] + DOOR.SLICES[1]) * K, end = Math.min(innerWidth, run.right);
+      u = Math.max(0, end - run.left - T); x = Math.max(0, end - T - u - start); u = Math.max(0, end - T - start - x);   // a run near the edge: the rod can't be shorter than at rest
+    }
+    if (Math.abs(u - (door.u || 0)) > 0.5) { door.u = u; dh.style.setProperty("--dh-u", u.toFixed(1) + "px"); }
     if (pr.done !== door.done) {
       door.done = pr.done; dh.classList.toggle("dh-home", pr.done); dh.classList.toggle("dh-gold", pr.done && gold);
       dh.classList.add("dh-spring"); clearTimeout(door.springT); door.springT = setTimeout(() => dh.classList.remove("dh-spring"), DOOR.SPRING_MS + 80);
@@ -6421,7 +6524,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, FOCUS, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, setGhost, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
