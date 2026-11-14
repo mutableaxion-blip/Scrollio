@@ -5568,7 +5568,10 @@ eBook #29765. Public domain.
                  // round 34: UNDERLINE (Jordan): while roll reading the knob underlines the run: the lever reaches the end of the words being
                  // rolled and the rod under them glows gold, as wide as the run. FOLLOW_LINE true = the lever also drops to sit under the line
                  // the run is on (its rod GAP px below the words); false = it stays under the strip. Off = the lever stretches with progress as before.
-                 UNDERLINE: { ON: true, FOLLOW_LINE: true, GAP: 4 },
+                 UNDERLINE: { ON: true, FOLLOW_LINE: false, GAP: 4 },
+                 // round 36 (Jordan's red mark): PLACE "below" = the lever sits at the left edge just under the slide's last piece (the mood pill),
+                 // BELOW_GAP px from it to the lever's axis; "strip" = under the strip, as before. FOLLOW_LINE true still puts it under the line read.
+                 PLACE: "below", BELOW_GAP: 22,
                  DONE: "gold", GOLD: "sepia(.85) saturate(2.4) hue-rotate(-6deg) brightness(1.2) contrast(1.06) drop-shadow(0 0 4px rgba(255, 206, 84, .8))", SPRING_MS: 750,
                  PULL: 0.7, MAX_DEG: 40, OPEN_DEG: 24, LOCKED_DEG: 7, SWING_DEG: -96, SWING_MS: 640, ARRIVE_MS: 480, PERSPECTIVE: 1100,
                  HAPTIC_OPEN: [20, 40, 60], HAPTIC_LOCKED: [8, 40, 8],
@@ -5604,6 +5607,11 @@ eBook #29765. Public domain.
     if (roll.on && ws.length) { const on = el.querySelector(".rw.on"); return !on || ws[0].classList.contains("on"); }
     return el.scrollLeft <= 2 && el.scrollTop <= 2;
   }
+  function doorBelow(slot) {                                 // round 36: the bottom of the slide's last piece in view (the mood pill, or what is last)
+    const kids = [...slot.children].filter(k => k.offsetParent !== null && !k.classList.contains("va"));
+    for (let k = kids.length - 1; k >= 0; k--) { const b = kids[k].getBoundingClientRect(); if (b.height > 0) return b.bottom; }
+    return null;
+  }
   function doorRun(el) {                                     // round 34: the words being rolled, on the line where the run begins: { left, right, bottom }
     const ons = el.querySelectorAll(".rw.on"); if (!ons.length) return null;
     const f = ons[0].getBoundingClientRect(); let left = f.left, right = f.right, bottom = f.bottom;
@@ -5630,7 +5638,8 @@ eBook #29765. Public domain.
     if (!show) { document.body.classList.remove("door-progress"); return; }
     const U = DOOR.UNDERLINE, run = U && U.ON && roll.on ? doorRun(el) : null;   // round 34: the words being rolled
     if (!door.busy) {
-      const r = el.getBoundingClientRect(), base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
+      const r = el.getBoundingClientRect(), low = DOOR.PLACE === "below" ? doorBelow(slot) : null;
+      const base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : low !== null ? low + DOOR.BELOW_GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
       const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, base));
       if (Math.abs(y - door.y) > 0.5) { door.y = y; dh.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }
     }
