@@ -5801,7 +5801,9 @@ eBook #29765. Public domain.
   syncDoor();
   // DEFPROG (round 21): while a definition is rolled, each of its lines gets the chosen progress (helix, worm or serpent)
   // in miniature underneath, filling as that line is read; when the whole definition is read they all finish (gold, or the staff).
-  const DEFPROG = { ON: true, GAP: 1 };
+  // round 35 (Jordan): LINE_DONE true = each line's progress finishes (the serpent becomes the staff) as soon as that line is read;
+  // false = they all finish together when the whole definition is read
+  const DEFPROG = { ON: true, GAP: 1, LINE_DONE: true };
   let dpSeen = "";
   function defProg() {
     const slot = list.length ? slots[current - winStart] : null, def = DEFPROG.ON && roll.on && defs.on && slot ? slot.querySelector(":scope > .defs .def.cur") : null;
@@ -5814,15 +5816,15 @@ eBook #29765. Public domain.
     const st = CHARGE.PROGRESS.STYLE === "serpent" || CHARGE.PROGRESS.STYLE === "solid" ? CHARGE.PROGRESS.STYLE : "helix", all = ws.every(read);
     const rows = [...lines.values()].map(l => { const a = l[0].offsetLeft, b = l[l.length - 1].offsetLeft + l[l.length - 1].offsetWidth, rd = l.filter(read);
       const fill = all ? 1 : rd.length ? (rd[rd.length - 1].offsetLeft + rd[rd.length - 1].offsetWidth - a) / Math.max(1, b - a) : 0;
-      return { a, b, y: Math.max(...l.map(w => w.offsetTop + w.offsetHeight)) + DEFPROG.GAP, fill }; });
-    const key = st + all + rows.map(r => [r.a, r.b, r.y, r.fill.toFixed(3)].join(",")).join("|") + (def.dataset.dp || "");
+      return { a, b, y: Math.max(...l.map(w => w.offsetTop + w.offsetHeight)) + DEFPROG.GAP, fill, done: all || (DEFPROG.LINE_DONE && rd.length === l.length) }; });
+    const key = st + all + rows.map(r => [r.a, r.b, r.y, r.fill.toFixed(3), r.done ? 1 : 0].join(",")).join("|") + (def.dataset.dp || "");
     if (key === dpSeen && def.querySelector(".def-prog")) return;
     dpSeen = key;
     document.querySelectorAll(".def-prog").forEach(b => { if (b.parentNode !== def) b.remove(); });
     let bars = [...def.querySelectorAll(":scope > .def-prog")];
     while (bars.length > rows.length) bars.pop().remove();
     while (bars.length < rows.length) { const b = document.createElement("span"); b.appendChild(document.createElement("i")); def.appendChild(b); bars.push(b); }
-    rows.forEach((r, k) => { const b = bars[k]; b.className = "def-prog " + st + (all ? " done" : ""); b.style.left = r.a + "px"; b.style.width = (r.b - r.a) + "px"; b.style.top = r.y + "px"; b.firstChild.style.width = (r.fill * 100) + "%"; });
+    rows.forEach((r, k) => { const b = bars[k]; b.className = "def-prog " + st + (r.done ? " done" : ""); b.style.left = r.a + "px"; b.style.width = (r.b - r.a) + "px"; b.style.top = r.y + "px"; b.firstChild.style.width = (r.fill * 100) + "%"; });
   }
   requestAnimationFrame(function pbLoop() {                  // (started on the next frame: everything it reads exists by then)
     requestAnimationFrame(pbLoop);
