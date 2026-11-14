@@ -515,6 +515,20 @@ eBook #29765. Public domain.
     transition: opacity .2s ease;
   }
   #menu-btn svg { width: 16px; height: 16px; display: block; }
+  /* round 47: the top buttons hide away; a small arrow at the top, above the text, brings them round */
+  #auto-btn, #menu-btn { transition: opacity .25s ease, transform .32s cubic-bezier(.3, .7, .3, 1); }
+  #hist-btns { transition: opacity .25s ease, transform .32s cubic-bezier(.3, .7, .3, 1); }
+  body.top-tuck #auto-btn, body.top-tuck #menu-btn { opacity: 0; transform: translateY(-150%); pointer-events: none; }
+  body.top-tuck #hist-btns { opacity: 0; transform: translate(-50%, -150%); pointer-events: none; }   /* the back and forward arrows, when they are on, go with them */
+  #top-tab { position: fixed; left: 50%; top: max(4px, env(safe-area-inset-top)); z-index: 8; width: 48px; height: 28px; margin-left: -24px; padding: 0; border: 0; background: none;
+    appearance: none; -webkit-appearance: none; cursor: pointer; color: rgba(245,245,247,.6); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  body.strips #top-tab { color: var(--st-muted); }
+  #top-tab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; box-sizing: border-box; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    opacity: .65; transform: translate(-50%, -70%) rotate(45deg); transition: transform .3s ease; }
+  body:not(.top-tuck) #top-tab::after { transform: translate(-50%, -30%) rotate(225deg); }
+  #top-tab { transition: top .32s cubic-bezier(.3, .7, .3, 1); }
+  body:not(.top-tuck) #top-tab { top: calc(max(4px, env(safe-area-inset-top)) + 40px); }   /* out of the way of the buttons it brought round */
+  #crumple-layer:not([hidden]) ~ #top-tab, body.reading #top-tab { display: none; }
   #crumple-layer:not([hidden]) ~ #menu-btn { opacity: 0; pointer-events: none; }
   /* ---- edit button + editor (added 2026-11-10) ---- */
   #edit-btn {
@@ -958,7 +972,7 @@ eBook #29765. Public domain.
   #reader .rd-t b { display: block; font: 700 13px/1.25 var(--rd-font, system-ui), sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #reader .rd-t span { display: block; font: 400 11px/1.3 system-ui, sans-serif; opacity: .65; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #reader .rd-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  #reader .rd-col { max-width: 640px; margin: 0 auto; padding: 18px 20px 40vh; font: 400 19px/1.62 var(--rd-font, system-ui); }
+  #reader .rd-col { max-width: 640px; margin: 0 auto; padding: 18px 20px 40vh; font: 400 calc(19px * var(--rd-size, 1))/1.62 var(--rd-font, system-ui); }   /* round 47: --rd-size */
   #reader .rd-col p { margin: 0 0 .9em; }
   #reader .rd-col p.verse { white-space: normal; }
   #reader .rd-col mark.rd-q { color: inherit; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--glow, #22c3a6) 34%, transparent) 55%); border-radius: 2px; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -3738,13 +3752,13 @@ eBook #29765. Public domain.
 
   // ---- strip size; a word's definitions on a pull ----
   // Size: text and band scale together. SIZES are the choices in menu > Look > Size; DEFAULT is used until you pick.
-  function stSizeCfg() { return { KEY: "lexicon-feed-size", SIZES: [0.75, 1, 1.25, 1.5, 2], DEFAULT: 1.5 }; }
+  function stSizeCfg() { return { KEY: "lexicon-feed-size", SIZES: [0.75, 1, 1.25, 1.5, 2], DEFAULT: 1.5, MIN: 0.6, MAX: 2.5 }; }   // round 47: MIN..MAX: any size the hold-and-drag reaches
   function stSize() {
-    if (strip.size === undefined) { const C = stSizeCfg(); let v = NaN; try { v = parseFloat(localStorage.getItem(C.KEY)); } catch (err) { /* private mode */ } strip.size = C.SIZES.includes(v) ? v : C.DEFAULT; }
+    if (strip.size === undefined) { const C = stSizeCfg(); let v = NaN; try { v = parseFloat(localStorage.getItem(C.KEY)); } catch (err) { /* private mode */ } strip.size = C.SIZES.includes(v) || (v >= C.MIN && v <= C.MAX) ? v : C.DEFAULT; }
     return strip.size;
   }
   function setStripSize(v) {
-    const C = stSizeCfg(); if (!C.SIZES.includes(v)) return;
+    const C = stSizeCfg(); if (!C.SIZES.includes(v) && !(v >= C.MIN && v <= C.MAX)) return;
     strip.size = v; try { localStorage.setItem(C.KEY, String(v)); } catch (err) { /* private mode */ }
     const r = document.documentElement.style; r.setProperty("--st-pad-y", (STRIP.PAD_Y * v) + "px"); r.setProperty("--st-font", Math.round(STRIP.FONT * v) + "px");
     applyStrip(); syncSize();
@@ -4776,6 +4790,60 @@ eBook #29765. Public domain.
     return true;
   }
   const rdCol = rd.el.querySelector(".rd-col"), rdBody = rd.el.querySelector(".rd-body");
+  // round 47 (Jordan): TOP: the auto-roll (top left) and menu (top right) buttons hide away; a small arrow at the top, above the text,
+  // brings them round, and tapped again sends them away. TUCK: they start hidden.
+  const TOP = { TUCK: true, HAPTIC: 8 };
+  const topTab = document.createElement("button"); topTab.type = "button"; topTab.id = "top-tab"; document.body.appendChild(topTab);
+  function setTopTuck(on) {
+    const t = on === undefined ? !document.body.classList.contains("top-tuck") : !!on;
+    document.body.classList.toggle("top-tuck", t); topTab.setAttribute("aria-expanded", t ? "false" : "true"); topTab.setAttribute("aria-label", t ? "Show the top buttons" : "Hide the top buttons");
+    return t;
+  }
+  topTab.addEventListener("click", e => { e.stopPropagation(); setTopTuck(); buzz(TOP.HAPTIC); });
+  ["pointerdown", "pointerup", "touchstart", "touchend"].forEach(t => topTab.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  setTopTuck(TOP.TUCK);
+  // round 47 (Jordan): TEXTSIZE: hold one finger still (HOLD_MS: the same tick as the hold that rolls a scroll up), then drag up to grow
+  // the text, down to shrink it (UP_GROWS false: the other way). Every PX px dragged is one STEP, from MIN to MAX. The strips and the
+  // whole-work reader keep their own sizes. Holding on without moving still rolls the scroll up; a plain swipe is still a swipe.
+  const TEXTSIZE = { ON: true, HOLD_MS: LP_MS, STILL: LP_MOVE, START: 12, PX: 14, STEP: 0.05, MIN: 0.6, MAX: 2.5, UP_GROWS: true, HAPTIC_STEP: 4,
+                     READ_KEY: "lexicon-feed-read-size", MSG: v => "text " + Math.round(v * 100) + "%" };
+  let rdSize = 1;
+  try { const v = parseFloat(localStorage.getItem(TEXTSIZE.READ_KEY)); if (v >= TEXTSIZE.MIN && v <= TEXTSIZE.MAX) rdSize = v; } catch (err) { /* nothing saved */ }
+  function setReadSize(v) {
+    rdSize = Math.round(Math.max(TEXTSIZE.MIN, Math.min(TEXTSIZE.MAX, v)) * 100) / 100; rd.el.style.setProperty("--rd-size", String(rdSize));
+    try { localStorage.setItem(TEXTSIZE.READ_KEY, String(rdSize)); } catch (err) { /* private mode */ }
+    return rdSize;
+  }
+  rd.el.style.setProperty("--rd-size", String(rdSize));
+  function sizeGesture(el, when, get, set) {
+    const g = { t: 0, x: 0, y: 0, armed: false, on: false, v0: 1, last: 1, ended: 0 };
+    const reset = () => { clearTimeout(g.t); g.t = 0; g.armed = g.on = false; };
+    el.addEventListener("touchstart", e => {
+      reset(); if (!TEXTSIZE.ON || e.touches.length !== 1 || !when()) return;
+      const p = e.touches[0]; g.x = p.clientX; g.y = p.clientY;
+      g.t = setTimeout(() => { g.t = 0; g.armed = true; g.v0 = g.last = get(); }, TEXTSIZE.HOLD_MS);
+    }, { passive: true });
+    el.addEventListener("touchmove", e => {
+      if (e.touches.length !== 1) { reset(); return; }
+      const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y;
+      if (g.t && Math.hypot(dx, dy) > TEXTSIZE.STILL) { clearTimeout(g.t); g.t = 0; return; }   // it moved first: a swipe, not a hold
+      if (!g.armed) return;
+      if (!g.on) {
+        if (Math.abs(dy) < TEXTSIZE.START || Math.abs(dy) < Math.abs(dx)) { if (Math.abs(dx) > TEXTSIZE.START) reset(); return; }
+        g.on = true; clearHold(); cancelLp();                  // a drag after the hold: the size, not a rolled-up scroll
+      }
+      e.preventDefault();                                     // and not a scroll
+      const steps = Math.round((TEXTSIZE.UP_GROWS ? -dy : dy) / TEXTSIZE.PX);
+      const v = Math.round(Math.max(TEXTSIZE.MIN, Math.min(TEXTSIZE.MAX, g.v0 + steps * TEXTSIZE.STEP)) * 100) / 100;
+      if (v !== g.last) { g.last = v; set(v); buzz(TEXTSIZE.HAPTIC_STEP); popup(TEXTSIZE.MSG(v), null); }
+    }, { passive: false });
+    el.addEventListener("pointerup", e => { if (g.on) { g.ended = performance.now(); e.stopPropagation(); } }, true);   // the drag is not a tap or a swipe
+    el.addEventListener("click", e => { if (performance.now() - g.ended < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+    ["touchend", "touchcancel"].forEach(t => el.addEventListener(t, () => { clearTimeout(g.t); g.t = 0; g.armed = g.on = false; }, { passive: true }));
+    return g;
+  }
+  sizeGesture(feed, () => strip.on && !ball && sheetRoot.hidden, stSize, setStripSize);
+  sizeGesture(rdBody, () => !rd.el.hidden, () => rdSize, setReadSize);
   const rdQuotes = new Map();                                // work -> [[start, end, uid], ...] by start
   const rdEntry = new Map(); ENTRIES.forEach(e => { if (e.uid && e.kind === "sentence" && !e.versionOf && !e.gone) rdEntry.set(e.uid, e); });   // live lines only (a repeat is not marked twice)
   Object.entries(SCROLIO.qpos).forEach(([uid, [k, a, b]]) => { if (!rdEntry.has(uid)) return; if (!rdQuotes.has(k)) rdQuotes.set(k, []); rdQuotes.get(k).push([a, b, uid]); });
@@ -6366,7 +6434,8 @@ eBook #29765. Public domain.
   // not fit, the strip rises just enough (EDGE px kept at the top, EDGE_BOTTOM at the bottom).
   // round 44 (Jordan): FOLLOW "glide" = rolling, the strip eases so each new line read comes to the middle; "snap" = the line read is put
   // in the middle at once when the reading lands on a strip, then the strip holds still while you roll through it. LABEL: the menu switch.
-  const MID = { ON: true, LINE: true, EDGE: 24, EDGE_BOTTOM: 84, HYST: 1, SCROLL_QUIET: 180, FOLLOW: "glide", KEY: "lexicon-feed-mid",
+  // round 47: EDGE 44 keeps the top arrow clear
+  const MID = { ON: true, LINE: true, EDGE: 44, EDGE_BOTTOM: 84, HYST: 1, SCROLL_QUIET: 180, FOLLOW: "glide", KEY: "lexicon-feed-mid",
                 LABEL: v => v === "snap" ? "centre snaps" : "centre glides" };   // EDGE_BOTTOM: kept clear of the buttons at the bottom
   const midKeys = new WeakMap();
   let midHold = new WeakMap();
@@ -7138,7 +7207,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
