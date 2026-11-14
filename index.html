@@ -603,6 +603,15 @@ eBook #29765. Public domain.
     appearance: none; -webkit-appearance: none; cursor: ns-resize; pointer-events: auto; touch-action: none;
   }
   #st-pins button:focus-visible { outline: 2px solid var(--st-pin); outline-offset: -2px; }
+  /* round 45: while the feed is swiped, the shining things hold still (their redraw made a swipe spring back) */
+  body.feed-moving .dh-box *, body.feed-moving .dh-box *::after, body.feed-moving .dh-box *::before, body.feed-moving #north-star, body.feed-moving #north-star *,
+  body.feed-moving .slide.all-glow > *, body.feed-moving .slide.all-glow .def { animation-play-state: paused !important; }
+  /* round 45 (Jordan): the blinds open by a tiny arrow under the strip, pulled down; fully open, it points up */
+  body.blind-arrow #st-pins button:first-child { display: none; }
+  body.blind-arrow #st-pins button:last-child { left: 50%; right: auto; width: var(--st-arrow-w, 56px); margin-left: calc(var(--st-arrow-w, 56px) / -2); color: var(--st-muted); }
+  body.blind-arrow #st-pins button:last-child::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; box-sizing: border-box;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; opacity: .7; transform: translate(-50%, -70%) rotate(45deg); transition: transform .3s ease, opacity .3s ease; }
+  body.blind-arrow.blinds-full #st-pins button:last-child::after { transform: translate(-50%, -30%) rotate(225deg); opacity: .45; }
   #crumple-layer:not([hidden]) ~ #st-pins { opacity: 0; pointer-events: none; }   /* out of the way of a ball */
   #crumple-layer:not([hidden]) ~ #st-frame { display: none; }
   #st-frame { position: fixed; z-index: 6; pointer-events: none; }
@@ -1610,7 +1619,7 @@ eBook #29765. Public domain.
     FONT: 30, MIN_FONT: 15, LH: 1.46,          // strip text: px, smallest px it may shrink to, line height
     RULE: 5, PAD_X: 14, PAD_Y: 10,             // rule thickness and the space inside a strip (px)
     COLORS: { page: "#f9dfc8", band: "#fbe8d6", ink: "#2a1a12", muted: "#7a5640", pin: "#a8632f" },
-    BLIND: { GRAB: 26, STEP: 30 },             // dragging a rule: how tall the band that catches the finger is (px), and how far a drag moves per line
+    BLIND: { GRAB: 26, STEP: 30, HANDLE: "arrow", ARROW_W: 56 },   // round 45: HANDLE "arrow" = a tiny arrow under the strip opens the blinds; "rules" = both rules             // dragging a rule: how tall the band that catches the finger is (px), and how far a drag moves per line
     HAPTIC_LINE: 8, MSG: n => "blinds · " + n + (n === 1 ? " line" : " lines"),
     CURSOR: "corners",                         // "corners" = Leeriana's capture corners; "brackets" = the plain ones
     ROLL_GAP: 0.7, ROLL_LH: 1.72,              // while rolling: extra space between words (em) and line height, room for the corners
@@ -5427,6 +5436,7 @@ eBook #29765. Public domain.
     r.setProperty("--st-font", Math.round(STRIP.FONT * stSize()) + "px"); r.setProperty("--st-lh", String(STRIP.LH));
     r.setProperty("--st-roll-gap", STRIP.ROLL_GAP + "em"); r.setProperty("--st-roll-lh", String(STRIP.ROLL_LH));
     r.setProperty("--st-grab", STRIP.BLIND.GRAB + "px");
+    r.setProperty("--st-arrow-w", (STRIP.BLIND.ARROW_W || 56) + "px"); document.body.classList.toggle("blind-arrow", STRIP.BLIND.HANDLE === "arrow");   // round 45
     r.setProperty("--st-join", STRIP.CORNER.JOIN_MS + "ms");
   })();
   const stripOf = slot => slot && !slot.hidden ? slot.querySelector(":scope > .sentence, :scope > h1.word") : null;
@@ -5940,7 +5950,8 @@ eBook #29765. Public domain.
   // edge (HUB_CUT: art pixels cut from its root; it turns at the edge, PIVOT_EDGE); the knob keeps its green gem;
   // DROP -1 = a touch higher, where the progress line ran; PROGRESS true = the lever is the progress
   // (the worm, serpent and helix line under the strip are hidden while it shows).
-  const DOOR = { ON: true, KEY: "lexicon-feed-door", K: 0.38, DROP: -1, REACH: 1, MIN_Y: 0.18, MAX_Y: 0.86,
+  // round 45 (Jordan): BLINDS: with the blinds fully open and rolling off the whole text is in view, so the levers meet with the north star
+  const DOOR = { ON: true, BLINDS: true, KEY: "lexicon-feed-door", K: 0.38, DROP: -1, REACH: 1, MIN_Y: 0.18, MAX_Y: 0.86,
                  PLATE: false, HUB: false, HUB_CUT: 31, PIVOT_EDGE: [31, 284], PROGRESS: true,
                  // round 26: DONE "gold" = at the end of the strip the lever turns gold and reaches the full width of the screen until
                  // the strip is reset ("return" = the old spring back to form); GOLD: the look of the gold lever (a CSS filter)
@@ -6027,6 +6038,13 @@ eBook #29765. Public domain.
     const box = el.getBoundingClientRect(); if (right < box.left || left > box.right || !(right > left)) return null;
     return { left: Math.max(box.left, left), right: Math.min(box.right, right), bottom };
   }
+  function blindsFull() {                                    // round 45: the blinds fully open: every line, the source or meaning drawn out, nothing hidden
+    if (!strip.on || !list.length) return false;
+    const sl = slots[current - winStart], el = stripOf(sl); if (!el || strip.lines < STRIP.MAX_LINES) return false;
+    if (quoteStrip()) { if (PROV.HIDE && !prov.on) return false; }
+    else if (wordStrip()) { if (!defs.on && sl.querySelector(":scope > .defs .def")) return false; }
+    return el.scrollWidth - el.clientWidth <= 1 && el.scrollHeight - el.clientHeight <= 1;
+  }
   function doorProgress(el) {                                // { p: 0..1 read, done }
     if (stRefill.on) return { p: 0, done: false };            // round 26: the strip is being reset, so the lever goes back to form
     const ws = el.querySelectorAll(".rw");
@@ -6034,6 +6052,7 @@ eBook #29765. Public domain.
       const on = el.querySelectorAll(".rw.on"); if (!on.length) return { p: 0, done: false };
       return { p: [...ws].indexOf(on[0]) / ws.length, done: ws[ws.length - 1].classList.contains("on") };
     }
+    if (DOOR.BLINDS && blindsFull()) return { p: 1, done: true };   // round 45: all of it in view: the levers meet with the north star
     const mx = el.scrollWidth - el.clientWidth, my = el.scrollHeight - el.clientHeight;
     if (mx > 1) return { p: el.scrollLeft / mx, done: el.scrollLeft >= mx - 1 };
     if (my > 1) return { p: el.scrollTop / my, done: el.scrollTop >= my - 1 };
@@ -6324,6 +6343,7 @@ eBook #29765. Public domain.
     try { histNote(false); histSync(); } catch (err) { /* nor the history */ }
     try { fxTick(); } catch (err) { /* nor the focus */ }
     try { midStrips(); } catch (err) { /* nor the middle */ }
+    try { document.body.classList.toggle("blinds-full", blindsFull()); } catch (err) { /* nor the arrow */ }
     try { wholeWords(); } catch (err) { /* nor the whole words */ }
     try { rrTick(); } catch (err) { /* nor the whole work */ }
     if (autoBtn) { const on = stAuto.on || stScroll.on; if ((autoBtn.getAttribute("aria-pressed") === "true") !== on) autoBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
@@ -6345,10 +6365,18 @@ eBook #29765. Public domain.
   // not fit, the strip rises just enough (EDGE px kept at the top, EDGE_BOTTOM at the bottom).
   // round 44 (Jordan): FOLLOW "glide" = rolling, the strip eases so each new line read comes to the middle; "snap" = the line read is put
   // in the middle at once when the reading lands on a strip, then the strip holds still while you roll through it. LABEL: the menu switch.
-  const MID = { ON: true, LINE: true, EDGE: 24, EDGE_BOTTOM: 84, FOLLOW: "glide", KEY: "lexicon-feed-mid",
+  const MID = { ON: true, LINE: true, EDGE: 24, EDGE_BOTTOM: 84, HYST: 1, SCROLL_QUIET: 180, FOLLOW: "glide", KEY: "lexicon-feed-mid",
                 LABEL: v => v === "snap" ? "centre snaps" : "centre glides" };   // EDGE_BOTTOM: kept clear of the buttons at the bottom
   const midKeys = new WeakMap();
-  let midHold = new WeakMap();                               // round 44: snap: the place the reading landed on, per strip
+  let midHold = new WeakMap();
+  let midScrollAt = -1e9, feedTouch = false, feedMoveT = 0;   // round 45: the feed moving (touched, or still scrolling)
+  function feedMoving() {
+    document.body.classList.add("feed-moving"); clearTimeout(feedMoveT);
+    feedMoveT = setTimeout(function rest() { if (feedTouch) { feedMoveT = setTimeout(rest, MID.SCROLL_QUIET); return; } document.body.classList.remove("feed-moving"); }, MID.SCROLL_QUIET);
+  }
+  feed.addEventListener("scroll", () => { midScrollAt = performance.now(); feedMoving(); }, { passive: true });
+  feed.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") { feedTouch = true; feedMoving(); } }, { passive: true, capture: true });
+  ["pointerup", "pointercancel"].forEach(t => feed.addEventListener(t, () => { feedTouch = false; }, { passive: true, capture: true }));                               // round 44: snap: the place the reading landed on, per strip
   try { const v = localStorage.getItem(MID.KEY); if (v === "glide" || v === "snap") MID.FOLLOW = v; } catch (err) { /* nothing saved */ }
   function syncFollow() {
     document.body.classList.toggle("mid-snap", MID.FOLLOW === "snap");
@@ -6366,6 +6394,7 @@ eBook #29765. Public domain.
   }
   syncFollow();
   function midStrips() {
+    if (performance.now() - midScrollAt < MID.SCROLL_QUIET) return;   // round 45: never while the feed is moving (a change of layout snaps it back)
     slots.forEach(sl => {
       const el = MID.ON && strip.on && !sl.hidden ? stripOf(sl) : null;
       if (!el) { if (sl.classList.contains("mid")) { sl.classList.remove("mid"); sl.style.paddingTop = ""; midKeys.delete(sl); } return; }
@@ -6388,9 +6417,9 @@ eBook #29765. Public domain.
       top = Math.max(MID.EDGE, Math.round(top));
       const over = top + above + el.offsetHeight + below - (H - MID.EDGE_BOTTOM), pn = over > 1 ? sl.querySelector(":scope > .fx-panel") : null;
       if (pn) { const h = pn.getBoundingClientRect().height, want = Math.max(FOCUS.PANEL_MIN, Math.floor(h - over)); if (want < h - 1) { pn.style.maxHeight = want + "px"; midKeys.delete(sl); } }   // the details scroll inside
-      const key = top + "|" + H;
-      if (midKeys.get(sl) === key) return;
-      midKeys.set(sl, key); sl.classList.add("mid"); sl.style.paddingTop = top + "px";
+      const last = midKeys.get(sl);                          // round 45: a pixel's wobble is no reason to move
+      if (last && last.H === H && Math.abs(last.top - top) <= MID.HYST && sl.classList.contains("mid")) return;
+      midKeys.set(sl, { top, H }); sl.classList.add("mid"); sl.style.paddingTop = top + "px";
     });
   }
   // round 40 (Jordan): WHOLE: only whole words in a strip. Each frame the strip's window (inside its edges) is measured against its words
@@ -7108,7 +7137,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
