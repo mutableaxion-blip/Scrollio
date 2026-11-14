@@ -654,6 +654,19 @@ eBook #29765. Public domain.
   #crumple-layer:not([hidden]) ~ #nest-btn { opacity: 0; pointer-events: none; }
   body:has(.slide.active .va) #nest-btn { top: calc(var(--roll-y, 93.7%) - 48px); }
   body.strips #nest-btn { background: color-mix(in srgb, var(--st-page) 70%, transparent); border-color: color-mix(in srgb, var(--st-ink) 40%, transparent); color: color-mix(in srgb, var(--st-ink) 78%, transparent); }
+  /* round 48: search, the fifth round button; lit while a search narrows the feed */
+  #search-btn {
+    position: fixed; left: calc(var(--roll-x, 13.4%) + var(--poke-gap, 56px) * 4); top: var(--roll-y, 93.7%); transform: translate(-50%, -50%);
+    width: 44px; height: 44px; z-index: 7; padding: 0; border-radius: 50%;
+    appearance: none; -webkit-appearance: none; cursor: pointer; display: grid; place-items: center;
+    background: rgba(12,12,14,.4); border: 1px solid rgba(245,245,247,.16); color: rgba(245,245,247,.5); transition: opacity .2s ease, color .2s ease, border-color .2s ease;
+  }
+  #search-btn svg { width: 19px; height: 19px; display: block; }
+  #search-btn[aria-pressed="true"] { color: #f5f5f7; border-color: rgba(245,245,247,.5); background: rgba(245,245,247,.12); }
+  #crumple-layer:not([hidden]) ~ #search-btn { opacity: 0; pointer-events: none; }
+  body:has(.slide.active .va) #search-btn { top: calc(var(--roll-y, 93.7%) - 48px); }
+  body.strips #search-btn { background: color-mix(in srgb, var(--st-page) 70%, transparent); border-color: color-mix(in srgb, var(--st-ink) 40%, transparent); color: color-mix(in srgb, var(--st-ink) 78%, transparent); }
+  body.strips #search-btn[aria-pressed="true"] { border-color: var(--st-ink); color: var(--st-ink); background: color-mix(in srgb, var(--st-ink) 10%, var(--st-page)); }
   #run-pick {
     position: fixed; left: 12px; top: calc(var(--roll-y, 93.7%) - 78px); z-index: 9; display: flex; gap: 6px; padding: 6px;
     border-radius: 999px; background: rgba(20,20,22,.92); border: 1px solid rgba(245,245,247,.16);
@@ -1201,6 +1214,7 @@ eBook #29765. Public domain.
 <div id="st-pins" hidden><button type="button" role="slider" aria-label="Top blind: lines shown" aria-valuemin="1" aria-valuemax="3" aria-valuenow="3"></button><button type="button" role="slider" aria-label="Bottom blind: lines shown" aria-valuemin="1" aria-valuemax="3" aria-valuenow="3"></button></div>
 <div id="st-frame" hidden aria-hidden="true" data-state="off"><span class="lens"></span><i></i><i></i><i></i><i></i><b class="l"></b><b class="r"></b><b class="l"></b><b class="r"></b><u></u><u></u></div>
 <button id="nest-btn" type="button" aria-label="Nest" title="Nest"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5c0 4 3.4 6.5 7.5 6.5s7.5-2.5 7.5-6.5"/><path d="M2.5 9.5h15"/><path d="M6 12.5l8-3M7 15l7-3M5.5 9.5l5 3"/><circle cx="10" cy="6" r="1.6"/></svg></button>
+<button id="search-btn" type="button" aria-pressed="false" aria-label="Search" title="Search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.6" cy="8.6" r="4.9"/><path d="M12.2 12.2l4.6 4.6"/></svg></button>
 <div id="run-pick" role="radiogroup" aria-label="Run size" hidden></div>
 <div id="st-prog" hidden role="progressbar" aria-label="How far through this strip" aria-valuemin="0" aria-valuemax="100"></div>
 <div id="st-charge" hidden aria-hidden="true"></div>
@@ -4112,7 +4126,20 @@ eBook #29765. Public domain.
       b.appendChild(Object.assign(document.createElement("small"), { textContent: [e.speaker, e.author, e.work].filter(Boolean).join(" · ") })); searchHits.appendChild(b); });
   }
   function applyFilter() { current = 0; render(); replayEntrance(); drawKinds(); syncFilter(); }
-  function setSearch(q) { strip.q = String(q || ""); if (searchIn && searchIn.value !== strip.q) searchIn.value = strip.q; applyFilter(); return filterMatches().length; }
+  function setSearch(q) { strip.q = String(q || ""); if (searchIn && searchIn.value !== strip.q) searchIn.value = strip.q; applyFilter(); syncSearchBtn(); return filterMatches().length; }
+  // round 48 (Jordan): the search button (end of the bottom row) opens the menu at Search, the box ready to type in; lit while a search narrows the feed
+  function syncSearchBtn() { const b = document.getElementById("search-btn"); if (b) b.setAttribute("aria-pressed", (strip.q || "").trim() ? "true" : "false"); }
+  function openSearch() {
+    openSheet(); const d = searchIn && searchIn.closest("details");
+    if (d) { sheet.querySelectorAll("details.cat[open]").forEach(o => { if (o !== d && MENU.ONE_AT_A_TIME) o.open = false; }); d.open = true; }   // fold the others first, so nothing jumps
+    if (!searchIn) return;
+    searchIn.focus({ preventScroll: true }); try { searchIn.select(); } catch (err) { /* nothing to select */ }
+    const place = () => { const r = searchIn.getBoundingClientRect(), sr = sheet.getBoundingClientRect();   // measured against the menu itself, which may still be sliding up
+      sheet.scrollTop += r.top - sr.top - Math.max(16, (sr.height - r.height) / 3); };
+    requestAnimationFrame(() => requestAnimationFrame(place)); setTimeout(place, 360);   // and again once the other sections have folded
+  }
+  { const b = document.getElementById("search-btn"); if (b) b.addEventListener("click", e => { e.stopPropagation(); buzz(8); openSearch(); }); }
+  syncSearchBtn();
   function setKinds(list) { strip.kinds = (list || []).slice(); applyFilter(); return filterMatches().length; }
   if (searchIn) {
     let t = 0; searchIn.placeholder = SEARCH.PLACEHOLDER;
@@ -4802,6 +4829,7 @@ eBook #29765. Public domain.
   topTab.addEventListener("click", e => { e.stopPropagation(); setTopTuck(); buzz(TOP.HAPTIC); });
   ["pointerdown", "pointerup", "touchstart", "touchend"].forEach(t => topTab.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   setTopTuck(TOP.TUCK);
+  { const h = document.getElementById("hint"); if (h && TOP.TUCK) h.textContent = "menu: tap the arrow at the top"; }   // round 48
   // round 47 (Jordan): TEXTSIZE: hold one finger still (HOLD_MS: the same tick as the hold that rolls a scroll up), then drag up to grow
   // the text, down to shrink it (UP_GROWS false: the other way). Every PX px dragged is one STEP, from MIN to MAX. The strips and the
   // whole-work reader keep their own sizes. Holding on without moving still rolls the scroll up; a plain swipe is still a swipe.
@@ -7207,7 +7235,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, openSearch, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
