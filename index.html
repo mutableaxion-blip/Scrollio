@@ -919,6 +919,16 @@ eBook #29765. Public domain.
   /* round 37: the mirror lever on the right; when the two meet in the middle, the gems shine */
   .dh-box.dh-r { left: auto; right: 0; }
   .dh-box.dh-r .dh-mirror { position: absolute; inset: 0; transform: scaleX(-1); }
+  /* round 44: TUCK: a handle slid to its edge tucks in; a slim tab stays at the edge to bring it back */
+  .dh-box.dh-tucking .dh-arm { transform: translateX(var(--dh-tx, 0px)); }
+  .dh-box.dh-tucked .dh-arm { transform: translateX(-100vw); }
+  .dh-box.dh-tuck-anim .dh-arm { transition: transform .32s cubic-bezier(.4, 0, .2, 1); }
+  .dh-box > .dh-tab { display: none; position: absolute; left: 0; top: calc(var(--dh-piv, 108px) - 26px); width: 26px; height: 52px; pointer-events: auto; touch-action: none; cursor: pointer; }
+  .dh-box.dh-r > .dh-tab { left: auto; right: 0; }
+  .dh-box.dh-tucked > .dh-tab { display: block; }
+  .dh-box > .dh-tab::before { content: ""; position: absolute; left: 0; top: 9px; width: 3px; height: 34px; border-radius: 0 3px 3px 0;
+    background: linear-gradient(#f1d58e, #b07a35); box-shadow: 0 0 6px rgba(240, 200, 110, .45); opacity: .85; }
+  .dh-box.dh-r > .dh-tab::before { left: auto; right: 0; border-radius: 3px 0 0 3px; }
   .dh-box .dh-tip { position: relative; }
   .dh-box.dh-meet .dh-tip { animation: dh-gemglow 2.4s ease-in-out var(--dh-shine-delay, .75s) infinite; }
   .dh-box.dh-meet .dh-tip::after { content: "\2726"; position: absolute; right: calc(var(--dh-gem, 10px) - .5em); top: var(--dh-oy, 50%); width: 1em; margin-top: -.55em; text-align: center; font: 400 15px/1 system-ui, sans-serif;
@@ -1014,7 +1024,9 @@ eBook #29765. Public domain.
   body.frame-still #st-frame b, body.frame-still #st-frame u { transition: none !important; }
   body.strips .slide.mid { justify-content: flex-start !important; transition: padding-top .18s ease-out; }   /* round 42: the strip placed by its middle line */
   body.strips .slide.mid > * { flex-shrink: 0; }            /* nothing is squeezed: what does not fit is measured, and the details scroll instead */
-  @media (prefers-reduced-motion: reduce) { body.strips .slide.mid { transition: none; } }   /* round 41: corners that just enclose */
+  @media (prefers-reduced-motion: reduce) { body.strips .slide.mid { transition: none; } }
+  body.mid-snap.strips .slide.mid { transition: none; }      /* round 44: centre snaps: no easing */
+  #run-pick button[data-follow] { white-space: nowrap; }   /* round 41: corners that just enclose */
   body.reading #st-frame { z-index: 41; }
   body.reading #roll-btn { z-index: 45; } body.reading #run-pick { z-index: 46; }
   body.reading .dh-box { z-index: 42; } body.reading #north-star { z-index: 43; }
@@ -6195,20 +6207,27 @@ eBook #29765. Public domain.
     door.box = e.currentTarget.closest(".dh-box") || dh;     // round 37: whichever lever is in your hand
     if (!rd.el.hidden) {                                     // round 41: in the whole work: up = the previous quote in it, down = the next
       e.preventDefault(); e.stopPropagation();
-      door.drag = { y: e.clientY, id: e.pointerId, open: true, dy: 0, up: 0, fwd: false, fwdLater: false, armed: 0, reading: true };
+      door.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, open: true, dy: 0, up: 0, fwd: false, fwdLater: false, armed: 0, reading: true };
       try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
       door.box.classList.add("dh-drag"); return;
     }
     e.preventDefault(); e.stopPropagation();
     histNote(true);                                          // round 29: the strip you're on is remembered before the lever moves
     const atStart = doorAtStart(), fwdAny = HISTORY.ON && histLeverFwd(), fwd = fwdAny && (!HISTORY.FWD_AT_START || atStart);
-    door.drag = { y: e.clientY, id: e.pointerId, open: atStart, dy: 0, up: 0, fwd, fwdLater: fwdAny && !fwd, armed: 0 };
+    door.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, open: atStart, dy: 0, up: 0, fwd, fwdLater: fwdAny && !fwd, armed: 0 };
     try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     door.box.classList.add("dh-drag");
   };
   const doorMove = e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
-    e.stopPropagation(); const raw = e.clientY - d.y; d.dy = Math.max(0, raw); d.up = HISTORY.ON ? Math.max(0, -raw) : 0;
+    e.stopPropagation(); const raw = e.clientY - d.y;
+    if (TUCK.ON && !d.noTuck) {                              // round 44: slid towards its own edge: the handle follows, to be tucked in
+      const out = (door.box === dhR ? 1 : -1) * (e.clientX - d.x);
+      if (!d.tuck && out > TUCK.START && out > Math.abs(raw) * TUCK.SLOPE) { d.tuck = true; doorAngle(0); door.box.classList.add("dh-tucking"); }
+      else if (!d.tuck && Math.abs(raw) > TUCK.LOCK) d.noTuck = true;   // a pull: the lever, not a tuck
+      if (d.tuck) { door.box.style.setProperty("--dh-tx", -Math.max(0, out) + "px"); return; }
+    }
+    d.dy = Math.max(0, raw); d.up = HISTORY.ON ? Math.max(0, -raw) : 0;
     if (d.up > 0) doorAngle(-Math.min(HISTORY.UP_DEG, d.up * DOOR.PULL));   // round 29: turned upwards = back
     else doorAngle(d.open || d.fwd ? Math.min(DOOR.MAX_DEG, d.dy * DOOR.PULL) : DOOR.LOCKED_DEG * (1 - Math.exp(-d.dy / 40)));   // locked: it gives a little, no more
     const arm = door.a <= -HISTORY.BACK_DEG ? -1 : (d.fwd || d.reading) && door.a >= DOOR.OPEN_DEG ? 1 : 0;
@@ -6217,6 +6236,12 @@ eBook #29765. Public domain.
   const doorUp = e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
     e.stopPropagation(); door.drag = null; dhs.forEach(h => h.classList.remove("dh-drag"));
+    if (d.tuck) {                                            // round 44: let go near the edge (or far enough): tucked in; else it slides back
+      const box = door.box, side = box === dhR ? 1 : -1, out = side * (e.clientX - d.x), edge = side > 0 ? innerWidth - e.clientX : e.clientX;
+      box.classList.add("dh-tuck-anim"); box.classList.remove("dh-tucking"); box.style.removeProperty("--dh-tx"); doorAngle(0);
+      if (out >= TUCK.DIST || edge <= TUCK.EDGE) setTuck(tuckSide(box), true); else syncTuck(true);
+      return;
+    }
     if (d.reading) { const a = door.a, step = READ.LEVER === "quote" ? rdJump : rrSentence; doorAngle(0); if (a <= -HISTORY.BACK_DEG) step(-1); else if (a >= DOOR.OPEN_DEG) step(1); return; }   // round 43
     if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
     if (d.fwd && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
@@ -6229,6 +6254,30 @@ eBook #29765. Public domain.
     lv.addEventListener("pointerup", doorUp); lv.addEventListener("pointercancel", doorUp);
     ["click", "touchstart", "touchend"].forEach(t => lv.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   });
+  // round 44 (Jordan): TUCK: hold a handle and slide it to its edge of the screen: it tucks in, and a slim tab stays at the edge; tap the
+  // tab and the handle comes back out. START px sideways (and SLOPE times more sideways than up or down) before the slide counts; LOCK px
+  // up or down first = a pull, no tuck. Let go DIST px out, or within EDGE px of the edge, and it tucks. PAIR true = both tuck together.
+  const TUCK = { ON: true, START: 14, SLOPE: 1.3, LOCK: 14, DIST: 44, EDGE: 24, PAIR: false, MS: 320, KEY: "lexicon-feed-tuck", HAPTIC_IN: [6, 40, 10], HAPTIC_OUT: 10 };
+  const tuck = { l: false, r: false };
+  try { const m = JSON.parse(localStorage.getItem(TUCK.KEY) || "null"); if (m) { tuck.l = !!m.l; tuck.r = !!m.r; } } catch (err) { /* nothing saved */ }
+  function tuckSide(h) { return h === dhR ? "r" : "l"; }
+  function syncTuck(anim) {
+    dhs.forEach(h => { h.style.setProperty("--dh-piv", DOOR.PIVOT[1] * DOOR.K + "px"); if (anim) h.classList.add("dh-tuck-anim"); h.classList.toggle("dh-tucked", TUCK.ON && tuck[tuckSide(h)]); });
+    clearTimeout(syncTuck.t); if (anim) syncTuck.t = setTimeout(() => dhs.forEach(h => h.classList.remove("dh-tuck-anim")), TUCK.MS + 60);
+  }
+  function setTuck(side, on) {                               // side "l" / "r" (or "both"); on: tucked in or out (undefined: the other way)
+    const sides = side === "both" || TUCK.PAIR ? ["l", "r"] : [side === "r" ? "r" : "l"], v = on === undefined ? !tuck[sides[0]] : !!on;
+    sides.forEach(k => { tuck[k] = v; });
+    try { localStorage.setItem(TUCK.KEY, JSON.stringify({ l: tuck.l, r: tuck.r })); } catch (err) { /* private mode */ }
+    syncTuck(true); buzz(v ? TUCK.HAPTIC_IN : TUCK.HAPTIC_OUT); return v;
+  }
+  dhs.forEach(h => {
+    const t = document.createElement("b"); t.className = "dh-tab"; t.setAttribute("aria-label", "Bring the handle back"); h.appendChild(t);
+    t.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); });
+    t.addEventListener("pointerup", e => { e.stopPropagation(); setTuck(tuckSide(h), false); });
+    ["click", "touchstart", "touchend"].forEach(ev => t.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  });
+  syncTuck(false);
   function setDoor(on) {
     door.on = on === undefined ? !door.on : !!on;
     doorSave(); syncDoor(); return door.on;
@@ -6294,16 +6343,40 @@ eBook #29765. Public domain.
   // round 42 (Jordan): MID: the highlighted word sits dead center of the screen. Each strip in view is placed so that its middle (or,
   // rolling, the middle of the line being read: LINE) is at the screen's middle; what follows it hangs below. If what follows would
   // not fit, the strip rises just enough (EDGE px kept at the top, EDGE_BOTTOM at the bottom).
-  const MID = { ON: true, LINE: true, EDGE: 24, EDGE_BOTTOM: 84 };   // EDGE_BOTTOM: kept clear of the buttons at the bottom
+  // round 44 (Jordan): FOLLOW "glide" = rolling, the strip eases so each new line read comes to the middle; "snap" = the line read is put
+  // in the middle at once when the reading lands on a strip, then the strip holds still while you roll through it. LABEL: the menu switch.
+  const MID = { ON: true, LINE: true, EDGE: 24, EDGE_BOTTOM: 84, FOLLOW: "glide", KEY: "lexicon-feed-mid",
+                LABEL: v => v === "snap" ? "centre snaps" : "centre glides" };   // EDGE_BOTTOM: kept clear of the buttons at the bottom
   const midKeys = new WeakMap();
+  let midHold = new WeakMap();                               // round 44: snap: the place the reading landed on, per strip
+  try { const v = localStorage.getItem(MID.KEY); if (v === "glide" || v === "snap") MID.FOLLOW = v; } catch (err) { /* nothing saved */ }
+  function syncFollow() {
+    document.body.classList.toggle("mid-snap", MID.FOLLOW === "snap");
+    const b = runPick && runPick.querySelector("[data-follow]"); if (b) { b.textContent = MID.LABEL(MID.FOLLOW); b.setAttribute("aria-pressed", MID.FOLLOW === "snap" ? "true" : "false"); }
+  }
+  function setFollow(v) {
+    MID.FOLLOW = v === "glide" || v === "snap" ? v : MID.FOLLOW === "snap" ? "glide" : "snap";
+    try { localStorage.setItem(MID.KEY, MID.FOLLOW); } catch (err) { /* private mode */ }
+    midHold = new WeakMap(); syncFollow(); return MID.FOLLOW;
+  }
+  if (runPick) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.follow = "1";
+    b.setAttribute("aria-label", "Centre: glide to each line while rolling, or snap once and hold still"); runPick.appendChild(b);
+    b.addEventListener("click", () => { setFollow(); buzz(ROLL.HAPTIC_ON); });
+  }
+  syncFollow();
   function midStrips() {
     slots.forEach(sl => {
       const el = MID.ON && strip.on && !sl.hidden ? stripOf(sl) : null;
       if (!el) { if (sl.classList.contains("mid")) { sl.classList.remove("mid"); sl.style.paddingTop = ""; midKeys.delete(sl); } return; }
-      const H = sl.clientHeight, ons = MID.LINE && roll.on && sl.classList.contains("active") ? [...el.querySelectorAll(".rw.on")] : [];
+      const H = sl.clientHeight, live = MID.LINE && roll.on && sl.classList.contains("active");
+      if (!live) midHold.delete(sl);
+      const hold = live && MID.FOLLOW === "snap" ? midHold.get(sl) : null, held = !!hold && hold.el === el;   // round 44: snap holds where it landed
+      const ons = live && !held ? [...el.querySelectorAll(".rw.on")] : [];
       const er = el.getBoundingClientRect();
-      let anchor = er.height / 2;                            // the strip's middle, or the middle of the unit being read (its line, or all its lines)
-      if (ons.length) { const rs = ons.map(o => o.getBoundingClientRect()); anchor = (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2 - er.top; }
+      let anchor = held ? hold.anchor : er.height / 2;      // the strip's middle, or the middle of the unit being read (its line, or all its lines)
+      if (ons.length) { const rs = ons.map(o => o.getBoundingClientRect()); anchor = (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2 - er.top;
+        if (MID.FOLLOW === "snap") midHold.set(sl, { el, anchor }); }
       const pad = parseFloat(getComputedStyle(sl).paddingTop) || 0;   // the padding as it is now (it may be easing to a new place)
       const above = el.offsetTop - pad;
       let low = el.offsetTop + el.offsetHeight;              // the lowest thing that hangs below the strip (only what is shown)
@@ -7035,7 +7108,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
