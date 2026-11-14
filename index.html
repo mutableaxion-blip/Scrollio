@@ -4611,12 +4611,14 @@ eBook #29765. Public domain.
   const READ = { ON: true, MODE: "read", CHUNK: 40, MAX: 360, BASE: "works/", MSG_WAIT: "opening the whole work\u2026", MSG_ONLINE: "this work opens online", HAPTIC: [10, 30, 14],
                   // round 41: CORNERS: capture corners inside the whole work (off by default; the roll button's hold menu turns them on there);
                   // LEVER_Y: where the levers sit there (share of the screen's height); KEEP: where the words being read are kept (share of the page)
-                  CORNERS: false, LEVER_Y: 0.84, KEEP: [0.22, 0.62], MSG_NEXT: "next quote", MSG_PREV: "previous quote", MSG_NONE: "no more quotes this way" };
+                  // round 43 (Jordan): LEVER "sentence" = in the whole work a lever pulled down lights the next sentence, turned up the previous one;
+                  // "quote" = the next / previous harvested quote in the work
+                  LEVER: "sentence", CORNERS: false, LEVER_Y: 0.84, KEEP: [0.22, 0.62], MSG_NEXT: "next quote", MSG_PREV: "previous quote", MSG_NONE: "no more quotes this way" };
   const rd = { el: document.getElementById("reader"), key: null, text: null, paras: null, lo: 0, hi: 0, uid: null, cache: new Map(), from: null, obs: null, words: null, corners: READ.CORNERS };
   try { const v = localStorage.getItem("lexicon-feed-read-corners"); if (v === "0" || v === "1") rd.corners = v === "1"; } catch (err) { /* nothing saved */ }
   function rdSetCorners(on) { rd.corners = on === undefined ? !rd.corners : !!on; try { localStorage.setItem("lexicon-feed-read-corners", rd.corners ? "1" : "0"); } catch (err) { /* private mode */ } syncGhost(); return rd.corners; }
   // roll reading through the whole work: rr.p = the paragraph, rr.w = the first word of the run, rr.n = its length
-  const rr = { p: -1, w: 0, n: 0 };
+  const rr = { p: -1, w: 0, n: 0, lever: false };              // lever: a sentence lit by a lever while rolling is off
   function rrPara(i) { return rdCol.querySelector('p[data-i="' + i + '"]'); }
   function rrWords(pEl) {                                    // the paragraph's words, each in its own span (as on a strip)
     if (!pEl.querySelector(".rw")) {
@@ -4641,10 +4643,38 @@ eBook #29765. Public domain.
     const t = nx.nodeType === 3 ? nx.nodeValue : nx.textContent; return /^\s/.test(t) ? "" : (t.split(/\s/)[0] || "");
   }
   function rrRuns(ws) { const out = []; for (let w = 0; w < ws.length;) { const k = rrLen(ws, w); out.push(w); w += Math.max(1, k); } return out; }
-  function rrShow(keep) {                                    // light the run, and keep it in sight
+  function rrSentences(ws) {                                 // [[first word, after its last word], ...]: the paragraph's sentences
+    const out = []; let a = 0;
+    ws.forEach((w, k) => { if (k === ws.length - 1 || /[.!?]["\u201d\u2019')\]]*$/.test(w.textContent + rrTail(w))) { out.push([a, k + 1]); a = k + 1; } });
+    return out;
+  }
+  function rrSentence(dir) {                                 // round 43: the levers in the whole work: the next (dir +1) or previous (-1) sentence
+    let first = false;
+    if (rr.p < 0) {                                          // nothing lit yet: the sentence you are at (the quote you came in on, or the paragraph in view)
+      const m = rdCol.querySelector("mark.rd-q.here"), br = rdBody.getBoundingClientRect();
+      if (m && m.getBoundingClientRect().bottom > br.top && m.getBoundingClientRect().top < br.bottom) { const pEl = m.closest("p[data-i]"), ws = rrWords(pEl); rr.p = +pEl.dataset.i; rr.w = Math.max(0, ws.indexOf(m.querySelector(".rw"))); }
+      else { const ps = [...rdCol.querySelectorAll("p[data-i]")], p = ps.find(x => x.getBoundingClientRect().bottom > br.top + rdBody.clientHeight * 0.25) || ps[0]; if (!p) return false; rr.p = +p.dataset.i; rr.w = 0; }
+      rr.n = 0; first = true;
+    }
+    let pEl = rrPara(rr.p); if (!pEl) return false;
+    let ws = rrWords(pEl), ss = rrSentences(ws), cur = Math.max(0, ss.findIndex(x => rr.w >= x[0] && rr.w < x[1]));
+    let k = first ? cur : dir > 0 ? cur + 1 : (rr.w > ss[cur][0] || rr.n < ss[cur][1] - ss[cur][0] ? cur : cur - 1);   // back: the start of this sentence first, if you are inside it
+    if (k >= ss.length) {                                    // on into the next paragraph
+      let i = rr.p + 1; while (i < rd.paras.length) { if (i >= rd.hi) rdMore(1); const q = rrPara(i); if (q && rrWords(q).length) break; i++; }
+      if (i >= rd.paras.length) { buzz(FOCUS.HAPTIC_EDGE); return false; }
+      rr.p = i; pEl = rrPara(i); ws = rrWords(pEl); ss = rrSentences(ws); k = 0;
+    } else if (k < 0) {                                      // back into the paragraph before
+      let i = rr.p - 1; while (i >= 0) { if (i < rd.lo) rdMore(-1); const q = rrPara(i); if (q && rrWords(q).length) break; i--; }
+      if (i < 0) { buzz(FOCUS.HAPTIC_EDGE); return false; }
+      rr.p = i; pEl = rrPara(i); ws = rrWords(pEl); ss = rrSentences(ws); k = ss.length - 1;
+    }
+    rr.w = ss[k][0]; rr.lever = !roll.on;
+    buzz(HISTORY.HAPTIC_STEP); rrShow(true, ss[k][1] - ss[k][0]); return true;
+  }
+  function rrShow(keep, len) {                                // light the run (len: a set length, as a lever's sentence), and keep it in sight
     rdCol.querySelectorAll(".rw.on").forEach(x => x.classList.remove("on"));
     const pEl = rrPara(rr.p); if (!pEl) return;
-    const ws = rrWords(pEl); rr.n = rrLen(ws, rr.w);
+    const ws = rrWords(pEl); rr.n = len || rrLen(ws, rr.w);
     for (let k = rr.w; k < rr.w + rr.n; k++) ws[k].classList.add("on");
     const first = ws[rr.w]; if (!first) return;
     const mk = first.closest("mark.rd-q"); rd.el.style.setProperty("--rd-glow", mk ? getComputedStyle(mk).getPropertyValue("--glow") : "#ffd76a");
@@ -4686,7 +4716,7 @@ eBook #29765. Public domain.
   function rrFrame() {                                       // the whole work's own corners (off by default)
     if (!stFrame) return;
     const on = rdCol.querySelectorAll(".rw.on");
-    if (rd.el.hidden || !rd.corners || !roll.on || !on.length) { if (rd.frameShown) { stFrame.hidden = true; rd.frameShown = false; } return; }
+    if (rd.el.hidden || !rd.corners || !(roll.on || rr.lever) || !on.length) { if (rd.frameShown) { stFrame.hidden = true; rd.frameShown = false; } return; }
     const run = { first: on[0], last: on[on.length - 1], all: [...on], text: [...on].map(x => x.textContent).join(" ") };
     if (run.text !== stCur.text || run.first !== stCur.w) { stStop(); stCur.w = run.first; stCur.text = run.text;
       if (STRIP.CORNER.STILL) { stFrame.classList.add("idle"); stFrame.dataset.state = "idle"; } else { stFrame.classList.remove("idle"); stFrame.dataset.state = "rolling"; } }
@@ -4695,10 +4725,11 @@ eBook #29765. Public domain.
   function rrTick() {                                        // every frame while the work is open: follow the roll button
     if (rd.el.hidden) return;
     if (roll.on && rr.p < 0 && rd.paras) rrStart();
-    if (!roll.on && rr.p >= 0) { rdCol.querySelectorAll(".rw.on").forEach(x => x.classList.remove("on")); rr.p = -1; }
+    if (roll.on) rr.lever = false;
+    if (!roll.on && rr.p >= 0 && !rr.lever) { rdCol.querySelectorAll(".rw.on").forEach(x => x.classList.remove("on")); rr.p = -1; }
     rrFrame();
   }
-  function rdLeverEl() { return roll.on && rr.p >= 0 ? rrPara(rr.p) : rdCol; }   // what the levers measure: the paragraph rolled, else the book
+  function rdLeverEl() { return (roll.on || rr.lever) && rr.p >= 0 ? rrPara(rr.p) || rdCol : rdCol; }   // what the levers measure: the paragraph rolled, else the book
   function rdProgress(el) {
     if (el !== rdCol) { const ws = [...el.querySelectorAll(".rw")], on = el.querySelectorAll(".rw.on"); if (!ws.length || !on.length) return { p: 0, done: false };
       return { p: ws.indexOf(on[0]) / ws.length, done: ws[ws.length - 1].classList.contains("on") }; }
@@ -4812,7 +4843,7 @@ eBook #29765. Public domain.
     rd.el.querySelector(".rd-t span").textContent = [provPlace(e), e.uid].filter(Boolean).join(" \u00b7 ");
     rd.uid = e.uid; rd.from = currentId; rd.key = key;
     rdCol.innerHTML = '<p class="rd-wait">' + ESC(READ.MSG_WAIT) + "</p>"; rd.el.hidden = false; buzz(READ.HAPTIC);
-    rr.p = -1; document.body.classList.add("reading"); if (stFrame) stFrame.hidden = true; syncGhost(); rd.openedAt = performance.now();
+    rr.p = -1; rr.lever = false; document.body.classList.add("reading"); if (stFrame) stFrame.hidden = true; syncGhost(); rd.openedAt = performance.now();
     rd.el.style.setProperty("--rd-foot", Math.round((1 - READ.LEVER_Y) * innerHeight + 30) + "px");
     try { history.pushState({ reader: 1 }, ""); } catch (err) { /* fine */ }
     const t = await rdLoad(key);
@@ -6186,7 +6217,7 @@ eBook #29765. Public domain.
   const doorUp = e => {
     const d = door.drag; if (!d || e.pointerId !== d.id) return;
     e.stopPropagation(); door.drag = null; dhs.forEach(h => h.classList.remove("dh-drag"));
-    if (d.reading) { const a = door.a; doorAngle(0); if (a <= -HISTORY.BACK_DEG) rdJump(-1); else if (a >= DOOR.OPEN_DEG) rdJump(1); return; }
+    if (d.reading) { const a = door.a, step = READ.LEVER === "quote" ? rdJump : rrSentence; doorAngle(0); if (a <= -HISTORY.BACK_DEG) step(-1); else if (a >= DOOR.OPEN_DEG) step(1); return; }   // round 43
     if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
     if (d.fwd && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
     if (d.open && door.a >= DOOR.OPEN_DEG) { doorOpen(); return; }
@@ -7004,7 +7035,7 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
