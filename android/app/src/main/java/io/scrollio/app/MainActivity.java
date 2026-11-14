@@ -55,12 +55,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String work(String key) {
             if (key == null || !key.matches("[a-z0-9-]{1,40}")) return "";
-            try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gz"), 65536)) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[65536]; int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                return new String(out.toByteArray(), StandardCharsets.UTF_8);
-            } catch (IOException e) { return ""; }
+            // the Android build unpacks .gz assets itself (works/<key>.txt in the APK); a packed one is read through gzip
+            try (InputStream in = getAssets().open("works/" + key + ".txt")) { return readAll(in); } catch (IOException e) { /* try the packed one */ }
+            try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gz"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
+        }
+        private String readAll(InputStream in) throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
