@@ -1182,6 +1182,52 @@ eBook #29765. Public domain.
   #st-frame.repeat-4 { filter: hue-rotate(140deg); }
   #st-frame.repeat-5 { filter: hue-rotate(200deg) saturate(1.4); }
 
+  /* round 51 (Jordan): the Portal of Perception: a wheel of four koi, grey and gold (order and chaos, and the seven sins with their virtues) */
+  #perception { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: max(18px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom)); overflow: hidden;
+    background: var(--pp-bg, #f8dfc9); color: var(--pp-ink, #2a1a12); touch-action: none; user-select: none; -webkit-user-select: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #perception[hidden] { display: none !important; }
+  #perception.pp-in { animation: pp-in .55s ease both; }
+  @keyframes pp-in { from { opacity: 0; } to { opacity: 1; } }
+  #perception button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #perception .pp-title { font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .5em; margin: 0 -.5em 22px 0; text-transform: uppercase; opacity: .62; }
+  #perception .pp-wheel { display: block; width: var(--pp-q, 340px); height: var(--pp-q, 340px); overflow: visible; touch-action: none; cursor: grab; }
+  #perception .pp-rim { fill: none; stroke: var(--pp-ink, #2a1a12); stroke-opacity: .6; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+  #perception .pp-ring { stroke-opacity: .4; stroke-width: .8; }
+  #perception .pp-line { fill: none; stroke: var(--pp-ink, #2a1a12); stroke-opacity: .45; stroke-width: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  #perception .pp-rows { align-self: stretch; margin-top: 20px; }
+  #perception .pp-row { height: 27px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 14px 0 4px; position: relative;
+    border-top: 1px solid var(--pp-rule, rgba(42,26,18,.2)); font-size: 11px; line-height: 1; white-space: nowrap; transition: background .25s ease; }
+  #perception .pp-row:last-child { border-bottom: 1px solid var(--pp-rule, rgba(42,26,18,.2)); }
+  #perception .pp-row.sel::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--pp-gold, #c9a227); }
+  #perception .pp-corner { flex: none; width: 30px; height: 100%; display: grid; place-items: center; opacity: .5; }
+  #perception .pp-row.sel .pp-corner { opacity: 1; }
+  #perception .pp-corner svg { width: 13px; height: 13px; overflow: visible; }
+  #perception .pp-corner circle { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #perception .pp-corner .q { fill: currentColor; stroke: none; }
+  #perception .pp-name { flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; text-overflow: ellipsis; opacity: .58; transition: opacity .25s ease; }
+  #perception .pp-name[data-dir="1"] { text-align: right; padding-right: 3px; } #perception .pp-name[data-dir="-1"] { text-align: left; padding-left: 3px; }
+  #perception .pp-name.on { opacity: 1; font-weight: 650; }
+  #perception .pp-pips { display: flex; gap: 3px; align-items: center; flex: none; }
+  #perception .pp-pip { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px currentColor; opacity: .62;
+    background: linear-gradient(var(--pp-fill-dir, to right), currentColor var(--f, 0%), transparent var(--f, 0%)); }
+  #perception .pp-pips[data-side="1"] .pp-pip { --pp-fill-dir: to left; }
+  #perception .pp-mid { width: 13px; height: 100%; flex: none; position: relative; }
+  #perception .pp-mid::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 1px; background: currentColor; opacity: .38; }
+  #perception .pp-label { margin: 20px -.5em 10px 0; font-size: 9.5px; font-weight: 600; letter-spacing: .5em; text-transform: uppercase; opacity: .5; }
+  #perception .pp-pairs { display: grid; grid-template-columns: repeat(8, 1fr); width: min(396px, 98vw); }
+  #perception .pp-mini { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 3px 0; font-size: 8.4px; line-height: 1.2; }
+  #perception .pp-mini svg { width: 34px; height: 34px; overflow: visible; transition: filter .25s ease; }
+  #perception .pp-mini span { opacity: .55; } #perception .pp-mini span b { font-weight: inherit; } #perception .pp-mini span i { font-style: normal; opacity: .75; }
+  #perception .pp-mini { position: relative; }
+  #perception .pp-mini.used::after, #perception .pp-mini.on::after { content: ""; position: absolute; left: 50%; top: 42px; width: 14px; height: 1.5px; margin-left: -7px; border-radius: 1px; background: var(--pp-rule, rgba(42,26,18,.3)); }
+  #perception .pp-mini.on::after { background: var(--pp-gold, #c9a227); height: 2px; }
+  #perception .pp-mini.on span, #perception .pp-mini.used span { opacity: 1; } #perception .pp-mini.on span { font-weight: 650; }
+  #perception .pp-enter { align-self: stretch; height: 34px; margin-top: 22px; font-size: 11px; font-weight: 600; letter-spacing: .5em; text-transform: uppercase;
+    border-top: 1px solid var(--pp-rule, rgba(42,26,18,.2)); border-bottom: 1px solid var(--pp-rule, rgba(42,26,18,.2)); }
+  #perception .pp-enter span { margin-right: -.5em; }
+  #perception .pp-note { margin-top: 10px; padding: 0 28px; font-size: 10.5px; line-height: 1.4; font-style: italic; opacity: .5; text-align: center; max-width: 380px; }
 </style>
 
 </head>
@@ -1334,6 +1380,9 @@ eBook #29765. Public domain.
     </div>
     <p class="sheet-label">Your place in a strip</p>
     <div class="looks" role="radiogroup" aria-label="Your place in a strip"><button type="button" data-place="on">Remembered</button><button type="button" data-place="off">Starts over</button></div>
+    <p class="sheet-label">Portal of Perception</p>
+    <div class="looks" role="radiogroup" aria-label="Portal of Perception at opening"><button type="button" data-percopen="first">First time</button><button type="button" data-percopen="always">Every opening</button><button type="button" data-percopen="never">Never</button></div>
+    <div class="looks" role="group" aria-label="Portal of Perception"><button type="button" data-percnow>Open it now</button></div>
     <p class="sheet-label">Invert gestures</p>
     <div class="looks" role="group" aria-label="Invert gestures"><button type="button" data-mirror="x">Left ↔ right</button><button type="button" data-mirror="y">Up ↔ down tosses</button></div>
     <p class="sheet-note">Left ↔ right swaps the sideways tosses, the sideways roll swipes and the definition swipes. Up ↔ down swaps the two vertical tosses.</p>
@@ -7082,6 +7131,301 @@ eBook #29765. Public domain.
   sheet.addEventListener("click", e => { const b = e.target.closest("[data-place]"); if (b) { setPlace(b.dataset.place === "on"); buzz(ROLL.HAPTIC_ON); } });
   syncPlace();
 
+  // ================= round 51 (Jordan): the Portal of Perception =================
+  // Jordan, in order: "an interactable yin and yang where you can make the tiny yin inside the yang greater ... and the other ... shrinks
+  // to a small dot, but it never disappears completely" / "the seven deadly sins and their corresponding virtues ... and also order and
+  // chaos" / "spinnable ... clickable so their size changes 2 sizes up 2 sizes down" / "yin and yang squared ... koi fish inside, with eyes
+  // on head and tail" / "the innermost dots whatever shape they need to fit their coloured section, the swirl aesthetic but half the size,
+  // grey and platinum sharing equal space within each quadrant, still showing some black or white as dots at max" / "grey and gold instead".
+  // A wheel of four koi sharing the circle equally (each a quarter), head nested in the next one's tail. Each koi holds one pair (SLOTS):
+  // a cut with a gentle TWIST splits it into two exact halves, the head grey and the tail gold. The head's eye is white (the pair's first
+  // name), the tail's eye black (its second). An eye is the shape of its own section, drawn in by HALF of the section's depth at even.
+  // A tap on a section grows its eye one size (STEPS each way from even): at full it fills its whole section; the other eye draws in to
+  // SEED of its depth and a seed dot (SEED_DOT) stays, never gone. A press held past HOLD_MS grows it smoothly until let go (FULL_MS
+  // from even to full). A drag spins the wheel; let go and it coasts (SPIN.FRICTION). The four strips under it, one per koi: a pip
+  // jumps to that size, the middle line to even, a name steps toward it, the small wheel chooses that koi; then a pair from the row of
+  // eight goes into it (one already on the wheel trades places). Sizes read 0 to 4, even at 2.
+  // OPEN: "first" = it opens the first time the app does (and again once its saved data is cleared); "always" = at every opening; "never".
+  // Kept on this device (KEY); the feed does not lean by it until the lines are weighed on these pairs.
+  const PERCEPTION = { ON: true, OPEN: "first", KEY: "lexicon-feed-perception", STEPS: 2, HALF: 0.5, SEED: 0.9, SEED_DOT: 0.16,
+    TWIST: 22, OFF: -45, POINTS: 72, HOLD_MS: 380, FULL_MS: 1200, ANIM_MS: 380, HAPTIC_STEP: 8, HAPTIC_FULL: [10, 40, 18],
+    COLORS: { HEAD: "#8f8b86", GOLD: ["#f7e9b0", "#e2c15e", "#c8992f", "#a87b1f"], LIGHT_EYE: "#fffdf8", DARK_EYE: "#1c1714", PICK: "#c9a227" },
+    SPIN: { ON: true, DRAG: 7, FRICTION: 0.0025, MAX: 1.4 },  // MAX: degrees a millisecond, at most
+    PAIRS: [{ id: "order-chaos", light: "Order", dark: "Chaos" },
+            { id: "humility-pride", light: "Humility", dark: "Pride" }, { id: "charity-greed", light: "Charity", dark: "Greed" },
+            { id: "chastity-lust", light: "Chastity", dark: "Lust" }, { id: "kindness-envy", light: "Kindness", dark: "Envy" },
+            { id: "temperance-gluttony", light: "Temperance", dark: "Gluttony" }, { id: "patience-wrath", light: "Patience", dark: "Wrath" },
+            { id: "diligence-sloth", light: "Diligence", dark: "Sloth" }],
+    SLOTS: ["order-chaos", "humility-pride", "diligence-sloth", "patience-wrath"],   // koi 0..3, clockwise from the lower right
+    TITLE: "Portal of Perception", LABEL: "Pairs", ENTER: "Enter",
+    NOTE: "Kept on this phone. The feed leans this way once each line is weighed on these pairs.",
+    AFTER: null };                                             // a function run once through the portal (the standalone page uses it)
+  const ppIds = () => PERCEPTION.PAIRS.map(p => p.id);
+  const pp = { open: PERCEPTION.OPEN, seen: false, slots: PERCEPTION.SLOTS.slice(), sel: 0, t: {}, rot: 0 };
+  try { const o = JSON.parse(localStorage.getItem(PERCEPTION.KEY) || "null");
+        if (o && typeof o === "object") {
+          if (["first", "always", "never"].includes(o.open)) pp.open = o.open;
+          pp.seen = !!o.seen;
+          if (Array.isArray(o.slots) && o.slots.length === 4 && o.slots.every(id => ppIds().includes(id)) && new Set(o.slots).size === 4) pp.slots = o.slots.slice();
+          if (o.sel >= 0 && o.sel < 4) pp.sel = o.sel | 0;
+          if (o.t && typeof o.t === "object") for (const k in o.t) { const v = +o.t[k]; if (isFinite(v)) pp.t[k] = Math.max(-1, Math.min(1, v)); }
+          if (isFinite(o.rot)) pp.rot = +o.rot % 360;
+        } } catch (err) { /* nothing kept yet */ }
+  let ppSaveT = 0, ppEl = null, ppGeo = null, ppCoast = 0;
+  const ppGlides = new Map();
+  function ppSave() { clearTimeout(ppSaveT); ppSaveT = 0; try { localStorage.setItem(PERCEPTION.KEY, JSON.stringify(pp)); } catch (err) { /* private mode */ } }
+  const ppLater = () => { if (!ppSaveT) ppSaveT = setTimeout(ppSave, 300); };
+  const ppT = id => pp.t[id] || 0;
+  const ppPair = id => PERCEPTION.PAIRS.find(p => p.id === id) || PERCEPTION.PAIRS[0];
+  const ppBuzz = p => { if (typeof buzz === "function") buzz(p); else if (navigator.vibrate) try { navigator.vibrate(p); } catch (err) { /* no */ } };
+  const ppStill = () => typeof noMotion === "function" ? noMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PPNS = "http://www.w3.org/2000/svg";
+  // ---- the geometry, on a unit circle; koi k turned OFF + 90k degrees; phi runs 0..180 from tail tip round to the head ----
+  function ppGeometry() {
+    if (ppGeo) return ppGeo;
+    const N = PERCEPTION.POINTS, R = Math.PI / 180, cut = r => 90 + PERCEPTION.TWIST * (2 / 3 - r);   // the twist sums to nothing: two exact halves
+    const at = (k, r, phi) => { const a = (PERCEPTION.OFF + 90 * k + phi) * R; return [r * Math.cos(a), r * Math.sin(a)]; };
+    const span = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
+    const koi = k => [...span(N, u => at(k, 1, 90 * u)), ...span(N, u => at(k, Math.sin((90 + 90 * u) * R), 90 + 90 * u)).slice(1),
+                      ...span(N, u => at(k, Math.cos((90 - 90 * u) * R), 90 - 90 * u)).slice(1)];
+    const cutLine = k => span(N, r => at(k, r, cut(r)));
+    const tail = k => [...cutLine(k), ...span(N, u => at(k, 1, cut(1) * (1 - u))).slice(1), ...span(N, u => at(k, Math.cos(90 * u * R), 90 * u)).slice(1)];
+    const head = k => [...cutLine(k), ...span(N, u => at(k, 1, cut(1) + (90 - cut(1)) * u)).slice(1), ...span(N, u => at(k, Math.sin((90 + 90 * u) * R), 90 + 90 * u)).slice(1)];
+    const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [x1, y1] = p[j], [x2, y2] = p[i];
+      if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c; } return c; };
+    const segd = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1e-12, t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L));
+      return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy); };
+    const pole = p => { const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); let best = [0, 0, 0];
+      for (let i = 0; i < 44; i++) for (let j = 0; j < 44; j++) { const x = x0 + (x1 - x0) * (i + .5) / 44, y = y0 + (y1 - y0) * (j + .5) / 44;
+        if (!inside(p, x, y)) continue; let d = 1e9; for (let m = 0; m < p.length; m++) d = Math.min(d, segd(x, y, p[m], p[(m + 1) % p.length])); if (d > best[2]) best = [x, y, d]; }
+      return best; };
+    const d = p => "M" + p.map(q => q[0].toFixed(4) + "," + q[1].toFixed(4)).join(" L") + " Z";
+    const H0 = head(0), T0 = tail(0), ph = pole(H0), pt = pole(T0);
+    const turn = (q, k) => { const a = 90 * k * R, c = Math.cos(a), s = Math.sin(a); return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; };
+    ppGeo = { koi: [0, 1, 2, 3].map(k => koi(k)), head: [0, 1, 2, 3].map(k => head(k)), tail: [0, 1, 2, 3].map(k => tail(k)),
+              depthH: ph[2], depthT: pt[2], poleH: [0, 1, 2, 3].map(k => turn(ph, k)), poleT: [0, 1, 2, 3].map(k => turn(pt, k)), inside, d };
+    return ppGeo;
+  }
+  function ppInset(s, depth) {                                 // how far an eye is drawn in from its section's edge, for its own place s (+1 = full)
+    const H = PERCEPTION.HALF, S = PERCEPTION.SEED;
+    return depth * (s >= 0 ? H * (1 - Math.min(1, s)) : H + (S - H) * Math.min(1, -s));
+  }
+  function ppWheel() {                                         // the wheel: four koi, each a grey head with a white eye and a gold tail with a black eye
+    const g = ppGeometry(), C = PERCEPTION.COLORS, svg = document.createElementNS(PPNS, "svg"), uid = "pp" + Math.random().toString(36).slice(2, 7);
+    svg.setAttribute("viewBox", "-1.08 -1.08 2.16 2.16"); svg.setAttribute("class", "pp-wheel");
+    const stops = C.GOLD.map((c, i) => '<stop offset="' + (i / (C.GOLD.length - 1)).toFixed(2) + '" stop-color="' + c + '"/>').join("");
+    let h = '<defs><linearGradient id="' + uid + 'g" x1="0" y1="0" x2="1" y2="1">' + stops + '</linearGradient></defs><g class="pp-turn">';
+    for (let k = 0; k < 4; k++) {
+      const hd = g.d(g.head[k]), tl = g.d(g.tail[k]), gold = "url(#" + uid + "g)";
+      h += '<g class="pp-koi" data-k="' + k + '">'
+        + '<clipPath id="' + uid + 'h' + k + '"><path d="' + hd + '"/></clipPath><clipPath id="' + uid + 't' + k + '"><path d="' + tl + '"/></clipPath>'
+        + '<path d="' + hd + '" fill="' + C.HEAD + '"/><path d="' + tl + '" fill="' + gold + '"/>'
+        + '<g clip-path="url(#' + uid + 'h' + k + ')"><path d="' + hd + '" fill="' + C.LIGHT_EYE + '"/><path class="pp-in-h" d="' + hd + '" fill="none" stroke="' + C.HEAD + '" stroke-linejoin="round"/></g>'
+        + '<g clip-path="url(#' + uid + 't' + k + ')"><path d="' + tl + '" fill="' + C.DARK_EYE + '"/><path class="pp-in-t" d="' + tl + '" fill="none" stroke="' + gold + '" stroke-linejoin="round"/></g>'
+        + '<circle class="pp-seed-h" cx="' + g.poleH[k][0].toFixed(4) + '" cy="' + g.poleH[k][1].toFixed(4) + '" fill="' + C.LIGHT_EYE + '"/>'
+        + '<circle class="pp-seed-t" cx="' + g.poleT[k][0].toFixed(4) + '" cy="' + g.poleT[k][1].toFixed(4) + '" fill="' + C.DARK_EYE + '"/>'
+        + '<path class="pp-line" d="' + g.d(g.koi[k]) + '"/></g>';
+    }
+    svg.innerHTML = h + '</g><circle class="pp-rim" r="1"/><circle class="pp-rim pp-ring" r="1.045"/>';
+    return svg;
+  }
+  function ppDrawKoi(kg, t) {                                  // one koi's two eyes for its pair's place t (+1 = white full, -1 = black full)
+    const g = ppGeometry(), sd = PERCEPTION.SEED_DOT;
+    kg.querySelector(".pp-in-h").setAttribute("stroke-width", (2 * ppInset(t, g.depthH)).toFixed(4));
+    kg.querySelector(".pp-in-t").setAttribute("stroke-width", (2 * ppInset(-t, g.depthT)).toFixed(4));
+    kg.querySelector(".pp-seed-h").setAttribute("r", (sd * g.depthH).toFixed(4));
+    kg.querySelector(".pp-seed-t").setAttribute("r", (sd * g.depthT).toFixed(4));
+  }
+  function ppMini() {                                          // a pair's own little koi, for the row of eight
+    const g = ppGeometry(), C = PERCEPTION.COLORS, svg = document.createElementNS(PPNS, "svg"), uid = "pm" + Math.random().toString(36).slice(2, 7);
+    const xs = g.koi[0].map(q => q[0]), ys = g.koi[0].map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.max(x1 - x0, y1 - y0) * .08;
+    svg.setAttribute("viewBox", (x0 - m) + " " + (y0 - m) + " " + (x1 - x0 + 2 * m) + " " + (y1 - y0 + 2 * m)); svg.setAttribute("aria-hidden", "true");
+    const hd = g.d(g.head[0]), tl = g.d(g.tail[0]), stops = C.GOLD.map((c, i) => '<stop offset="' + (i / (C.GOLD.length - 1)).toFixed(2) + '" stop-color="' + c + '"/>').join("");
+    svg.innerHTML = '<defs><linearGradient id="' + uid + 'g" x1="0" y1="0" x2="1" y2="1">' + stops + '</linearGradient></defs><g class="pp-koi">'
+      + '<clipPath id="' + uid + 'h"><path d="' + hd + '"/></clipPath><clipPath id="' + uid + 't"><path d="' + tl + '"/></clipPath>'
+      + '<path d="' + hd + '" fill="' + C.HEAD + '"/><path d="' + tl + '" fill="url(#' + uid + 'g)"/>'
+      + '<g clip-path="url(#' + uid + 'h)"><path d="' + hd + '" fill="' + C.LIGHT_EYE + '"/><path class="pp-in-h" d="' + hd + '" fill="none" stroke="' + C.HEAD + '" stroke-linejoin="round"/></g>'
+      + '<g clip-path="url(#' + uid + 't)"><path d="' + tl + '" fill="' + C.DARK_EYE + '"/><path class="pp-in-t" d="' + tl + '" fill="none" stroke="url(#' + uid + 'g)" stroke-linejoin="round"/></g>'
+      + '<circle class="pp-seed-h" cx="' + g.poleH[0][0].toFixed(4) + '" cy="' + g.poleH[0][1].toFixed(4) + '" fill="' + C.LIGHT_EYE + '"/>'
+      + '<circle class="pp-seed-t" cx="' + g.poleT[0][0].toFixed(4) + '" cy="' + g.poleT[0][1].toFixed(4) + '" fill="' + C.DARK_EYE + '"/>'
+      + '<path class="pp-line" d="' + g.d(g.koi[0]) + '"/></g>';
+    return svg;
+  }
+  function ppTurnTo() { if (ppEl) ppEl.querySelector(".pp-wheel .pp-turn").setAttribute("transform", "rotate(" + pp.rot.toFixed(2) + ")"); }
+  function ppRender() {
+    if (!ppEl) return;
+    const S = PERCEPTION.STEPS;
+    ppEl.querySelectorAll(".pp-wheel .pp-koi").forEach(kg => ppDrawKoi(kg, ppT(pp.slots[+kg.dataset.k])));
+    ppEl.querySelectorAll(".pp-row").forEach(row => {
+      const k = +row.dataset.k, id = pp.slots[k], p = ppPair(id), t = ppT(id), [nl, nd] = row.querySelectorAll(".pp-name");
+      nl.textContent = p.light; nd.textContent = p.dark;
+      nl.classList.toggle("on", t > 0.001); nd.classList.toggle("on", t < -0.001);
+      nl.setAttribute("aria-label", "Toward " + p.light); nd.setAttribute("aria-label", "Toward " + p.dark);
+      row.classList.toggle("sel", k === pp.sel); row.querySelector(".pp-corner").setAttribute("aria-pressed", k === pp.sel ? "true" : "false");
+      row.querySelectorAll(".pp-pip").forEach(pip => { const f = Math.max(0, Math.min(1, +pip.dataset.side * t * S - (+pip.dataset.k - 1)));
+        pip.style.setProperty("--f", Math.round(f * 100) + "%"); });
+      row.dataset.value = (2 + t * S).toFixed(2);              // 0 .. 4 with even at 2
+    });
+    ppEl.querySelectorAll(".pp-mini").forEach(b => { ppDrawKoi(b.querySelector(".pp-koi"), ppT(b.dataset.id)); const at = pp.slots.indexOf(b.dataset.id);
+      b.classList.toggle("on", at === pp.sel); b.classList.toggle("used", at >= 0 && at !== pp.sel); b.setAttribute("aria-checked", at === pp.sel ? "true" : "false"); });
+  }
+  function ppSet(id, t) {                                      // a new place for a pair: kept, drawn, felt at each size
+    const S = PERCEPTION.STEPS, was = ppT(id), now = Math.max(-1, Math.min(1, t));
+    if (Math.abs(now - was) < 1e-6) return;
+    pp.t[id] = Math.round(now * 1e4) / 1e4; ppLater(); ppRender();
+    if (Math.abs(now) >= 1 && Math.abs(was) < 1) ppBuzz(PERCEPTION.HAPTIC_FULL);
+    else if (Math.floor(was * S + 1e-6) !== Math.floor(now * S + 1e-6)) ppBuzz(PERCEPTION.HAPTIC_STEP);
+  }
+  function ppGlide(id, to) {
+    cancelAnimationFrame(ppGlides.get(id) || 0);
+    const from = ppT(id), t0 = performance.now(), ms = ppStill() ? 1 : PERCEPTION.ANIM_MS;
+    const tick = now => { const e = Math.min(1, (now - t0) / ms), k = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+      ppSet(id, from + (to - from) * k); if (e < 1) ppGlides.set(id, requestAnimationFrame(tick)); else ppGlides.delete(id); };
+    ppGlides.set(id, requestAnimationFrame(tick));
+  }
+  function ppStep(id, dir) {                                   // one size toward a pole: that eye grows, the other draws in
+    const S = PERCEPTION.STEPS, k = ppT(id) * S, nk = dir > 0 ? Math.floor(k + 1e-6) + 1 : Math.ceil(k - 1e-6) - 1;
+    ppGlide(id, Math.max(-S, Math.min(S, nk)) / S);
+  }
+  function ppPlace(k, id) {                                    // a pair onto a koi; one already on the wheel trades places
+    const at = pp.slots.indexOf(id); if (at === k) return;
+    if (at >= 0) pp.slots[at] = pp.slots[k];
+    pp.slots[k] = id; ppLater(); ppBuzz(PERCEPTION.HAPTIC_STEP); ppRender();
+  }
+  // ---- touch on the wheel: a tap on a head grows its white eye, on a tail its black eye; a hold grows it smoothly; a drag spins ----
+  function ppWireWheel(svg) {
+    let g = null;
+    const toSvg = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
+    svg.addEventListener("pointerdown", e => {
+      if (e.button > 0 || g) return;
+      const [sx, sy] = toSvg(e.clientX, e.clientY); if (Math.hypot(sx, sy) > 1.08) return;
+      e.preventDefault(); cancelAnimationFrame(ppCoast);
+      const a = -pp.rot * Math.PI / 180, x = sx * Math.cos(a) - sy * Math.sin(a), y = sx * Math.sin(a) + sy * Math.cos(a), geo = ppGeometry();
+      let k = -1, dir = 0;
+      for (let j = 0; j < 4 && k < 0; j++) { if (geo.inside(geo.head[j], x, y)) { k = j; dir = 1; } else if (geo.inside(geo.tail[j], x, y)) { k = j; dir = -1; } }
+      const b = svg.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      try { svg.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+      g = { k, dir, id: k >= 0 ? pp.slots[k] : null, x0: e.clientX, y0: e.clientY, at: performance.now(), mode: "", cx, cy,
+            ang: Math.atan2(e.clientY - cy, e.clientX - cx), v: 0, lt: performance.now(), raf: 0, last: 0 };
+      const tick = now => { if (!g) return;
+        if (!g.mode && g.k >= 0 && now - g.at >= PERCEPTION.HOLD_MS) { g.mode = "hold"; g.last = now; cancelAnimationFrame(ppGlides.get(g.id) || 0); }
+        if (g.mode === "hold") { ppSet(g.id, ppT(g.id) + g.dir * (now - g.last) / PERCEPTION.FULL_MS); g.last = now; }
+        g.raf = requestAnimationFrame(tick); };
+      g.raf = requestAnimationFrame(tick);
+    });
+    svg.addEventListener("pointermove", e => {
+      if (!g || g.mode === "hold") return;
+      if (!g.mode) { if (!PERCEPTION.SPIN.ON || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < PERCEPTION.SPIN.DRAG) return; g.mode = "spin"; }
+      const a = Math.atan2(e.clientY - g.cy, e.clientX - g.cx); let d = (a - g.ang) * 180 / Math.PI;
+      if (d > 180) d -= 360; if (d < -180) d += 360;
+      g.ang = a; const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now;
+      g.v = 0.6 * g.v + 0.4 * (d / dt); pp.rot += d; ppTurnTo();
+    });
+    const end = e => {
+      if (!g) return; const h = g; g = null; cancelAnimationFrame(h.raf);
+      if (h.mode === "spin") { ppLater(); if (performance.now() - h.lt < 80 && !ppStill()) ppCoasting(Math.max(-PERCEPTION.SPIN.MAX, Math.min(PERCEPTION.SPIN.MAX, h.v))); }
+      else if (!h.mode && h.k >= 0 && e.type === "pointerup") ppStep(h.id, h.dir);
+    };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  }
+  function ppCoasting(v) {                                     // let go mid-spin: it turns on and slows
+    let last = performance.now();
+    const tick = now => { const dt = now - last; last = now; v *= Math.exp(-PERCEPTION.SPIN.FRICTION * dt); pp.rot += v * dt; ppTurnTo();
+      if (Math.abs(v) > 0.004) ppCoast = requestAnimationFrame(tick); else { pp.rot %= 360; ppLater(); } };
+    ppCoast = requestAnimationFrame(tick);
+  }
+  function ppBuild() {
+    if (ppEl) return ppEl;
+    ppEl = document.createElement("div"); ppEl.id = "perception"; ppEl.hidden = true;
+    ppEl.setAttribute("role", "dialog"); ppEl.setAttribute("aria-label", PERCEPTION.TITLE);
+    ppEl.innerHTML = '<p class="pp-title"></p><div class="pp-stage"></div><div class="pp-rows"></div><p class="pp-label"></p><div class="pp-pairs" role="radiogroup"></div>'
+      + '<button type="button" class="pp-enter"><span></span></button><p class="pp-note"></p>';
+    ppEl.querySelector(".pp-title").textContent = PERCEPTION.TITLE; ppEl.querySelector(".pp-label").textContent = PERCEPTION.LABEL;
+    ppEl.querySelector(".pp-enter span").textContent = PERCEPTION.ENTER; ppEl.querySelector(".pp-note").textContent = PERCEPTION.NOTE;
+    ppEl.querySelector(".pp-pairs").setAttribute("aria-label", PERCEPTION.LABEL);
+    const wheel = ppWheel(); ppEl.querySelector(".pp-stage").appendChild(wheel); ppWireWheel(wheel);
+    const S = PERCEPTION.STEPS, rows = ppEl.querySelector(".pp-rows"), geo = ppGeometry();
+    const pips = side => { const ks = [...Array(S)].map((_, i) => i + 1); return (side > 0 ? ks.reverse() : ks).map(k => '<button type="button" class="pp-pip" data-side="' + side + '" data-k="' + k + '" aria-label="Size ' + k + '"></button>').join(""); };
+    for (let k = 0; k < 4; k++) {
+      const row = document.createElement("div"); row.className = "pp-row"; row.dataset.k = k;
+      row.innerHTML = '<button type="button" class="pp-corner" aria-label="Choose this koi"><svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><circle r="1"/><path class="q" d="' + geo.d(geo.koi[k]) + '"/></svg></button>'
+        + '<button type="button" class="pp-name" data-dir="1"></button><span class="pp-pips" data-side="1">' + pips(1) + '</span><button type="button" class="pp-mid" aria-label="Even"></button>'
+        + '<span class="pp-pips" data-side="-1">' + pips(-1) + '</span><button type="button" class="pp-name" data-dir="-1"></button>';
+      rows.appendChild(row);
+    }
+    rows.addEventListener("click", e => {
+      const row = e.target.closest(".pp-row"); if (!row) return;
+      const k = +row.dataset.k, id = pp.slots[k], n = e.target.closest(".pp-name"), pip = e.target.closest(".pp-pip"), mid = e.target.closest(".pp-mid");
+      if (n) ppStep(id, +n.dataset.dir);
+      else if (pip) ppGlide(id, +pip.dataset.side * +pip.dataset.k / S);
+      else if (mid) ppGlide(id, 0);
+      if (k !== pp.sel) { pp.sel = k; ppLater(); ppRender(); }
+    });
+    const pairs = ppEl.querySelector(".pp-pairs");
+    PERCEPTION.PAIRS.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.className = "pp-mini"; b.dataset.id = p.id; b.setAttribute("role", "radio");
+      b.appendChild(ppMini()); const sp = document.createElement("span"); sp.innerHTML = "<b></b><br><i></i>";
+      sp.querySelector("b").textContent = p.light; sp.querySelector("i").textContent = p.dark; b.appendChild(sp); pairs.appendChild(b); });
+    pairs.addEventListener("click", e => { const b = e.target.closest(".pp-mini"); if (b) ppPlace(pp.sel, b.dataset.id); });
+    ppEl.querySelector(".pp-enter").addEventListener("click", ppEnter);
+    ppEl.addEventListener("wheel", e => e.preventDefault(), { passive: false });
+    ppEl.addEventListener("contextmenu", e => e.preventDefault());
+    document.body.appendChild(ppEl);
+    return ppEl;
+  }
+  function ppPalette() {                                       // the portal wears the app's own paper or night
+    const pick = el => { const c = el && getComputedStyle(el).backgroundColor; return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c) ? c : null; };
+    const bg = pick(document.querySelector(".slide.active")) || pick(document.body) || pick(document.documentElement) || "#f8dfc9";
+    const m = (bg.match(/\d+(\.\d+)?/g) || [248, 223, 201]).map(Number), lum = (.2126 * m[0] + .7152 * m[1] + .0722 * m[2]) / 255, s = ppEl.style;
+    s.setProperty("--pp-bg", bg);
+    if (lum > .5) { s.setProperty("--pp-ink", "#2a1a12"); s.setProperty("--pp-rule", "rgba(42,26,18,.2)"); }
+    else { s.setProperty("--pp-ink", "#f5f5f7"); s.setProperty("--pp-rule", "rgba(245,245,247,.2)"); }
+    s.setProperty("--pp-gold", PERCEPTION.COLORS.PICK);
+    s.setProperty("--pp-q", Math.round(Math.min(Math.min(innerWidth, 440) - 44, innerHeight * 0.42)) + "px");
+  }
+  function openPerception() {
+    if (!PERCEPTION.ON) return false;
+    ppBuild(); ppPalette(); ppTurnTo(); ppRender();
+    ppEl.classList.remove("pp-going"); ppEl.style.webkitMaskImage = ppEl.style.maskImage = "";
+    ppEl.hidden = false; ppEl.classList.remove("pp-in"); void ppEl.offsetWidth; ppEl.classList.add("pp-in");
+    return true;
+  }
+  function closePerception() { cancelAnimationFrame(ppCoast); if (ppEl) { ppEl.hidden = true; ppEl.classList.remove("pp-going"); ppEl.style.webkitMaskImage = ppEl.style.maskImage = ""; } }
+  const perceptionOpen = () => !!(ppEl && !ppEl.hidden);
+  function ppEnter() {                                         // through the portal: the wheel turns half round, then an iris opens from its middle
+    if (!perceptionOpen() || ppEl.classList.contains("pp-going")) return;
+    pp.seen = true; ppSave(); ppBuzz(PERCEPTION.HAPTIC_FULL);
+    const done = () => { closePerception(); if (typeof PERCEPTION.AFTER === "function") PERCEPTION.AFTER(); };
+    if (ppStill()) { done(); return; }
+    ppEl.classList.add("pp-going"); cancelAnimationFrame(ppCoast);
+    const r = ppEl.querySelector(".pp-wheel").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2,
+      far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 2, q0 = pp.rot, t0 = performance.now(), turnMs = 600, irisMs = 760;
+    const tick = now => { if (ppEl.hidden) return; const e = now - t0, a = Math.min(1, e / turnMs);
+      pp.rot = q0 + 180 * (a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2); ppTurnTo();
+      const b = Math.max(0, Math.min(1, (e - turnMs * .55) / irisMs)), k = b * b * (3 - 2 * b), rad = (far * k).toFixed(1);
+      if (b > 0) ppEl.style.webkitMaskImage = ppEl.style.maskImage = "radial-gradient(circle at " + cx + "px " + cy + "px, transparent " + rad + "px, #000 " + (+rad + 1) + "px)";
+      if (b < 1) requestAnimationFrame(tick); else { pp.rot = q0; ppSave(); done(); } };
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener("keydown", e => {                    // while the portal is open the keys stay with it: Enter or Escape goes through
+    if (!perceptionOpen()) return;
+    const onBtn = e.target && e.target.closest ? e.target.closest("#perception button") : null;
+    if (e.key === "Escape" || (e.key === "Enter" && (!onBtn || onBtn.classList.contains("pp-enter")))) { e.preventDefault(); e.stopImmediatePropagation(); ppEnter(); return; }
+    if (e.key === "Tab") return;
+    e.stopImmediatePropagation();                              // the feed under it does not move
+    if (!(onBtn && (e.key === "Enter" || e.key === " "))) e.preventDefault();
+  }, true);
+  // ================= end of the Portal of Perception =================
+
+  // round 51: the Portal of Perception in the menu, and at the app's opening
+  function syncPerception() { sheet.querySelectorAll("[data-percopen]").forEach(b => b.setAttribute("aria-pressed", b.dataset.percopen === pp.open ? "true" : "false")); }
+  sheet.addEventListener("click", e => {
+    const b = e.target.closest("[data-percopen]");
+    if (b) { pp.open = b.dataset.percopen; ppSave(); syncPerception(); buzz(ROLL.HAPTIC_ON); return; }
+    if (e.target.closest("[data-percnow]")) { closeSheet(); openPerception(); }
+  });
+  syncPerception();
+  function perceptionStart() { if (PERCEPTION.ON && (pp.open === "always" || (pp.open === "first" && !pp.seen))) openPerception(); }
+
   // ---- one line, not rolling: a tap feeds the text along, so what the screen cuts off can be read ----
   function tapFeed(x) {                                      // true if the tap moved the line
     if (!strip.on || roll.on || ball || !list.length || stScroll.on) return false;
@@ -7335,6 +7679,7 @@ eBook #29765. Public domain.
   maybeHint();
   syncRoll();             // roll reading, if it was left on
   applyStrip();           // the strip look, if it is on
+  perceptionStart();      // round 51: the Portal of Perception, the first time (Menu > Portal of Perception)
   const ready = loadDict().then(() => { if (DICT.length) render(currentId); }).catch(err => {
     console.warn("dictionary layer unavailable", err); dictReady = true;
   });
@@ -7366,7 +7711,8 @@ eBook #29765. Public domain.
     MORE, READS, SHATTER, PHOENIX, PORTAL, HOLY, SEARCH, setLook, setFinish, setPortalShape, setSearch, setKinds, sideDir, holyPath, applyMirror, get look() { return lookNow(); }, get finish() { return finishStyle(); },
     get reads() { return reads; }, get more() { return { tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: portalShape(), finish: strip.finish, kinds: strip.kinds, q: strip.q }; },
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM }; },
-    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, openSearch, KEYS, PLACE, setPlace, placeKeep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, openSearch, KEYS, PLACE, setPlace, placeKeep, PERCEPTION, openPerception, closePerception, perceptionOpen, ppEnter, ppSet,
+    get perception() { return JSON.parse(JSON.stringify(pp)); }, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
