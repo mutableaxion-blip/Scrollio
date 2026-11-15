@@ -1651,7 +1651,8 @@ eBook #29765. Public domain.
   // HEART.STEADY (round 18): a second heartbeat that ignores your taps and swipes and keeps a steady reading pace
   // (BPM 60 ≈ four words a beat at 240 words a minute), a little louder than the old one. The synced beat above
   // now plays quieter (VOLUME 0.3, was 0.5) underneath it. Each has its own switch in Sound.
-  HEART.STEADY = { ON: true, BPM: 60, VOLUME: 0.62 };
+  // round 53: Jordan asked for the heartbeat at 40 (read as 40 beats a minute, a slow resting beat); was 60
+  HEART.STEADY = { ON: true, BPM: 40, VOLUME: 0.62 };
   const heart = { on: HEART.ON, steady: HEART.STEADY.ON, sTimer: 0, bpm: 0, pace: 0, last: 0, streak: 0, momentum: 0, fade: 0, beats: 0, timer: 0, ctx: null, out: null, depth: 0 };
   try { const m = JSON.parse(localStorage.getItem(HEART.KEY) || "null"); if (m && typeof m.on === "boolean") heart.on = m.on; if (m && typeof m.steady === "boolean") heart.steady = m.steady; } catch (err) { /* nothing saved */ }
 
