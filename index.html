@@ -1025,6 +1025,10 @@ eBook #29765. Public domain.
   #reader .rd-fx b { letter-spacing: .42em; opacity: .62; flex: none; } #reader .rd-fx i { font-style: normal; letter-spacing: .12em; opacity: .66; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   #reader .rd-fx.open { border-bottom-color: transparent; }
   #reader .rd-fx + .fx-panel { margin: -1.1em -20px 1.1em; padding: 4px 12px 10px; font-size: 16px; line-height: 1.3; background: color-mix(in srgb, currentColor 4%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  /* round 63: holding a sentence in a book fills it with light; kept, it stays marked */
+  #reader .rd-col { -webkit-touch-callout: none; }
+  #reader .rd-col .rw.bk-hold { background: linear-gradient(90deg, color-mix(in srgb, var(--bk-glow, #ffd76a) 38%, transparent) var(--bk-p, 0%), transparent var(--bk-p, 0%)); border-radius: 2px; }
+  #reader .rd-col .rw.bk-kept { background: color-mix(in srgb, var(--bk-glow, #ffd76a) 30%, transparent); border-radius: 2px; }
   #reader .rd-more { text-align: center; font: 400 11px/1 system-ui, sans-serif; letter-spacing: .3em; opacity: .4; padding: 14px 0; text-transform: uppercase; }
   #reader .rd-wait { margin: 30vh auto 0; text-align: center; font: 400 12px/1.4 system-ui, sans-serif; letter-spacing: .2em; opacity: .55; text-transform: uppercase; }
   /* round 38: the north star, and the whole text glowing */
@@ -1675,6 +1679,17 @@ eBook #29765. Public domain.
     else if (uses.length) e.word = uses[0];
     return e;
   }
+  if (!Array.isArray(mine.book)) mine.book = [];           // round 63: sentences kept from inside a book: { id, uid, text, key, a, b, author, title, url, mood, added }
+  function bookEntry(rec) {                    // a kept sentence, in the same shape as the rest of ENTRIES: the book's own author and title, signed by you
+    const mood = MOODS.includes(rec.mood) ? rec.mood : MOODS[0];
+    const uses = ENTRIES.filter(e => e.kind === "word" && new RegExp("\\b" + e.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(rec.text)).map(e => e.id);
+    const line = [rec.author, rec.title].filter(Boolean).join(" \u00b7 ") + " \u00b7 kept by " + MINE.SIGN;
+    const e = { id: rec.id, uid: rec.uid, kind: "sentence", text: rec.text, mood, glow: MOOD_GLOW[mood] || NEUTRAL_GLOW, uses, anchors: [], related: [], neighbors: [],
+                author: rec.author || MINE.SIGN, provenance: line, source: line, origin: MINE.SOURCE, added: rec.added, url: rec.url || "", work: rec.title || "", kept: rec.key };
+    if (uses.length) e.word = uses[0];
+    return e;
+  }
+  mine.book.forEach(r => ENTRIES.push(bookEntry(r)));
   mine.own.forEach(r => ENTRIES.push(mineEntry(r)));
   mine.versions.forEach(r => { const root = ENTRIES.find(e => e.id === r.of); if (root) ENTRIES.push(mineEntry(r, root)); });
 
@@ -5217,6 +5232,7 @@ eBook #29765. Public domain.
   }
   sizeGesture(feed, () => strip.on && !ball && sheetRoot.hidden, stSize, setStripSize);
   sizeGesture(rdBody, () => !rd.el.hidden, () => rdSize, setReadSize);
+  mine.book.forEach(r => { SCROLIO.qpos[r.uid] = [r.key, r.a, r.b]; });   // round 63: a kept sentence opens its book at itself
   const rdQuotes = new Map();                                // work -> [[start, end, uid], ...] by start
   const rdEntry = new Map(); ENTRIES.forEach(e => { if (e.uid && e.kind === "sentence" && !e.versionOf && !e.gone) rdEntry.set(e.uid, e); });   // live lines only (a repeat is not marked twice)
   Object.entries(SCROLIO.qpos).forEach(([uid, [k, a, b]]) => { if (!rdEntry.has(uid)) return; if (!rdQuotes.has(k)) rdQuotes.set(k, []); rdQuotes.get(k).push([a, b, uid]); });
@@ -5304,7 +5320,7 @@ eBook #29765. Public domain.
     rd.el.style.setProperty("--rd-ink", ss.color); rd.el.style.setProperty("--rd-font", ss.fontFamily);
     rd.el.querySelector(".rd-t b").textContent = W[1] + (W[2] ? " \u00b7 " + W[2] : "");
     rd.el.querySelector(".rd-t span").textContent = [provPlace(e), e.uid].filter(Boolean).join(" \u00b7 ");
-    rd.uid = e.uid; rd.from = currentId; rd.key = key;
+    rd.uid = e.uid; rd.from = currentId; rd.key = key; rd.kept = 0; rd.came = e;
     rdCol.innerHTML = '<p class="rd-wait">' + ESC(READ.MSG_WAIT) + "</p>"; rd.el.hidden = false; buzz(READ.HAPTIC);
     rr.p = -1; rr.lever = false; document.body.classList.add("reading"); if (stFrame) stFrame.hidden = true; syncGhost(); rd.openedAt = performance.now();
     rd.el.style.setProperty("--rd-foot", Math.round((1 - READ.LEVER_Y) * innerHeight + 30) + "px");
@@ -5338,6 +5354,7 @@ eBook #29765. Public domain.
   window.__scrollioBack = () => closeReader();                // the phone's back button: true if it closed the work
   rdCol.addEventListener("click", ev => {
     if (performance.now() - (rd.openedAt || 0) < 500) return;   // the tap that opened the work is not a tap in it
+    if (performance.now() - (rd.keptAt || 0) < 700) return;     // round 63: the hold that kept a sentence is not a tap
     if (!ev.target.closest(".rd-fx, .fx-panel")) {          // round 41: a tap in the text rolls (an empty tap starts rolling, as on a strip)
       if (roll.on) { rrStep(tapDir(ev.clientX)); return; }
       if (!ev.target.closest("mark.rd-q") && strip.tapEmpty !== "nothing") { setRoll(true); return; }
@@ -5351,6 +5368,73 @@ eBook #29765. Public domain.
       return; }
     const mk = ev.target.closest("mark.rd-q"); if (mk) rdToQuote(mk.dataset.uid);
   });
+  // ---- round 63: hold any sentence inside a book to keep it as a strip, placed in your feed right after the quote you came in on ----
+  // HOLD_MS: how long to hold (the sentence fills with light meanwhile); MOVE: a finger that moves this far is scrolling, not holding;
+  // NEXT: kept sentences go in the feed right after where you came from (in the order kept); SIGN: "kept by AX" in their fine print.
+  const BOOKSTRIP = { ON: true, HOLD_MS: 550, MOVE: 10, NEXT: true, HAPTIC: [10, 40, 18], MSG: "kept as a strip \u00b7 next in your feed", MSG_HAVE: "already a strip \u00b7 next in your feed" };
+  let bk = null;
+  function bkSentence(x, y) {                                // the sentence under a finger: its paragraph, words and [first, after-last]
+    const hit = document.elementFromPoint(x, y), pEl = hit && hit.closest ? hit.closest("#reader p[data-i]") : null; if (!pEl) return null;
+    const ws = rrWords(pEl); if (!ws.length) return null;
+    let w = hit.closest(".rw"); if (!w || !pEl.contains(w)) { let best = 1e9; ws.forEach(z => { const r = z.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (d < best) { best = d; w = z; } }); }
+    const k = ws.indexOf(w), ss = rrSentences(ws), s = ss.find(z => k >= z[0] && k < z[1]); if (!s) return null;
+    return { pEl, i: +pEl.dataset.i, ws, a: s[0], b: s[1], words: ws.slice(s[0], s[1]) };
+  }
+  function bkText(S) {                                       // the sentence as written: its words, the marks between them, verse lines as " / "
+    const rg = document.createRange(); rg.setStartBefore(S.words[0]); rg.setEndAfter(S.words[S.words.length - 1]);
+    const box = document.createElement("div"); box.appendChild(rg.cloneContents()); box.querySelectorAll("br").forEach(b => b.replaceWith(" / "));
+    return (box.textContent + rrTail(S.words[S.words.length - 1])).replace(/\s+/g, " ").replace(/\s+\/\s+/g, " / ").trim();
+  }
+  function bkLocate(i, txt) {                                // where it stands in the work's own text (letters and digits matched, the rest let go)
+    const [pa, pb] = rd.paras[i], raw = rd.text.slice(pa, pb), idx = [], cs = [];
+    for (let k = 0; k < raw.length; k++) { const c = raw[k]; if (/[\p{L}\p{N}]/u.test(c)) { cs.push(c.toLowerCase()); idx.push(k); } }
+    const q = txt.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""), at = q ? cs.join("").indexOf(q) : -1;
+    return at < 0 ? null : [pa + idx[at], pa + idx[at + q.length - 1] + 1];
+  }
+  function bkPlace(id) {                                     // into the feed right after where you came from (kept ones in order)
+    const i = ENTRY_INDEX.get(id); if (i === undefined || !BOOKSTRIP.NEXT) return false;
+    const code = -i - 1, arr = Array.from(list).filter(c => c !== code), from = rd.from ? arr.findIndex(c => idOf(c) === rd.from) : -1;
+    const at = Math.min(arr.length, (from >= 0 ? from : current) + 1 + (rd.kept || 0));
+    arr.splice(at, 0, code); list = Int32Array.from(arr); rd.kept = (rd.kept || 0) + 1;
+    if (from >= 0) current = from; recenter(true); return true;
+  }
+  function keepSentence(S) {
+    const txt = bkText(S); if (!txt || !rd.key || !rd.text) return null;
+    const pos = bkLocate(S.i, txt), came = rd.came || rdEntry.get(rd.uid) || {}, W = SCROLIO.works[rd.key] || [null, "", ""];
+    const glow = getComputedStyle(rd.el).getPropertyValue("--rd-glow").trim() || came.glow || "#ffd76a";
+    if (pos) {                                               // already a quote here, or kept before: that one goes next instead
+      const have = (rdQuotes.get(rd.key) || []).find(q => q[0] < pos[1] && q[1] > pos[0] && Math.min(q[1], pos[1]) - Math.max(q[0], pos[0]) >= 0.6 * (pos[1] - pos[0]));
+      const e = have ? rdEntry.get(have[2]) : null;
+      if (e) { bkPlace(e.id); popup(BOOKSTRIP.MSG_HAVE, e.glow || glow); buzz(BOOKSTRIP.HAPTIC); return e; }
+    }
+    const id = MINE.SOURCE + "-b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    const rec = { id, uid: "K-" + id.slice(MINE.SOURCE.length + 1), text: txt, key: rd.key, a: pos ? pos[0] : -1, b: pos ? pos[1] : -1,
+                  author: came.author || W[2] || "", title: W[1] || came.work || "", url: came.url || "", mood: MOODS.includes(came.mood) ? came.mood : MOODS[0], added: new Date().toISOString().slice(0, 10) };
+    mine.book.push(rec); saveMine();
+    const e = bookEntry(rec); ENTRIES.push(e); ENTRY_INDEX.set(e.id, ENTRIES.length - 1); rdEntry.set(e.uid, e);
+    if (pos) { SCROLIO.qpos[e.uid] = [rd.key, pos[0], pos[1]]; if (!rdQuotes.has(rd.key)) rdQuotes.set(rd.key, []); const L = rdQuotes.get(rd.key); L.push([pos[0], pos[1], e.uid]); L.sort((p, q) => p[0] - q[0]); }
+    bkPlace(e.id); popup(BOOKSTRIP.MSG, e.glow); buzz(BOOKSTRIP.HAPTIC);
+    return e;
+  }
+  function bkClear(keep) { if (!bk) return; clearTimeout(bk.t); cancelAnimationFrame(bk.raf); if (!keep) bk.S.words.forEach(w => { w.classList.remove("bk-hold"); w.style.removeProperty("--bk-p"); }); bk = null; }
+  rdCol.addEventListener("pointerdown", e => {
+    bkClear(); if (!BOOKSTRIP.ON || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".rd-fx, .fx-panel, .rd-more")) return;
+    const S = bkSentence(e.clientX, e.clientY); if (!S) return;
+    const glow = getComputedStyle(rd.el).getPropertyValue("--rd-glow").trim() || "#ffd76a", t0 = performance.now();
+    bk = { S, x: e.clientX, y: e.clientY, id: e.pointerId, t0 };
+    S.words.forEach(w => { w.style.setProperty("--bk-glow", glow); });
+    const fill = () => { if (!bk) return; const u = Math.min(1, (performance.now() - t0) / BOOKSTRIP.HOLD_MS);
+      if (u > 0.18) S.words.forEach((w, k) => { const f = Math.max(0, Math.min(1, (u - 0.18) / 0.82 * S.words.length - k)); w.classList.add("bk-hold"); w.style.setProperty("--bk-p", (f * 100).toFixed(0) + "%"); });
+      if (u < 1) bk.raf = requestAnimationFrame(fill); };
+    bk.raf = requestAnimationFrame(fill);
+    bk.t = setTimeout(() => { if (!bk) return; const S2 = bk.S; bkClear(true); rd.keptAt = performance.now();
+      S2.words.forEach(w => { w.classList.remove("bk-hold"); w.style.removeProperty("--bk-p"); w.classList.add("bk-kept"); });
+      keepSentence(S2); }, BOOKSTRIP.HOLD_MS);
+  });
+  rdCol.addEventListener("pointermove", e => { if (bk && e.pointerId === bk.id && Math.hypot(e.clientX - bk.x, e.clientY - bk.y) > BOOKSTRIP.MOVE) bkClear(); });
+  ["pointerup", "pointercancel"].forEach(t => rdCol.addEventListener(t, e => { if (bk && e.pointerId === bk.id) bkClear(); }));
+  rdBody.addEventListener("scroll", () => { if (bk) bkClear(); }, { passive: true });
+  rdCol.addEventListener("contextmenu", e => e.preventDefault());
   // round 33: a tap on the source line opens the text at that place (a drag still pulls the source down; it never rolls, crumples or locks)
   let poDown = null;
   document.addEventListener("pointerdown", e => { const el = PROVTAP.MODE === "open" && e.target && e.target.closest ? e.target.closest(".slide.active > .opens") : null;
@@ -5829,7 +5913,7 @@ eBook #29765. Public domain.
       const gone = new Set([ed.shown.id]);
       ENTRIES.forEach(e => { if (e.versionOf === ed.shown.id) gone.add(e.id); });
       ENTRIES.forEach(e => { if (gone.has(e.id)) e.gone = true; });
-      mine.versions = mine.versions.filter(r => !gone.has(r.id)); mine.own = mine.own.filter(r => !gone.has(r.id));
+      mine.versions = mine.versions.filter(r => !gone.has(r.id)); mine.own = mine.own.filter(r => !gone.has(r.id)); mine.book = mine.book.filter(r => !gone.has(r.id));
       CRUMPLE.SHELVES.forEach(s => gone.forEach(g => { delete shelf[s.key][g]; }));
       saveMine(); saveShelf(); closeEdit(); render(currentId); popup("deleted", glow);
       return true;
@@ -9210,7 +9294,7 @@ eBook #29765. Public domain.
     setSteady, get heartState() { return { on: heart.on, steady: heart.steady, sTimer: !!heart.sTimer, vol: HEART.VOLUME, sVol: HEART.STEADY.VOLUME, bpm: HEART.STEADY.BPM, races: heart.races || 0, raceUntil: heart.raceUntil || 0, finish: HEART.FINISH, buzzes: heart.buzzes || 0, lastBuzz: heart.lastBuzz || null, buzzUntil: finishBuzzUntil, finishBuzz: HEART.FINISH_BUZZ }; }, heartRace, finishBuzz,
     DOOR, doorOpen, doorNext, doorPull, setDoor, setDoorPull, HISTORY, histStep, histNote, setHistButtons, rrSentence, TUCK, setTuck, setFollow, blindsFull, TOP, setTopTuck, openSearch, KEYS, PLACE, setPlace, placeKeep, PERCEPTION, openPerception, closePerception, perceptionOpen, ppEnter, ppSet,
     get perception() { return JSON.parse(JSON.stringify(pp)); }, SQUARES, openSquares, closeSquares, squaresOpen, sqMix, sqSet, sqShareOf, sqHomeOf, sqEnter, sqUp, sqSetHidden, sqSetLayout, sqPlace, get squares() { return sqState(); }, get sqTree() { return SQ; },
-    QNAV, RUNNER, openRun, closeRun, get qnav() { return RUNNER.state; }, ROW, rowPlace,
+    QNAV, RUNNER, openRun, closeRun, get qnav() { return RUNNER.state; }, BOOKSTRIP, get kept() { return JSON.parse(JSON.stringify(mine.book)); }, keepAt(x, y) { const S = bkSentence(x, y); return S ? keepSentence(S) : null; }, ROW, rowPlace,
     SYMBI, setSymbi, symbiSwap, syCancel, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
