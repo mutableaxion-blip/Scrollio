@@ -94,7 +94,7 @@ eBook #29765. Public domain.
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Lexicon Feed</title>
+<title>Readfeed</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -1171,6 +1171,45 @@ eBook #29765. Public domain.
   body.strips .slide > .srcline { margin-top: calc(-1 * (var(--src-h, 20px) + var(--st-rule) + 2px)); margin-bottom: calc(var(--st-rule) + 2px); z-index: 2; color: var(--st-muted); text-align: center; }
   .people-box { max-height: 148px; overflow-y: auto; }
   .people-box button[data-people] { font-weight: 700; }
+  /* round 65: the axis strips (order and chaos), two hairline-ruled strips across the top */
+  #axes { position: fixed; left: 0; right: 0; top: calc(max(4px, env(safe-area-inset-top)) + 34px); z-index: 8; display: flex; flex-direction: column; gap: 5px;
+    pointer-events: none; transition: top .32s cubic-bezier(.3, .7, .3, 1), opacity .25s ease; }
+  body:not(.top-tuck) #axes { top: calc(max(4px, env(safe-area-inset-top)) + 76px); }
+  #axes[hidden], body.reading #axes { display: none; }
+  #axes .ax { position: relative; height: 22px; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; cursor: ew-resize;
+    border-top: 1px solid color-mix(in srgb, var(--ax-c) 30%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ax-c) 30%, transparent); }
+  #axes .ax.set { border-color: color-mix(in srgb, var(--ax-c) 55%, transparent); }
+  #axes .ax canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #axes .ax-name { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 600 9px/1 ui-rounded, "Nunito", system-ui, sans-serif; letter-spacing: .22em;
+    text-transform: uppercase; color: var(--ax-c); pointer-events: none; }
+  #axes .ax.lead .ax-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  #axes .ax-v { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 500 9px/1 ui-rounded, "Nunito", system-ui, sans-serif; letter-spacing: .06em;
+    color: var(--ax-c); opacity: .85; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #axes .ax-knob { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ax-c);
+    box-shadow: 0 0 5px color-mix(in srgb, var(--ax-c) 70%, transparent); pointer-events: none; transition: left .12s ease-out; }
+  #axes .ax.scrub .ax-knob { transition: none; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; }
+  #axes .ax-set { position: absolute; bottom: -1px; width: 8px; height: 3px; margin-left: -4px; border-radius: 2px 2px 0 0; background: var(--ax-c); pointer-events: none; }
+  #axes .ax-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ax-c) 12%, transparent); pointer-events: none; }
+  #axes [hidden] { display: none; }
+  /* round 65: the capture corners as on Leeriana's writing page (cc412): corners, rails that join on idle, clasps and scrolls, the clear lens */
+  #st-frame .cc-c { position: absolute; background-repeat: no-repeat; transition: left 90ms ease-out, width 90ms ease-out; }
+  #st-frame b.cc-r { position: absolute; border-radius: 9px; transform: scaleX(0); transition: transform var(--jm, 1600ms) cubic-bezier(.45, 0, .3, 1); }
+  #st-frame b.cc-v { position: absolute; border-radius: 9px; transform: scaleY(0); transition: transform calc(var(--jm, 1600ms) * .6) cubic-bezier(.45, 0, .3, 1); }
+  #st-frame u.cc-k { position: absolute; margin: 0; background-repeat: no-repeat; background-size: 100% 100%; opacity: 0; transform: scale(.4);
+    transition: opacity calc(var(--jm, 1600ms) * .3) calc(var(--jm, 1600ms) * .72), transform calc(var(--jm, 1600ms) * .35) calc(var(--jm, 1600ms) * .7) cubic-bezier(.3, 1.5, .5, 1); }
+  #st-frame.idle b.cc-r, #st-frame.idle b.cc-v { transform: none; }
+  #st-frame.idle u.cc-k { opacity: 1; transform: none; }
+  #st-frame.cur b, #st-frame.cur u { display: none !important; }
+  #st-frame.now *, body.frame-still #st-frame b.cc-r, body.frame-still #st-frame b.cc-v, body.frame-still #st-frame u.cc-k { transition: none !important; }
+  #st-frame.born .cc-c { animation: cc65-born .6s ease-out; }
+  @keyframes cc65-born { 0% { filter: brightness(1.9) saturate(1.2); transform: scale(1.07); } 100% { filter: none; transform: none; } }
+  #st-frame:not(.cur) .lens { background: none !important; }
+  #st-frame.cur.cc-lens .lens { left: .5px; top: .5px; right: .5px; bottom: .5px; border-radius: calc(var(--k, .3) * 16px);
+    background: radial-gradient(120% 70% at 32% -12%, rgba(255,255,255,calc(var(--ls,.6) * .62)) 0, rgba(255,255,255,calc(var(--ls,.6) * .16)) 42%, rgba(255,255,255,0) 60%),
+      radial-gradient(90% 60% at 70% 118%, rgba(190,225,255,calc(var(--ls,.6) * .28)), rgba(190,225,255,0) 62%), linear-gradient(180deg, rgba(235,245,255,.07), rgba(180,200,220,.05)) !important;
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.3), inset 0 1.2px 1.5px rgba(255,255,255,.4), inset 0 -1.6px 2.5px rgba(30,45,70,.16), inset 1.2px 0 2px rgba(255,255,255,.12);
+    -webkit-backdrop-filter: contrast(var(--lc, 1.12)) saturate(.92); backdrop-filter: contrast(var(--lc, 1.12)) saturate(.92); }
+  #st-frame.cur.cc-lens.under .lens { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.3), inset 0 1.2px 1.5px rgba(255,255,255,.4), inset 0 -1.6px 2.5px rgba(30,45,70,.16), 0 .55em 1.5em -.3em var(--held-c, transparent); }
   /* round 64: Authors A-Z */
   .az-row { display: flex; margin: 0 0 6px; }
   .az-row[hidden] { display: none; }
@@ -1395,7 +1434,7 @@ eBook #29765. Public domain.
 </head>
 <body>
 <div id="portal" hidden aria-hidden="true"><div class="p-surge"><div class="p-rings"></div></div><div class="p-core"></div><p class="p-word"></p></div>
-<main id="feed" aria-label="Lexicon feed"></main>
+<main id="feed" aria-label="Readfeed"></main>
 <div id="st-fx" hidden aria-hidden="true"></div>
 <div id="st-mult" hidden aria-hidden="true"></div>
 <div id="hint" hidden>menu: top right</div>
@@ -1420,7 +1459,7 @@ eBook #29765. Public domain.
   </div>
 </div>
 <div id="st-pins" hidden><button type="button" role="slider" aria-label="Top blind: lines shown" aria-valuemin="1" aria-valuemax="3" aria-valuenow="3"></button><button type="button" role="slider" aria-label="Bottom blind: lines shown" aria-valuemin="1" aria-valuemax="3" aria-valuenow="3"></button></div>
-<div id="st-frame" hidden aria-hidden="true" data-state="off"><span class="lens"></span><i></i><i></i><i></i><i></i><b class="l"></b><b class="r"></b><b class="l"></b><b class="r"></b><u></u><u></u></div>
+<div id="st-frame" hidden aria-hidden="true" data-state="off"><span class="lens"></span></div>
 <button id="nest-btn" type="button" aria-label="Nest" title="Nest"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5c0 4 3.4 6.5 7.5 6.5s7.5-2.5 7.5-6.5"/><path d="M2.5 9.5h15"/><path d="M6 12.5l8-3M7 15l7-3M5.5 9.5l5 3"/><circle cx="10" cy="6" r="1.6"/></svg></button>
 <button id="search-btn" type="button" aria-pressed="false" aria-label="Search" title="Search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.6" cy="8.6" r="4.9"/><path d="M12.2 12.2l4.6 4.6"/></svg></button>
 <button id="qnav-btn" type="button" aria-label="The run" title="The run"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.9" cy="3.3" r="1.9"/><path d="M11.8 6.8 9.2 12"/><path d="M5.4 9l3.6-2 3.1 2.2 2.8.6"/><path d="M9.2 12l3.4 2.7-1 4.4"/><path d="M9.2 12l-1.8 3.6-3.9.7"/></svg></button>
@@ -2764,6 +2803,7 @@ eBook #29765. Public domain.
     let out = (lockView || shelfView || pokeView) ? base.filter(c => c < 0 && ok(entryOf(c))) : all();
     if (!out.length) out = all();
     if (azWalking() && !(lockView || shelfView || pokeView) && out.length) { const w = azSort(out); if (w.length) out = w; }   // round 64: in the walk's order
+    if (axActive() && !(lockView || shelfView || pokeView) && out.length) { const w = axCodes(out); if (w.length) out = w; }   // round 65: along an axis strip
     return out.length ? out : base;
   }
   function orderKey(c) {                                       // where an entry falls in this session's order
@@ -2789,6 +2829,7 @@ eBook #29765. Public domain.
     if (pokeView) return Int32Array.from(pokeView.codes.filter(c => !isHidden(idOf(c))));   // a poked anchor's region
     if (shelfView) return shelfCodes(shelfView);     // Shelf row: liked / saved / nah
     if (journeyActive()) return journeyCodes();
+    if (!raw && axActive()) { const w = axCodes(axBaseCodes()); if (w.length) return w; }   // round 65: along an axis strip
     if (azWalking()) { const w = raw ? azSort(sentenceCodes(), true) : azBase(); if (w.length) return w; }   // round 64: authors A-Z
     const mix = b => raw ? b : sqMix(b);
     if (ORDER.SHUFFLE) return mix(shuffledBase());
@@ -2911,6 +2952,7 @@ eBook #29765. Public domain.
 
   function markActive() {
     slots.forEach(s => s.classList.toggle("active", s.dataset.index === String(current)));
+    if (AX_READY) axSync();                                  // round 65: the axis strips follow the quote
   }
   // Re-centre the window on `current` without visible movement (no haptic, no entrance replay).
   function recenter(force) {
@@ -4838,6 +4880,186 @@ eBook #29765. Public domain.
   sheet.addEventListener("click", e => { if (e.target.closest("[data-az]")) setAz(); });
   syncAz();
   // ================= end of Authors A–Z =================
+
+  // ================= round 65: the axis strips (order and chaos) =================
+  // Jordan: "build the 2 directional strips for fast scrubbing on quotes on different axis just start with order and chaos".
+  // Two thin strips across the top, one per axis (STRIPS). Order and chaos are two dials, not two ends of one: a quote can sit high on both.
+  // Each strip shows where the quotes sit on it (a hairline per quote, brighter where many sit together) and where this quote sits (the
+  // knob). Drag along a strip: the feed scrubs through the quotes by that axis, low at the left, high at the right, one quote a step (the
+  // slide tick each time). Let go: the feed runs along that axis from there (next = a little higher, back = a little lower), and the strip
+  // keeps a notch where you set it. With the other strip set too, the scrub keeps near its notch (BAND), so the two narrow it together.
+  // Tap a strip's name to let it go; with neither set, the feed is its usual self again, at the same quote.
+  // Where a quote sits: a DRAFT read off its tags (WEIGHTS: meaning and truth families, groups, tone, effect), no tag = 0, the rest ranked
+  // into (0, 1] (ZERO_GAP above nothing), until the lines are weighed on these axes by hand. Kept on this device (KEY).
+  var AX_READY = false;
+  const AXSTRIP = { ON: true, KEY: "lexicon-feed-axes", KEEP: true, BAND: 0.15, SCALE: 4, ZERO_GAP: 0.06, SHOW_VALUE: true, TAP_MOVE: 7,
+    PAD_L: 62, PAD_R: 34, HAPTIC_SET: [8, 30, 8], TICK_ALPHA: 0.16,
+    STRIPS: [{ id: "order", label: "Order", color: "#8f8b86" }, { id: "chaos", label: "Chaos", color: "#c9a227" }],
+    WEIGHTS: {
+      order: { fam: { OR: 1.0, "OR.n": 0.3, "OR.c": 0.2, "OR.l": 0.2, CH: 0.8, CN: 0.4, MO: 0.3, CO: 0.25, "PU.d": 0.8, "PU.e": 0.3, "CL.d": 0.6, "CL.w": 0.3, "SN.r": 0.5, "SG.t": 0.3, RV: 0.2, DE: 0.2 },
+               group: { steady: 0.6, build: 0.4, integrity: 0.3, justice: 0.4, quiet: 0.3, truth: 0.15 },
+               tone: { stern: 0.4, confident: 0.3, reverent: 0.2, cautionary: 0.3, plain: 0.1 },
+               effect: { settling: 0.8, clarifying: 0.5, validating: 0.2, soothing: 0.3 } },
+      chaos: { fam: { MY: 1.0, "MY.u": 0.3, "MY.i": 0.2, TR: 0.7, "TR.s": 0.3, "TR.d": 0.2, "DG.f": 0.6, EX: 0.6, PH: 0.2, NA: 0.2 },
+               group: { wonder: 0.4, grief: 0.5, brave: 0.3, joy: 0.2 },
+               tone: { urgent: 0.5, ironic: 0.5, wry: 0.4, playful: 0.4, exultant: 0.4, sorrowful: 0.3, questioning: 0.5 },
+               effect: { unsettling: 0.9, challenging: 0.6, energizing: 0.5, pressuring: 0.4, humbling: 0.3 } } },
+    MSG_SET: (label, v) => label + " " + v + " · the feed runs along it", MSG_FREE: label => label + " let go", MSG_HINT: label => "drag along " + label + " to scrub",
+    MSG_NONE: "no quotes here" };
+  const ax = { set: {}, last: null, drag: null, sig: "", vals: null };
+  try { if (AXSTRIP.KEEP) { const o = JSON.parse(localStorage.getItem(AXSTRIP.KEY) || "null");
+    if (o && o.set) AXSTRIP.STRIPS.forEach(st => { const v = o.set[st.id]; if (typeof v === "number" && isFinite(v)) ax.set[st.id] = Math.max(0, Math.min(1, v)); });
+    if (o && o.last && ax.set[o.last] !== undefined) ax.last = o.last; } } catch (err) { /* nothing kept yet */ }
+  const axSave = () => { if (!AXSTRIP.KEEP) return; try { localStorage.setItem(AXSTRIP.KEY, JSON.stringify({ set: ax.set, last: ax.last })); } catch (err) { /* private mode */ } };
+  const axStrip = id => AXSTRIP.STRIPS.find(s => s.id === id);
+  function axRaw(e, w) {                                     // a quote's draft weight on one axis, from its tags
+    const p = (FOCUS_DATA[e.uid] || "||").split("|"), t = e.tags || {};
+    let s = 0;
+    (p[0] ? p[0].split(",") : []).forEach(f => { s += (w.fam[f.split(".")[0]] || 0) + (f.includes(".") ? w.fam[f] || 0 : 0); });
+    (p[1] ? p[1].split(",") : []).forEach(g => { s += w.group[g] || 0; });
+    (Array.isArray(t.tone) ? t.tone : t.tone ? [t.tone] : []).forEach(x => { s += w.tone[x] || 0; });
+    s += w.effect[t.effect] || 0;
+    return s;
+  }
+  function axValues() {                                      // uid -> { order: 0..1, chaos: 0..1 }
+    if (ax.vals) return ax.vals;
+    const vals = new Map(), es = ENTRIES.filter(e => e.origin === "quote" && e.uid && FOCUS_DATA[e.uid] !== undefined);
+    AXSTRIP.STRIPS.forEach(st => {
+      const w = AXSTRIP.WEIGHTS[st.id] || { fam: {}, group: {}, tone: {}, effect: {} };
+      const r = es.map(e => [axRaw(e, w), e.uid]).sort((a, b) => a[0] - b[0]);
+      const z = r.filter(x => x[0] <= 0).length, n = r.length - z;
+      r.forEach((x, k) => { if (k < z) put(x[1], 0); });
+      let i = z;
+      while (i < r.length) { let j = i; while (j + 1 < r.length && r[j + 1][0] === r[i][0]) j++;
+        const f = n > 1 ? ((i + j) / 2 - z) / (n - 1) : 1, v = AXSTRIP.ZERO_GAP + (1 - AXSTRIP.ZERO_GAP) * f;
+        for (let k = i; k <= j; k++) put(r[k][1], v);
+        i = j + 1; }
+      function put(uid, v) { let o = vals.get(uid); if (!o) vals.set(uid, o = {}); o[st.id] = v; }
+    });
+    return (ax.vals = vals);
+  }
+  const axOf = (e, id) => { if (!e || !e.uid) return null; const o = axValues().get(e.uid); return o && o[id] !== undefined ? o[id] : null; };
+  const axActive = () => AXSTRIP.ON && !!ax.last && ax.set[ax.last] !== undefined && mode !== "words";
+  function axPool(codes, id) {                               // these entries on axis id (low to high), kept near the other strips' notches
+    const out = [];
+    for (const c of codes) {
+      if (c >= 0) continue; const e = entryOf(c), v = axOf(e, id); if (v === null) continue;
+      let near = true;
+      for (const st of AXSTRIP.STRIPS) { if (st.id === id || ax.set[st.id] === undefined) continue; const w = axOf(e, st.id); if (w === null || Math.abs(w - ax.set[st.id]) > AXSTRIP.BAND) { near = false; break; } }
+      if (near) out.push({ c, v, k: orderKey(c) });
+    }
+    out.sort((a, b) => a.v - b.v || a.k - b.k);
+    return out;
+  }
+  const axCodes = (codes, id) => Int32Array.from(axPool(codes, id || ax.last).map(x => x.c));
+  const axBaseCodes = () => Int32Array.from(Array.from(sentenceCodes()).filter(c => azSquaresOk(entryOf(c))));
+  // ---- the strips ----
+  const axRoot = document.createElement("div");
+  axRoot.id = "axes"; axRoot.setAttribute("role", "group"); axRoot.setAttribute("aria-label", "Meaning axes");
+  AXSTRIP.STRIPS.forEach(st => {
+    const d = document.createElement("div"); d.className = "ax"; d.dataset.ax = st.id; d.style.setProperty("--ax-c", st.color);
+    d.innerHTML = '<canvas aria-hidden="true"></canvas><i class="ax-band" aria-hidden="true"></i><i class="ax-set" aria-hidden="true"></i><i class="ax-knob" aria-hidden="true"></i><b class="ax-name"></b><small class="ax-v"></small>';
+    d.querySelector(".ax-name").textContent = st.label; d.setAttribute("aria-label", st.label);
+    axRoot.appendChild(d);
+  });
+  document.body.appendChild(axRoot);
+  const axTrack = d => { const r = d.getBoundingClientRect(); return { x0: r.left + AXSTRIP.PAD_L, x1: r.right - AXSTRIP.PAD_R, r }; };
+  const axX = (d, v) => { const w = d.clientWidth; return AXSTRIP.PAD_L + v * Math.max(1, w - AXSTRIP.PAD_L - AXSTRIP.PAD_R); };
+  const axShow = v => (v * AXSTRIP.SCALE).toFixed(1);
+  function axDraw(d, id, pool) {                             // the hairlines: one per quote on this strip
+    const cv = d.querySelector("canvas"), dpr = Math.min(3, window.devicePixelRatio || 1), w = d.clientWidth, h = d.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    g.strokeStyle = axStrip(id).color; g.globalAlpha = AXSTRIP.TICK_ALPHA; g.lineWidth = 1;
+    const top = h * 0.24, bot = h * 0.76; g.beginPath();
+    pool.forEach(x => { const X = Math.round(axX(d, x.v)) + 0.5; g.moveTo(X, top); g.lineTo(X, bot); });
+    g.stroke(); g.globalAlpha = 1;
+  }
+  function axSync(force) {                                   // the strips: hidden off quotes' modes; ticks redrawn when the pool changes; knobs at this quote
+    if (!AX_READY) return;
+    const hide = !AXSTRIP.ON || mode === "words";
+    axRoot.hidden = hide; if (hide) return;
+    const e = list.length && list[current] < 0 ? entryOf(list[current]) : null;
+    const sig = [mode, list.length, JSON.stringify(ax.set), ax.last, axRoot.clientWidth].join("|");
+    const redraw = force || sig !== ax.sig; if (redraw) ax.sig = sig;
+    axRoot.querySelectorAll(".ax").forEach(d => {
+      const id = d.dataset.ax, v = axOf(e, id), set = ax.set[id];
+      if (redraw) { const base = Array.from(list).filter(c => c < 0); axDraw(d, id, axPool(base.length ? base : axBaseCodes(), id)); }
+      const k = d.querySelector(".ax-knob"), s = d.querySelector(".ax-set"), b = d.querySelector(".ax-band");
+      k.hidden = v === null; if (v !== null) k.style.left = axX(d, v) + "px";
+      s.hidden = set === undefined; if (set !== undefined) s.style.left = axX(d, set) + "px";
+      b.hidden = !(set !== undefined && ax.last !== id);
+      if (!b.hidden) { const a = axX(d, Math.max(0, set - AXSTRIP.BAND)), z = axX(d, Math.min(1, set + AXSTRIP.BAND)); b.style.left = a + "px"; b.style.width = Math.max(2, z - a) + "px"; }
+      d.classList.toggle("set", set !== undefined); d.classList.toggle("lead", ax.last === id && set !== undefined);
+      const val = d.querySelector(".ax-v"); val.hidden = !AXSTRIP.SHOW_VALUE; val.textContent = v === null ? "–" : axShow(v);
+    });
+  }
+  function axIndexAt(id, p) {                                // the place in the list under the finger: each run of equal values takes its share of the strip
+    const vs = []; for (let i = 0; i < list.length; i++) vs.push(axOf(list[i] < 0 ? entryOf(list[i]) : null, id));
+    if (!vs.length || vs.some(v => v === null)) return -1;
+    const groups = []; vs.forEach((v, i) => { const g = groups[groups.length - 1]; if (g && g.v === v) g.b = i; else groups.push({ v, a: i, b: i }); });
+    for (let j = 0; j < groups.length; j++) {
+      const g = groups[j], lo = j === 0 ? 0 : (groups[j - 1].v + g.v) / 2, hi = j === groups.length - 1 ? 1 : (g.v + groups[j + 1].v) / 2;
+      if (p < hi || j === groups.length - 1) { const n = g.b - g.a + 1, f = hi > lo ? Math.max(0, Math.min(0.9999, (p - lo) / (hi - lo))) : 0; return g.a + Math.floor(f * n); }
+    }
+    return list.length - 1;
+  }
+  function axBegin(id) {                                     // a drag starts: the feed becomes this axis (near the other notches), at the same quote
+    const e = list.length && list[current] < 0 ? entryOf(list[current]) : null, v = axOf(e, id);
+    ax.drag.prev = { set: Object.assign({}, ax.set), last: ax.last };
+    ax.set[id] = v === null ? (ax.set[id] !== undefined ? ax.set[id] : 0.5) : v; ax.last = id;
+    const here = currentId; current = 0; render(here);
+    if (!list.length || axOf(list[0] < 0 ? entryOf(list[0]) : null, id) === null) { Object.assign(ax, { set: ax.drag.prev.set, last: ax.drag.prev.last }); render(here); popup(AXSTRIP.MSG_NONE, null); ax.drag = null; return false; }
+    axRoot.querySelector('.ax[data-ax="' + id + '"]').classList.add("scrub"); return true;
+  }
+  function axScrub(id, p) { const i = axIndexAt(id, p); if (i >= 0 && i !== current) jumpTo(i); }
+  function axEnd(id) {                                       // let go: the notch goes where the quote you landed on sits
+    const e = list[current] < 0 ? entryOf(list[current]) : null, v = axOf(e, id);
+    if (v !== null) ax.set[id] = v; ax.last = id; axSave();
+    axRoot.querySelectorAll(".ax.scrub").forEach(d => d.classList.remove("scrub"));
+    axSync(true); popup(AXSTRIP.MSG_SET(axStrip(id).label, axShow(ax.set[id])), axStrip(id).color); buzz(AXSTRIP.HAPTIC_SET);
+  }
+  function axFree(id) {                                      // tap the name: this strip lets go
+    if (ax.set[id] === undefined) { popup(AXSTRIP.MSG_HINT(axStrip(id).label), axStrip(id).color); return false; }
+    delete ax.set[id];
+    if (ax.last === id) ax.last = (AXSTRIP.STRIPS.find(s => ax.set[s.id] !== undefined) || {}).id || null;
+    axSave(); const here = currentId; current = 0; render(here); replayEntrance(); axSync(true);
+    popup(AXSTRIP.MSG_FREE(axStrip(id).label), null); buzz(PEOPLE.HAPTIC_OFF); return true;
+  }
+  axRoot.addEventListener("pointerdown", e => {
+    const d = e.target.closest(".ax"); if (!d || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.stopPropagation(); e.preventDefault();
+    try { d.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+    ax.drag = { id: d.dataset.ax, d, x: e.clientX, y: e.clientY, pid: e.pointerId, moved: false, began: false, onName: e.clientX - d.getBoundingClientRect().left < AXSTRIP.PAD_L };
+  });
+  axRoot.addEventListener("pointermove", e => {
+    const g = ax.drag; if (!g || e.pointerId !== g.pid) return;
+    e.stopPropagation();
+    if (!g.moved && !g.off && Math.abs(e.clientY - g.y) > AXSTRIP.TAP_MOVE && Math.abs(e.clientY - g.y) > Math.abs(e.clientX - g.x)) g.off = true;   // up or down: not for the strip
+    if (g.off) return;
+    if (!g.moved && Math.abs(e.clientX - g.x) < AXSTRIP.TAP_MOVE) return;
+    g.moved = true;
+    if (!g.began) { g.began = true; if (!axBegin(g.id)) return; }
+    if (!ax.drag) return;
+    const t = axTrack(g.d); axScrub(g.id, Math.max(0, Math.min(1, (e.clientX - t.x0) / Math.max(1, t.x1 - t.x0))));
+  });
+  const axUp = e => {
+    const g = ax.drag; if (!g || e.pointerId !== g.pid) return;
+    e.stopPropagation();
+    if (g.off || e.type === "pointercancel") { if (g.began && ax.drag) axEnd(g.id); ax.drag = null; return; }
+    if (!g.moved) {                                          // a tap: on the name, let go; on the strip, go straight there
+      if (g.onName) { ax.drag = null; axFree(g.id); return; }
+      if (axBegin(g.id) && ax.drag) { const t = axTrack(g.d); axScrub(g.id, Math.max(0, Math.min(1, (e.clientX - t.x0) / Math.max(1, t.x1 - t.x0)))); axEnd(g.id); }
+      ax.drag = null; return;
+    }
+    if (g.began && ax.drag) axEnd(g.id);
+    ax.drag = null;
+  };
+  axRoot.addEventListener("pointerup", axUp); axRoot.addEventListener("pointercancel", axUp);
+  ["touchstart", "touchmove", "touchend", "click"].forEach(t => axRoot.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  window.addEventListener("resize", () => axSync(true));
+  AX_READY = true;
+  // ================= end of the axis strips =================
   function syncPeople() {                                    // the menu's People row
     if (!peopleBox) return;
     if (AZ.ON) return syncPeopleAz();                         // round 64: A to Z
@@ -5215,9 +5437,20 @@ eBook #29765. Public domain.
     const t = nx.nodeType === 3 ? nx.nodeValue : nx.textContent; return /^\s/.test(t) ? "" : (t.split(/\s/)[0] || "");
   }
   function rrRuns(ws) { const out = []; for (let w = 0; w < ws.length;) { const k = rrLen(ws, w); out.push(w); w += Math.max(1, k); } return out; }
+  // round 65: a full stop after a short form (Mr. Dr. St. e.g. ...), an initial (W. James), or before a small letter does not end a sentence
+  const RR_SENT = { ABBR: /^(mr|mrs|ms|messrs|mme|mlle|dr|st|mt|ft|prof|rev|revd|hon|gen|col|capt|lt|sgt|cpl|maj|gov|sen|rep|sr|jr|esq|bros|co|corp|inc|ltd|vs|viz|cf|al|ibid|vol|vols|ch|chap|pp?|ver|fig|i\.e|e\.g|[a-z])\.$/i,
+    LOWER_NEXT: true };
+  function rrEnds(w, nx) {
+    const t = (w.textContent + rrTail(w)).replace(/^[^\p{L}\p{N}]+/u, "");
+    if (!/[.!?]["\u201d\u2019')\]]*$/.test(t)) return false;
+    if (/[!?]["\u201d\u2019')\]]*$/.test(t) || /\.["\u201d\u2019')\]]+$/.test(t)) return true;   // ! ? or a full stop inside a closing mark
+    if (RR_SENT.ABBR.test(t) && !(t.length === 2 && t[0] === "I")) return false;   // a short form or an initial (but "I." can end one)
+    if (RR_SENT.LOWER_NEXT && nx && /^[^\p{L}]*\p{Ll}/u.test(nx.textContent)) return false;
+    return true;
+  }
   function rrSentences(ws) {                                 // [[first word, after its last word], ...]: the paragraph's sentences
     const out = []; let a = 0;
-    ws.forEach((w, k) => { if (k === ws.length - 1 || /[.!?]["\u201d\u2019')\]]*$/.test(w.textContent + rrTail(w))) { out.push([a, k + 1]); a = k + 1; } });
+    ws.forEach((w, k) => { if (k === ws.length - 1 || rrEnds(w, ws[k + 1])) { out.push([a, k + 1]); a = k + 1; } });
     return out;
   }
   function rrSentence(dir) {                                 // round 43: the levers in the whole work: the next (dir +1) or previous (-1) sentence
@@ -5290,8 +5523,7 @@ eBook #29765. Public domain.
     const on = rdCol.querySelectorAll(".rw.on");
     if (rd.el.hidden || !rd.corners || !(roll.on || rr.lever) || !on.length) { if (rd.frameShown) { stFrame.hidden = true; rd.frameShown = false; } return; }
     const run = { first: on[0], last: on[on.length - 1], all: [...on], text: [...on].map(x => x.textContent).join(" ") };
-    if (run.text !== stCur.text || run.first !== stCur.w) { stStop(); stCur.w = run.first; stCur.text = run.text;
-      if (STRIP.CORNER.STILL) { stFrame.classList.add("idle"); stFrame.dataset.state = "idle"; } else { stFrame.classList.remove("idle"); stFrame.dataset.state = "rolling"; } }
+    if (run.text !== stCur.text || run.first !== stCur.w) stFresh(run);   // round 65: as on the writing page
     stCur.run = run; stDraw(run, getComputedStyle(rd.el).getPropertyValue("--rd-glow").trim() || "#ffd76a"); rd.frameShown = true;
   }
   function rrTick() {                                        // every frame while the work is open: follow the roll button
@@ -6112,7 +6344,7 @@ eBook #29765. Public domain.
   const stPins = document.getElementById("st-pins"), stFrame = document.getElementById("st-frame");
   const stFit = new Map();                                   // text|lines|rolling|width -> font size that fits (0 = none does)
   let stRaf = 0, stScrollT = 0;
-  const stCur = { w: null, run: null, text: "", restT: 0, anim: null, metalT: 0 };
+  const stCur = { w: null, run: null, text: "", restT: 0, anim: null, metalT: 0, joinT: 0, bornT: 0, key: "", glow: "" };
   const stAuto = { on: false, t: 0, wpm: 0, done: false };                // auto play (see CHARGE)
   (function () {
     const r = document.documentElement.style, C = STRIP.COLORS;
@@ -6157,19 +6389,22 @@ eBook #29765. Public domain.
     b[0].setAttribute("aria-valuenow", strip.lines); b[1].setAttribute("aria-valuenow", strip.lines);
     stPins.hidden = false;
   }
-  // ---- the capture corners (art from Leeriana's writing page) ----
+  // ---- the capture corners, exactly as on Leeriana's writing page (round 65; Leeriana v0.441, "⌖ capture corners in writing") ----
+  // Jordan: "The capture corners must be the exact ones found in Leeriana writing mode". The art was already the same; the frame now is too:
+  // one outline round the lines the held words lie on, a sculpted corner wherever that outline turns outward (sized 0.24 × SIZE × the text
+  // size / 16, smaller on a short word), rails along every edge growing from both ends toward the middle, a clasp in the middle of each long
+  // edge with small scrolls along it (ORN, every ORN_GAP px), pieces that don't overlap bridged by a rail, and room left for the words beside
+  // them (ROOM). While the corners move (rolling) they are platinum with the clear lens between them; when rolling rests (CORNER.REST_MS)
+  // they settle into their metal (gold, or the mood's colour with an enamel jewel on a curated word) with a bright "born" glint; after
+  // IDLE_MS the four ends reach and join (JOIN_MS), the clasps last. CORNER.STILL (round 41): settled and joined at once, with no movement.
+  const CC = { SIZE: 1.3, IDLE_MS: 4000, JOIN_MS: 1600, ORN: true, ORN_GAP: 90, ROOM: true, LENS: true, LENS_SHEEN: 0.6, LENS_CLEAR: 1.12, BORN: true, BORN_MS: 700 };
   const stMetals = {};
-  function stMetal(key) {                                    // key: "platinum", "gold", or "dark|light|jewel?"
+  function stMetal(key) {                                    // key: "platinum", "gold", or "dark|light" with "|j" for an enamel jewel
     if (stMetals[key]) return stMetals[key];
     const A = window.CornerArt, p = key.split("|"), m = A.METALS[key] || A.metal(p[0], p[1]), jw = p[2] ? [p[0], p[1]] : null;
-    return (stMetals[key] = { c: [0, 1, 2, 3].map(o => A.uri(A.corner(m, o, jw))), top: A.uri(A.clasp(m, true, null)), bot: A.uri(A.clasp(m, false, null)),
+    return (stMetals[key] = { c: [0, 1, 2, 3].map(o => A.uri(A.corner(m, o, jw))), top: A.uri(A.clasp(m, true, jw)), bot: A.uri(A.clasp(m, false, jw)),
+      otop: A.uri(A.clasp(m, true, null)), obot: A.uri(A.clasp(m, false, null)),
       rail: "linear-gradient(180deg," + m[0] + " 0%," + m[1] + " 30%," + m[2] + " 62%," + m[3] + " 100%)", shade: m[4] });
-  }
-  function stSetMetal(key) {
-    const M = stMetal(key), k = stFrame.children;
-    for (let i = 0; i < 4; i++) k[1 + i].style.backgroundImage = M.c[i];
-    for (let i = 0; i < 4; i++) { k[5 + i].style.background = M.rail; k[5 + i].style.boxShadow = "0 .6px 1px " + M.shade + "99"; }
-    k[9].style.backgroundImage = M.top; k[10].style.backgroundImage = M.bot;
   }
   function stSetKey(w) {                                     // what the frame turns to when it rests on this run
     const C = STRIP.CORNER, slot = w.closest(".slide"), curated = !!(slot && slot.querySelector(".use .rw.on, h1.word .rw.on"));
@@ -6183,43 +6418,42 @@ eBook #29765. Public domain.
       if (all.length) return { first: all[0], last: all[all.length - 1], all, text: "\u0000whole", whole: true, clip: el };
       if (el) {                                                // not rolling: frame the text as it stands in the strip
         const rg = document.createRange(); rg.selectNodeContents(el);
-        const fake = { getBoundingClientRect: () => rg.getBoundingClientRect(), closest: q => el.closest(q) };
+        const fake = { getBoundingClientRect: () => rg.getBoundingClientRect(), getClientRects: () => rg.getClientRects(), closest: q => el.closest(q) };
         return { first: fake, last: fake, all: [fake], text: "\u0000whole", whole: true, clip: el, fs: parseFloat(getComputedStyle(el).fontSize) || STRIP.FONT };
       }
     }
     const on = slot ? [...slot.querySelectorAll(".rw.on")] : [];
     return on.length ? { first: on[0], last: on[on.length - 1], all: on, text: on.map(x => x.textContent).join(" ") } : null;
   }
-  function stBox(run, pad) {
-    if (!strip.on) pad = [pad[0] * HELD.FEED_PAD, pad[1] * HELD.FEED_PAD];   // the Feed look's lines sit closer together
-    const fr = heldRect(run.first), lr = heldRect(run.last), fs = run.fs || parseFloat(getComputedStyle(run.first).fontSize) || STRIP.FONT;
-    const split = !run.whole && lr.top > fr.top + fr.height * 0.5;   // the run wraps onto another line
-    let l = fr.left, r = lr.right;
-    if (run.whole) { l = Math.min(fr.left, lr.left); r = Math.max(fr.right, lr.right); }
-    if (split || run.whole) run.all.forEach(x => { const q = heldRect(x); l = Math.min(l, q.left); r = Math.max(r, q.right); });
-    if (run.clip) { const cb = run.clip.getBoundingClientRect(), m = pad[0] * fs + 4; l = Math.max(l, cb.left + m); r = Math.min(r, cb.right - m); }   // never wider than the strip
-    const px = pad[0] * fs, py = pad[1] * fs, w = r - l + 2 * px, h = lr.bottom - fr.top + 2 * py;
-    return { left: (l - px) + "px", top: (fr.top - py) + "px", width: w + "px", height: h + "px", fs, w, h, split,
-             dxL: fr.left - l, dxR: r - lr.right, hFirst: fr.height + 2 * py, hLast: lr.height + 2 * py };
-  }
   function stStop() {
-    clearTimeout(stCur.restT); clearTimeout(stCur.metalT); stCur.restT = stCur.metalT = 0;
+    clearTimeout(stCur.restT); clearTimeout(stCur.metalT); clearTimeout(stCur.joinT); clearTimeout(stCur.bornT); stCur.restT = stCur.metalT = stCur.joinT = stCur.bornT = 0;
     if (stCur.anim) { try { stCur.anim.cancel(); } catch (err) { /* gone */ } stCur.anim = null; }
   }
-  function stRest() {                                        // rolling has paused: close in, bounce out once, settle
+  // the frame's states, as on the writing page: "rolling" (platinum, corners and lens only), "resting" (settled metal, four separate ends),
+  // "idle" (the ends joined, clasps on)
+  function stState(st, key) {
+    const f = stFrame; f.dataset.state = st; f.classList.toggle("cur", st === "rolling"); f.classList.toggle("idle", st === "idle");
+    if (key) stCur.key = key;
+    f.style.setProperty("--jm", CC.JOIN_MS + "ms");
+  }
+  function stJoin() { stCur.joinT = 0; if (!stFrame.hidden) stState("idle"); }
+  function stRest() {                                        // rolling has paused: the corners settle in their metal, then join on idle
     stCur.restT = 0;
-    const run = stCur.run, C = STRIP.CORNER;
-    if (!run || !run.first.isConnected || stFrame.hidden) return;
-    const key = stSetKey(run.first), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pick = b => ({ left: b.left, top: b.top, width: b.width, height: b.height });
-    const settle = () => { stCur.anim = null; stFrame.classList.add("idle"); stFrame.dataset.state = "idle"; };
-    stFrame.dataset.state = "resting";
-    if (still || !stFrame.animate) { stSetMetal(key); settle(); return; }
-    const n = pick(stBox(run, C.PAD)), c = pick(stBox(run, C.CLOSE)), b = pick(stBox(run, C.BOUNCE));
-    stCur.anim = stFrame.animate([n, Object.assign({ offset: C.CLOSE_AT, easing: "cubic-bezier(.3,0,.2,1)" }, c),
-      Object.assign({ offset: C.BOUNCE_AT, easing: "cubic-bezier(.3,0,.3,1)" }, b), n], { duration: C.ANIM_MS, easing: "cubic-bezier(.4,0,.6,1)" });
-    stCur.metalT = setTimeout(() => stSetMetal(key), C.ANIM_MS * (C.CLOSE_AT + C.BOUNCE_AT) / 2);
-    stCur.anim.onfinish = settle;
+    const run = stCur.run; if (!run || !run.first.isConnected || stFrame.hidden) return;
+    stState("resting", stSetKey(run.first));
+    if (CC.BORN && !matchMedia("(prefers-reduced-motion: reduce)").matches) { stFrame.classList.add("born"); clearTimeout(stCur.bornT); stCur.bornT = setTimeout(() => stFrame.classList.remove("born"), CC.BORN_MS); }
+    stDraw(run, stCur.glow);
+    clearTimeout(stCur.joinT); stCur.joinT = setTimeout(stJoin, Math.max(0, CC.IDLE_MS - STRIP.CORNER.REST_MS));
+  }
+  function stFresh(run) {                                    // a new run: platinum while moving, or (STILL) settled and joined at once
+    stStop(); stCur.w = run.first; stCur.text = run.text; stFrame.classList.remove("born");
+    if (STRIP.CORNER.STILL || run.whole) {
+      stFrame.classList.add("now"); stState("idle", stSetKey(run.first));
+      requestAnimationFrame(() => requestAnimationFrame(() => stFrame.classList.remove("now")));
+    } else {
+      stState("rolling", STRIP.CORNER.ROLLING);
+      if (!stAuto.on) stCur.restT = setTimeout(stRest, STRIP.CORNER.REST_MS);   // no resting while the text plays itself
+    }
   }
   function placeFrame() {
     if (!stFrame) return;
@@ -6230,48 +6464,123 @@ eBook #29765. Public domain.
     const run = framed && (roll.on || stRefill.on) && !stRefill.fx && !ball && (stRefill.on || !stAuto.done) && slot && !slot.hidden ? stRun(slot) : null;
     document.body.classList.toggle("st-corners", strip.on && STRIP.CURSOR === "corners"); document.body.classList.toggle("fd-corners", !strip.on && framed);
     if (!run) { stStop(); stCur.w = null; stCur.run = null; stFrame.hidden = true; stFrame.dataset.state = "off"; return; }
-    const w = run.first, el = w.closest(".sentence, h1.word, .nt"), C = STRIP.CORNER, A = window.CornerArt;
+    const w = run.first, el = w.closest(".sentence, h1.word, .nt");
     if (el && !run.whole) {                                  // keep the run inside the blinds
       if (getComputedStyle(el).whiteSpace === "nowrap") el.scrollLeft = (w.offsetLeft + run.last.offsetLeft + run.last.offsetWidth) / 2 - el.clientWidth / 2;
       else if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = w.offsetTop - (el.clientHeight - w.offsetHeight) / 2;
     }
-    const fresh = w !== stCur.w || run.text !== stCur.text;
     stCur.run = run;
-    if (fresh) {
-      stStop(); stCur.w = w; stCur.text = run.text;
-      if (C.STILL) { stFrame.classList.add("idle"); stFrame.dataset.state = "idle"; stSetMetal(stSetKey(w)); }   // round 41: just enclose them
-      else {
-        stFrame.classList.remove("idle"); stFrame.dataset.state = "rolling"; stSetMetal(C.ROLLING);
-        if (!stAuto.on && !run.whole) stCur.restT = setTimeout(stRest, C.REST_MS);   // no resting while the text plays itself, or rewinds
-      }
-    }
+    if (w !== stCur.w || run.text !== stCur.text) stFresh(run);
     stDraw(run, (slot.style.getPropertyValue("--glow") || "").trim() || NEUTRAL_GLOW);
   }
-  function stDraw(run, glow) {                               // the frame around a run of words (the strip's, or the whole work's)
-    const C = STRIP.CORNER, A = window.CornerArt;
-    const unit = C.STILL && !run.whole && run.all && run.all.length > 1 ? Object.assign({}, run, { whole: true }) : run;   // round 42: grow round the whole unit, even over two lines
-    const b = stBox(unit, C.PAD), k = C.K * b.fs, o = 10 * k, iw = Math.min(b.w / 2, A.IN_X * k), ih = Math.min((b.split ? b.hFirst : b.h) / 2, A.IN_Y * k);
-    const arm = Math.min(iw, 70 * k), rh = Math.max(1, 3.4 * k), kids = stFrame.children;
-    stFrame.classList.toggle("split", b.split);              // a run over two lines: front corners on its first line, end corners on its last
-    stFrame.style.left = b.left; stFrame.style.top = b.top; stFrame.style.width = b.width; stFrame.style.height = b.height;
-    [["left", "top"], ["right", "top"], ["left", "bottom"], ["right", "bottom"]].forEach((p, i) => {
-      const st = kids[1 + i].style;
-      st.left = st.right = st.top = st.bottom = "";
-      st[p[0]] = ((b.split ? (p[0] === "left" ? b.dxL : b.dxR) : 0) - o) + "px";
-      if (b.split && i === 2) st.top = (b.hFirst - ih) + "px";             // bottom-left closes under the first line
-      else if (b.split && i === 1) st.bottom = (b.hLast - ih) + "px";      // top-right opens over the last line
-      else st[p[1]] = -o + "px";
-      st.width = (o + iw) + "px"; st.height = (o + ih) + "px"; st.backgroundSize = (108 * k) + "px " + (56 * k) + "px"; st.backgroundPosition = p[0] + " " + p[1];
+  setInterval(() => {                                        // as on the writing page: the frame keeps up when the words around it move (a reflow, a size change)
+    const run = stCur.run; if (stFrame && !stFrame.hidden && run && run.first.isConnected && rd.el.hidden && !stCur.anim) stDraw(run, stCur.glow);
+  }, 300);
+  // ---- the drawing (Leeriana's paintSet: lines, room, pads, outline, reach, rails, clasps, scrolls, bridges) ----
+  const ccRects = x => {                                     // a held word's box at its full held size (Held: a touch bigger), so the frame never cuts it
+    if (x.getClientRects && x.classList) { const h = heldRect(x); if (!h.width) return [];
+      const big = strip.heldBig !== false && x.classList.contains("on"), s = big ? HELD.SCALE : 1, cx = (h.left + h.right) / 2 + (big ? parseFloat(x.style.getPropertyValue("--hx")) || 0 : 0), cy = (h.top + h.bottom) / 2, w = h.width * s / 2, t = h.height * s / 2;   // where it ends up: moved out (--hx) and grown
+      return [{ left: cx - w, right: cx + w, top: cy - t, bottom: cy + t, width: 2 * w, height: 2 * t }]; }
+    return x.getClientRects ? [...x.getClientRects()] : [x.getBoundingClientRect()];
+  };
+  function ccRoom(run) {                                     // the room the words either side leave on the same line (px)
+    const out = { l: Infinity, r: Infinity }; if (!CC.ROOM || run.whole || !run.first.classList) return out;
+    const all = [...(run.first.closest(".slide, #reader") || document).querySelectorAll(".rw")], a = all.indexOf(run.first), z = all.indexOf(run.last);
+    const f = heldRect(run.first), l = heldRect(run.last);
+    if (a > 0) { const q = all[a - 1].getBoundingClientRect(); if (Math.abs(q.top - f.top) < f.height * 0.5) out.l = f.left - q.right; }
+    if (z >= 0 && z < all.length - 1) { const q = all[z + 1].getBoundingClientRect(); if (Math.abs(q.top - l.top) < l.height * 0.5) out.r = q.left - l.right; }
+    return out;
+  }
+  function ccPads(fs, rm) {
+    const px = 3.6 * CC.SIZE * fs / 16, py = 1.3 * CC.SIZE * fs / 16, pl = Math.min(px, Math.max(0.6, rm.l / 2 - 0.6)), pr = Math.min(px, Math.max(0.6, rm.r / 2 - 0.6)), sq = Math.max(px - pl, px - pr);
+    return { l: pl, r: pr, t: py + Math.min(2.2, sq * 0.45) * fs / 16, b: py + Math.min(2.2, sq * 0.45) * fs / 16, px };
+  }
+  function ccLines(run, fs) {                                // one box per line the run lies on (viewport px), padded
+    const out = [], P = ccPads(fs, ccRoom(run));
+    run.all.forEach(x => ccRects(x).forEach(r => {
+      if (r.width < 1 || r.height < 1 || r.height > fs * 2.4) return;
+      let L = null; for (const o of out) if (Math.abs(o.t - r.top) < r.height * 0.5) L = o;
+      if (L) { L.l = Math.min(L.l, r.left); L.r = Math.max(L.r, r.right); L.t = Math.min(L.t, r.top); L.b = Math.max(L.b, r.bottom); } else out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
+    }));
+    out.sort((a, b) => a.t - b.t);
+    const cb = run.clip ? run.clip.getBoundingClientRect() : null;
+    return out.slice(0, 80).map((q, i, A) => {
+      let l = q.l - (i === 0 ? P.l : P.px), r = q.r + (i === A.length - 1 ? P.r : P.px);
+      if (cb) { l = Math.max(l, cb.left + 2); r = Math.min(r, cb.right - 2); }   // never wider than the strip
+      return { l, r, t: q.t - P.t, b: q.b + P.b };
+    }).filter(q => q.r - q.l > 1);
+  }
+  function ccOutline(B) {                                    // clockwise round stacked line boxes; each turn marked out (convex) or in
+    const v = [[B[0].l, B[0].t], [B[0].r, B[0].t]], n = B.length - 1; let i;
+    for (i = 0; i <= n; i++) { v.push([B[i].r, B[i].b]); if (i < n) v.push([B[i + 1].r, B[i].b]); }
+    v.push([B[n].l, B[n].b]); for (i = n; i >= 1; i--) { v.push([B[i].l, B[i].t]); v.push([B[i - 1].l, B[i].t]); }
+    const u = []; v.forEach(p => { const q = u[u.length - 1]; if (!q || Math.abs(q[0] - p[0]) > 0.5 || Math.abs(q[1] - p[1]) > 0.5) u.push(p); });
+    if (u.length > 1 && Math.abs(u[0][0] - u[u.length - 1][0]) < 0.5 && Math.abs(u[0][1] - u[u.length - 1][1]) < 0.5) u.pop();
+    const w = []; for (i = 0; i < u.length; i++) { const a = u[(i - 1 + u.length) % u.length], p = u[i], c = u[(i + 1) % u.length];
+      if ((Math.abs(a[0] - p[0]) < 0.5 && Math.abs(p[0] - c[0]) < 0.5) || (Math.abs(a[1] - p[1]) < 0.5 && Math.abs(p[1] - c[1]) < 0.5)) continue; w.push(p); }
+    return w.map((p, j) => { const a = w[(j - 1 + w.length) % w.length], c = w[(j + 1) % w.length], ix = Math.sign(p[0] - a[0]), iy = Math.sign(p[1] - a[1]), ox = Math.sign(c[0] - p[0]), oy = Math.sign(c[1] - p[1]),
+      cr = ix * oy - iy * ox, qx = ox - ix, qy = oy - iy; return { x: p[0], y: p[1], out: cr > 0, o: qx > 0 ? (qy > 0 ? 0 : 2) : (qy > 0 ? 1 : 3) }; });
+  }
+  const ccPool = { l: [], c: [], r: [], v: [], k: [] };          // l: the lens (and the pool of light under the words), one per line
+  function ccGet(kind, i) {
+    const a = ccPool[kind];
+    if (!a[i] && kind === "l" && i === 0 && stFrame.querySelector(".lens")) a[0] = stFrame.querySelector(".lens");
+    if (!a[i]) { const e = document.createElement(kind === "c" ? "i" : kind === "k" ? "u" : kind === "l" ? "span" : "b"); e.className = { l: "lens", c: "cc-c", r: "cc-r", v: "cc-v", k: "cc-k" }[kind];
+      if (kind === "l") stFrame.insertBefore(e, stFrame.firstChild); else stFrame.appendChild(e); a[i] = e; }
+    a[i].style.display = ""; a[i]._used = 1; return a[i];
+  }
+  function stDraw(run, glow) {                               // the frame round a run of words (the strip's, or the whole work's)
+    stCur.glow = glow;
+    const A = window.CornerArt, fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize) || STRIP.FONT;
+    const B = ccLines(run, fs); if (!B.length) { stFrame.hidden = true; return; }
+    const M = stMetal(stCur.key || STRIP.CORNER.SET);
+    const k0 = 0.24 * CC.SIZE * fs / 16, mw = Math.min(...B.map(b => b.r - b.l)), k = Math.max(k0 * 0.6, Math.min(k0, (mw / 2) / (A.IN_X * 0.85)));
+    const o = 10 * k, rh = Math.max(1, 3.4 * k), IW = 108 * k, IH = 56 * k, cw = 52 * k, ch = 20 * k;
+    for (let i = 1; i < B.length; i++) { const mid = (B[i - 1].b + B[i].t) / 2; B[i - 1].b = mid; B[i].t = mid; }   // lines that follow each other meet halfway
+    const L0 = Math.min(...B.map(b => b.l)), T0 = B[0].t, R0 = Math.max(...B.map(b => b.r)), B0 = B[B.length - 1].b;
+    stFrame.style.left = L0 + "px"; stFrame.style.top = T0 + "px"; stFrame.style.width = (R0 - L0) + "px"; stFrame.style.height = (B0 - T0) + "px";
+    stFrame.style.setProperty("--k", k);
+    const X = x => x - L0, Y = y => y - T0;
+    Object.values(ccPool).forEach(a => a.forEach(e => { e._used = 0; }));
+    const comps = [[B[0]]];                                   // lines that don't overlap sideways are separate pieces, bridged
+    for (let i = 1; i < B.length; i++) { const pv = B[i - 1], cu = B[i]; if (Math.min(pv.r, cu.r) - Math.max(pv.l, cu.l) > 12 * k) comps[comps.length - 1].push(cu); else comps.push([cu]); }
+    let nc = 0, nr = 0, nv = 0, nk = 0;
+    B.forEach((q, i) => { const st = ccGet("l", i).style; st.left = X(q.l) + "px"; st.top = Y(q.t) + "px"; st.width = (q.r - q.l) + "px"; st.height = (q.b - q.t) + "px"; st.right = st.bottom = "auto"; });
+    const rail = (x1, y1, x2, y2, fromA) => {
+      const hz = Math.abs(y1 - y2) < 0.5, len = hz ? Math.abs(x2 - x1) : Math.abs(y2 - y1); if (len < 0.8) return;
+      const e = hz ? ccGet("r", nr++) : ccGet("v", nv++), st = e.style;
+      if (hz) { st.left = X(Math.min(x1, x2)) + "px"; st.top = Y(y1 - rh / 2) + "px"; st.width = len + "px"; st.height = rh + "px"; st.transformOrigin = ((x1 < x2) === fromA ? "left" : "right") + " center"; }
+      else { st.left = X(x1 - rh / 2) + "px"; st.top = Y(Math.min(y1, y2)) + "px"; st.width = rh + "px"; st.height = len + "px"; st.transformOrigin = "center " + ((y1 < y2) === fromA ? "top" : "bottom"); }
+      const bg = M.rail + hz; if (e._bg !== bg) { e._bg = bg; st.background = hz ? M.rail : M.rail.replace("180deg", "90deg"); st.boxShadow = (hz ? "0 .6px 1px " : ".6px 0 1px ") + M.shade + "99"; }
+    };
+    const edgeRail = (a, b, ea, eb) => {                     // a rail from a to b, growing from both ends toward the middle
+      const hz = Math.abs(a.y - b.y) < 0.5, d = hz ? Math.sign(b.x - a.x) : Math.sign(b.y - a.y), s0 = (hz ? a.x : a.y) + d * ea, s1 = (hz ? b.x : b.y) - d * eb, m = (s0 + s1) / 2;
+      if ((s1 - s0) * d <= 0.8) return;
+      if (hz) { rail(s0, a.y, m + d * 0.4, a.y, true); rail(m - d * 0.4, a.y, s1, a.y, false); } else { rail(a.x, s0, a.x, m + d * 0.4, true); rail(a.x, m - d * 0.4, a.x, s1, false); }
+    };
+    const clasp = (x, y, inward, sc, jw) => {
+      const e = ccGet("k", nk++), w = cw * sc, h = ch * sc, st = e.style, img = jw ? (inward ? M.top : M.bot) : (inward ? M.otop : M.obot);
+      st.left = X(x - w / 2) + "px"; st.top = Y(y - (inward ? 6 : 14) * k * sc) + "px"; st.width = w + "px"; st.height = h + "px"; if (e._img !== img) { e._img = img; st.backgroundImage = img; }
+    };
+    comps.forEach(C => {
+      const V = ccOutline(C), n = V.length, reach = V.map(() => ({ h: 0, v: 0 }));
+      V.forEach((p, j) => { const q = V[(j + 1) % n], hz = Math.abs(p.y - q.y) < 0.5, len = hz ? Math.abs(q.x - p.x) : Math.abs(q.y - p.y), share = p.out && q.out ? 0.5 : 0.92, cap = hz ? A.IN_X * k : A.IN_Y * k;
+        if (p.out) reach[j][hz ? "h" : "v"] = Math.min(cap, len * share); if (q.out) reach[(j + 1) % n][hz ? "h" : "v"] = Math.min(cap, len * share); });
+      V.forEach((p, j) => { if (!p.out) return; const r = reach[j], e = ccGet("c", nc++), st = e.style, left = p.o & 1, bottom = p.o & 2, iw = r.h, ih = r.v;
+        st.left = X(left ? p.x - iw : p.x - o) + "px"; st.top = Y(bottom ? p.y - ih : p.y - o) + "px"; st.width = (o + iw) + "px"; st.height = (o + ih) + "px";
+        st.backgroundSize = IW + "px " + IH + "px"; st.backgroundPosition = (left ? "right " : "left ") + (bottom ? "bottom" : "top"); if (e._img !== M.c[p.o]) { e._img = M.c[p.o]; st.backgroundImage = M.c[p.o]; } });
+      V.forEach((p, j) => { const q = V[(j + 1) % n], hz = Math.abs(p.y - q.y) < 0.5;
+        const ea = p.out ? (hz ? Math.min(reach[j].h, 70 * k) : Math.min(reach[j].v, 34 * k)) : -rh / 2, eb = q.out ? (hz ? Math.min(reach[(j + 1) % n].h, 70 * k) : Math.min(reach[(j + 1) % n].v, 34 * k)) : -rh / 2;
+        edgeRail(p, q, ea, eb);
+        if (!hz) return;
+        const x0 = Math.min(p.x, q.x) + (q.x > p.x ? ea : eb), x1 = Math.max(p.x, q.x) - (q.x > p.x ? eb : ea), span = x1 - x0, inward = q.x > p.x; if (span < cw * 1.1) return;
+        const cx = (x0 + x1) / 2; clasp(cx, p.y, inward, 1, true);
+        if (CC.ORN) { const gap = Math.max(50, +CC.ORN_GAP || 90), m = Math.floor((span / 2 - cw * 0.9) / gap); for (let t = 1; t <= m; t++) { clasp(cx - t * gap, p.y, inward, 0.62, false); clasp(cx + t * gap, p.y, inward, 0.62, false); } } });
     });
-    for (let i = 0; i < 4; i++) {                            // rails: left and right halves, top then bottom
-      const st = kids[5 + i].style, top = i < 2;
-      st.left = st.right = st.top = st.bottom = ""; st[i % 2 ? "right" : "left"] = arm + "px"; st[top ? "top" : "bottom"] = (-rh / 2) + "px";
-      st.width = "calc(50% - " + arm + "px)"; st.height = rh + "px";
-    }
-    [kids[9], kids[10]].forEach((u, i) => {
-      const st = u.style; st.width = (52 * k) + "px"; st.height = (20 * k) + "px"; st.marginLeft = (-26 * k) + "px";
-      st.top = st.bottom = ""; st[i ? "bottom" : "top"] = (-6 * k) + "px";
-    });
+    for (let i = 1; i < comps.length; i++) { const P0 = comps[i - 1][comps[i - 1].length - 1], P1 = comps[i][0], y = P0.b; edgeRail({ x: P0.l, y }, { x: P1.r, y }, -rh / 2, -rh / 2); }   // bridges
+    Object.values(ccPool).forEach(a => a.forEach(e => { if (!e._used) e.style.display = "none"; }));
+    stFrame.style.setProperty("--ls", CC.LENS_SHEEN); stFrame.style.setProperty("--lc", CC.LENS_CLEAR); stFrame.classList.toggle("cc-lens", CC.LENS);
+    stFrame.classList.remove("split");
     stFrame.classList.toggle("under", strip.heldGlow !== false && !run.whole);   // a pool of the mood's light under the held words
     stFrame.style.setProperty("--held-c", "color-mix(in srgb, " + glow + " " + HELD.LENS + "%, transparent)");
     stFrame.hidden = false;
@@ -9445,7 +9754,10 @@ eBook #29765. Public domain.
     get perception() { return JSON.parse(JSON.stringify(pp)); }, SQUARES, openSquares, closeSquares, squaresOpen, sqMix, sqSet, sqShareOf, sqHomeOf, sqEnter, sqUp, sqSetHidden, sqSetLayout, sqPlace, get squares() { return sqState(); }, get sqTree() { return SQ; },
     QNAV, RUNNER, openRun, closeRun, get qnav() { return RUNNER.state; }, BOOKSTRIP, get kept() { return JSON.parse(JSON.stringify(mine.book)); }, keepAt(x, y) { const S = bkSentence(x, y); return S ? keepSentence(S) : null; },
     AZ, setAz, azJump, get az() { return { on: az.on, letter: az.letter, walking: azWalking() }; }, azOf(id) { const e = ENTRIES[ENTRY_INDEX.get(id)]; const i = azInfo(e); return i ? { name: i.name, sort: i.sort, letter: i.letter } : null; },
-    azOrder() { return Array.from(azBase()).map(idOf); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
+    azOrder() { return Array.from(azBase()).map(idOf); },
+    AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
+    ccDebug() { const run = stCur.run; if (!run) return null; const fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize); return { fs, n: run.all.length, rects: run.all.map(x => [x.textContent].concat(ccRects(x).map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]), [x.getBoundingClientRect().left, x.getBoundingClientRect().width].map(Math.round))), B: ccLines(run, fs).map(b => [Math.round(b.l), Math.round(b.t), Math.round(b.r), Math.round(b.b)]), clip: run.clip ? run.clip.getBoundingClientRect().left : null, hidden: stFrame.hidden }; },
+    axScrubTo(k, p) { ax.drag = {}; if (!axBegin(k)) return false; axScrub(k, p); axEnd(k); ax.drag = null; return true; }, axIndexAt, rrSentencesOf(t) { const p = document.createElement("p"); p.innerHTML = t.split(" ").map(w => '<span class="rw">' + w + "</span>").join(" "); return rrSentences([...p.querySelectorAll(".rw")]).map(([a, b]) => t.split(" ").slice(a, b).join(" ")); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
     SYMBI, setSymbi, symbiSwap, syCancel, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
