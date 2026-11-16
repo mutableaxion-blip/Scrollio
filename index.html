@@ -974,6 +974,7 @@ eBook #29765. Public domain.
   .dh-box .dh-root { width: var(--dh-root); background-image: var(--dh-art-root) !important; pointer-events: auto; }
   .dh-box .dh-mid { width: calc(var(--dh-mid) + var(--dh-x, 0px)); background-image: var(--dh-art-mid) !important; transition: width .25s ease-out; }
   .dh-box .dh-tip { width: var(--dh-tip); background-image: var(--dh-art-tip) !important; pointer-events: auto; }
+  .dh-box.dh-rest .dh-tip, body.dh-resting #north-star, body.dh-resting #north-star-top { pointer-events: none; }   /* round 74: resting stretched (roll reading off), the knobs in the middle let swipes and taps through; pull by the end at the edge */
   .dh-box.dh-spring .dh-mid { transition: width .7s cubic-bezier(.34, 1.56, .64, 1); }   /* done, or reset: it springs into place */
   .dh-box .dh-lever { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), filter .6s ease; }
   .dh-box.dh-gold .dh-lever { filter: var(--dh-gold); }
@@ -3873,7 +3874,7 @@ eBook #29765. Public domain.
     if (rd && rd.el && !rd.el.hidden) return;
     const slot = list.length ? slots[current - winStart] : null, el = slot && !slot.hidden ? stripOf(slot) : null;
     if (!el) { heartFin.key = null; return; }
-    const key = list[current] + "@" + current, done = !!doorProgress(el).done;
+    const dp = doorProgress(el), key = list[current] + "@" + current, done = !!dp.done && !dp.rest;   // round 74: resting levers are not a finish
     if (key !== heartFin.key) { if (heartFin.key) finishBuzzStop(); heartFin.key = key; heartFin.done = done; return; }   // a new strip: arriving finished is not finishing (and the buzz stops)
     if (done && !heartFin.done) { heartRace(); finishBuzz(); }
     heartFin.done = done;
@@ -7479,7 +7480,11 @@ eBook #29765. Public domain.
                  // down (a reflection of the pair below); STAR: a twin north star where they meet (a tap on either lets the text glow);
                  // READER false = not inside the whole work; MIN_Y: never higher than this share of the screen; CRAMPED "hide" = with no room
                  // above the quote (the Focus details open, a long quote) the pair above steps aside; "clamp" = it stays at MIN_Y.
-                 TOP: { ON: true, GAP: null, FLIP: false, STAR: true, READER: false, MIN_Y: 0.09, CRAMPED: "hide" },
+                 TOP: { ON: true, GAP: null, FLIP: false, STAR: true, READER: false, MIN_Y: 0.06, CRAMPED: "hide" },   // round 74: MIN_Y .09 -> .06
+                 // round 74 (Jordan): "when roll reading is off have the levers stretched with the Northstar active": ROLL_OFF.MEET true = with roll reading
+                 // off every strip shows its levers stretched and meeting, gems shining, the north star born between them (a tap still lets the text
+                 // glow); GOLD false = not the gold of a finished strip (that stays for finishing a roll); no heart race or finish buzz for it.
+                 ROLL_OFF: { MEET: true, GOLD: false },
                  // round 37 (Jordan): MIRROR: a second lever on the right edge, mirrored, that works the same. ON = the two grow toward each other,
                  // each by the words being rolled (the gold rod at each knob is the run's share), and meet in the middle at the end of the strip;
                  // then the gems shine (SHINE_DELAY ms after, HAPTIC_MEET). Off = one lever, the knob level with the end of the run.
@@ -7585,6 +7590,7 @@ eBook #29765. Public domain.
       const on = el.querySelectorAll(".rw.on"); if (!on.length) return { p: 0, done: false };
       return { p: [...ws].indexOf(on[0]) / ws.length, done: ws[ws.length - 1].classList.contains("on") };
     }
+    if (!roll.on && DOOR.ROLL_OFF && DOOR.ROLL_OFF.MEET) return { p: 1, done: true, rest: true };   // round 74: roll reading off: stretched, meeting, the north star
     if (DOOR.BLINDS && blindsFull()) return { p: 1, done: true };   // round 45: all of it in view: the levers meet with the north star
     const mx = el.scrollWidth - el.clientWidth, my = el.scrollHeight - el.clientHeight;
     if (mx > 1) return { p: el.scrollLeft / mx, done: el.scrollLeft >= mx - 1 };
@@ -7621,11 +7627,13 @@ eBook #29765. Public domain.
       if (pr.done) { x = S; u = 0; } else if (sp) { x = sp.a * S; u = (sp.b - sp.a) * S; } else { x = pr.p * S; u = 0; }
     }
     if (Math.abs(u - (door.u || 0)) > 0.5) { door.u = u; dhs.forEach(h => h.style.setProperty("--dh-u", u.toFixed(1) + "px")); }
-    if (pr.done !== door.done) {
-      door.done = pr.done; dhs.forEach(h => { h.classList.toggle("dh-home", pr.done); h.classList.toggle("dh-gold", pr.done && gold); h.classList.toggle("dh-meet", pr.done && MIR); h.classList.add("dh-spring"); });
+    const gk = pr.done && gold && !(pr.rest && !DOOR.ROLL_OFF.GOLD);   // round 74: resting (roll reading off) is not the gold of finishing
+    if (pr.done !== door.done || gk !== door.gk) {
+      door.done = pr.done; door.gk = gk; dhs.forEach(h => { h.classList.toggle("dh-home", pr.done); h.classList.toggle("dh-gold", gk); h.classList.toggle("dh-meet", pr.done && MIR); h.classList.add("dh-spring"); });
       clearTimeout(door.springT); door.springT = setTimeout(() => dhs.forEach(h => h.classList.remove("dh-spring")), DOOR.SPRING_MS + 80);
       clearTimeout(door.meetT); if (pr.done && MIR) door.meetT = setTimeout(() => { if (door.done) buzz(DOOR.MIRROR.HAPTIC_MEET); }, DOOR.MIRROR.SHINE_DELAY);
     }
+    if (!!pr.rest !== !!door.rest) { door.rest = !!pr.rest; dhs.forEach(h => h.classList.toggle("dh-rest", door.rest)); document.body.classList.toggle("dh-resting", door.rest); }   // round 74
     if (Math.abs(x - door.x) > 0.5) { door.x = x; dhs.forEach(h => h.style.setProperty("--dh-x", x.toFixed(1) + "px")); }
     starTick(MIR && pr.done && !door.busy);
   }
@@ -7656,6 +7664,14 @@ eBook #29765. Public domain.
   });
   ["pointerdown", "pointerup", "touchstart", "touchend"].forEach(t => nstar.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   nstarT.addEventListener("click", e => { e.stopPropagation(); nstar.click(); });   // round 69: either star lets the text glow
+  // round 74: resting (roll reading off) the stars let touches through, so a swipe that starts on one still moves the feed; a plain tap on a
+  // star (not on a control of the page's own) is still the star's
+  { let st = null;
+    document.addEventListener("pointerdown", e => { st = document.body.classList.contains("dh-resting") ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
+    document.addEventListener("pointerup", e => { const g = st; st = null; if (!g || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10 || performance.now() - g.t > 600) return;
+      if (e.target && e.target.closest && e.target.closest("button, a, [role=button], [role=slider], input, .fx-c, .fx-strip, .ax, .fold, .th-note")) return;
+      const on = [nstar, nstarT].find(s => !s.hidden && (r => e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6)(s.getBoundingClientRect()));
+      if (on) nstar.click(); }, true); }
   ["pointerdown", "pointerup", "touchstart", "touchend"].forEach(t => nstarT.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   function doorPull() { return door.pull === "next" ? doorNext() : door.pull === "squares" && SQUARES.ON ? [SQUARES.DOOR_NAME, "squares"] : door.pull === "run" && QNAV.ON ? [QNAV.DOOR_NAME, "run"] : [DOOR.REFRESH_NAME, "refresh"]; }   // round 55: or the squares
   function doorNext() { const F = DOOR.FEEDS, k = journeyActive() ? "journey" : mode, i = F.findIndex(f => f[1] === k); return F[(i + 1) % F.length]; }
@@ -7881,7 +7897,7 @@ eBook #29765. Public domain.
     HANDLES: { bl: "negative", br: "positive", tl: "quiet", tr: "salient" },
     STATES: { negative: { label: "Negative", axis: "neg", pole: 1 }, positive: { label: "Positive", axis: "pos", pole: 1 }, quiet: { label: "Quiet", axis: "sal", pole: 0 },
               salient: { label: "Salience", axis: "sal", pole: 1 }, order: { label: "Order", axis: "oc", pole: 0 }, chaos: { label: "Chaos", axis: "oc", pole: 1 } },
-    NAME: (s, k) => "toward " + s + " · " + MEANING.STEP_NAMES[k - 1], PULL_LABEL: "Pull: toward a meaning", MSG_NONE: "nothing further that way" };
+    NAME: (s, k) => "toward " + s + " · " + MEANING.STEP_NAMES[k - 1], PULL_LABEL: "Pull: toward a meaning", MSG_NONE: "nothing weighed that way yet" };
   const md = { k: 0, held: null };
   const mdKey = box => box === dhT ? "tl" : box === dhTR ? "tr" : box === dhR ? "br" : "bl";
   const mdOn = () => MEANING.ON && door.pull === "meaning";
@@ -7907,6 +7923,7 @@ eBook #29765. Public domain.
     if (!k) { mdGem(door.box, md.held && md.held.box === door.box ? md.held.k : 0); return false; }
     const key = mdKey(door.box), sid = MEANING.HANDLES[key], S = MEANING.STATES[sid];
     if (!S) { mdGem(door.box, 0); return false; }
+    if (!mdTarget(sid, k)) { mdGem(door.box, 0); buzz(DOOR.HAPTIC_LOCKED); popup(MEANING.MSG_NONE, null); return false; }   // round 74: nothing there: no swing
     return doorOpen([MEANING.NAME(S.label, k), "meaning", { key, sid, k, box: door.box }]) !== false;
   }
   function mdPool(axis) { return Array.from(playlist()).filter(c => c < 0 && entryOf(c).kind === "sentence" && axOf(entryOf(c), axis || "oc") !== null); }
@@ -8006,7 +8023,8 @@ eBook #29765. Public domain.
   // round 44 (Jordan): FOLLOW "glide" = rolling, the strip eases so each new line read comes to the middle; "snap" = the line read is put
   // in the middle at once when the reading lands on a strip, then the strip holds still while you roll through it. LABEL: the menu switch.
   // round 47: EDGE 44 keeps the top arrow clear
-  const MID = { ON: true, LINE: true, EDGE: 44, EDGE_BOTTOM: 84, HYST: 1, SCROLL_QUIET: 180, FOLLOW: "glide", KEY: "lexicon-feed-mid",
+  // round 74 (Jordan): LEVERS true = the quote always starts low enough for the levers above it to show
+  const MID = { ON: true, LINE: true, EDGE: 44, LEVERS: true, EDGE_BOTTOM: 84, HYST: 1, SCROLL_QUIET: 180, FOLLOW: "glide", KEY: "lexicon-feed-mid",
                 LABEL: v => v === "snap" ? "centre snaps" : "centre glides" };   // EDGE_BOTTOM: kept clear of the buttons at the bottom
   const midKeys = new WeakMap();
   let midHold = new WeakMap();
@@ -8034,6 +8052,11 @@ eBook #29765. Public domain.
     b.addEventListener("click", () => { setFollow(); buzz(ROLL.HAPTIC_ON); });
   }
   syncFollow();
+  function midLeverRoom() {                                 // round 74: how far down the quote must start for the levers above it to show (0: none above)
+    const T = DOOR.TOP; if (!MID.LEVERS || !T || !T.ON || !door.on) return 0;
+    const K = DOOR.K, up = (DOOR.PIVOT[1] - DOOR.LEVER_TOP) * K, down = (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * K, air = T.GAP === null || T.GAP === undefined ? DOOR.BELOW_GAP - up : T.GAP;
+    return Math.ceil(innerHeight * T.MIN_Y + (T.FLIP ? up : down) + air) + 2;
+  }
   function midStrips() {
     if (performance.now() - midScrollAt < MID.SCROLL_QUIET) return;   // round 45: never while the feed is moving (a change of layout snaps it back)
     slots.forEach(sl => {
@@ -8050,12 +8073,12 @@ eBook #29765. Public domain.
       const pad = parseFloat(getComputedStyle(sl).paddingTop) || 0;   // the padding as it is now (it may be easing to a new place)
       const above = el.offsetTop - pad;
       let low = el.offsetTop + el.offsetHeight;              // the lowest thing that hangs below the strip (only what is shown)
-      for (const k of sl.children) if (k.offsetParent !== null && k.offsetHeight) low = Math.max(low, k.offsetTop + k.offsetHeight);
+      for (const k of sl.children) if (k.offsetParent !== null && k.offsetHeight && !/^(absolute|fixed)$/.test(getComputedStyle(k).position)) low = Math.max(low, k.offsetTop + k.offsetHeight);   // round 74: pinned pieces (the v/a readout) don't count
       const below = low - (el.offsetTop + el.offsetHeight);
       let top = H / 2 - anchor - above;
       const room = H - MID.EDGE_BOTTOM - (top + above + el.offsetHeight + below);
       if (room < 0) top += room;
-      top = Math.max(MID.EDGE, Math.round(top));
+      top = Math.max(MID.EDGE, midLeverRoom(), Math.round(top));   // round 74: room above for the pair of levers there
       const over = top + above + el.offsetHeight + below - (H - MID.EDGE_BOTTOM), pn = over > 1 ? sl.querySelector(":scope > .fx-panel") : null;
       if (pn) { const h = pn.getBoundingClientRect().height, want = Math.max(FOCUS.PANEL_MIN, Math.floor(h - over)); if (want < h - 1) { pn.style.maxHeight = want + "px"; midKeys.delete(sl); } }   // the details scroll inside
       const last = midKeys.get(sl);                          // round 45: a pixel's wobble is no reason to move
