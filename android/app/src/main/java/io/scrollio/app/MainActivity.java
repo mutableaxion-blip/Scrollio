@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        web.setBackgroundColor(0xFFF9DFC8);   // the page's own colour while it loads (never a black screen)
+        getWindow().getDecorView().setBackgroundColor(0xFFF9DFC8);
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
