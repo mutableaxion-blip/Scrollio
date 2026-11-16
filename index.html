@@ -1197,7 +1197,9 @@ eBook #29765. Public domain.
     transition: opacity calc(var(--jm, 1600ms) * .3) calc(var(--jm, 1600ms) * .72), transform calc(var(--jm, 1600ms) * .35) calc(var(--jm, 1600ms) * .7) cubic-bezier(.3, 1.5, .5, 1); }
   #st-frame.idle b.cc-r, #st-frame.idle b.cc-v { transform: none; }
   #st-frame.idle u.cc-k { opacity: 1; transform: none; }
-  #st-frame.cur b, #st-frame.cur u { display: none !important; }
+  #st-frame.cur:not(.cc-joined) b, #st-frame.cur u { display: none !important; }
+  #st-frame.cc-joined b.cc-r, #st-frame.cc-joined b.cc-v { transform: none; transition: none; }   /* round 67: the ends always joined */
+  #st-frame.cc-joined:not(.cur) u.cc-k { opacity: 1; transform: none; }
   #st-frame.now *, body.frame-still #st-frame b.cc-r, body.frame-still #st-frame b.cc-v, body.frame-still #st-frame u.cc-k { transition: none !important; }
   #st-frame.born .cc-c { animation: cc65-born .6s ease-out; }
   @keyframes cc65-born { 0% { filter: brightness(1.9) saturate(1.2); transform: scale(1.07); } 100% { filter: none; transform: none; } }
@@ -6408,7 +6410,9 @@ eBook #29765. Public domain.
   // them (ROOM). While the corners move (rolling) they are platinum with the clear lens between them; when rolling rests (CORNER.REST_MS)
   // they settle into their metal (gold, or the mood's colour with an enamel jewel on a curated word) with a bright "born" glint; after
   // IDLE_MS the four ends reach and join (JOIN_MS), the clasps last. CORNER.STILL (round 41): settled and joined at once, with no movement.
-  const CC = { SIZE: 1.3, IDLE_MS: 4000, JOIN_MS: 1600, ORN: true, ORN_GAP: 90, ROOM: true, LENS: true, LENS_SHEEN: 0.6, LENS_CLEAR: 1.12, BORN: true, BORN_MS: 700 };
+  // round 67 (Jordan): "The capture corners gotta connect at the ends": JOINED "always" = the rails join the ends in every state (moving too);
+  // "idle" = as on the writing page, the ends reach and join only after IDLE_MS
+  const CC = { JOINED: "always", SIZE: 1.3, IDLE_MS: 4000, JOIN_MS: 1600, ORN: true, ORN_GAP: 90, ROOM: true, LENS: true, LENS_SHEEN: 0.6, LENS_CLEAR: 1.12, BORN: true, BORN_MS: 700 };
   const stMetals = {};
   function stMetal(key) {                                    // key: "platinum", "gold", or "dark|light" with "|j" for an enamel jewel
     if (stMetals[key]) return stMetals[key];
@@ -6591,7 +6595,7 @@ eBook #29765. Public domain.
     for (let i = 1; i < comps.length; i++) { const P0 = comps[i - 1][comps[i - 1].length - 1], P1 = comps[i][0], y = P0.b; edgeRail({ x: P0.l, y }, { x: P1.r, y }, -rh / 2, -rh / 2); }   // bridges
     Object.values(ccPool).forEach(a => a.forEach(e => { if (!e._used) e.style.display = "none"; }));
     stFrame.style.setProperty("--ls", CC.LENS_SHEEN); stFrame.style.setProperty("--lc", CC.LENS_CLEAR); stFrame.classList.toggle("cc-lens", CC.LENS);
-    stFrame.classList.remove("split");
+    stFrame.classList.remove("split"); stFrame.classList.toggle("cc-joined", CC.JOINED === "always");   // round 67
     stFrame.classList.toggle("under", strip.heldGlow !== false && !run.whole);   // a pool of the mood's light under the held words
     stFrame.style.setProperty("--held-c", "color-mix(in srgb, " + glow + " " + HELD.LENS + "%, transparent)");
     stFrame.hidden = false;
