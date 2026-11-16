@@ -1246,6 +1246,13 @@ eBook #29765. Public domain.
   .bk-sw { display: flex; gap: 6px; margin: 0 0 8px; } .bk-sw button { flex: 1; }
   .th-note .th-gem, .th-why .th-gem { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gem-c); box-shadow: 0 0 6px var(--gem-c); vertical-align: 1px; margin-right: .55em; text-decoration: none; }
   .slide > .th-note.th-door { opacity: .8; }
+  /* round 71: the fold ("−" under the quote: Focus, the mood strip and Order <-> Chaos open beneath it), and the "−" at the top */
+  .slide > .fold { align-self: center; flex: none; display: block; position: relative; width: 72px; height: 22px; margin: 10px auto 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .slide > .fold::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; margin: -.75px 0 0 -7px; border-radius: 1px; background: currentColor; opacity: .5; }
+  .slide > .fold + .fx-strip, .slide > .fold + .tag { margin-top: 0; }
+  body.fold-shut .slide > .fx-strip, body.fold-shut .slide > .tag, body.fold-shut .slide > .ax, body.fold-shut .slide > .fx-panel { display: none !important; }
+  body.top-dash #top-tab::after, body.top-dash:not(.top-tuck) #top-tab::after { width: 14px; height: 1.5px; border: 0; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%); }
   /* round 64: Authors A-Z */
   .az-row { display: flex; margin: 0 0 6px; }
   .az-row[hidden] { display: none; }
@@ -2950,6 +2957,7 @@ eBook #29765. Public domain.
         glossHtml(e) +                                        // round 52: the English gloss of a line in another language
         '<p class="source provenance' + provOpenAttr(e) + ">" + provHtml(e, prov) + "</p>" +
         bylineHtml(e) +                                       // round 33: names · place, a tap opens the text there
+        (FOLD_READY ? foldHtml() : "") +                      // round 71: the "−" the strips below fold into
         (FX_READY && e.origin === "quote" ? fxStripHtml(i) : "") +     // round 31: the Focus strip, always showing
         '<span class="tag">' + ESC(tag) + "</span>" + (AX_READY ? axStripHtml(e) : "") +   // round 66: the Order <-> Chaos strip
         (fsum ? '<p class="facetline">' + ESC(fsum) + "</p>" : "") + vaReadout(e, i);
@@ -2972,7 +2980,7 @@ eBook #29765. Public domain.
     const cls = text.length > 16 ? "word xlong" : text.length > 11 ? "word long" : "word";
     s.innerHTML = '<h1 class="' + cls + '">' + ESC(text) + '</h1><p class="defs-hint">' + defsHint() + '</p><div class="defs">' +
       defs.map(d => '<p class="def">' + ESC(d.text) + (d.label ? '<span class="src">' + ESC(d.label) + "</span>" : "") + "</p>").join("") +
-      '</div>' + (FX_READY ? fxStripHtml(i) : "") + '<span class="tag">' + ESC(tag) + "</span>";   // round 32: word slides get the Focus strip too
+      '</div>' + (FOLD_READY ? foldHtml() : "") + (FX_READY ? fxStripHtml(i) : "") + '<span class="tag">' + ESC(tag) + "</span>";   // round 32: word slides get the Focus strip too
   }
 
   // Debug only (?debug=1 or the "v/a" chip): faint position dot on a tiny circumplex + numbers.
@@ -5383,6 +5391,43 @@ eBook #29765. Public domain.
   TH_READY = true;
   syncAz();
   // ================= end of the thread, and books =================
+  // ================= round 71: the fold =================
+  // Jordan: "Collapse everything from focus down to chaos and order in a '-' that expands when clicked, and change the arrow at the top of
+  // the screen to a '-' as well." FOLD: under each quote (and word) a slim "−" stands for the Focus strip, the mood strip and the Order <->
+  // Chaos strip; tap it and they open beneath it, tap it again and they fold away. OPEN false = folded to begin with; KEEP true = kept on
+  // this device. TOP_DASH true = the little arrow at the top that brings the top buttons round is a "−" too.
+  var FOLD_READY = false;
+  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, HAPTIC: 8, MOVE: 10,
+    LABEL_OPEN: "Show Focus and the strips", LABEL_SHUT: "Fold Focus and the strips away", HINT: "menu: tap the − at the top" };
+  const fold = { open: FOLD.OPEN, g: null };
+  if (FOLD.KEEP) try { const m = JSON.parse(localStorage.getItem(FOLD.KEY) || "null"); if (m && typeof m.open === "boolean") fold.open = m.open; } catch (err) { /* nothing kept */ }
+  const foldHtml = () => '<b class="fold" role="button" aria-label="' + ESC(fold.open ? FOLD.LABEL_SHUT : FOLD.LABEL_OPEN) + '"></b>';
+  function foldSync() {
+    document.body.classList.toggle("fold-shut", FOLD.ON && !fold.open);
+    document.querySelectorAll(".slide > .fold").forEach(b => b.setAttribute("aria-label", fold.open ? FOLD.LABEL_SHUT : FOLD.LABEL_OPEN));
+  }
+  function setFold(open) {
+    fold.open = open === undefined ? !fold.open : !!open;
+    if (FOLD.KEEP) try { localStorage.setItem(FOLD.KEY, JSON.stringify({ open: fold.open })); } catch (err) { /* private mode */ }
+    if (!fold.open && typeof fxClose === "function" && fx.open) fxClose(true);   // folding away closes the Focus details too
+    foldSync(); buzz(FOLD.HAPTIC); return fold.open;
+  }
+  // the touches: caught first, so a tap on the "−" never rolls or locks
+  document.addEventListener("pointerdown", e => {
+    const b = e.target && e.target.closest ? e.target.closest(".slide > .fold") : null; if (!b) return;
+    e.stopImmediatePropagation(); e.stopPropagation(); fold.g = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  }, true);
+  document.addEventListener("pointerup", e => {
+    const g = fold.g; if (!g || e.pointerId !== g.id) return;
+    e.stopImmediatePropagation(); e.stopPropagation(); fold.g = null;
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) <= FOLD.MOVE) setFold();
+  }, true);
+  document.addEventListener("pointercancel", () => { fold.g = null; }, true);
+  document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".slide > .fold")) { e.stopImmediatePropagation(); e.stopPropagation(); } }, true);
+  if (FOLD.TOP_DASH) { document.body.classList.add("top-dash"); const h = document.getElementById("hint"); if (h && /arrow at the top/.test(h.textContent)) h.textContent = FOLD.HINT; }
+  FOLD_READY = FOLD.ON;
+  foldSync();
+  // ================= end of the fold =================
   function syncPeople() {                                    // the menu's People row
     if (!peopleBox) return;
     if (AZ.ON) return syncPeopleAz();                         // round 64: A to Z
@@ -10209,6 +10254,7 @@ eBook #29765. Public domain.
     AZ, setAz, azJump, get az() { return { on: az.on, letter: az.letter, walking: azWalking(), books: az.books, view: az.view }; }, azOf(id) { const e = ENTRIES[ENTRY_INDEX.get(id)]; const i = azInfo(e); return i ? { name: i.name, sort: i.sort, letter: i.letter } : null; },
     azOrder() { return Array.from(azBase()).map(idOf); },
     MEANING, get md() { return { k: md.k, held: md.held && { id: md.held.id, key: mdKey(md.held.box), k: md.held.k }, pull: door.pull }; }, mdTarget, mdGo, mdKey, ocAt(id) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], "oc"); },
+    FOLD, get fold() { return { open: fold.open, ready: !!FOLD_READY }; }, setFold,
     THREAD, BOOKS, get thread() { return { on: th.on, why: th.why, s: Object.assign({}, th.s), active: thActive(), chain: th.chain.map(idOf) }; }, thLinksOf(a, b) { return thLinks(codeOfEntry(a), codeOfEntry(b)); },
     thWhyAt(i) { const w = thWhy(list[i], i); return w ? { from: idOf(w.from), L: w.L } : null; }, thTap, thSetLevel, bookOf(id) { return bookOf(ENTRIES[ENTRY_INDEX.get(id)]); }, bkChoose, setAzBooks, setPeopleView, bookSortIds(ids) { return Array.from(bookSort(ids.map(codeOfEntry))).map(idOf); },
     AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
