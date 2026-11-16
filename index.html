@@ -4267,18 +4267,20 @@ eBook #29765. Public domain.
   // MORE: the newer choices, kept together. TAP_EMPTY: what a tap on empty space does ("roll" starts roll reading, "nothing").
   // SIDE_LEFT: what a swipe to the left does while rolling. MIRROR_X / MIRROR_Y: gestures inverted (left and right; the two
   // vertical tosses). FINISH: the finish each look starts with; FINISHES: the choices in menu > Look > Finish.
-  const MORE = { KEY: "lexicon-feed-more", TAP_EMPTY: "roll", SIDE_LEFT: "forward", MIRROR_X: false, MIRROR_Y: false,
+  // round 68 (Jordan): "Instead of tap to activate roll reading just make it active or inactive by pressing the button": TAP_EMPTY "nothing";
+  // TAP_V: a tap choice saved before round 68 is set aside once
+  const MORE = { KEY: "lexicon-feed-more", TAP_EMPTY: "nothing", TAP_V: 68, SIDE_LEFT: "forward", MIRROR_X: false, MIRROR_Y: false,
                  FINISH: { feed: "count", strips: "count", portal: "count" }, FINISH_V: 61,   // round 61: count and restart, no animation (FINISH_V: saved finishes move to it once)
                  FINISHES: [["count", "Count & restart"], ["rewind", "Rewind"], ["gust", "Gust"], ["shatter", "Shatter"], ["phoenix", "Phoenix"]] };
   (function loadMore() {
     let m = null; try { m = JSON.parse(localStorage.getItem(MORE.KEY) || "null"); } catch (err) { /* nothing saved */ }
     m = m || {};
-    strip.tapEmpty = m.tapEmpty === "nothing" || m.tapEmpty === "roll" ? m.tapEmpty : MORE.TAP_EMPTY;
+    strip.tapEmpty = m.tv === MORE.TAP_V && (m.tapEmpty === "nothing" || m.tapEmpty === "roll") ? m.tapEmpty : MORE.TAP_EMPTY;
     strip.sideLeft = m.sideLeft === "back" || m.sideLeft === "forward" ? m.sideLeft : MORE.SIDE_LEFT;
     strip.mirrorX = typeof m.mirrorX === "boolean" ? m.mirrorX : MORE.MIRROR_X; strip.mirrorY = typeof m.mirrorY === "boolean" ? m.mirrorY : MORE.MIRROR_Y;
     strip.portal = !!m.portal; strip.pshape = typeof m.pshape === "string" ? m.pshape : ""; strip.finish = Object.assign({}, MORE.FINISH, m.fv === MORE.FINISH_V ? m.finish || {} : {}); strip.kinds = []; strip.q = "";
   })();
-  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, fv: MORE.FINISH_V, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame, heldShine: strip.heldShine, paper: strip.paper })); } catch (err) { /* private mode */ } }
+  function saveMore() { try { localStorage.setItem(MORE.KEY, JSON.stringify({ tv: MORE.TAP_V, tapEmpty: strip.tapEmpty, sideLeft: strip.sideLeft, mirrorX: strip.mirrorX, mirrorY: strip.mirrorY, portal: strip.portal, pshape: strip.pshape, finish: strip.finish, fv: MORE.FINISH_V, heldGlow: strip.heldGlow, heldBig: strip.heldBig, feedFrame: strip.feedFrame, heldShine: strip.heldShine, paper: strip.paper })); } catch (err) { /* private mode */ } }
   function lookNow() { return strip.portal ? "portal" : strip.on ? "strips" : "feed"; }
   function sideDir(right) {                                  // +1 forward, -1 back, for a sideways swipe or scrub
     const asRight = right !== !!strip.mirrorX;
