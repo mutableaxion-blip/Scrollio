@@ -1171,26 +1171,24 @@ eBook #29765. Public domain.
   body.strips .slide > .srcline { margin-top: calc(-1 * (var(--src-h, 20px) + var(--st-rule) + 2px)); margin-bottom: calc(var(--st-rule) + 2px); z-index: 2; color: var(--st-muted); text-align: center; }
   .people-box { max-height: 148px; overflow-y: auto; }
   .people-box button[data-people] { font-weight: 700; }
-  /* round 65: the axis strips (order and chaos), two hairline-ruled strips across the top */
-  #axes { position: fixed; left: 0; right: 0; top: calc(max(4px, env(safe-area-inset-top)) + 34px); z-index: 8; display: flex; flex-direction: column; gap: 5px;
-    pointer-events: none; transition: top .32s cubic-bezier(.3, .7, .3, 1), opacity .25s ease; }
-  body:not(.top-tuck) #axes { top: calc(max(4px, env(safe-area-inset-top)) + 76px); }
-  #axes[hidden], body.reading #axes { display: none; }
-  #axes .ax { position: relative; height: 22px; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; cursor: ew-resize;
-    border-top: 1px solid color-mix(in srgb, var(--ax-c) 30%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ax-c) 30%, transparent); }
-  #axes .ax.set { border-color: color-mix(in srgb, var(--ax-c) 55%, transparent); }
-  #axes .ax canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #axes .ax-name { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 600 9px/1 ui-rounded, "Nunito", system-ui, sans-serif; letter-spacing: .22em;
-    text-transform: uppercase; color: var(--ax-c); pointer-events: none; }
-  #axes .ax.lead .ax-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  #axes .ax-v { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 500 9px/1 ui-rounded, "Nunito", system-ui, sans-serif; letter-spacing: .06em;
-    color: var(--ax-c); opacity: .85; pointer-events: none; font-variant-numeric: tabular-nums; }
-  #axes .ax-knob { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ax-c);
-    box-shadow: 0 0 5px color-mix(in srgb, var(--ax-c) 70%, transparent); pointer-events: none; transition: left .12s ease-out; }
-  #axes .ax.scrub .ax-knob { transition: none; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; }
-  #axes .ax-set { position: absolute; bottom: -1px; width: 8px; height: 3px; margin-left: -4px; border-radius: 2px 2px 0 0; background: var(--ax-c); pointer-events: none; }
-  #axes .ax-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ax-c) 12%, transparent); pointer-events: none; }
-  #axes [hidden] { display: none; }
+  /* round 66: the mood as a sleek strip like Focus, and the Order <-> Chaos strip under them */
+  body.tag-strip .slide > .tag { align-self: stretch; flex: none; height: 26px; margin: 0 -28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    padding: 0 36px; border: 0; border-radius: 0; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    font: 600 10.5px/1 system-ui, sans-serif; letter-spacing: .46em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+  body.tag-strip .slide > :not(.fx-strip) + .tag { margin-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  body.tag-strip.strips .slide > .tag { margin-left: 0; margin-right: 0; }
+  .slide > .ax { align-self: stretch; flex: none; position: relative; height: 26px; margin: 0 -28px; box-sizing: border-box; background-repeat: no-repeat;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
+  body.strips .slide > .ax { margin-left: 0; margin-right: 0; }
+  body:not(.ax-on) .slide > .ax { display: none; }
+  .slide > .ax::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 4px; background: currentColor; opacity: .3; }   /* the middle: neither */
+  .slide > .ax b { position: absolute; top: 50%; transform: translateY(-50%); font: 600 10.5px/1 system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; opacity: .62; pointer-events: none; }
+  .slide > .ax .ax-l { left: 12px; } .slide > .ax .ax-r { right: 12px; margin-right: -.3em; }
+  .slide > .ax i { position: absolute; pointer-events: none; }
+  .slide > .ax .ax-knob { top: 4px; bottom: 4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--kc); box-shadow: 0 0 5px var(--kc); }
+  body.ax-scrub .slide > .ax .ax-knob { top: 1px; bottom: 1px; width: 3px; margin-left: -1.5px; }
+  .slide > .ax .ax-set { display: none; bottom: -1px; width: 8px; height: 3px; margin-left: -4px; border-radius: 2px 2px 0 0; background: currentColor; opacity: .7; }
+  .slide > .ax .ax-band { display: none; top: 0; bottom: 0; background: color-mix(in srgb, currentColor 8%, transparent); }
   /* round 65: the capture corners as on Leeriana's writing page (cc412): corners, rails that join on idle, clasps and scrolls, the clear lens */
   #st-frame .cc-c { position: absolute; background-repeat: no-repeat; transition: left 90ms ease-out, width 90ms ease-out; }
   #st-frame b.cc-r { position: absolute; border-radius: 9px; transform: scaleX(0); transition: transform var(--jm, 1600ms) cubic-bezier(.45, 0, .3, 1); }
@@ -2912,7 +2910,7 @@ eBook #29765. Public domain.
         '<p class="source provenance' + provOpenAttr(e) + ">" + provHtml(e, prov) + "</p>" +
         bylineHtml(e) +                                       // round 33: names · place, a tap opens the text there
         (FX_READY && e.origin === "quote" ? fxStripHtml(i) : "") +     // round 31: the Focus strip, always showing
-        '<span class="tag">' + ESC(tag) + "</span>" +
+        '<span class="tag">' + ESC(tag) + "</span>" + (AX_READY ? axStripHtml(e) : "") +   // round 66: the Order <-> Chaos strip
         (fsum ? '<p class="facetline">' + ESC(fsum) + "</p>" : "") + vaReadout(e, i);
       return;
     }
@@ -4881,20 +4879,21 @@ eBook #29765. Public domain.
   syncAz();
   // ================= end of Authors A–Z =================
 
-  // ================= round 65: the axis strips (order and chaos) =================
-  // Jordan: "build the 2 directional strips for fast scrubbing on quotes on different axis just start with order and chaos".
-  // Two thin strips across the top, one per axis (STRIPS). Order and chaos are two dials, not two ends of one: a quote can sit high on both.
-  // Each strip shows where the quotes sit on it (a hairline per quote, brighter where many sit together) and where this quote sits (the
-  // knob). Drag along a strip: the feed scrubs through the quotes by that axis, low at the left, high at the right, one quote a step (the
-  // slide tick each time). Let go: the feed runs along that axis from there (next = a little higher, back = a little lower), and the strip
-  // keeps a notch where you set it. With the other strip set too, the scrub keeps near its notch (BAND), so the two narrow it together.
-  // Tap a strip's name to let it go; with neither set, the feed is its usual self again, at the same quote.
-  // Where a quote sits: a DRAFT read off its tags (WEIGHTS: meaning and truth families, groups, tone, effect), no tag = 0, the rest ranked
-  // into (0, 1] (ZERO_GAP above nothing), until the lines are weighed on these axes by hand. Kept on this device (KEY).
+  // ================= round 66: the axis strip (Order ↔ Chaos), under Focus =================
+  // Jordan (round 65): "build the 2 directional strips for fast scrubbing on quotes on different axis just start with order and chaos";
+  // (round 66): "Order and chaos should be one axis and it should all be under focus". One sleek strip in each quote's slide, under the
+  // Focus strip and the mood strip, ruled like Focus: Order at the left end, Chaos at the right, the middle for neither. A hairline per quote
+  // shows where the quotes sit along it (brighter where many sit together), a knob where this one sits. Drag along it: the feed scrubs
+  // through the quotes along the axis, one quote a step (the slide tick each time). Let go: the feed runs along the axis from there (next =
+  // a little nearer Chaos, back = a little nearer Order), with a notch where you set it. Tap Order or Chaos to let it go: the feed is its
+  // usual self again, at the same quote. More axes later: one more entry in STRIPS each, stacked under this one (with two set, the one you
+  // drag keeps near the other's notch: BAND).
+  // Where a quote sits: a DRAFT read off its tags (WEIGHTS: meaning and truth families, groups, tone, effect): its chaos weight less its order
+  // weight; the order-leaning ranked into the left half, the chaos-leaning into the right half, a quote with neither at the middle (GAP keeps
+  // the halves apart), until the lines are weighed on this axis by hand. Kept on this device (KEY).
   var AX_READY = false;
-  const AXSTRIP = { ON: true, KEY: "lexicon-feed-axes", KEEP: true, BAND: 0.15, SCALE: 4, ZERO_GAP: 0.06, SHOW_VALUE: true, TAP_MOVE: 7,
-    PAD_L: 62, PAD_R: 34, HAPTIC_SET: [8, 30, 8], TICK_ALPHA: 0.16,
-    STRIPS: [{ id: "order", label: "Order", color: "#8f8b86" }, { id: "chaos", label: "Chaos", color: "#c9a227" }],
+  const AXSTRIP = { ON: true, KEY: "lexicon-feed-axes2", KEEP: true, BAND: 0.15, GAP: 0.03, SCALE: 4, TAP_MOVE: 7, PAD: 74, HAPTIC_SET: [8, 30, 8], TICK_W: 900, TICK_H: 24, TICK_ALPHA: 0.2,
+    STRIPS: [{ id: "oc", left: { label: "Order", w: "order", color: "#8f8b86" }, right: { label: "Chaos", w: "chaos", color: "#c9a227" } }],
     WEIGHTS: {
       order: { fam: { OR: 1.0, "OR.n": 0.3, "OR.c": 0.2, "OR.l": 0.2, CH: 0.8, CN: 0.4, MO: 0.3, CO: 0.25, "PU.d": 0.8, "PU.e": 0.3, "CL.d": 0.6, "CL.w": 0.3, "SN.r": 0.5, "SG.t": 0.3, RV: 0.2, DE: 0.2 },
                group: { steady: 0.6, build: 0.4, integrity: 0.3, justice: 0.4, quiet: 0.3, truth: 0.15 },
@@ -4904,15 +4903,29 @@ eBook #29765. Public domain.
                group: { wonder: 0.4, grief: 0.5, brave: 0.3, joy: 0.2 },
                tone: { urgent: 0.5, ironic: 0.5, wry: 0.4, playful: 0.4, exultant: 0.4, sorrowful: 0.3, questioning: 0.5 },
                effect: { unsettling: 0.9, challenging: 0.6, energizing: 0.5, pressuring: 0.4, humbling: 0.3 } } },
-    MSG_SET: (label, v) => label + " " + v + " · the feed runs along it", MSG_FREE: label => label + " let go", MSG_HINT: label => "drag along " + label + " to scrub",
-    MSG_NONE: "no quotes here" };
+    MSG_SET: (st, v) => (v < 0.5 ? st.left.label : v > 0.5 ? st.right.label : "between") + " " + (v * 4).toFixed(1) + " · the feed runs along it",
+    MSG_FREE: st => st.left.label + " ↔ " + st.right.label + " let go", MSG_HINT: st => "drag along " + st.left.label + " ↔ " + st.right.label, MSG_NONE: "no quotes here" };
+  const TAGSTRIP = { ON: true };                             // the mood under Focus: a strip like Focus (false: the round pill as before)
+  document.body.classList.toggle("tag-strip", TAGSTRIP.ON);
+  (function () {                                             // the parts that follow PAD and each axis
+    const P = AXSTRIP.PAD, X = v => "calc(" + P + "px + " + v + " * (100% - " + 2 * P + "px))";
+    const css = document.createElement("style"); css.id = "ax-css";
+    css.textContent = ".slide > .ax{background-position:" + P + "px 50%;background-size:calc(100% - " + 2 * P + "px) 12px}.slide > .ax .ax-knob{left:" + X("var(--v)") + "}" +
+      AXSTRIP.STRIPS.map(st => { const id = st.id, q = '.slide > .ax[data-ax="' + id + '"]';
+        return q + "{background-image:var(--ax-ticks-" + id + ",none)}" +
+          "body.ax-set-" + id + " " + q + " .ax-set{display:block;left:" + X("var(--ax-set-" + id + ")") + "}" +
+          "body.ax-band-" + id + " " + q + " .ax-band{display:block;left:" + X("var(--ax-b0-" + id + ")") + ";width:calc((var(--ax-b1-" + id + ") - var(--ax-b0-" + id + ")) * (100% - " + 2 * P + "px))}" +
+          "body.ax-lead-" + id + " " + q + " b{opacity:1}body.ax-set-" + id + " " + q + "{border-bottom-color:color-mix(in srgb,currentColor 42%,transparent)}"; }).join("");
+    document.head.appendChild(css);
+  })();
   const ax = { set: {}, last: null, drag: null, sig: "", vals: null };
   try { if (AXSTRIP.KEEP) { const o = JSON.parse(localStorage.getItem(AXSTRIP.KEY) || "null");
     if (o && o.set) AXSTRIP.STRIPS.forEach(st => { const v = o.set[st.id]; if (typeof v === "number" && isFinite(v)) ax.set[st.id] = Math.max(0, Math.min(1, v)); });
     if (o && o.last && ax.set[o.last] !== undefined) ax.last = o.last; } } catch (err) { /* nothing kept yet */ }
   const axSave = () => { if (!AXSTRIP.KEEP) return; try { localStorage.setItem(AXSTRIP.KEY, JSON.stringify({ set: ax.set, last: ax.last })); } catch (err) { /* private mode */ } };
   const axStrip = id => AXSTRIP.STRIPS.find(s => s.id === id);
-  function axRaw(e, w) {                                     // a quote's draft weight on one axis, from its tags
+  function axRaw(e, w) {                                     // a quote's draft weight toward one pole, from its tags
+    if (!w) return 0;
     const p = (FOCUS_DATA[e.uid] || "||").split("|"), t = e.tags || {};
     let s = 0;
     (p[0] ? p[0].split(",") : []).forEach(f => { s += (w.fam[f.split(".")[0]] || 0) + (f.includes(".") ? w.fam[f] || 0 : 0); });
@@ -4921,26 +4934,27 @@ eBook #29765. Public domain.
     s += w.effect[t.effect] || 0;
     return s;
   }
-  function axValues() {                                      // uid -> { order: 0..1, chaos: 0..1 }
+  function axValues() {                                      // uid -> { oc: 0..1 }: left pole 0, right pole 1, neither 0.5
     if (ax.vals) return ax.vals;
-    const vals = new Map(), es = ENTRIES.filter(e => e.origin === "quote" && e.uid && FOCUS_DATA[e.uid] !== undefined);
+    const vals = new Map(), es = ENTRIES.filter(e => e.origin === "quote" && e.uid && FOCUS_DATA[e.uid] !== undefined), G = AXSTRIP.GAP;
+    const put = (uid, id, v) => { let o = vals.get(uid); if (!o) vals.set(uid, o = {}); o[id] = v; };
     AXSTRIP.STRIPS.forEach(st => {
-      const w = AXSTRIP.WEIGHTS[st.id] || { fam: {}, group: {}, tone: {}, effect: {} };
-      const r = es.map(e => [axRaw(e, w), e.uid]).sort((a, b) => a[0] - b[0]);
-      const z = r.filter(x => x[0] <= 0).length, n = r.length - z;
-      r.forEach((x, k) => { if (k < z) put(x[1], 0); });
-      let i = z;
-      while (i < r.length) { let j = i; while (j + 1 < r.length && r[j + 1][0] === r[i][0]) j++;
-        const f = n > 1 ? ((i + j) / 2 - z) / (n - 1) : 1, v = AXSTRIP.ZERO_GAP + (1 - AXSTRIP.ZERO_GAP) * f;
-        for (let k = i; k <= j; k++) put(r[k][1], v);
-        i = j + 1; }
-      function put(uid, v) { let o = vals.get(uid); if (!o) vals.set(uid, o = {}); o[st.id] = v; }
+      const wl = st.left && AXSTRIP.WEIGHTS[st.left.w], wr = st.right && AXSTRIP.WEIGHTS[st.right.w];
+      const d = es.map(e => [axRaw(e, wr) - axRaw(e, wl), e.uid]);
+      const half = (arr, sign) => {                          // rank one side by how far it leans, ties shared
+        arr.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
+        let i = 0; while (i < arr.length) { let j = i; while (j + 1 < arr.length && arr[j + 1][0] === arr[i][0]) j++;
+          const f = arr.length > 1 ? (i + j) / 2 / (arr.length - 1) : 1;
+          for (let k = i; k <= j; k++) put(arr[k][1], st.id, 0.5 + sign * (G + (0.5 - G) * f));
+          i = j + 1; } };
+      half(d.filter(x => x[0] < 0), -1); half(d.filter(x => x[0] > 0), 1);
+      d.filter(x => x[0] === 0).forEach(x => put(x[1], st.id, 0.5));
     });
     return (ax.vals = vals);
   }
   const axOf = (e, id) => { if (!e || !e.uid) return null; const o = axValues().get(e.uid); return o && o[id] !== undefined ? o[id] : null; };
   const axActive = () => AXSTRIP.ON && !!ax.last && ax.set[ax.last] !== undefined && mode !== "words";
-  function axPool(codes, id) {                               // these entries on axis id (low to high), kept near the other strips' notches
+  function axPool(codes, id) {                               // these entries on axis id (left to right), kept near the other strips' notches
     const out = [];
     for (const c of codes) {
       if (c >= 0) continue; const e = entryOf(c), v = axOf(e, id); if (v === null) continue;
@@ -4953,48 +4967,37 @@ eBook #29765. Public domain.
   }
   const axCodes = (codes, id) => Int32Array.from(axPool(codes, id || ax.last).map(x => x.c));
   const axBaseCodes = () => Int32Array.from(Array.from(sentenceCodes()).filter(c => azSquaresOk(entryOf(c))));
-  // ---- the strips ----
-  const axRoot = document.createElement("div");
-  axRoot.id = "axes"; axRoot.setAttribute("role", "group"); axRoot.setAttribute("aria-label", "Meaning axes");
-  AXSTRIP.STRIPS.forEach(st => {
-    const d = document.createElement("div"); d.className = "ax"; d.dataset.ax = st.id; d.style.setProperty("--ax-c", st.color);
-    d.innerHTML = '<canvas aria-hidden="true"></canvas><i class="ax-band" aria-hidden="true"></i><i class="ax-set" aria-hidden="true"></i><i class="ax-knob" aria-hidden="true"></i><b class="ax-name"></b><small class="ax-v"></small>';
-    d.querySelector(".ax-name").textContent = st.label; d.setAttribute("aria-label", st.label);
-    axRoot.appendChild(d);
-  });
-  document.body.appendChild(axRoot);
-  const axTrack = d => { const r = d.getBoundingClientRect(); return { x0: r.left + AXSTRIP.PAD_L, x1: r.right - AXSTRIP.PAD_R, r }; };
-  const axX = (d, v) => { const w = d.clientWidth; return AXSTRIP.PAD_L + v * Math.max(1, w - AXSTRIP.PAD_L - AXSTRIP.PAD_R); };
-  const axShow = v => (v * AXSTRIP.SCALE).toFixed(1);
-  function axDraw(d, id, pool) {                             // the hairlines: one per quote on this strip
-    const cv = d.querySelector("canvas"), dpr = Math.min(3, window.devicePixelRatio || 1), w = d.clientWidth, h = d.clientHeight;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    g.strokeStyle = axStrip(id).color; g.globalAlpha = AXSTRIP.TICK_ALPHA; g.lineWidth = 1;
-    const top = h * 0.24, bot = h * 0.76; g.beginPath();
-    pool.forEach(x => { const X = Math.round(axX(d, x.v)) + 0.5; g.moveTo(X, top); g.lineTo(X, bot); });
-    g.stroke(); g.globalAlpha = 1;
+  // ---- the strip, in each quote's slide (under Focus and the mood) ----
+  const axMix = (st, v) => { try { return window.CornerArt ? window.CornerArt.mix(st.left.color, st.right.color, v) : st.right.color; } catch (err) { return st.right.color; } };
+  function axStripHtml(e) {                                  // one strip per axis; the knob where this quote sits
+    if (!AXSTRIP.ON || !e || e.origin !== "quote") return "";
+    return AXSTRIP.STRIPS.map(st => { const v = axOf(e, st.id);
+      return '<div class="ax" data-ax="' + st.id + '" role="slider" aria-label="' + ESC(st.left.label + " to " + st.right.label) + '" aria-valuemin="0" aria-valuemax="' + AXSTRIP.SCALE + '"' +
+        (v === null ? "" : ' aria-valuenow="' + (v * AXSTRIP.SCALE).toFixed(1) + '"') + ' style="--v:' + (v === null ? 0.5 : v.toFixed(4)) + ";--kc:" + (v === null ? "transparent" : axMix(st, v)) + ";--lc:" + st.left.color + ";--rc:" + st.right.color + '">' +
+        '<b class="ax-l">' + ESC(st.left.label) + '</b><b class="ax-r">' + ESC(st.right.label) + '</b><i class="ax-band"></i><i class="ax-set"></i>' + (v === null ? "" : '<i class="ax-knob"></i>') + "</div>"; }).join("");
   }
-  function axSync(force) {                                   // the strips: hidden off quotes' modes; ticks redrawn when the pool changes; knobs at this quote
+  function axTicks(id, pool) {                               // the hairlines, drawn once as an image every strip of this axis wears
+    const st = axStrip(id), W = AXSTRIP.TICK_W, H = AXSTRIP.TICK_H, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, st.left.color); grad.addColorStop(1, st.right.color);
+    g.strokeStyle = grad; g.globalAlpha = AXSTRIP.TICK_ALPHA; g.lineWidth = 2; g.beginPath();
+    pool.forEach(x => { const X = Math.round(x.v * (W - 2)) + 1; g.moveTo(X, 0); g.lineTo(X, H); }); g.stroke();
+    try { return 'url("' + cv.toDataURL("image/png") + '")'; } catch (err) { return "none"; }
+  }
+  function axSync(force) {                                   // the notch, the lead, the band; the hairlines when the quotes on the strip change
     if (!AX_READY) return;
-    const hide = !AXSTRIP.ON || mode === "words";
-    axRoot.hidden = hide; if (hide) return;
-    const e = list.length && list[current] < 0 ? entryOf(list[current]) : null;
-    const sig = [mode, list.length, JSON.stringify(ax.set), ax.last, axRoot.clientWidth].join("|");
+    const R = document.documentElement.style, B = document.body.classList;
+    B.toggle("ax-on", AXSTRIP.ON && mode !== "words");
+    const sig = [mode, list.length, JSON.stringify(ax.set), ax.last].join("|");
     const redraw = force || sig !== ax.sig; if (redraw) ax.sig = sig;
-    axRoot.querySelectorAll(".ax").forEach(d => {
-      const id = d.dataset.ax, v = axOf(e, id), set = ax.set[id];
-      if (redraw) { const base = Array.from(list).filter(c => c < 0); axDraw(d, id, axPool(base.length ? base : axBaseCodes(), id)); }
-      const k = d.querySelector(".ax-knob"), s = d.querySelector(".ax-set"), b = d.querySelector(".ax-band");
-      k.hidden = v === null; if (v !== null) k.style.left = axX(d, v) + "px";
-      s.hidden = set === undefined; if (set !== undefined) s.style.left = axX(d, set) + "px";
-      b.hidden = !(set !== undefined && ax.last !== id);
-      if (!b.hidden) { const a = axX(d, Math.max(0, set - AXSTRIP.BAND)), z = axX(d, Math.min(1, set + AXSTRIP.BAND)); b.style.left = a + "px"; b.style.width = Math.max(2, z - a) + "px"; }
-      d.classList.toggle("set", set !== undefined); d.classList.toggle("lead", ax.last === id && set !== undefined);
-      const val = d.querySelector(".ax-v"); val.hidden = !AXSTRIP.SHOW_VALUE; val.textContent = v === null ? "–" : axShow(v);
+    AXSTRIP.STRIPS.forEach(st => {
+      const set = ax.set[st.id];
+      if (redraw) { const base = Array.from(list).filter(c => c < 0); R.setProperty("--ax-ticks-" + st.id, axTicks(st.id, axPool(base.length ? base : axBaseCodes(), st.id))); }
+      B.toggle("ax-set-" + st.id, set !== undefined); B.toggle("ax-lead-" + st.id, ax.last === st.id && set !== undefined);
+      B.toggle("ax-band-" + st.id, set !== undefined && ax.last !== st.id);
+      if (set !== undefined) { R.setProperty("--ax-set-" + st.id, set.toFixed(4)); R.setProperty("--ax-b0-" + st.id, Math.max(0, set - AXSTRIP.BAND).toFixed(4)); R.setProperty("--ax-b1-" + st.id, Math.min(1, set + AXSTRIP.BAND).toFixed(4)); }
     });
   }
-  function axIndexAt(id, p) {                                // the place in the list under the finger: each run of equal values takes its share of the strip
+  function axIndexAt(id, p) {                                // the place in the list under the finger: each run of equal places takes its share of the strip
     const vs = []; for (let i = 0; i < list.length; i++) vs.push(axOf(list[i] < 0 ? entryOf(list[i]) : null, id));
     if (!vs.length || vs.some(v => v === null)) return -1;
     const groups = []; vs.forEach((v, i) => { const g = groups[groups.length - 1]; if (g && g.v === v) g.b = i; else groups.push({ v, a: i, b: i }); });
@@ -5010,56 +5013,64 @@ eBook #29765. Public domain.
     ax.set[id] = v === null ? (ax.set[id] !== undefined ? ax.set[id] : 0.5) : v; ax.last = id;
     const here = currentId; current = 0; render(here);
     if (!list.length || axOf(list[0] < 0 ? entryOf(list[0]) : null, id) === null) { Object.assign(ax, { set: ax.drag.prev.set, last: ax.drag.prev.last }); render(here); popup(AXSTRIP.MSG_NONE, null); ax.drag = null; return false; }
-    axRoot.querySelector('.ax[data-ax="' + id + '"]').classList.add("scrub"); return true;
+    document.body.classList.add("ax-scrub"); return true;
   }
   function axScrub(id, p) { const i = axIndexAt(id, p); if (i >= 0 && i !== current) jumpTo(i); }
   function axEnd(id) {                                       // let go: the notch goes where the quote you landed on sits
-    const e = list[current] < 0 ? entryOf(list[current]) : null, v = axOf(e, id);
+    const st = axStrip(id), e = list[current] < 0 ? entryOf(list[current]) : null, v = axOf(e, id);
     if (v !== null) ax.set[id] = v; ax.last = id; axSave();
-    axRoot.querySelectorAll(".ax.scrub").forEach(d => d.classList.remove("scrub"));
-    axSync(true); popup(AXSTRIP.MSG_SET(axStrip(id).label, axShow(ax.set[id])), axStrip(id).color); buzz(AXSTRIP.HAPTIC_SET);
+    document.body.classList.remove("ax-scrub");
+    axSync(true); popup(AXSTRIP.MSG_SET(st, ax.set[id]), axMix(st, ax.set[id])); buzz(AXSTRIP.HAPTIC_SET);
   }
-  function axFree(id) {                                      // tap the name: this strip lets go
-    if (ax.set[id] === undefined) { popup(AXSTRIP.MSG_HINT(axStrip(id).label), axStrip(id).color); return false; }
+  function axFree(id) {                                      // tap a pole's name: the strip lets go
+    const st = axStrip(id);
+    if (ax.set[id] === undefined) { popup(AXSTRIP.MSG_HINT(st), null); return false; }
     delete ax.set[id];
     if (ax.last === id) ax.last = (AXSTRIP.STRIPS.find(s => ax.set[s.id] !== undefined) || {}).id || null;
     axSave(); const here = currentId; current = 0; render(here); replayEntrance(); axSync(true);
-    popup(AXSTRIP.MSG_FREE(axStrip(id).label), null); buzz(PEOPLE.HAPTIC_OFF); return true;
+    popup(AXSTRIP.MSG_FREE(st), null); buzz(PEOPLE.HAPTIC_OFF); return true;
   }
-  axRoot.addEventListener("pointerdown", e => {
-    const d = e.target.closest(".ax"); if (!d || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
-    e.stopPropagation(); e.preventDefault();
-    try { d.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
-    ax.drag = { id: d.dataset.ax, d, x: e.clientX, y: e.clientY, pid: e.pointerId, moved: false, began: false, onName: e.clientX - d.getBoundingClientRect().left < AXSTRIP.PAD_L };
-  });
-  axRoot.addEventListener("pointermove", e => {
+  const axTrack = d => { const r = d.getBoundingClientRect(); return { x0: r.left + AXSTRIP.PAD, x1: r.right - AXSTRIP.PAD, r }; };
+  const axP = (d, x) => { const t = axTrack(d); return Math.max(0, Math.min(1, (x - t.x0) / Math.max(1, t.x1 - t.x0))); };
+  // the touches: caught on the page first (as the Focus strip's are), so they never roll, crumple, lock, swipe or feed the line
+  document.addEventListener("pointerdown", e => {
+    const d = AXSTRIP.ON && e.target && e.target.closest ? e.target.closest(".slide > .ax") : null; if (!d) return;
+    e.stopImmediatePropagation(); e.stopPropagation();          // (up and down still swipe the feed: pan-y)
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const r = d.getBoundingClientRect();
+    ax.drag = { id: d.dataset.ax, x: e.clientX, y: e.clientY, pid: e.pointerId, moved: false, began: false, off: false,
+      onName: e.clientX - r.left < AXSTRIP.PAD ? "l" : r.right - e.clientX < AXSTRIP.PAD ? "r" : "" , d };
+  }, true);
+  document.addEventListener("pointermove", e => {
     const g = ax.drag; if (!g || e.pointerId !== g.pid) return;
-    e.stopPropagation();
+    if (g.off) return;                                        // a swipe up or down: the feed's, as anywhere else
+    e.stopImmediatePropagation(); e.stopPropagation();
     if (!g.moved && !g.off && Math.abs(e.clientY - g.y) > AXSTRIP.TAP_MOVE && Math.abs(e.clientY - g.y) > Math.abs(e.clientX - g.x)) g.off = true;   // up or down: not for the strip
     if (g.off) return;
     if (!g.moved && Math.abs(e.clientX - g.x) < AXSTRIP.TAP_MOVE) return;
     g.moved = true;
     if (!g.began) { g.began = true; if (!axBegin(g.id)) return; }
     if (!ax.drag) return;
-    const t = axTrack(g.d); axScrub(g.id, Math.max(0, Math.min(1, (e.clientX - t.x0) / Math.max(1, t.x1 - t.x0))));
-  });
+    const d = document.querySelector('.slide.active > .ax[data-ax="' + g.id + '"]') || g.d;
+    axScrub(g.id, axP(d, e.clientX));
+  }, true);
   const axUp = e => {
     const g = ax.drag; if (!g || e.pointerId !== g.pid) return;
-    e.stopPropagation();
+    e.stopImmediatePropagation(); e.stopPropagation();
     if (g.off || e.type === "pointercancel") { if (g.began && ax.drag) axEnd(g.id); ax.drag = null; return; }
-    if (!g.moved) {                                          // a tap: on the name, let go; on the strip, go straight there
+    if (!g.moved) {                                          // a tap: on a pole's name, let go; on the strip, go straight there
       if (g.onName) { ax.drag = null; axFree(g.id); return; }
-      if (axBegin(g.id) && ax.drag) { const t = axTrack(g.d); axScrub(g.id, Math.max(0, Math.min(1, (e.clientX - t.x0) / Math.max(1, t.x1 - t.x0)))); axEnd(g.id); }
+      if (axBegin(g.id) && ax.drag) { const d = document.querySelector('.slide.active > .ax[data-ax="' + g.id + '"]') || g.d; axScrub(g.id, axP(d, e.clientX)); axEnd(g.id); }
       ax.drag = null; return;
     }
     if (g.began && ax.drag) axEnd(g.id);
     ax.drag = null;
   };
-  axRoot.addEventListener("pointerup", axUp); axRoot.addEventListener("pointercancel", axUp);
-  ["touchstart", "touchmove", "touchend", "click"].forEach(t => axRoot.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  window.addEventListener("resize", () => axSync(true));
+  document.addEventListener("pointerup", axUp, true); document.addEventListener("pointercancel", axUp, true);
+  document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".slide > .ax")) { e.stopImmediatePropagation(); e.stopPropagation(); } }, true);
+  document.addEventListener("contextmenu", e => { if (e.target && e.target.closest && e.target.closest(".slide > .ax")) e.preventDefault(); });
   AX_READY = true;
-  // ================= end of the axis strips =================
+  // ================= end of the axis strip =================
   function syncPeople() {                                    // the menu's People row
     if (!peopleBox) return;
     if (AZ.ON) return syncPeopleAz();                         // round 64: A to Z
@@ -5279,7 +5290,7 @@ eBook #29765. Public domain.
   }
   function fxFit(slot) {                                     // a long quote: the details scroll inside, so the quote and the pill stay clear of the buttons (CLEAR px top and bottom)
     const pn = slot.querySelector(":scope > .fx-panel"); if (!pn) return;
-    const first = slot.firstElementChild, last = slot.querySelector(":scope > .tag") || pn;
+    const first = slot.firstElementChild, last = [...slot.querySelectorAll(":scope > .ax")].pop() || slot.querySelector(":scope > .tag") || pn;   // round 66: the axis strip is the last
     const need = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top, room = innerHeight - 2 * FOCUS.CLEAR;
     if (need > room) pn.style.maxHeight = Math.max(FOCUS.PANEL_FLOOR || FOCUS.PANEL_MIN, pn.getBoundingClientRect().height - (need - room)) + "px";
   }
