@@ -1271,6 +1271,7 @@ eBook #29765. Public domain.
   /* round 71: the fold ("−" under the quote: Focus, the mood strip and Order <-> Chaos open beneath it), and the "−" at the top */
   .slide > .fold { align-self: center; flex: none; display: block; position: relative; width: 72px; height: 22px; margin: 10px auto 0; cursor: pointer;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  body.fold-out .slide > .fold { position: absolute; left: 50%; margin: 0 0 0 -36px; z-index: 3; }   /* round 80: out of the flow; its top is set under the levers */
   .slide > .fold::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; margin: -.75px 0 0 -7px; border-radius: 1px; background: currentColor; opacity: .5; }
   .slide > .fold + .fx-strip, .slide > .fold + .tag { margin-top: 0; }
   body.fold-shut.fold-author .slide > .source, body.fold-shut.fold-author .slide > .srcline, body.fold-shut.fold-thread .slide > .th-note { display: none !important; }   /* round 79 */
@@ -5544,7 +5545,7 @@ eBook #29765. Public domain.
   // Chaos strip; tap it and they open beneath it, tap it again and they fold away. OPEN false = folded to begin with; KEEP true = kept on
   // this device. TOP_DASH true = the little arrow at the top that brings the top buttons round is a "−" too.
   var FOLD_READY = false;
-  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, AUTHOR: true, THREAD: true,   /* round 79: the fold holds the author line and the thread note too */ HAPTIC: 8, MOVE: 10,
+  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, AUTHOR: true, THREAD: true, OUTSIDE: true, OUT_GAP: 4,   /* round 80: the dash under the bottom levers, OUT_GAP px clear of them */   /* round 79: the fold holds the author line and the thread note too */ HAPTIC: 8, MOVE: 10,
     LABEL_OPEN: "Show Focus and the strips", LABEL_SHUT: "Fold Focus and the strips away", HINT: "menu: tap the − at the top" };
   const fold = { open: FOLD.OPEN, g: null };
   if (FOLD.KEEP) try { const m = JSON.parse(localStorage.getItem(FOLD.KEY) || "null"); if (m && typeof m.open === "boolean") fold.open = m.open; } catch (err) { /* nothing kept */ }
@@ -5571,6 +5572,7 @@ eBook #29765. Public domain.
   }, true);
   document.addEventListener("pointercancel", () => { fold.g = null; }, true);
   document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".slide > .fold")) { e.stopImmediatePropagation(); e.stopPropagation(); } }, true);
+  if (FOLD.ON && FOLD.OUTSIDE) document.body.classList.add("fold-out");
   if (FOLD.ON && FOLD.AUTHOR) document.body.classList.add("fold-author"); if (FOLD.ON && FOLD.THREAD) document.body.classList.add("fold-thread");
   if (FOLD.TOP_DASH) { document.body.classList.add("top-dash"); const h = document.getElementById("hint"); if (h && /arrow at the top/.test(h.textContent)) h.textContent = FOLD.HINT; }
   FOLD_READY = FOLD.ON;
@@ -7565,7 +7567,7 @@ eBook #29765. Public domain.
     return el.scrollLeft <= 2 && el.scrollTop <= 2;
   }
   function doorBelow(slot) {                                 // round 36: the bottom of the slide's last piece in view (the mood pill, or what is last)
-    const kids = [...slot.children].filter(k => k.offsetParent !== null && !k.classList.contains("va"));
+    const kids = [...slot.children].filter(k => k.offsetParent !== null && !k.classList.contains("va") && !(FOLD.ON && FOLD.OUTSIDE && k.classList.contains("fold")));   // round 80: the dash is outside
     for (let k = kids.length - 1; k >= 0; k--) { const b = kids[k].getBoundingClientRect(); if (b.height > 0) return b.bottom; }
     return null;
   }
@@ -7628,6 +7630,8 @@ eBook #29765. Public domain.
       const base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : low !== null ? low + DOOR.BELOW_GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
       const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, base));
       if (Math.abs(y - door.y) > 0.5) { door.y = y; dhs.forEach(h => { if (!dhIsTop(h)) h.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
+      if (FOLD.ON && FOLD.OUTSIDE) { const fb = slot.querySelector(":scope > .fold"), lv = dhs.some(h => !dhIsTop(h) && !h.hidden && !h.classList.contains("dh-tucked"));   // round 80: the dash, under the levers
+        if (fb) { const t = lv ? (door.y + (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K + FOLD.OUT_GAP - slot.getBoundingClientRect().top).toFixed(1) + "px" : ""; if (fb.style.top !== t) fb.style.top = t; } }
       const yt = doorTopY(slot, reading, r);                // round 69: the pair above, just over the quote
       const room = !Number.isNaN(yt); [dhT, dhTR].forEach(h => h.classList.toggle("dh-cramped", !room));
       if (yt !== null && room && Math.abs(yt - door.yt) > 0.5) { door.yt = yt; [dhT, dhTR].forEach(h => { h.style.top = (yt - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
