@@ -1273,6 +1273,7 @@ eBook #29765. Public domain.
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   .slide > .fold::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; margin: -.75px 0 0 -7px; border-radius: 1px; background: currentColor; opacity: .5; }
   .slide > .fold + .fx-strip, .slide > .fold + .tag { margin-top: 0; }
+  body.fold-shut.fold-author .slide > .source, body.fold-shut.fold-author .slide > .srcline, body.fold-shut.fold-thread .slide > .th-note { display: none !important; }   /* round 79 */
   body.fold-shut .slide > .fx-strip, body.fold-shut .slide > .tag, body.fold-shut .slide > .ax, body.fold-shut .slide > .fx-panel { display: none !important; }
   body.top-dash #top-tab::after, body.top-dash:not(.top-tuck) #top-tab::after { width: 14px; height: 1.5px; border: 0; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%); }
   /* round 64: Authors A-Z */
@@ -5543,7 +5544,7 @@ eBook #29765. Public domain.
   // Chaos strip; tap it and they open beneath it, tap it again and they fold away. OPEN false = folded to begin with; KEEP true = kept on
   // this device. TOP_DASH true = the little arrow at the top that brings the top buttons round is a "−" too.
   var FOLD_READY = false;
-  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, HAPTIC: 8, MOVE: 10,
+  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, AUTHOR: true, THREAD: true,   /* round 79: the fold holds the author line and the thread note too */ HAPTIC: 8, MOVE: 10,
     LABEL_OPEN: "Show Focus and the strips", LABEL_SHUT: "Fold Focus and the strips away", HINT: "menu: tap the − at the top" };
   const fold = { open: FOLD.OPEN, g: null };
   if (FOLD.KEEP) try { const m = JSON.parse(localStorage.getItem(FOLD.KEY) || "null"); if (m && typeof m.open === "boolean") fold.open = m.open; } catch (err) { /* nothing kept */ }
@@ -5570,6 +5571,7 @@ eBook #29765. Public domain.
   }, true);
   document.addEventListener("pointercancel", () => { fold.g = null; }, true);
   document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".slide > .fold")) { e.stopImmediatePropagation(); e.stopPropagation(); } }, true);
+  if (FOLD.ON && FOLD.AUTHOR) document.body.classList.add("fold-author"); if (FOLD.ON && FOLD.THREAD) document.body.classList.add("fold-thread");
   if (FOLD.TOP_DASH) { document.body.classList.add("top-dash"); const h = document.getElementById("hint"); if (h && /arrow at the top/.test(h.textContent)) h.textContent = FOLD.HINT; }
   FOLD_READY = FOLD.ON;
   foldSync();
