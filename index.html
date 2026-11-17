@@ -9564,10 +9564,11 @@ eBook #29765. Public domain.
   // Symbi), the quote's letters are traced to their centre line, the line pulls taut, is plucked, and ties itself into the next quote.
   // Menu > Look > "Next strip: line" (the default) / "Symbi morph" / "glide". All of it below is a knob.
   var LINE = { ON: true, KEY: "lexicon-feed-line",
-    PULL: 0.42, PLUCK: 0.38, TIE: 0.62,            // seconds: letters to a taut line, the pluck, the line tying the next quote
+    SHRINK: 0.28, PULL: 0.42, PLUCK: 0.38, TIE: 0.62, GROW: 0.34,   // seconds: the letters thin to their line, it pulls taut, is plucked, ties the next quote, the letters grow out of it
+    GROW_R: 2.4,                                   // how far from the line (in line widths) the letters reach when fully grown
     AMP: 11, WAVES: 2.5, RINGS: 3,                 // the pluck: height (px), half-waves along the line, how many times it rings
     N: 1400, JUMP: 3.2,                            // points along the line; a gap wider than JUMP px between strokes is a hidden pen-lift
-    HAPTIC: 10, REVEAL: 0.1,                       // a buzz on the pluck; the last REVEAL of the tie fades the real text in
+    HAPTIC: 10,                                    // a buzz on the pluck. Line and text are never on screen together: the text thins into the line and grows back out of it
     WIDTH: 0,                                      // line width in px (0: worked out from the letters)
     HOLD_LEVERS: true, SETTLE_MS: 380 };           // the levers hold still through the line, then glide to the new quote's edges
   var ln = { on: LINE.ON, active: false, raf: 0, A: null, B: null, t0: 0, to: null, wait: 0, rgb0: [0, 0, 0], rgb1: [0, 0, 0], plucked: false, runs: 0 };
@@ -9634,11 +9635,16 @@ eBook #29765. Public domain.
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let j = 0; j < N; j++) { x0 = Math.min(x0, X[j]); x1 = Math.max(x1, X[j]); y0 = Math.min(y0, Y[j]); y1 = Math.max(y1, Y[j]); }
     return { X, Y, V, x0, x1, cy: (y0 + y1) / 2, w: LINE.WIDTH || Math.max(1.2, Math.min(6, M.area / Math.max(1, drawn))) };
   }
+  function lnBitmap(M, rgb) {                                   // the words as drawn on the mask canvas, in their own colour
+    const c = document.createElement("canvas"); c.width = syMaskCv.width; c.height = syMaskCv.height; const g = c.getContext("2d");
+    g.drawImage(syMaskCv, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(" + rgb.join(",") + ")"; g.fillRect(0, 0, c.width, c.height);
+    return { cv: c, ox: M.ox, oy: M.oy, S: M.S };
+  }
   const lnEase = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function lnArmed() { return LINE.ON && ln.on && syArmed(); }
   function lnStop(reveal) {
     if (ln.raf) cancelAnimationFrame(ln.raf); ln.raf = 0; ln.active = false;
-    if (reveal !== false && ln.to) { ln.to.classList.remove("sy-wait"); ln.to.style.opacity = ""; } ln.to = null;
+    if (reveal !== false && ln.to) ln.to.classList.remove("sy-wait"); ln.to = null;
     if (sy.ctx) { sy.ctx.setTransform(1, 0, 0, 1, 0, 0); sy.ctx.clearRect(0, 0, sy.cv.width, sy.cv.height); }
     if (LINE.HOLD_LEVERS && LINE.SETTLE_MS) { const tr = "top " + LINE.SETTLE_MS + "ms cubic-bezier(.2,.7,.2,1)";   // the levers glide to their new place
       dhs.forEach(h => { h.style.transition = tr; }); clearTimeout(ln.settle); ln.settle = setTimeout(() => dhs.forEach(h => { h.style.transition = ""; }), LINE.SETTLE_MS + 60); }
@@ -9646,15 +9652,15 @@ eBook #29765. Public domain.
   function lnSwap(i) {
     if (!lnArmed() || i === current || i < 0 || i >= list.length) return false;
     if (ln.active) lnStop();
-    const fromEl = syTextOf(current), items = fromEl ? syItems(fromEl) : [], A = items.length ? lnTrace(syMask(items)) : null;
+    const fromEl = syTextOf(current), items = fromEl ? syItems(fromEl) : [], MA = items.length ? syMask(items) : null, A = MA ? lnTrace(MA) : null;
     if (!A) return false;
     syCanvas(); syCancel();
-    ln.rgb0 = syRGB(getComputedStyle(fromEl).color); ln.A = A; ln.B = null; ln.plucked = false;
+    ln.rgb0 = syRGB(getComputedStyle(fromEl).color); A.bmp = lnBitmap(MA, ln.rgb0); ln.A = A; ln.B = null; ln.plucked = false;
     ln.active = true;                                           // from here the levers hold still
     jumpTo(i);                                                  // the feed stands still; the levers with it
     const toEl = syTextOf(current); if (!toEl) { lnStop(); return true; }
     toEl.classList.add("sy-wait"); ln.to = toEl; ln.runs++;
-    ln.t0 = performance.now(); lnDraw(0); ln.raf = requestAnimationFrame(lnFrame);
+    ln.t0 = performance.now() + LINE.SHRINK * 1000; lnDraw(-LINE.SHRINK); ln.raf = requestAnimationFrame(lnFrame);
     return true;
   }
   function lnPos(t) {                                           // where each point of the line is, t seconds in
@@ -9670,13 +9676,23 @@ eBook #29765. Public domain.
     }
     return { X, Y, lift, mix };
   }
+  function lnWords(Q, e) {                                      // e 0: just the line's width of the letters; 1: the whole letters
+    const c = sy.ctx, b = Q.bmp; if (!b) return;
+    if (e >= 1) { c.drawImage(b.cv, b.ox, b.oy, b.cv.width / b.S, b.cv.height / b.S); return; }
+    const r = Q.w * (0.7 + (LINE.GROW_R - 0.7) * e), p = new Path2D();
+    for (let j = 0; j < LINE.N; j++) { p.moveTo(Q.X[j] + r, Q.Y[j]); p.arc(Q.X[j], Q.Y[j], r, 0, 2 * Math.PI); }
+    c.save(); c.clip(p); c.drawImage(b.cv, b.ox, b.oy, b.cv.width / b.S, b.cv.height / b.S); c.restore();
+  }
   function lnDraw(t) {
     const c = sy.ctx, d = sy.dpr; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, sy.cv.width, sy.cv.height);
+    const T = LINE.PULL + LINE.PLUCK + LINE.TIE;
+    if (t < 0) { c.setTransform(d, 0, 0, d, 0, 0); lnWords(ln.A, lnEase(Math.max(0, -t / LINE.SHRINK))); return; }   // the letters thin to their line
+    if (t >= T && ln.B) { c.setTransform(d, 0, 0, d, 0, 0); lnWords(ln.B, lnEase(Math.min(1, (t - T) / LINE.GROW))); return; }   // and grow out of the next one
     const P = lnPos(t), A = ln.A, B = ln.B || ln.A, src = t < LINE.PULL + LINE.PLUCK ? A : B;
     const rgb = ln.rgb0.map((v, k) => Math.round(v + (ln.rgb1[k] - v) * P.mix)), w = A.w + (B.w - A.w) * P.mix;
     c.setTransform(d, 0, 0, d, 0, 0); c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = w; c.strokeStyle = "rgb(" + rgb.join(",") + ")";
     for (const pass of [1, 0]) {                                  // the strokes, then the pen-lifts (seen only as the line pulls taut)
-      const a = pass ? 1 : P.lift; if (a < 0.02) continue; c.globalAlpha = a; c.beginPath(); let on = false;
+      const a = pass ? 1 : Math.pow(P.lift, 3); if (a < 0.02) continue; c.globalAlpha = a; c.beginPath(); let on = false;   // pen-lifts appear only as the line is nearly taut
       for (let j = 1; j < LINE.N; j++) { const vis = src.V[j] === pass || (pass && P.lift > 0.999);
         if (!vis) { on = false; continue; } if (!on) { c.moveTo(P.X[j - 1], P.Y[j - 1]); on = true; } c.lineTo(P.X[j], P.Y[j]); }
       c.stroke();
@@ -9687,13 +9703,13 @@ eBook #29765. Public domain.
     ln.raf = 0; if (!ln.active) return;
     let t = (now - ln.t0) / 1000; const T = LINE.PULL + LINE.PLUCK + LINE.TIE;
     if (!ln.B && t >= LINE.PULL + LINE.PLUCK) {                 // the tie begins: the next quote has settled in its place, so it is measured now
-      const toEl = ln.to && ln.to.isConnected ? ln.to : syTextOf(current), items = toEl ? syItems(toEl) : [];
-      ln.B = items.length ? lnTrace(syMask(items)) : null; ln.rgb1 = toEl ? syRGB(getComputedStyle(toEl).color) : ln.rgb0; if (!ln.B) { lnStop(); return; }
+      const toEl = ln.to && ln.to.isConnected ? ln.to : syTextOf(current), items = toEl ? syItems(toEl) : [], MB = items.length ? syMask(items) : null;
+      ln.B = MB ? lnTrace(MB) : null; ln.rgb1 = toEl ? syRGB(getComputedStyle(toEl).color) : ln.rgb0; if (!ln.B) { lnStop(); return; }
+      ln.B.bmp = lnBitmap(MB, ln.rgb1);
       ln.t0 = now - (LINE.PULL + LINE.PLUCK) * 1000; t = LINE.PULL + LINE.PLUCK; }
-    if (!ln.plucked && t >= LINE.PULL) { ln.plucked = true; if (LINE.HAPTIC) buzz(LINE.HAPTIC); }
-    if (ln.to && t > T * (1 - LINE.REVEAL)) { ln.to.classList.remove("sy-wait"); ln.to.style.opacity = String(Math.min(1, (t - T * (1 - LINE.REVEAL)) / (T * LINE.REVEAL))); }
-    if (t >= T) { lnStop(); return; }
-    lnDraw(Math.min(t, T)); ln.raf = requestAnimationFrame(lnFrame);
+    if (!ln.plucked && t >= LINE.PULL && t > 0) { ln.plucked = true; if (LINE.HAPTIC) buzz(LINE.HAPTIC); }
+    if (t >= T + LINE.GROW) { lnStop(); return; }               // fully grown: the real text takes over in the same frame
+    lnDraw(t); ln.raf = requestAnimationFrame(lnFrame);
   }
   function setLine(on) { ln.on = on === undefined ? !ln.on : !!on; try { localStorage.setItem(LINE.KEY, ln.on ? "1" : "0"); } catch (err) { /* private mode */ } if (!ln.on) lnStop(); syncSymbiChip(); return ln.on; }
   syncSymbiChip();
