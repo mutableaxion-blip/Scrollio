@@ -5549,7 +5549,7 @@ eBook #29765. Public domain.
   // Chaos strip; tap it and they open beneath it, tap it again and they fold away. OPEN false = folded to begin with; KEEP true = kept on
   // this device. TOP_DASH true = the little arrow at the top that brings the top buttons round is a "−" too.
   var FOLD_READY = false;
-  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, AUTHOR: true, THREAD: true, OUTSIDE: true, OUT_GAP: 4,   /* round 80: the dash under the bottom levers, OUT_GAP px clear of them */   /* round 79: the fold holds the author line and the thread note too */ HAPTIC: 8, MOVE: 10,
+  const FOLD = { ON: true, KEY: "lexicon-feed-fold", OPEN: false, KEEP: true, TOP_DASH: true, AUTHOR: true, THREAD: true, OUTSIDE: true, OUT_GAP: 4, MENU: true, MENU_IDS: ["roll-btn", "poke-btn", "edit-btn", "nest-btn", "search-btn", "qnav-btn"], MENU_MS: 220,   /* round 82: shut, the bottom row of buttons hides too */   /* round 80: the dash under the bottom levers, OUT_GAP px clear of them */   /* round 79: the fold holds the author line and the thread note too */ HAPTIC: 8, MOVE: 10,
     LABEL_OPEN: "Show Focus and the strips", LABEL_SHUT: "Fold Focus and the strips away", HINT: "menu: tap the − at the top" };
   const fold = { open: FOLD.OPEN, g: null };
   if (FOLD.KEEP) try { const m = JSON.parse(localStorage.getItem(FOLD.KEY) || "null"); if (m && typeof m.open === "boolean") fold.open = m.open; } catch (err) { /* nothing kept */ }
@@ -5579,6 +5579,9 @@ eBook #29765. Public domain.
   // round 81 (Jordan): the reader's quote highlights. LOOK "gold" = covered in gold and framed; "underline" = the glow-coloured underline as before
   const RDQ = { LOOK: "gold", GOLD: "#e9b949", LINE: "#c9a227", FILL: "30%", FILL_HERE: "46%", FRAME: "1px" };
   if (RDQ.LOOK === "gold") { document.body.classList.add("rd-gold"); const R = document.documentElement.style; R.setProperty("--rdq-gold", RDQ.GOLD); R.setProperty("--rdq-line", RDQ.LINE); R.setProperty("--rdq-fill", RDQ.FILL); R.setProperty("--rdq-fill-here", RDQ.FILL_HERE); R.setProperty("--rdq-frame", RDQ.FRAME); }
+  if (FOLD.ON && FOLD.MENU) { document.body.classList.add("fold-menu"); const st = document.createElement("style");
+    st.textContent = FOLD.MENU_IDS.map(id => "#" + id).join(", ") + " { transition: opacity " + FOLD.MENU_MS + "ms ease; } " + FOLD.MENU_IDS.map(id => "body.fold-shut.fold-menu #" + id).join(", ") + " { opacity: 0 !important; pointer-events: none !important; }";
+    document.head.appendChild(st); }
   if (FOLD.ON && FOLD.OUTSIDE) document.body.classList.add("fold-out");
   if (FOLD.ON && FOLD.AUTHOR) document.body.classList.add("fold-author"); if (FOLD.ON && FOLD.THREAD) document.body.classList.add("fold-thread");
   if (FOLD.TOP_DASH) { document.body.classList.add("top-dash"); const h = document.getElementById("hint"); if (h && /arrow at the top/.test(h.textContent)) h.textContent = FOLD.HINT; }
