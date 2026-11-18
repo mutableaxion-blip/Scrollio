@@ -7801,10 +7801,28 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       same = k === last ? same + 1 : 0; last = k; if (same >= SLOT.SETTLE || ++tries > SLOT.SETTLE_MAX) { t.style.visibility = ""; go(); } else requestAnimationFrame(settle); })();
     return true;
   }
+  // round 86 (Jordan): one role per lever. door = the door swings open onto the next feed stream; slot = the words spin like reels into the
+  // next quote; nest = notes on this quote; recall = write it back. Up on any lever = back (undo), as before. ROLE values are swappable.
+  var LEVERS = { ON: true, ROLE: { bl: "door", tr: "slot", br: "nest", tl: "recall" }, MSG_NEST: "no notes here" };
+  function leverKey(h) { return (dhIsTop(h) ? "t" : "b") + (dhIsR(h) ? "r" : "l"); }
+  function slotNext(dir) {                                   // the reels, onto the next quote in this feed
+    if (door.busy || slot.busy || !list.length) return false;
+    const to = Math.max(0, Math.min(list.length - 1, current + (dir || 1))); if (to === current) return false;
+    const e0 = stripOf(slots[current - winStart]), old = e0 ? slotWords(e0).map(x => x.w) : [];
+    slot.busy = true; buzz(SLOT.HAPTIC_PULL);
+    setTimeout(() => { dhs.forEach(h => h.classList.add("dh-snap")); doorAngle(0); setTimeout(() => dhs.forEach(h => h.classList.remove("dh-snap")), 300); }, SLOT.LEVER_MS);
+    jumpTo(to);
+    const go = () => slotSpin(old, () => { slot.busy = false; });
+    let last = "", same = 0, tries = 0;
+    (function settle() { const t = stripOf(list.length ? slots[current - winStart] : null); if (!t) { go(); return; }
+      t.style.visibility = "hidden"; const r = t.getBoundingClientRect(), k = [r.left, r.top, r.width, r.height].map(Math.round).join();
+      same = k === last ? same + 1 : 0; last = k; if (same >= SLOT.SETTLE || ++tries > SLOT.SETTLE_MAX) { t.style.visibility = ""; go(); } else requestAnimationFrame(settle); })();
+    return true;
+  }
   function doorOpen(to) {
     if (door.busy || slot.busy) return false;
     const f = to || doorPull();
-    if (SLOT.ON && !["squares", "run", "meaning"].includes(f[1])) return slotOpen(f);   // round 83: the words spin like reels
+    if (SLOT.ON && !door.swing && !["squares", "run", "meaning"].includes(f[1])) return slotOpen(f);   // round 83: the words spin like reels
     door.busy = true;
     dway.querySelector("b").textContent = f[0];
     buzz(DOOR.HAPTIC_OPEN); doorAngle(DOOR.MAX_DEG);
@@ -7947,12 +7965,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (out >= TUCK.DIST || edge <= TUCK.EDGE) setTuck(tuckSide(box), true); else syncTuck(true);
       return;
     }
-    if (RECALL.ON && rc.on && dhIsTop(door.box) && door.a >= DOOR.OPEN_DEG) { doorAngle(0); rcStart(); return; }   // round 78: a top lever, pulled down: recall
+    const role = LEVERS.ON && !(typeof MD_READY !== "undefined" && MD_READY && mdOn()) ? LEVERS.ROLE[leverKey(door.box)] : null;   // "Pull: toward a meaning" chosen in the menu: the levers do that instead   // round 86: what this lever does, pulled down
+    if (role && !d.reading && door.a >= DOOR.OPEN_DEG) {   // the lever's role wins over "down = forward"
+      if (role === "recall") { doorAngle(0); if (RECALL.ON) rcStart(); return; }
+      if (role === "nest") { doorAngle(0); if (!openNest()) popup(LEVERS.MSG_NEST, null); return; }
+      if (role === "slot") { doorAngle(0); slotNext(1); return; }
+    }
+    if (!LEVERS.ON && RECALL.ON && rc.on && dhIsTop(door.box) && door.a >= DOOR.OPEN_DEG) { doorAngle(0); rcStart(); return; }   // round 78: a top lever, pulled down: recall
     if (d.reading) { const a = door.a, step = READ.LEVER === "quote" ? rdJump : rrSentence; doorAngle(0); if (a <= -HISTORY.BACK_DEG) step(-1); else if (a >= DOOR.OPEN_DEG) step(1); return; }   // round 43
     if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
-    if (d.fwd && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
+    if (d.fwd && !role && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
     if (typeof MD_READY !== "undefined" && MD_READY && mdRelease(d)) return;   // round 70: through the door toward that handle's meaning
-    if (d.open && door.a >= DOOR.OPEN_DEG && !(typeof MD_READY !== "undefined" && MD_READY && mdOn())) { doorOpen(); return; }
+    if (d.open && door.a >= DOOR.OPEN_DEG && !(typeof MD_READY !== "undefined" && MD_READY && mdOn())) { door.swing = role === "door"; doorOpen(); door.swing = false; return; }   // round 86: the door lever swings
     if (!d.open && d.dy > 12) { buzz(DOOR.HAPTIC_LOCKED); popup(d.fwdLater ? HISTORY.MSG_FWD_LOCKED : DOOR.MSG_LOCKED, null); }
     doorAngle(0);
   };
@@ -10812,7 +10836,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
     ccDebug() { const run = stCur.run; if (!run) return null; const fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize); return { fs, n: run.all.length, rects: run.all.map(x => [x.textContent].concat(ccRects(x).map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]), [x.getBoundingClientRect().left, x.getBoundingClientRect().width].map(Math.round))), B: ccLines(run, fs).map(b => [Math.round(b.l), Math.round(b.t), Math.round(b.r), Math.round(b.b)]), clip: run.clip ? run.clip.getBoundingClientRect().left : null, hidden: stFrame.hidden }; },
     axScrubTo(k, p) { ax.drag = {}; if (!axBegin(k)) return false; axScrub(k, p); axEnd(k); ax.drag = null; return true; }, axIndexAt, rrSentencesOf(t) { const p = document.createElement("p"); p.innerHTML = t.split(" ").map(w => '<span class="rw">' + w + "</span>").join(" "); return rrSentences([...p.querySelectorAll(".rw")]).map(([a, b]) => t.split(" ").slice(a, b).join(" ")); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
-    SYMBI, setSymbi, symbiSwap, syCancel, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    SYMBI, setSymbi, symbiSwap, syCancel, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
