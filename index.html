@@ -698,6 +698,8 @@ eBook #29765. Public domain.
     width: var(--row-w) !important; height: var(--row-h, 22px) !important; border-radius: calc(var(--row-h, 22px) / 2) !important; }
   body.row-bar :is(#roll-btn, #poke-btn, #edit-btn, #nest-btn, #search-btn, #qnav-btn) svg { width: var(--row-icon, 14px) !important; height: var(--row-icon, 14px) !important; }
   body.row-bar :is(#roll-btn, #poke-btn, #edit-btn, #nest-btn, #search-btn, #qnav-btn)::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--row-hit, 0px) / -2); bottom: calc(var(--row-hit, 0px) / -2); }
+  body.row-floor.row-bar :is(#roll-btn, #poke-btn, #edit-btn, #nest-btn, #search-btn, #qnav-btn) { top: calc(100% - var(--row-floor, 23px) - env(safe-area-inset-bottom)) !important; }   /* round 87: on the floor */
+  body.row-floor .va { bottom: calc(var(--va-floor, 44px) + env(safe-area-inset-bottom)); }
   body.st-snap .slide, body.st-snap .slide *, body.st-snap #st-frame, body.st-snap #st-frame * { transition: none !important; }   /* round 61: a counted finish snaps back */
   /* round 60: the run, the sixth round button (Jordan: "Make it a button right here") */
   #qnav-btn {
@@ -6053,6 +6055,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const pEl = rrPara(rr.p); if (!pEl) return;
     const ws = rrWords(pEl); rr.n = len || rrLen(ws, rr.w);
     for (let k = rr.w; k < rr.w + rr.n; k++) ws[k].classList.add("on");
+    if (typeof oneOn === "function" && oneOn()) oneRender();   // round 88
     const first = ws[rr.w]; if (!first) return;
     const mk = first.closest("mark.rd-q"); rd.el.style.setProperty("--rd-glow", mk ? getComputedStyle(mk).getPropertyValue("--glow") : "#ffd76a");
     if (keep !== false) { const r = first.getBoundingClientRect(), br = rdBody.getBoundingClientRect(), y = (r.top - br.top) / rdBody.clientHeight;
@@ -6263,6 +6266,72 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rd.obs = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) rdMore(x.target.dataset.more === "up" ? -1 : 1); }), { root: rdBody, rootMargin: "600px 0px" });
     rdCol.querySelectorAll(".rd-more").forEach(m => rd.obs.observe(m));
   }
+  // round 88 (Jordan): "Build B, one sentence at a time" in the whole work. The book walks by sentence between the four levers: the sentence
+  // large in the middle, the one before and the one after faint above and below, a thin gold line for how far through the book. A tap on the
+  // title switches between this and the page. Levers here: the pair below, the next (down) or previous (up) sentence; the pair above, the next
+  // or previous paragraph. A swipe up or down on the sentence steps too.
+  var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260,
+    CAP: (p, n) => "paragraph " + (p + 1) + " of " + n, SHOW_CAP: true };
+  var one = { on: ONE.DEFAULT, el: null, sent: null, prev: null, next: null, bar: null, cap: null, key: "" };
+  try { const v = localStorage.getItem(ONE.KEY); if (v === "0" || v === "1") one.on = v === "1"; } catch (err) { /* nothing saved */ }
+  { const st = document.createElement("style"); st.textContent =
+    "#rd-one { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: none; background: var(--rd-page, #f9dfc8); color: var(--rd-ink, #2a1a12); overflow: hidden; }" +
+    "#reader.rd-one-on #rd-one { display: flex; flex-direction: column; align-items: center; justify-content: center; } #reader.rd-one-on .rd-body { visibility: hidden; }" +
+    "#rd-one .o-bar { position: absolute; left: 0; top: 0; height: 2px; background: #c9a227; width: 0; transition: width .3s ease; }" +
+    "#rd-one .o-sent { margin: 0; padding: 0 26px; text-align: center; font: 600 " + ONE.FONT_PX + "px/1.42 var(--rd-font, system-ui), sans-serif; max-width: 640px; }" +
+    "#rd-one .o-prev, #rd-one .o-next { margin: 0; padding: 0 30px; text-align: center; font: 400 16px/1.4 var(--rd-font, system-ui), sans-serif; opacity: " + ONE.GHOST + "; max-width: 600px;" +
+    " display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: " + ONE.GHOST_LINES + "; overflow: hidden; min-height: 1.4em; }" +
+    "#rd-one .o-prev { margin-bottom: 96px; } #rd-one .o-next { margin-top: 96px; }" +
+    "#rd-one .o-cap { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 10px/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; opacity: .5; }" +
+    "#reader .rd-t { cursor: pointer; }";
+    document.head.appendChild(st);
+    const el = one.el = document.createElement("div"); el.id = "rd-one";
+    el.innerHTML = '<i class="o-bar"></i><p class="o-prev"></p><p class="o-sent" aria-live="polite"></p><p class="o-next"></p><p class="o-cap"></p>';
+    rd.el.appendChild(el); one.sent = el.querySelector(".o-sent"); one.prev = el.querySelector(".o-prev"); one.next = el.querySelector(".o-next"); one.bar = el.querySelector(".o-bar"); one.cap = el.querySelector(".o-cap");
+    let y0 = null;
+    el.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) >= ONE.SWIPE_PX) rrSentence(dy < 0 ? 1 : -1); }, { passive: true });
+    el.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > 20) { e.preventDefault(); rrSentence(e.deltaY > 0 ? 1 : -1); } }, { passive: false });
+    one.next.addEventListener("click", () => rrSentence(1)); one.prev.addEventListener("click", () => rrSentence(-1));
+    rd.el.querySelector(".rd-t").addEventListener("click", () => setOne());
+  }
+  function oneOn() { return ONE.ON && one.on && !rd.el.hidden && !!rd.paras; }
+  function oneText(ws, a, b) { if (!ws[a] || !ws[b - 1]) return ""; const r = document.createRange(); r.setStartBefore(ws[a]); r.setEndAfter(ws[b - 1]); const f = r.cloneContents(); f.querySelectorAll("br").forEach(x => x.replaceWith(" ")); return (f.textContent + rrTail(ws[b - 1])).replace(/\s+/g, " ").trim(); }
+  function oneNear(p, dir) {                                 // the sentence just before (-1) or after (+1) the paragraph p, if it is on the page
+    for (let i = p + dir; i >= rd.lo && i < rd.hi; i += dir) { const q = rrPara(i); if (!q) return ""; const ws = rrWords(q); if (!ws.length) continue; const ss = rrSentences(ws), s = dir < 0 ? ss[ss.length - 1] : ss[0]; return oneText(ws, s[0], s[1]); }
+    return "";
+  }
+  function oneRender() {
+    if (!oneOn() || rr.p < 0) return;
+    const pEl = rrPara(rr.p); if (!pEl) return; const ws = rrWords(pEl), ss = rrSentences(ws), k = Math.max(0, ss.findIndex(x => rr.w >= x[0] && rr.w < x[1])), s = ss[k];
+    const key = rr.p + ":" + s[0], txt = oneText(ws, s[0], s[1]);
+    one.el.style.top = rd.el.querySelector(".rd-h").offsetHeight + "px";
+    if (key !== one.key) {
+      const dir = one.key ? (rr.p > +one.key.split(":")[0] || (rr.p === +one.key.split(":")[0] && s[0] > +one.key.split(":")[1]) ? 1 : -1) : 0; one.key = key;
+      one.sent.textContent = txt;
+      one.prev.textContent = k > 0 ? oneText(ws, ss[k - 1][0], ss[k - 1][1]) : oneNear(rr.p, -1);
+      one.next.textContent = k < ss.length - 1 ? oneText(ws, ss[k + 1][0], ss[k + 1][1]) : oneNear(rr.p, 1);
+      if (dir && !calm()) one.sent.animate([{ opacity: 0, transform: "translateY(" + (dir * 14) + "px)" }, { opacity: 1, transform: "none" }], { duration: ONE.RISE_MS, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    one.bar.style.width = (100 * (rr.p + 1) / Math.max(1, rd.paras.length)).toFixed(2) + "%";
+    one.cap.textContent = ONE.SHOW_CAP ? ONE.CAP(rr.p, rd.paras.length) : "";
+  }
+  function oneStart(tries) {                                 // in a freshly opened work: light the sentence you came in on
+    if (!oneOn()) return; if (rr.p >= 0) { oneRender(); return; }
+    if (rrSentence(1)) { oneRender(); return; }
+    if ((tries || 0) < 20) setTimeout(() => oneStart((tries || 0) + 1), 150);
+  }
+  function oneParaStep(dir) {                                // the pair above: the next or previous paragraph, at its first sentence
+    if (rr.p < 0 && !rrSentence(1)) return false;
+    let i = rr.p + dir; while (i >= 0 && i < rd.paras.length) { if (i >= rd.hi) rdMore(1); if (i < rd.lo) rdMore(-1); const q = rrPara(i); if (q && rrWords(q).length) break; i += dir; }
+    if (i < 0 || i >= rd.paras.length) return false;
+    const ws = rrWords(rrPara(i)), ss = rrSentences(ws); rr.p = i; rr.w = 0; rr.lever = !roll.on; rrShow(true, ss[0][1] - ss[0][0]); return true;
+  }
+  function setOne(on) {
+    one.on = on === undefined ? !one.on : !!on; try { localStorage.setItem(ONE.KEY, one.on ? "1" : "0"); } catch (err) { /* private mode */ }
+    rd.el.classList.toggle("rd-one-on", ONE.ON && one.on); one.key = ""; if (one.on) oneStart(); return one.on;
+  }
+  rd.el.classList.toggle("rd-one-on", ONE.ON && one.on);
   async function openReader(e) {                             // the quote becomes a door: its whole work, here, at its sentence
     const q = e && e.uid ? SCROLIO.qpos[e.uid] : null;
     if (!READ.ON || !q) return false;
@@ -6285,6 +6354,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const i = rdFind(a); rdRender(Math.max(0, i - READ.CHUNK), Math.min(rd.paras.length, i + READ.CHUNK));
     const m = rdCol.querySelector('mark.rd-q[data-uid="' + e.uid + '"]') || rdCol.querySelector('p[data-i="' + i + '"]');
     if (m) { const r = m.getBoundingClientRect(), br = rdBody.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - rdBody.clientHeight * 0.32; }
+    one.key = ""; rd.el.classList.toggle("rd-one-on", ONE.ON && one.on); if (oneOn()) requestAnimationFrame(() => oneStart());   // round 88
     return true;
   }
   function closeReader(quiet, fromPop) {
@@ -7673,16 +7743,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const reading = !rd.el.hidden && !!rd.paras;               // round 41: inside the whole work the levers measure the paragraph rolled, or the book
     const slot = list.length ? slots[current - winStart] : null, el = reading ? rdLeverEl() : slot && !slot.hidden ? stripOf(slot) : null;
     const show = door.on && !!el && !ball && (reading || (!strip.portal && rd.el.hidden));
-    dhs.forEach(h => { const hide = !show || (dhIsR(h) && !DOOR.MIRROR.ON) || (dhIsTop(h) && !(DOOR.TOP && DOOR.TOP.ON && (!reading || DOOR.TOP.READER))); if (h.hidden !== hide) h.hidden = hide; });
+    dhs.forEach(h => { const hide = !show || (dhIsR(h) && !DOOR.MIRROR.ON) || (dhIsTop(h) && !(DOOR.TOP && DOOR.TOP.ON && (!reading || DOOR.TOP.READER || oneOn()))); if (h.hidden !== hide) h.hidden = hide; });
     if (!show) { document.body.classList.remove("door-progress"); starTick(false); return; }
     const MIR = DOOR.MIRROR && DOOR.MIRROR.ON, U = DOOR.UNDERLINE, run = U && U.ON && roll.on && !MIR ? doorRun(el) : null;   // round 34: the words being rolled
     if (!door.busy && !(typeof ln !== "undefined" && ln && ln.active && LINE.HOLD_LEVERS)) {   // round 75: the levers hold still while the line runs
-      const r = el.getBoundingClientRect(), low = reading ? innerHeight * READ.LEVER_Y - DOOR.BELOW_GAP : DOOR.PLACE === "below" ? doorBelow(slot) : null;
+      const oneR = reading && oneOn() && one.sent.textContent ? one.sent.getBoundingClientRect() : null;   // round 88: around the one sentence
+      const r = oneR || el.getBoundingClientRect(), low = oneR ? oneR.bottom : reading ? innerHeight * READ.LEVER_Y - DOOR.BELOW_GAP : DOOR.PLACE === "below" ? doorBelow(slot) : null;
       const base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : low !== null ? low + DOOR.BELOW_GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
-      const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, base));
+      const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, reading || !ROW.FLOOR ? 1e9 : rowTop() - ROW.CLEAR - 14 - (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K, base));   // round 87: room for the − above the row
       if (Math.abs(y - door.y) > 0.5) { door.y = y; dhs.forEach(h => { if (!dhIsTop(h)) h.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
       if (FOLD.ON && FOLD.OUTSIDE) { const fb = slot.querySelector(":scope > .fold"), lv = dhs.some(h => !dhIsTop(h) && !h.hidden && !h.classList.contains("dh-tucked"));   // round 80: the dash, under the levers
-        if (fb) { const t = lv ? (door.y + (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K + FOLD.OUT_GAP - slot.getBoundingClientRect().top).toFixed(1) + "px" : ""; if (fb.style.top !== t) fb.style.top = t; } }
+        if (fb) { const st = slot.getBoundingClientRect().top, want = lv ? door.y + (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K + FOLD.OUT_GAP : null, cap = rowTop() - ROW.CLEAR - fb.offsetHeight;   // round 87: never inside the row
+          const t = want === null ? "" : (Math.min(want, cap) - st).toFixed(1) + "px"; if (fb.style.top !== t) fb.style.top = t; } }
       const yt = doorTopY(slot, reading, r);                // round 69: the pair above, just over the quote
       const room = !Number.isNaN(yt); [dhT, dhTR].forEach(h => h.classList.toggle("dh-cramped", !room));
       if (yt !== null && room && Math.abs(yt - door.yt) > 0.5) { door.yt = yt; [dhT, dhTR].forEach(h => { h.style.top = (yt - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
@@ -7972,7 +8044,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (role === "slot") { doorAngle(0); slotNext(1); return; }
     }
     if (!LEVERS.ON && RECALL.ON && rc.on && dhIsTop(door.box) && door.a >= DOOR.OPEN_DEG) { doorAngle(0); rcStart(); return; }   // round 78: a top lever, pulled down: recall
-    if (d.reading) { const a = door.a, step = READ.LEVER === "quote" ? rdJump : rrSentence; doorAngle(0); if (a <= -HISTORY.BACK_DEG) step(-1); else if (a >= DOOR.OPEN_DEG) step(1); return; }   // round 43
+    if (d.reading) { const a = door.a, step = oneOn() && ONE.TOP === "paragraph" && dhIsTop(door.box) ? oneParaStep : READ.LEVER === "quote" ? rdJump : rrSentence; /* round 88: above, by paragraph */ doorAngle(0); if (a <= -HISTORY.BACK_DEG) step(-1); else if (a >= DOOR.OPEN_DEG) step(1); return; }   // round 43
     if (HISTORY.ON && door.a <= -HISTORY.BACK_DEG) { doorAngle(0); histStep(-1); return; }   // round 29: up = back
     if (d.fwd && !role && door.a >= DOOR.OPEN_DEG) { doorAngle(0); histStep(1); return; }               // down, after going back = forward
     if (typeof MD_READY !== "undefined" && MD_READY && mdRelease(d)) return;   // round 70: through the door toward that handle's meaning
@@ -10499,7 +10571,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // round 61: the row of buttons as a slim bar (Jordan: "Make the row of buttons half the height and stretch end to end evenly"):
   // H: its height (the round buttons were 44); PAD: from the screen's edges; GAP: between buttons; ICON: icon size; HIT: extra touch
   // height above and below, so each is as easy to press as before. Hidden buttons give their room to the others.
-  const ROW = { ON: true, H: 22, PAD: 10, GAP: 6, ICON: 14, HIT: 22, IDS: ["roll-btn", "poke-btn", "edit-btn", "nest-btn", "search-btn", "qnav-btn"] };
+  const ROW = { ON: true, H: 22, PAD: 10, GAP: 6, ICON: 14, HIT: 22, IDS: ["roll-btn", "poke-btn", "edit-btn", "nest-btn", "search-btn", "qnav-btn"],
+    FLOOR: true, FLOOR_GAP: 12, VA_GAP: 10, CLEAR: 10 };   // round 87: FLOOR = the row sits on the bottom of the screen, FLOOR_GAP px up; the v/a readout and the "−" (CLEAR px) stay above it
+  if (ROW.FLOOR) { document.body.classList.add("row-floor"); const R = document.documentElement.style; R.setProperty("--row-floor", (ROW.FLOOR_GAP + ROW.H / 2) + "px"); R.setProperty("--va-floor", (ROW.FLOOR_GAP + ROW.H + ROW.VA_GAP) + "px"); }
+  function rowTop() {                                        // round 87: the top of the bottom row, while it shows (else the bottom of the screen)
+    if (!ROW.FLOOR || document.body.classList.contains("fold-shut")) return innerHeight;
+    const b = document.getElementById("roll-btn"); if (!b || b.offsetParent === null) return innerHeight; const r = b.getBoundingClientRect(); return r.height ? r.top : innerHeight; }
   function rowPlace() {
     document.body.classList.toggle("row-bar", !!ROW.ON); if (!ROW.ON) return;
     const R = document.documentElement.style, bs = ROW.IDS.map(id => document.getElementById(id)).filter(b => b && !b.hidden && getComputedStyle(b).display !== "none");
@@ -10836,7 +10913,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
     ccDebug() { const run = stCur.run; if (!run) return null; const fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize); return { fs, n: run.all.length, rects: run.all.map(x => [x.textContent].concat(ccRects(x).map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]), [x.getBoundingClientRect().left, x.getBoundingClientRect().width].map(Math.round))), B: ccLines(run, fs).map(b => [Math.round(b.l), Math.round(b.t), Math.round(b.r), Math.round(b.b)]), clip: run.clip ? run.clip.getBoundingClientRect().left : null, hidden: stFrame.hidden }; },
     axScrubTo(k, p) { ax.drag = {}; if (!axBegin(k)) return false; axScrub(k, p); axEnd(k); ax.drag = null; return true; }, axIndexAt, rrSentencesOf(t) { const p = document.createElement("p"); p.innerHTML = t.split(" ").map(w => '<span class="rw">' + w + "</span>").join(" "); return rrSentences([...p.querySelectorAll(".rw")]).map(([a, b]) => t.split(" ").slice(a, b).join(" ")); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
-    SYMBI, setSymbi, symbiSwap, syCancel, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    SYMBI, setSymbi, symbiSwap, syCancel, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
