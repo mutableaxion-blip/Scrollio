@@ -6296,9 +6296,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     ICONS: { quotes: '<path fill="currentColor" stroke="none" d="M3.2 15v-3.4c0-3.3 1.6-5.6 4.7-6.8l.7 1.5c-1.6.8-2.4 1.9-2.5 3.3h2.6V15zM11.3 15v-3.4c0-3.3 1.6-5.6 4.7-6.8l.7 1.5c-1.6.8-2.4 1.9-2.5 3.3h2.6V15z"/>',
       books: '<path d="M10 5.7C8.3 4.5 6 4.1 3 4.3v10.5c3-.2 5.3.2 7 1.4 1.7-1.2 4-1.6 7-1.4V4.3c-3-.2-5.3.2-7 1.4zM10 5.7v10.5"/>',
       write: '<path d="M16.8 3.2C11.200 3.900 7.300 7.300 5.500 12.800L4 17M5.5 12.8c3.300.300 6.100-1 8.100-3.700M16.8 3.200c.3 2.500-.7 4.600-3.200 5.900M9 8.500l1.500 1.300"/>' }, ICON_PCT: 46,
-    MSG_WRITE: "the writing page comes next", MSG_NONE: "no place kept yet: open a work and read", T_PLACES: "Keep reading", T_LIB: "Library", T_STREAMS: "Streams",
+    MSG_NONE: "no place kept yet: open a work and read", T_PLACES: "Keep reading", T_LIB: "Library", T_STREAMS: "Streams",
     SIDE_LABEL: s => "Bar: " + (s === "r" ? "right" : "left") + " side" };
-  var bar = { side: BAR.SIDE, el: null, tab: null, plaque: null, on: false, idle: 0, places: {}, saveT: 0, held: false };
+  var bar = { side: BAR.SIDE, el: null, tab: null, plaque: null, kind: "", on: false, idle: 0, places: {}, saveT: 0, held: false };
   try { const v = localStorage.getItem(BAR.KEY_SIDE); if (v === "l" || v === "r") bar.side = v; const p = JSON.parse(localStorage.getItem(BAR.KEY_PLACES) || "null"); if (p && typeof p === "object") bar.places = p; } catch (err) { /* nothing saved */ }
   function placeList() { return Object.values(bar.places).filter(x => x && x.key && x.uid).sort((a, b) => b.t - a.t); }
   function placeStore() { const L = placeList(); L.slice(BAR.PLACES_MAX).forEach(x => delete bar.places[x.key]); try { localStorage.setItem(BAR.KEY_PLACES, JSON.stringify(bar.places)); } catch (err) { /* private mode */ } }
@@ -6313,7 +6313,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     for (const p of rdCol.querySelectorAll("p[data-i]")) if (p.getBoundingClientRect().bottom > top) { placeNote(+p.dataset.i, 0, p.textContent.slice(0, 80)); break; }
   }
   async function placeGo(key) {                              // back to the exact sentence
-    const pl = bar.places[key], e = pl && rdEntry.get(pl.uid); if (!e) return false;
+    const pl = typeof key === "object" ? key : bar.places[key], e = pl && rdEntry.get(pl.uid); if (!e) return false; wrClose();   /* round 96: a place can also be handed over whole; the writing page steps aside */
     if (rd.el.hidden || rd.key !== pl.key) { const ok = await openReader(e); if (!ok || !rd.paras || rd.key !== pl.key) return false; }
     const p = Math.max(0, Math.min(rd.paras.length - 1, pl.p)); rdRender(Math.max(0, p - READ.CHUNK), Math.min(rd.paras.length, p + READ.CHUNK));
     const pEl = rrPara(p); if (!pEl) return true; const br = rdBody.getBoundingClientRect(); rdBody.scrollTop += pEl.getBoundingClientRect().top - br.top - rdBody.clientHeight * 0.32;
@@ -6322,18 +6322,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function barIdle() { clearTimeout(bar.idle); if (bar.on && BAR.IDLE_MS) bar.idle = setTimeout(() => barHide(), BAR.IDLE_MS); }
   function barShow() { if (!bar.el) return; barTools(); bar.on = true; bar.el.classList.add("on"); bar.tab.setAttribute("aria-expanded", "true"); barIdle(); }
-  function barHide() { if (!bar.el) return; bar.on = false; bar.el.classList.remove("on"); bar.plaque.hidden = true; bar.tab.setAttribute("aria-expanded", "false"); clearTimeout(bar.idle); }
+  function barHide() { if (!bar.el) return; bar.on = false; bar.el.classList.remove("on"); bar.plaque.hidden = true; bar.kind = ""; bar.tab.setAttribute("aria-expanded", "false"); clearTimeout(bar.idle); }
   function barChose() { if (BAR.HIDE_AFTER) setTimeout(barHide, 220); else barIdle(); }
   function barIcon(k) { return '<svg class="b-sym" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BAR.ICONS[k] + "</svg>"; }
   function barOrb(kind, icon) { return '<span class="b-orb"><u style="background:radial-gradient(circle at 35% 30%,#fff 0,#fff 12%,' + BAR.GEMS[kind] + ' 48%,rgba(0,0,0,.55) 130%)"></u>' + (icon || "") + "</span>"; }
   function barTools() {                                      // an orb for each of the row's buttons that is in use just now
-    const row = bar.el.querySelector(".b-in"), reading = !rd.el.hidden; row.querySelectorAll(".b-tool").forEach(x => x.remove());
+    const row = bar.el.querySelector(".b-in"), reading = !rd.el.hidden; row.querySelectorAll(".b-tool").forEach(x => x.remove()); if (wr.open) return;   /* the writing page has its own tools */
     BAR.TOOLS.forEach(id => { const o = document.getElementById(id); if (!o || o.hidden) return; if (reading ? !["roll-btn", "view-btn"].includes(id) : id === "view-btn") return;
       const b = document.createElement("button"); b.type = "button"; b.className = "b-it b-tool"; b.dataset.for = id; b.setAttribute("aria-label", o.getAttribute("aria-label") || o.title || id); if (o.getAttribute("aria-pressed") === "true") b.classList.add("lit");
       b.innerHTML = barOrb("tool", o.innerHTML); row.appendChild(b); });
   }
-  function barPlaque(kind) {                                 // the carved plaque over the bar: places and library, or the feed's streams
-    const P = bar.plaque, E = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); let h = "";
+  function barPlaque(kind, keep) {                           // the carved plaque over the bar: places and library, the feed's streams, or the quill's (round 96)
+    const P = bar.plaque, top0 = keep ? bar.plaque.scrollTop : 0, E = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); let h = "";
     if (kind === "books") { const L = placeList(); h += "<h3>" + E(BAR.LABELS.books) + '</h3><div class="b-sec">' + E(BAR.T_PLACES) + "</div>";
       if (!L.length) h += '<p class="b-none">' + E(BAR.MSG_NONE) + "</p>";
       L.forEach((x, i) => { h += '<div class="b-row' + (i ? "" : " last") + '" data-place="' + E(x.key) + '"><svg class="b-ring" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M16.2 6.2a7.3 7.3 0 1 0 1.1 3.8"/><circle cx="16.6" cy="6.6" r="1.5" fill="currentColor" stroke="none"/></svg>' +
@@ -6341,10 +6341,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       const first = new Map(); Object.keys(SCROLIO.qpos).forEach(uid => { const k = SCROLIO.qpos[uid][0]; if (!first.has(k) && rdEntry.has(uid)) first.set(k, uid); });
       const lib = [...first.keys()].map(k => ({ k, w: SCROLIO.works[k] || [null, k, ""] })).sort((a, b) => String(a.w[1] || a.w[2]).localeCompare(String(b.w[1] || b.w[2])));
       h += '<div class="b-sec">' + E(BAR.T_LIB) + " · " + lib.length + '</div><div class="b-lib">' + lib.map(x => '<button type="button" data-work="' + E(first.get(x.k)) + '"><b>' + E(x.w[1] || x.w[2]) + "</b>" + (x.w[1] && x.w[2] ? "<span>" + E(x.w[2]) + "</span>" : "") + "</button>").join("") + "</div>"; }
+    else if (kind === "write") h += wrPlaque(E);
     else { h += "<h3>" + E(BAR.T_STREAMS) + '</h3><div class="b-chips">' + DOOR.FEEDS.map((f, i) => '<button type="button" data-feed="' + i + '"' + ((journeyActive() ? "journey" : mode) === f[1] ? ' class="on"' : "") + ">" + E(f[0]) + "</button>").join("") + "</div>"; }
-    P.innerHTML = h; P.hidden = false; P.scrollTop = 0; barIdle();
+    P.innerHTML = h; P.hidden = false; P.scrollTop = top0; bar.kind = kind; barIdle(); if (kind === "write" && wr.ready && !keep) wrPost({ type: "state" });
   }
-  function barFeed(f) { if (!rd.el.hidden) closeReader(); if ((journeyActive() ? "journey" : mode) === f[1]) return; setTimeout(() => { door.swing = true; try { doorOpen(f); } finally { door.swing = false; } }, rd.el.hidden ? 0 : 60); }
+  function barFeed(f) { wrClose(); if (!rd.el.hidden) closeReader(); if ((journeyActive() ? "journey" : mode) === f[1]) return; setTimeout(() => { door.swing = true; try { doorOpen(f); } finally { door.swing = false; } }, rd.el.hidden ? 0 : 60); }
   function barSide(s) { bar.side = s === undefined ? (bar.side === "l" ? "r" : "l") : (s === "r" ? "r" : "l"); try { localStorage.setItem(BAR.KEY_SIDE, bar.side); } catch (err) { /* private mode */ }
     if (bar.el) { bar.el.dataset.side = bar.side; bar.tab.dataset.side = bar.side; } const c = document.querySelector("#sheet [data-barside]"); if (c) c.textContent = BAR.SIDE_LABEL(bar.side); return bar.side; }
   requestAnimationFrame(function barBoot() {                 // made once the levers' carving is there to borrow
@@ -6387,24 +6388,113 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     let holdT = 0; const stop = () => clearTimeout(holdT);
     el.addEventListener("pointerdown", e => { barIdle(); const it = e.target.closest(".b-it"); bar.held = false; stop(); if (!it) return;
       if (it.dataset.for) { const o = document.getElementById(it.dataset.for); if (o) o.dispatchEvent(new PointerEvent("pointerdown", { bubbles: false })); }   /* not bubbling: only the button itself should hear it */
-      else if (it.dataset.item !== "write") holdT = setTimeout(() => { bar.held = true; barPlaque(it.dataset.item); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } }, BAR.HOLD_MS); });
+      else holdT = setTimeout(() => { bar.held = true; barPlaque(it.dataset.item); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } }, BAR.HOLD_MS); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(t => el.addEventListener(t, e => { stop(); const it = e.target.closest && e.target.closest(".b-tool"), o = it && document.getElementById(it.dataset.for); if (o) o.dispatchEvent(new PointerEvent(t, { bubbles: false })); }));
     el.querySelector(".b-scroll").addEventListener("scroll", () => { stop(); barIdle(); }, { passive: true }); el.addEventListener("contextmenu", e => e.preventDefault());
     el.addEventListener("click", e => { const it = e.target.closest(".b-it"); if (!it) return;
       if (it.dataset.for) { const o = document.getElementById(it.dataset.for); if (o) o.click(); barChose(); return; }
       if (bar.held) { bar.held = false; return; } const k = it.dataset.item;
-      if (k === "write") { popup(BAR.MSG_WRITE, null); barChose(); }
+      if (k === "write") { if (wr.open) wrClose(); else wrOpen(); barChose(); }
       else if (k === "quotes") { barFeed(DOOR.FEEDS.find(f => f[1] === BAR.QUOTES_MODE) || DOOR.FEEDS[0]); barChose(); }
       else { const L = placeList(); if (L.length) { placeGo(L[0].key); barChose(); } else barPlaque("books"); } });
-    P.addEventListener("click", e => { barIdle(); const x = e.target.closest("[data-forget]"), r = e.target.closest("[data-place]"), w = e.target.closest("[data-work]"), f = e.target.closest("[data-feed]");
+    P.addEventListener("click", e => { barIdle(); if (wrPlaqueClick(e)) return; const x = e.target.closest("[data-forget]"), r = e.target.closest("[data-place]"), w = e.target.closest("[data-work]"), f = e.target.closest("[data-feed]");
       if (x) { delete bar.places[x.dataset.forget]; placeStore(); barPlaque("books"); return; }
-      if (r) { placeGo(r.dataset.place); barChose(); } else if (w) { const en = rdEntry.get(w.dataset.work); if (en) openReader(en); barChose(); } else if (f) { barFeed(DOOR.FEEDS[+f.dataset.feed]); barChose(); } });
+      if (r) { placeGo(r.dataset.place); barChose(); } else if (w) { const en = rdEntry.get(w.dataset.work); wrClose(); if (en) openReader(en); barChose(); } else if (f) { barFeed(DOOR.FEEDS[+f.dataset.feed]); barChose(); } });
     P.addEventListener("scroll", barIdle, { passive: true });
     document.addEventListener("pointerdown", e => { if (bar.on && e.isTrusted && !e.target.closest("#bar, #bar-plaque, #bar-tab, #run-pick")) barHide(); }, true);   /* a real touch elsewhere, not one the bar passed on to a tool */
     rdBody.addEventListener("scroll", () => { clearTimeout(bar.scT); bar.scT = setTimeout(placeScroll, 700); }, { passive: true });
     const sheetEl = document.getElementById("sheet"), anchor = sheetEl && sheetEl.querySelector("[data-recalltop]");   // its side: one more choice among the door handle's
     if (anchor) { const c = document.createElement("button"); c.type = "button"; c.dataset.barside = "1"; c.textContent = BAR.SIDE_LABEL(bar.side); anchor.after(c); sheetEl.addEventListener("click", ev => { if (ev.target.closest("[data-barside]")) barSide(); }); }
   });
+  // round 96 (Jordan): Write and Remix. The quill orb opens Leeriana's writing page inside Readfeed: the whole of it, unchanged, in a frame (its file,
+  // leeriana.html, sits beside Readfeed; in the app it is packed in). Hold the quill for the plaque: the sentence at hand (the quote you stopped on, or the
+  // sentence lit in a work) can be added to the piece you are writing or begin a new piece, and your pieces are listed to open. Each added sentence keeps
+  // where it came from; a tap on it in the writing page offers the way back to that exact place. The works themselves are never changed.
+  // Sentences added while the writing page is shut wait in a queue and are set down when it opens. Everything adjustable: WRITE.
+  var WRITE = { ON: true, SRC: "leeriana.html", KEEP: true, Z: 46, READY_MS: 30000, KEY_QUEUE: "lexicon-feed-write-queue", KEY_DOCS: "lexicon-feed-write-docs", QUEUE_MAX: 500, SNIP: 10, SRC_MS: 7000, LIST: 40,
+    T: { head: "Write", remix: "Remix", pieces: "Pieces", add: t => "Add to “" + t + "”", addNew: "Add to the new piece", addAny: "Add to your piece", fresh: "Begin a new piece with it", blank: "New blank page", open: "Open the writing page",
+      none: "Stop on a quote, or light a sentence in a work, and it can be added here", loading: "Opening the writing page…", missing: "The writing page could not be opened. Its file, leeriana.html, should sit beside Readfeed.",
+      added: t => "added to “" + t + "”", waiting: n => "kept for your piece · " + n + " waiting", waitNote: n => n + " waiting to be set down when the page opens", gone: "that place could not be found", back: "↗" } };
+  var wr = { el: null, frame: null, load: null, chip: null, ready: false, open: false, failed: false, queue: [], sent: 0, docs: [], doc: null, readyT: 0, chipT: 0, token: 0, src: null };
+  try { const q = JSON.parse(localStorage.getItem(WRITE.KEY_QUEUE) || "null"); if (Array.isArray(q)) wr.queue = q; const d = JSON.parse(localStorage.getItem(WRITE.KEY_DOCS) || "null"); if (d && Array.isArray(d.docs)) { wr.docs = d.docs; wr.doc = d.doc || null; } } catch (err) { /* nothing kept */ }
+  { const st = document.createElement("style");             // its look, there from the start (the plaque uses it before the page is ever opened)
+    st.textContent = "#write { position: fixed; inset: 0; z-index: " + WRITE.Z + "; background: var(--st-page, #f9dfc8); } #write[hidden] { display: none; } #write iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }" +
+      "#write .w-load { position: absolute; left: 24px; right: 24px; top: 42%; text-align: center; font: 500 13px/1.5 system-ui, sans-serif; letter-spacing: .04em; color: color-mix(in srgb, var(--st-ink, #2a1a12) 70%, transparent); } #write .w-load[hidden] { display: none; }" +
+      "#write-src { position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 28px); z-index: 2; display: flex; gap: 8px; align-items: baseline; padding: 8px 14px; border-radius: 999px; border: 1px solid #e0b253; background: linear-gradient(180deg, #6b4520, #3a2410); color: #f7e6c4; font: 500 12.5px/1.25 system-ui, sans-serif; box-shadow: 0 4px 14px rgba(40, 20, 5, .4); cursor: pointer; appearance: none; -webkit-appearance: none; }" +
+      "#write-src[hidden] { display: none; } #write-src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #write-src b { flex: none; color: #f3d27a; font-weight: 600; }" +
+      "body.writing :is(#bar-tab, #bar, #bar-plaque) { z-index: " + (WRITE.Z + 1) + "; } body.writing #toast { z-index: " + (WRITE.Z + 2) + "; }" +
+      "#bar-plaque .b-here { padding: 2px 2px 4px; } #bar-plaque .b-here b { display: block; font: 500 13px/1.35 Georgia, serif; color: #ffe7a6; } #bar-plaque .b-here span { display: block; margin-top: 2px; font: 400 11px/1.3 system-ui, sans-serif; opacity: .72; } #bar-plaque .b-wait { margin: 2px 0 0; font: 400 11px/1.3 system-ui, sans-serif; opacity: .7; }";
+    document.head.appendChild(st); }
+  function wrKeep() { try { localStorage.setItem(WRITE.KEY_QUEUE, JSON.stringify(wr.queue.slice(-WRITE.QUEUE_MAX))); localStorage.setItem(WRITE.KEY_DOCS, JSON.stringify({ docs: wr.docs.slice(0, WRITE.LIST), doc: wr.doc })); } catch (err) { /* private mode */ } }
+  function wrHere() {                                        // the sentence at hand: lit in a work, or the quote the feed has stopped on
+    if (wr.open) return null;
+    if (!rd.el.hidden) { if (rr.p < 0 || !rd.key) return null; const pEl = rrPara(rr.p), ws = pEl ? rrWords(pEl) : []; if (!ws.length) return null;
+      const ss = rrSentences(ws), s = ss.find(x => rr.w >= x[0] && rr.w < x[1]) || ss[0], text = oneText(ws, s[0], s[1]); if (!text) return null;
+      return { text, uid: rd.uid || "", src: rd.el.querySelector(".rd-t b").textContent, at: rd.key + ":" + rr.p + ":" + s[0] }; }
+    const c = list.length ? list[current] : 0; if (!(c < 0)) return null; const e = entryOf(c); if (!e || e.kind !== "sentence" || !e.text) return null;
+    return { text: String(e.text).replace(/\s+/g, " ").trim(), uid: e.uid || "", src: [e.author, e.work].filter(Boolean).join(" · "), at: "" };
+  }
+  function wrPost(m) { m.rf = 1; try { wr.frame.contentWindow.postMessage(m, "*"); return true; } catch (err) { return false; } }
+  function wrFlush() { if (!wr.ready || !wr.queue.length || wr.sent) return; wr.sent = wr.queue.length; wrPost({ type: "ops", ops: wr.queue.slice(0, wr.sent), token: ++wr.token }); }
+  function wrDo(ops, quiet) {                                // steps for the writing page: done now if it is up, else kept until it is
+    ops.forEach(o => wr.queue.push(o)); wrKeep(); const adds = wr.queue.filter(o => o.op === "add").length;
+    if (wr.ready) wrFlush(); if (!quiet && ops.some(o => o.op === "add")) popup(wr.ready ? WRITE.T.added(wrTitle()) : WRITE.T.waiting(adds), null);
+  }
+  function wrTitle() { return wr.queue.some(o => o.op === "new") ? "" : (wr.doc && wr.doc.title) || ""; }
+  function wrMake() {
+    if (wr.el) return; const el = wr.el = document.createElement("div"); el.id = "write"; el.hidden = true;
+    const load = wr.load = document.createElement("div"); load.className = "w-load"; load.textContent = WRITE.T.loading;
+    const f = wr.frame = document.createElement("iframe"); f.title = "The writing page"; f.setAttribute("allow", "clipboard-read; clipboard-write; microphone; fullscreen");
+    const chip = wr.chip = document.createElement("button"); chip.type = "button"; chip.id = "write-src"; chip.hidden = true;
+    chip.addEventListener("click", () => { const s = wr.src; chip.hidden = true; if (s) wrSource(s); });
+    el.append(load, f, chip); document.body.appendChild(el);
+    f.src = WRITE.SRC; wr.readyT = setTimeout(() => { if (!wr.ready) { wr.failed = true; load.textContent = WRITE.T.missing; } }, WRITE.READY_MS);
+  }
+  window.addEventListener("message", e => {                  // the writing page speaks
+    if (!wr.frame || e.source !== wr.frame.contentWindow) return; const m = e.data; if (!m || m.rf !== 1) return;
+    if (Array.isArray(m.docs)) wr.docs = m.docs; if (m.doc !== undefined) wr.doc = m.doc;
+    if (m.type === "ready") { wr.ready = true; wr.failed = false; clearTimeout(wr.readyT); wr.load.hidden = true; wrFlush(); }
+    else if (m.type === "done") { wr.queue.splice(0, wr.sent); wr.sent = 0; if (wr.queue.length) wrFlush(); }
+    else if (m.type === "source") wrChip(m);
+    wrKeep(); if (bar.kind === "write" && bar.plaque && !bar.plaque.hidden) barPlaque("write", true);
+  });
+  function wrOpen(ops) {                                     // the writing page comes up over everything but the bar
+    if (!WRITE.ON) return false; wrMake(); if (ops && ops.length) wrDo(ops, true);
+    wr.open = true; wr.el.hidden = false; document.body.classList.add("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.add("cur");
+    if (wr.ready) { wrFlush(); wrPost({ type: "state" }); } return true;
+  }
+  function wrClose() {
+    if (!wr.open) return false; wr.open = false; wr.el.hidden = true; wr.chip.hidden = true; document.body.classList.remove("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.remove("cur");
+    if (wr.ready) wrPost({ type: "leave" }); if (!WRITE.KEEP) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } return true;
+  }
+  function wrChip(m) { wr.src = { uid: m.uid, at: m.at, src: m.src }; wr.chip.textContent = ""; const s = document.createElement("span"); s.textContent = m.src || "source"; const b = document.createElement("b"); b.textContent = WRITE.T.back; wr.chip.append(s, b);
+    wr.chip.hidden = false; clearTimeout(wr.chipT); wr.chipT = setTimeout(() => { wr.chip.hidden = true; }, WRITE.SRC_MS); }
+  async function wrSource(s) {                               // back to where a sentence came from: its place in the work, or its quote in the feed
+    const at = String(s.at || "").split(":"), e = rdEntry.get(s.uid);
+    if (at.length === 3 && e) { wrClose(); const ok = await placeGo({ key: at[0], uid: s.uid, p: +at[1], w: +at[2] }); if (!ok) popup(WRITE.T.gone, null); return ok; }
+    const q = ENTRIES.find(x => x.uid === s.uid); if (!q) { popup(WRITE.T.gone, null); return false; }
+    wrClose(); if (!rd.el.hidden) closeReader(); let i = histIndex(list, q.id); if (i < 0) { fxClear(true); i = histIndex(list, q.id); } if (i < 0) { popup(WRITE.T.gone, null); return false; } jumpTo(i); return true;
+  }
+  function wrPlaque(E) {                                     // the quill's plaque: the sentence at hand, and your pieces
+    const h = wrHere(), t = wrTitle(), waiting = wr.ready ? 0 : wr.queue.filter(o => o.op === "add").length, snip = s => { const w = s.split(" "); return w.length > WRITE.SNIP ? w.slice(0, WRITE.SNIP).join(" ") + "…" : s; };
+    let o = "<h3>" + E(WRITE.T.head) + '</h3><div class="b-sec">' + E(WRITE.T.remix) + "</div>";
+    if (h) o += '<div class="b-here"><b>“' + E(snip(h.text)) + "”</b><span>" + E(h.src) + '</span></div><div class="b-chips"><button type="button" class="on" data-wadd="1">' + E(t ? WRITE.T.add(t) : wr.queue.some(x => x.op === "new") ? WRITE.T.addNew : WRITE.T.addAny) + '</button><button type="button" data-wnew="1">' + E(WRITE.T.fresh) + "</button></div>";
+    else o += '<p class="b-none">' + E(WRITE.T.none) + "</p>";
+    if (waiting) o += '<p class="b-wait">' + E(WRITE.T.waitNote(waiting)) + "</p>";
+    o += '<div class="b-sec">' + E(WRITE.T.pieces) + '</div><div class="b-lib"><button type="button" data-wblank="1"><b>＋ ' + E(WRITE.T.blank) + "</b></button>";
+    wr.docs.slice(0, WRITE.LIST).forEach(d => { let when = ""; try { when = d.modified ? new Date(d.modified).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""; } catch (err) { when = ""; }
+      o += '<button type="button" data-wdoc="' + E(d.id) + '"><b>' + E(d.title) + "</b>" + (wr.doc && wr.doc.id === d.id ? "<span>open</span>" : when ? "<span>" + E(when) + "</span>" : "") + "</button>"; });
+    if (!wr.docs.length) o += '<button type="button" data-wopen="1"><b>' + E(WRITE.T.open) + "</b></button>";
+    return o + "</div>";
+  }
+  function wrPlaqueClick(e) {                                // true when the tap was one of the quill plaque's own
+    const t = e.target, a = t.closest("[data-wadd]"), n = t.closest("[data-wnew]"), b = t.closest("[data-wblank]"), d = t.closest("[data-wdoc]"), o = t.closest("[data-wopen]"); if (!(a || n || b || d || o)) return false;
+    const h = (a || n) ? wrHere() : null;
+    if (a && h) wrDo([{ op: "add", item: h }]); else if (n && h) wrDo([{ op: "new" }, { op: "add", item: h }]);
+    else if (b) wrOpen([{ op: "new", focus: true }]); else if (d) wrOpen([{ op: "open", id: d.dataset.wdoc }]); else if (o) wrOpen();
+    barChose(); return true;
+  }
+  window.addEventListener("blur", () => { if (wr.open && bar.on) setTimeout(() => { if (document.activeElement === wr.frame) barHide(); }, 0); });   // a touch inside the writing page puts the bar away
   var RAIN = { ON: true, KEY: "lexicon-feed-rain", KEY_T: "lexicon-feed-thunder", DEFAULT: false, THUNDER_DEFAULT: false,
     GAIN: 0.6, FADE_IN: 1.4, FADE_OUT: 0.9,                 // how loud beside the rest; seconds to come in and to go
     BED: { PINK: 0.26, HISS: 0.05, BODY: 0.2, HP: 380, LP: 8200, HISS_F: 5600, BODY_LP: 240, WIDTH: 0.7, GUST_S: [2.5, 6], GUST: 0.22 },   // the steady rain: its parts, its tone, how it swells
@@ -6802,7 +6892,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   rd.el.querySelector(".rd-back").addEventListener("click", () => closeReader());
   rd.el.querySelector(".rd-out").addEventListener("click", () => { const e = rdEntry.get(rd.uid); const u = e ? srcPlaceUrl(e) : ""; if (u) try { SOURCE.OPEN(u); } catch (err) { /* blocked */ } });
   window.addEventListener("popstate", () => { if (!rd.el.hidden) closeReader(false, true); });
-  window.__scrollioBack = () => closeReader();                // the phone's back button: true if it closed the work
+  window.__scrollioBack = () => wrClose() || closeReader();   // the phone's back button: true if it closed the writing page or the work
   rdCol.addEventListener("click", ev => {
     if (performance.now() - (rd.openedAt || 0) < 500) return;   // the tap that opened the work is not a tap in it
     if (performance.now() - (rd.keptAt || 0) < 700) return;     // round 63: the hold that kept a sentence is not a tap
@@ -11342,7 +11432,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
     ccDebug() { const run = stCur.run; if (!run) return null; const fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize); return { fs, n: run.all.length, rects: run.all.map(x => [x.textContent].concat(ccRects(x).map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]), [x.getBoundingClientRect().left, x.getBoundingClientRect().width].map(Math.round))), B: ccLines(run, fs).map(b => [Math.round(b.l), Math.round(b.t), Math.round(b.r), Math.round(b.b)]), clip: run.clip ? run.clip.getBoundingClientRect().left : null, hidden: stFrame.hidden }; },
     axScrubTo(k, p) { ax.drag = {}; if (!axBegin(k)) return false; axScrub(k, p); axEnd(k); ax.drag = null; return true; }, axIndexAt, rrSentencesOf(t) { const p = document.createElement("p"); p.innerHTML = t.split(" ").map(w => '<span class="rw">' + w + "</span>").join(" "); return rrSentences([...p.querySelectorAll(".rw")]).map(([a, b]) => t.split(" ").slice(a, b).join(" ")); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
-    SYMBI, setSymbi, symbiSwap, syCancel, BAR, barShow, barHide, barSide, placeGo, get bar() { return { on: bar.on, side: bar.side, made: !!bar.el, places: placeList() }; }, RAIN, setRain, setThunder, rainRender, rainThunder, get rain() { return { on: rain.on, thunder: rain.thunder, playing: !!rain.bed, booms: rain.booms }; }, RMARK, setRmark, rrSentence, get rmark() { return { on: rm.on, ready: rm.ready, staffs: rm.staffs.size, leaving: rm.leaving.length, act: rm.act ? { key: rm.act.key, head: rm.act.head, W: rm.act.W, x0: rm.act.L.x0 } : null, start: rm.start, u: rm.met ? rm.met.u : 0 }; }, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    SYMBI, setSymbi, symbiSwap, syCancel, WRITE, wrOpen, wrClose, wrDo, wrHere, wrSource, get write() { return { open: wr.open, ready: wr.ready, failed: wr.failed, queue: wr.queue.length, doc: wr.doc, docs: wr.docs }; }, BAR, barShow, barHide, barSide, placeGo, get bar() { return { on: bar.on, side: bar.side, made: !!bar.el, places: placeList() }; }, RAIN, setRain, setThunder, rainRender, rainThunder, get rain() { return { on: rain.on, thunder: rain.thunder, playing: !!rain.bed, booms: rain.booms }; }, RMARK, setRmark, rrSentence, get rmark() { return { on: rm.on, ready: rm.ready, staffs: rm.staffs.size, leaving: rm.leaving.length, act: rm.act ? { key: rm.act.key, head: rm.act.head, W: rm.act.W, x0: rm.act.L.x0 } : null, start: rm.start, u: rm.met ? rm.met.u : 0 }; }, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
