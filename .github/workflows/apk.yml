@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'   # the mind's library is built for Java 21: an older compiler cannot read its classes
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
