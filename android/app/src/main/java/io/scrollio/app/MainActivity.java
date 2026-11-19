@@ -8,18 +8,24 @@ import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 /** Scrollio: the one-file app (assets/index.html) in a WebView. Links to sources open in the browser. */
 public class MainActivity extends Activity {
     private WebView web;
+    /** The read-aloud voice (assets/tts) is given to its frame under this https address, so its scripts, its worker and its model store all work. Nothing is fetched from that host. */
+    private static final String ASSET_HOST = "appassets.androidplatform.net";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -41,15 +47,45 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 String scheme = u.getScheme();
+                if (ASSET_HOST.equals(u.getHost())) return false;   // the app's own files
                 if ("http".equals(scheme) || "https".equals(scheme) || "mailto".equals(scheme)) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* nothing can open it */ }
                     return true;
                 }
                 return false;
             }
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (!"https".equals(u.getScheme()) || !ASSET_HOST.equals(u.getHost())) return null;   // everything else goes its usual way
+                String p = u.getPath();
+                if (p == null || p.contains("..") || !p.matches("/tts/[A-Za-z0-9_./-]{1,160}")) return missing();
+                try {
+                    InputStream in = getAssets().open(p.substring(1));
+                    String mime = mimeOf(p);
+                    WebResourceResponse r = new WebResourceResponse(mime, mime.startsWith("text/") || mime.equals("application/json") ? "utf-8" : null, in);
+                    Map<String, String> h = new HashMap<>();
+                    h.put("Access-Control-Allow-Origin", "*");
+                    h.put("Cache-Control", "no-cache");
+                    r.setResponseHeaders(h);
+                    return r;
+                } catch (IOException e) { return missing(); }
+            }
         });
         web.addJavascriptInterface(new Library(), "ScrollioBridge");
         if (state == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(state);
+    }
+
+    private static String mimeOf(String path) {
+        if (path.endsWith(".html")) return "text/html";
+        if (path.endsWith(".js") || path.endsWith(".mjs")) return "text/javascript";
+        if (path.endsWith(".wasm")) return "application/wasm";
+        if (path.endsWith(".json")) return "application/json";
+        if (path.endsWith(".css")) return "text/css";
+        return "application/octet-stream";
+    }
+    private static WebResourceResponse missing() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
     }
 
     /** Scrolio's library: the whole text of a quoted work, from the APK's assets (works/<key>.txt.gz), for the reading layer. */
