@@ -7603,7 +7603,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const b = document.createElement("button"); b.type = "button"; b.dataset.rmark = "1"; b.setAttribute("aria-label", "The serpent reading mark in the whole work, on or off"); rp.appendChild(b); rmLabel();
     rp.addEventListener("click", e => { if (e.target.closest("[data-rmark]")) { setRmark(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } } });
   });
-  var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260,
+  var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260, NEXT: "zone", ZONE_H: 72, ZONE_LABEL: "Next",   // NEXT: "zone" = what comes next is never shown, only a place to tap; "ghost" = shown faint, as before
+   
     CAP: (p, n) => "paragraph " + (p + 1) + " of " + n, SHOW_CAP: true,
     LABEL: on => on ? "one sentence" : "full page", ARIA: on => "The whole work: " + (on ? "one sentence at a time" : "the full page") + ". Tap to change.",   // round 90; round 91: its own button
     ROLL_GAP: ".32em", ROLL_LH: 1.72,           // round 93: while rolling here, the room between words and between lines (for the corners)
@@ -7619,7 +7620,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     "#rd-one .o-sent { margin: 0; padding: 0 26px; text-align: center; font: 600 " + ONE.FONT_PX + "px/1.42 var(--rd-font, system-ui), sans-serif; max-width: 640px; }" +
     "#rd-one .o-prev, #rd-one .o-next { margin: 0; padding: 0 30px; text-align: center; font: 400 16px/1.4 var(--rd-font, system-ui), sans-serif; opacity: " + ONE.GHOST + "; max-width: 600px;" +
     " display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: " + ONE.GHOST_LINES + "; overflow: hidden; min-height: 1.4em; }" +
-    "#rd-one .o-prev { margin-bottom: 96px; } #rd-one .o-next { margin-top: 96px; }" +
+    "#rd-one .o-prev { margin-bottom: 96px; } #rd-one .o-next { margin-top: 96px; } #rd-one .o-next.o-zone { align-self: stretch; max-width: none; min-height: " + ONE.ZONE_H + "px; opacity: 1; cursor: pointer; }" +
     "#rd-one .o-cap { position: absolute; left: " + ONE.CAP_LEFT + "; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 10px/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; opacity: .5; }" +
     "#reader .rd-t { cursor: pointer; }" +
     "#rd-one .o-sent.part .ow.on { background: color-mix(in srgb, var(--rd-glow, #ffd76a) 18%, transparent); border-radius: 3px; text-shadow: 0 0 .55em color-mix(in srgb, var(--rd-glow, #ffd76a) 70%, transparent); }" +
@@ -7669,7 +7670,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         let gap = rrTail(ws[j]); if (j < s[1] - 1) { const r = document.createRange(); r.setStartAfter(ws[j]); r.setEndBefore(ws[j + 1]); const f = r.cloneContents(); f.querySelectorAll("br").forEach(x => x.replaceWith(" ")); gap = f.textContent.replace(/\s+/g, " "); }
         if (gap) one.sent.appendChild(document.createTextNode(gap)); }
       one.prev.textContent = k > 0 ? oneText(ws, ss[k - 1][0], ss[k - 1][1]) : oneNear(rr.p, -1);
-      one.next.textContent = k < ss.length - 1 ? oneText(ws, ss[k + 1][0], ss[k + 1][1]) : oneNear(rr.p, 1);
+      one.next.textContent = ONE.NEXT === "ghost" ? (k < ss.length - 1 ? oneText(ws, ss[k + 1][0], ss[k + 1][1]) : oneNear(rr.p, 1)) : ""; one.next.classList.toggle("o-zone", ONE.NEXT !== "ghost"); if (ONE.NEXT !== "ghost") one.next.setAttribute("aria-label", ONE.ZONE_LABEL); else one.next.removeAttribute("aria-label");
       if (dir && !calm()) one.sent.animate([{ opacity: 0, transform: "translateY(" + (dir * 14) + "px)" }, { opacity: 1, transform: "none" }], { duration: ONE.RISE_MS, easing: "cubic-bezier(.2,.8,.2,1)" });
     }
     { let lit = 0; for (let j = s[0]; j < s[1]; j++) { const sp = one.map && one.map.get(ws[j]), on = ws[j].classList.contains("on"); if (sp) sp.classList.toggle("on", on); if (on) lit++; } one.sent.classList.toggle("part", lit > 0 && lit < s[1] - s[0]); }   /* round 93 */
