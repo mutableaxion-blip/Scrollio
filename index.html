@@ -6434,7 +6434,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   });
   var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260,
     CAP: (p, n) => "paragraph " + (p + 1) + " of " + n, SHOW_CAP: true,
-    LABEL: on => on ? "one sentence" : "full page" };   // round 90: its name in the roll button's hold menu
+    LABEL: on => on ? "one sentence" : "full page", ARIA: on => "The whole work: " + (on ? "one sentence at a time" : "the full page") + ". Tap to change.",   // round 90; round 91: its own button
+    BTN: true, BTN_PLACE: 1, CAP_LEFT: "34%",       // the button sits in the bottom row's second place, beside the roll button; the paragraph count keeps to its right
+    ICON: { one: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4.6h9M5.5 15.4h9" stroke-width="1.5" opacity=".38"/><path d="M3 10h14" stroke-width="2.4"/></svg>',
+            page: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4.4h12M4 8.1h12M4 11.9h12M4 15.6h7.5"/></svg>' } };
   var one = { on: ONE.DEFAULT, el: null, sent: null, prev: null, next: null, bar: null, cap: null, key: "" };
   try { const v = localStorage.getItem(ONE.KEY); if (v === "0" || v === "1") one.on = v === "1"; } catch (err) { /* nothing saved */ }
   { const st = document.createElement("style"); st.textContent =
@@ -6445,7 +6448,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     "#rd-one .o-prev, #rd-one .o-next { margin: 0; padding: 0 30px; text-align: center; font: 400 16px/1.4 var(--rd-font, system-ui), sans-serif; opacity: " + ONE.GHOST + "; max-width: 600px;" +
     " display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: " + ONE.GHOST_LINES + "; overflow: hidden; min-height: 1.4em; }" +
     "#rd-one .o-prev { margin-bottom: 96px; } #rd-one .o-next { margin-top: 96px; }" +
-    "#rd-one .o-cap { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 10px/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; opacity: .5; }" +
+    "#rd-one .o-cap { position: absolute; left: " + ONE.CAP_LEFT + "; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 10px/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; opacity: .5; }" +
     "#reader .rd-t { cursor: pointer; }" +
     "body.rd-one-view #st-frame { display: none !important; }";   /* round 90: one sentence at a time: the four levers are its frame; the corners keep to the page */
     document.head.appendChild(st);
@@ -6460,10 +6463,21 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rd.el.querySelector(".rd-t").addEventListener("click", () => setOne());
   }
   function oneOn() { return ONE.ON && one.on && !rd.el.hidden && !!rd.paras; }
-  function oneBody() { document.body.classList.toggle("rd-one-view", oneOn()); const rp = document.getElementById("run-pick"), b = rp && rp.querySelector("[data-one]"); if (b) { b.textContent = ONE.LABEL(one.on); b.setAttribute("aria-pressed", one.on ? "true" : "false"); } }   // round 90
-  requestAnimationFrame(() => { const rp = document.getElementById("run-pick"); if (!rp || !ONE.ON) return;      // round 90: the view's switch, beside the corners and the serpent
-    const b = document.createElement("button"); b.type = "button"; b.dataset.one = "1"; b.setAttribute("aria-label", "The whole work: one sentence at a time, or the full page"); rp.appendChild(b); oneBody();
-    rp.addEventListener("click", e => { if (e.target.closest("[data-one]")) { setOne(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } } }); });
+  function oneBody() { document.body.classList.toggle("rd-one-view", oneOn()); const b = document.getElementById("view-btn");   // round 90; round 91: its own button
+    if (b) { b.innerHTML = ONE.ICON[one.on ? "one" : "page"]; b.dataset.view = one.on ? "one" : "page"; b.title = ONE.LABEL(one.on); b.setAttribute("aria-label", ONE.ARIA(one.on)); } }
+  { const st = document.createElement("style"), W = "calc((100% - 2 * var(--row-pad, 10px) - (var(--row-n, 6) - 1) * var(--row-gap, 6px)) / var(--row-n, 6))";   // round 91: beside the roll button, in the row's next place
+    st.textContent = "#view-btn { position: fixed; left: calc(var(--roll-x, 13.4%) + 52px); top: var(--roll-y, 93.7%); transform: translate(-50%, -50%); width: 44px; height: 44px; z-index: 45; padding: 0; border-radius: 50%;" +
+      " appearance: none; -webkit-appearance: none; cursor: pointer; display: none; place-items: center; background: rgba(12,12,14,.4); border: 1px solid rgba(245,245,247,.16); color: rgba(245,245,247,.5); transition: opacity .2s ease; }" +
+      "#view-btn svg { width: 20px; height: 20px; display: block; } body.reading #view-btn { display: grid; }" +
+      "body.strips #view-btn { background: color-mix(in srgb, var(--st-page) 70%, transparent); border-color: color-mix(in srgb, var(--st-ink) 40%, transparent); color: color-mix(in srgb, var(--st-ink) 78%, transparent); }" +
+      "body.row-bar #view-btn { --row-w: " + W + "; left: calc(var(--row-pad, 10px) + " + ONE.BTN_PLACE + " * (var(--row-w) + var(--row-gap, 6px)) + var(--row-w) / 2); width: var(--row-w); height: var(--row-h, 22px); border-radius: calc(var(--row-h, 22px) / 2); }" +
+      "body.row-bar #view-btn svg { width: var(--row-icon, 14px); height: var(--row-icon, 14px); }" +
+      "body.row-bar #view-btn::before { content: \"\"; position: absolute; left: 0; right: 0; top: calc(var(--row-hit, 0px) / -2); bottom: calc(var(--row-hit, 0px) / -2); }" +
+      "body.row-floor.row-bar #view-btn { top: calc(100% - var(--row-floor, 23px) - env(safe-area-inset-bottom)); }" +
+      "body.fold-shut.fold-menu #view-btn { opacity: 0 !important; pointer-events: none !important; }";
+    document.head.appendChild(st);
+    if (ONE.ON && ONE.BTN) { const b = document.createElement("button"); b.id = "view-btn"; b.type = "button"; document.body.appendChild(b);
+      b.addEventListener("click", () => { setOne(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } }); oneBody(); } }
   function oneText(ws, a, b) { if (!ws[a] || !ws[b - 1]) return ""; const r = document.createRange(); r.setStartBefore(ws[a]); r.setEndAfter(ws[b - 1]); const f = r.cloneContents(); f.querySelectorAll("br").forEach(x => x.replaceWith(" ")); return (f.textContent + rrTail(ws[b - 1])).replace(/\s+/g, " ").trim(); }
   function oneNear(p, dir) {                                 // the sentence just before (-1) or after (+1) the paragraph p, if it is on the page
     for (let i = p + dir; i >= rd.lo && i < rd.hi; i += dir) { const q = rrPara(i); if (!q) return ""; const ws = rrWords(q); if (!ws.length) continue; const ss = rrSentences(ws), s = dir < 0 ? ss[ss.length - 1] : ss[0]; return oneText(ws, s[0], s[1]); }
