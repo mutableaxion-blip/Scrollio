@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -24,6 +25,7 @@ import java.util.zip.GZIPInputStream;
 /** Scrollio: the one-file app (assets/index.html) in a WebView. Links to sources open in the browser. */
 public class MainActivity extends Activity {
     private WebView web;
+    private MindBridge mind;   // the Echo's mind: a small language model run on the phone
     /** The read-aloud voice (assets/tts) is given to its frame under this https address, so its scripts, its worker and its model store all work. Nothing is fetched from that host. */
     private static final String ASSET_HOST = "appassets.androidplatform.net";
 
@@ -73,6 +75,8 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Library(), "ScrollioBridge");
+        mind = new MindBridge(this, web);
+        web.addJavascriptInterface(mind, "ScrollioMind");
         if (state == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(state);
     }
 
@@ -98,6 +102,22 @@ public class MainActivity extends Activity {
             try (InputStream in = getAssets().open("works/" + key + ".txt")) { return readAll(in); } catch (IOException e) { /* try the packed one */ }
             try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gz"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
         }
+        /** A packed file of the app's own (the Echo's index), handed over in pieces: its size, then base64 slices. Read once, kept until its last piece is given. */
+        private byte[] asset; private String assetPath = "";
+        private synchronized byte[] assetBytes(String path) {
+            if (path == null || !path.matches("echo/[A-Za-z0-9._-]{1,60}")) return null;
+            if (asset != null && path.equals(assetPath)) return asset;
+            try (InputStream in = getAssets().open(path)) { ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 20); byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n); asset = out.toByteArray(); assetPath = path; return asset; } catch (IOException e) { return null; }
+        }
+        @JavascriptInterface
+        public int assetSize(String path) { byte[] b = assetBytes(path); return b == null ? 0 : b.length; }
+        @JavascriptInterface
+        public String assetChunk(String path, int off, int len) {
+            byte[] b = assetBytes(path); if (b == null || off < 0 || len <= 0 || off >= b.length) return "";
+            int n = Math.min(len, b.length - off); String s = Base64.encodeToString(b, off, n, Base64.NO_WRAP);
+            if (off + n >= b.length) synchronized (this) { asset = null; assetPath = ""; }
+            return s;
+        }
         private String readAll(InputStream in) throws IOException {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[65536]; int n;
@@ -111,6 +131,13 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         web.evaluateJavascript("(window.__scrollioBack && window.__scrollioBack()) ? 1 : 0", v -> { if (!"1".equals(v)) finish(); });
     }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == MindBridge.REQ_PICK && mind != null) mind.onPicked(result == RESULT_OK && data != null ? data.getData() : null);
+    }
+    @Override protected void onDestroy() { if (mind != null) mind.close(); super.onDestroy(); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }

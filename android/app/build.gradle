@@ -1,13 +1,14 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'io.scrollio.app'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'io.scrollio.app'
         minSdk 24
         targetSdk 34
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         versionName '0.1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        ndk { abiFilters 'arm64-v8a' }   // the mind's native library, for phones' own processors only
     }
     signingConfigs {
         debug {
@@ -23,5 +24,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     androidResources { noCompress += ['html', 'gzt'] }
+    packaging { resources { excludes += ['META-INF/*.kotlin_module', 'META-INF/versions/**', 'META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/INDEX.LIST'] } }
     lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies {
+    // the Echo's mind: Google's LiteRT-LM runs a small language model on the phone itself. Called from Java (MindBridge), so no Kotlin compiler is needed here.
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.1'
 }
