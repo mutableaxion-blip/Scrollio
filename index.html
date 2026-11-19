@@ -6433,7 +6433,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rp.addEventListener("click", e => { if (e.target.closest("[data-rmark]")) { setRmark(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } } });
   });
   var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260,
-    CAP: (p, n) => "paragraph " + (p + 1) + " of " + n, SHOW_CAP: true };
+    CAP: (p, n) => "paragraph " + (p + 1) + " of " + n, SHOW_CAP: true,
+    LABEL: on => on ? "one sentence" : "full page" };   // round 90: its name in the roll button's hold menu
   var one = { on: ONE.DEFAULT, el: null, sent: null, prev: null, next: null, bar: null, cap: null, key: "" };
   try { const v = localStorage.getItem(ONE.KEY); if (v === "0" || v === "1") one.on = v === "1"; } catch (err) { /* nothing saved */ }
   { const st = document.createElement("style"); st.textContent =
@@ -6445,7 +6446,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     " display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: " + ONE.GHOST_LINES + "; overflow: hidden; min-height: 1.4em; }" +
     "#rd-one .o-prev { margin-bottom: 96px; } #rd-one .o-next { margin-top: 96px; }" +
     "#rd-one .o-cap { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 10px/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; opacity: .5; }" +
-    "#reader .rd-t { cursor: pointer; }";
+    "#reader .rd-t { cursor: pointer; }" +
+    "body.rd-one-view #st-frame { display: none !important; }";   /* round 90: one sentence at a time: the four levers are its frame; the corners keep to the page */
     document.head.appendChild(st);
     const el = one.el = document.createElement("div"); el.id = "rd-one";
     el.innerHTML = '<i class="o-bar"></i><p class="o-prev"></p><p class="o-sent" aria-live="polite"></p><p class="o-next"></p><p class="o-cap"></p>';
@@ -6458,6 +6460,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rd.el.querySelector(".rd-t").addEventListener("click", () => setOne());
   }
   function oneOn() { return ONE.ON && one.on && !rd.el.hidden && !!rd.paras; }
+  function oneBody() { document.body.classList.toggle("rd-one-view", oneOn()); const rp = document.getElementById("run-pick"), b = rp && rp.querySelector("[data-one]"); if (b) { b.textContent = ONE.LABEL(one.on); b.setAttribute("aria-pressed", one.on ? "true" : "false"); } }   // round 90
+  requestAnimationFrame(() => { const rp = document.getElementById("run-pick"); if (!rp || !ONE.ON) return;      // round 90: the view's switch, beside the corners and the serpent
+    const b = document.createElement("button"); b.type = "button"; b.dataset.one = "1"; b.setAttribute("aria-label", "The whole work: one sentence at a time, or the full page"); rp.appendChild(b); oneBody();
+    rp.addEventListener("click", e => { if (e.target.closest("[data-one]")) { setOne(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } } }); });
   function oneText(ws, a, b) { if (!ws[a] || !ws[b - 1]) return ""; const r = document.createRange(); r.setStartBefore(ws[a]); r.setEndAfter(ws[b - 1]); const f = r.cloneContents(); f.querySelectorAll("br").forEach(x => x.replaceWith(" ")); return (f.textContent + rrTail(ws[b - 1])).replace(/\s+/g, " ").trim(); }
   function oneNear(p, dir) {                                 // the sentence just before (-1) or after (+1) the paragraph p, if it is on the page
     for (let i = p + dir; i >= rd.lo && i < rd.hi; i += dir) { const q = rrPara(i); if (!q) return ""; const ws = rrWords(q); if (!ws.length) continue; const ss = rrSentences(ws), s = dir < 0 ? ss[ss.length - 1] : ss[0]; return oneText(ws, s[0], s[1]); }
@@ -6491,7 +6497,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function setOne(on) {
     one.on = on === undefined ? !one.on : !!on; try { localStorage.setItem(ONE.KEY, one.on ? "1" : "0"); } catch (err) { /* private mode */ }
-    rd.el.classList.toggle("rd-one-on", ONE.ON && one.on); one.key = ""; if (one.on) oneStart(); rmSync(true); return one.on;
+    rd.el.classList.toggle("rd-one-on", ONE.ON && one.on); one.key = ""; if (one.on) oneStart(); rmSync(true); oneBody(); return one.on;
   }
   rd.el.classList.toggle("rd-one-on", ONE.ON && one.on);
   async function openReader(e) {                             // the quote becomes a door: its whole work, here, at its sentence
@@ -6516,12 +6522,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const i = rdFind(a); rdRender(Math.max(0, i - READ.CHUNK), Math.min(rd.paras.length, i + READ.CHUNK));
     const m = rdCol.querySelector('mark.rd-q[data-uid="' + e.uid + '"]') || rdCol.querySelector('p[data-i="' + i + '"]');
     if (m) { const r = m.getBoundingClientRect(), br = rdBody.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - rdBody.clientHeight * 0.32; }
-    rmReset(); one.key = ""; rd.el.classList.toggle("rd-one-on", ONE.ON && one.on); if (oneOn()) requestAnimationFrame(() => oneStart());   // round 88; round 89: a new work, new marks
+    rmReset(); one.key = ""; rd.el.classList.toggle("rd-one-on", ONE.ON && one.on); oneBody(); if (oneOn()) requestAnimationFrame(() => oneStart());   // round 88; round 89: a new work, new marks
     return true;
   }
   function closeReader(quiet, fromPop) {
     if (rd.el.hidden) return false;
-    rd.el.hidden = true; rdCol.innerHTML = ""; if (rd.obs) rd.obs.disconnect(); rd.uid = null; rmReset();
+    rd.el.hidden = true; rdCol.innerHTML = ""; if (rd.obs) rd.obs.disconnect(); rd.uid = null; rmReset(); document.body.classList.remove("rd-one-view");
     rr.p = -1; document.body.classList.remove("reading"); if (stFrame && rd.frameShown) { stFrame.hidden = true; rd.frameShown = false; } stCur.w = null; syncGhost();
     if (!quiet) buzz(FOCUS.HAPTIC_OFF);
     if (!fromPop && history.state && history.state.reader) try { history.back(); } catch (err) { /* fine */ }   // leave no step behind in the history
