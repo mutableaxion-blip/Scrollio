@@ -93,7 +93,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String work(String key) {
             if (key == null || !key.matches("[a-z0-9-]{1,40}")) return "";
-            // the Android build unpacks .gz assets itself (works/<key>.txt in the APK); a packed one is read through gzip
+            // kept packed in the APK as works/<key>.txt.gzt (the Android build would unpack a .gz and store it larger); older builds: works/<key>.txt, or .txt.gz
+            try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gzt"), 65536)) { return readAll(in); } catch (IOException e) { /* try the unpacked one */ }
             try (InputStream in = getAssets().open("works/" + key + ".txt")) { return readAll(in); } catch (IOException e) { /* try the packed one */ }
             try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gz"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
         }

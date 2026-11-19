@@ -26,10 +26,19 @@ jobs:
         with:
           name: Scrollio-apk
           path: Scrollio.apk
-      - name: Publish to the apk branch
+      - name: Publish to the apk branch (in parts when the APK is over GitHub's 100 MB a file)
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir out && cp Scrollio.apk out/ && cd out
-          git init -q -b apk && git add Scrollio.apk && git commit -qm "Scrollio.apk from ${GITHUB_SHA::7}"
+          mkdir out && cd out
+          sha256sum ../Scrollio.apk | cut -d' ' -f1 > Scrollio.apk.sha256
+          if [ "$(stat -c %s ../Scrollio.apk)" -gt 95000000 ]; then split -b 90m -d ../Scrollio.apk Scrollio.apk.part- ; else cp ../Scrollio.apk . ; fi
+          git init -q -b apk && git add . && git commit -qm "Scrollio.apk from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk
+      - name: Release the whole APK in one file
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest-apk -y --cleanup-tag || true
+          gh release create latest-apk Scrollio.apk --title "Readfeed, latest build" --notes "Built from ${GITHUB_SHA::7}" --target "$GITHUB_SHA"
