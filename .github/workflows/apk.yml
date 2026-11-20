@@ -23,9 +23,11 @@ jobs:
         run: gradle -p android assembleDebug --no-daemon
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk Scrollio.apk
       - uses: actions/upload-artifact@v4
+        continue-on-error: true   # a full artifact store must not stop the APK: the apk branch and the release below carry it
         with:
           name: Scrollio-apk
           path: Scrollio.apk
+          retention-days: 3
       - name: Publish to the apk branch (in parts when the APK is over GitHub's 100 MB a file)
         run: |
           git config --global user.name "github-actions[bot]"
