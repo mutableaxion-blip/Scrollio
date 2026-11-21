@@ -1438,6 +1438,8 @@ eBook #29765. Public domain.
   #squares .sq-t.short.kids::after { display: none; }        /* too short for the inside-mark and the clock both */
   #squares .sq-clk i { font-style: normal; font-size: 10.5px; }
   #squares .sq-clk b { font-weight: 600; font-size: 9px; letter-spacing: .02em; }
+  /* round 108: each square's lava lamp, above its name strip */
+  #squares .sq-lava { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--foot, 15px)); pointer-events: none; }
   #squares .sq-clk.set > * { opacity: .9; }
   #squares .sq-clk::before { content: ""; position: absolute; inset: -6px -2px -4px -6px; }   /* a bigger target than it looks */
   #squares .sq-foot.run .sq-m { animation: sq-marq var(--dur, 6s) linear var(--times, 2); }
@@ -11199,6 +11201,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (SQ.revealing && !nh) SQ.revealing = false;
     const hb = el.querySelector(".sq-hid"); hb.hidden = !nh; hb.textContent = SQ.revealing ? SQUARES.DONE : SQUARES.HIDDEN(nh); hb.setAttribute("aria-pressed", SQ.revealing ? "true" : "false");
     if (instant || sqStill()) { void board.offsetWidth; board.classList.remove("sq-instant"); }
+    lavaSync();                                               // round 108: the lamps follow the squares
   }
   function sqLevel(nd) { SQ.cur = nd; SQ.revealing = false; sqPlace(null, true); }
   function sqOpenInside(nd) {
@@ -11224,11 +11227,127 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!SQUARES.ON) return false;
     sqBuild(); sqExpire(false); sqCount(playlistBase(true)); sqPalette();
     SQ.el.classList.remove("sq-going"); SQ.el.hidden = false; SQ.el.classList.remove("sq-in"); void SQ.el.offsetWidth; SQ.el.classList.add("sq-in");
-    sqLevel(SQ.root); sqSay("");
+    sqLevel(SQ.root); sqSay(""); lavaGo();
     return true;
   }
-  function closeSquares() { sqCancel(); if (SQ.el) { SQ.el.hidden = true; SQ.el.classList.remove("sq-going"); } }
+  function closeSquares() { sqCancel(); lavaStop(); if (SQ.el) { SQ.el.hidden = true; SQ.el.classList.remove("sq-going"); } }
   const squaresOpen = () => !!(SQ.el && !SQ.el.hidden);
+  /* round 108 (Jordan): lava lamps. Each square on the opening board is a little lava lamp in its own colour, above its name strip.
+     The wax behaves like a lava lamp's: it swells from the pool in slow domes, pulls free on a neck, rises as a teardrop, rests and
+     flattens at the top and sinks back in; it is lit from below, with an iridescent sheen; its shapes are free form, each blob uneven and
+     slowly reshaping (SHAPE: also "round" or "square"). How much wax a lamp holds follows how many lines its square holds, measured
+     against the busiest square (that lamp is full). A square that is off or hidden has no wax; a square showing smaller squares inside
+     has none of its own (its smaller squares carry theirs). With reduced motion the wax is drawn once and stays still. */
+  const LAVA = { ON: true,
+    FULL: 0.5,            // the share of its lamp the wax takes in the busiest square
+    MIN: 0.04,            // the least any square with lines gets, as a share of full (a few lines still show a drop)
+    POOL: 0.4,            // the share of the wax resting in the pool at the bottom; the rest rises as blobs
+    BLOBS: [1, 4],        // blobs in the emptiest and in the fullest lamp
+    R_MAX: 0.3,           // a blob's largest radius, as a share of the lamp's narrower side
+    PERIOD: [10, 17],     // seconds for a blob to rise and sink back (each blob its own)
+    SPEED: 1, FPS: 30,    // how fast the wax moves; frames a second
+    RES: 0.75,            // lamp pixels per screen pixel
+    SAT: 30, WAX_L: [46, 64], HOT_L: 84, WARM: 0.3, ALPHA: 0.97,   // the wax: richer than its square, lit to a near-white heat, a little warmed
+    HEART: 0.35, UNDER: 0.5, OVER: 0.35,      // the hot heart (deep in big blobs); the underside lit by the lamp; the top a shade darker
+    GLOW: 0.2, HALO: 0.05,                    // the lamp's light rising from the bottom; the glow round the wax
+    EDGE: 0.12, STRETCH: 0.4, REST: 0.18, NECK: 2.4,   // a soft edge; blobs stretch as they move; rest at the top (share of the fall); how long the neck holds
+    SHAPE: "free",        // the wax's drops: "round"; "square" (rounded rectangles, like the squares); "free" (uneven outlines that slowly reshape)
+    FREE: { LOBES: [0.2, 0.13], TURN: [0.11, -0.07] },   // free form: how uneven (two- and three-lobed), how fast the lobes turn
+    IRI: { ON: true, MIX: [0.18, 0.6], BANDS: 1.7, TILT: 0.22, DRIFT: 0.035, LIGHT: 0.5 },   // iridescence: a rainbow sheen (inside, at the edge), its bands, how it turns with the surface, drifts, how pale
+    AUTO: { BUDGET: 9, FRAMES: 30, STEP: 0.1, RES_MIN: 0.45 } };   // if drawing takes longer than the budget (ms a frame), the lamps draw at less detail
+  const lava = { lamps: new Map(), raf: 0, last: 0, res: LAVA.RES, ms: 0, n: 0 };
+  function lavaRand(key) { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+    return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+  function lavaRgb(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return [255 * f(0), 255 * f(8), 255 * f(4)].map(Math.round); }
+  function lavaCols(nd) {                                    // the wax in the square's own hue, richer, with a heat that runs to near white
+    const m = String(nd.col || "").match(/hsl\(([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%\)/), h = m ? +m[1] : 30, s0 = m ? +m[2] : 20, l = m ? +m[3] : 60, pale = l > 70, s = Math.min(100, s0 + LAVA.SAT);
+    const wl = pale ? l - 30 : Math.min(LAVA.WAX_L[1], Math.max(LAVA.WAX_L[0], l + 8)), warm = c => c.map((v, i) => Math.round(v + ([255, 232, 190][i] - v) * LAVA.WARM));
+    return { wax: lavaRgb(h, s, wl), hot: warm(lavaRgb(h, Math.min(100, s + 10), LAVA.HOT_L)), shade: lavaRgb(h, s, Math.max(12, wl - 16)) };
+  }
+  function lavaSync() {                                      // a lamp in every square that holds lines; how full each is
+    if (!LAVA.ON || !SQ.el) return;
+    const on = []; let max = 1;                               // the squares on the board now that hold lines; the busiest of them is full
+    SQ.els.forEach((t, key) => { const nd = SQ.byKey.get(key), c = t.classList; if (!nd || c.contains("parent") || c.contains("zero") || c.contains("ghost") || !(nd.n > 0)) return; on.push([t, key, nd]); if (nd.n > max) max = nd.n; });
+    const keep = new Set();
+    on.forEach(([t, key, nd]) => {
+      keep.add(key); let L = lava.lamps.get(key);
+      if (!L) { const r = lavaRand(key), cv = document.createElement("canvas"); cv.className = "sq-lava"; cv.setAttribute("aria-hidden", "true");
+        L = { c: cv, ctx: cv.getContext("2d"), img: null, ph0: r() * 6.283, blobs: Array.from({ length: LAVA.BLOBS[1] }, (_, i) => ({ x: (i + 0.25 + 0.5 * r()) / LAVA.BLOBS[1], ph: r() * 6.283, ph2: r() * 6.283, T: LAVA.PERIOD[0] + r() * (LAVA.PERIOD[1] - LAVA.PERIOD[0]), sz: 0.78 + 0.44 * r(), lb: { m: 0.6 + 0.8 * r(), p2: r() * 6.283, p3: r() * 6.283 } })) };
+        L.blobs.sort(() => r() - 0.5); lava.lamps.set(key, L); }
+      if (L.c.parentNode !== t) t.insertBefore(L.c, t.firstChild);
+      L.t = t; L.f = Math.min(1, Math.max(LAVA.MIN, nd.n / max)); L.col = lavaCols(nd);
+    });
+    lava.lamps.forEach((L, key) => { if (!keep.has(key)) { L.c.remove(); lava.lamps.delete(key); } });
+    if (sqStill()) lavaDraw(performance.now());
+  }
+  function lavaLamp(L, t) {                                  // one lamp, drawn like a lava lamp: lit from below; glowing wax is born from the pool,
+    const W = L.t.clientWidth, H = L.t.clientHeight - (parseFloat(L.t.style.getPropertyValue("--foot")) || SQUARES.FOOT);   // pulls free on a neck, rises as a
+    if (W < 6 || H < 6) { L.c.style.visibility = "hidden"; return; } L.c.style.visibility = "";                          // teardrop, flattens at the top, sinks back in
+    const R = lava.res, w = Math.max(2, Math.round(W * R)), h = Math.max(2, Math.round(H * R));
+    if (L.c.width !== w || L.c.height !== h || !L.img) { L.c.width = w; L.c.height = h; L.img = L.ctx.createImageData(w, h); }
+    const area = LAVA.FULL * L.f * W * H, k = Math.round(LAVA.BLOBS[0] + (LAVA.BLOBS[1] - LAVA.BLOBS[0]) * L.f);
+    let r = Math.sqrt((1 - LAVA.POOL) * area / (k * Math.PI)); const rmax = LAVA.R_MAX * Math.min(W, H), spare = r > rmax ? (1 - LAVA.POOL) * area - k * Math.PI * rmax * rmax : 0; if (r > rmax) r = rmax;
+    const pool = Math.max(0.6, (LAVA.POOL * area + spare) / W), top = H - pool, B = [], ease = x => x * x * (3 - 2 * x);
+    const FR = LAVA.FREE, fr = LAVA.SHAPE === "free";
+    const ball = (x, y, rr, ky, lb) => { if (rr > 0.4) { const a = lb ? FR.LOBES[0] * lb.m : 0, b = lb ? FR.LOBES[1] * lb.m : 0, p2 = lb ? lb.p2 + t * FR.TURN[0] * 6.283 : 0, p3 = lb ? lb.p3 + t * FR.TURN[1] * 6.283 : 0;
+      B.push(x * R, y * R, rr * rr * R * R, ky, 2.4 * (1 + a + b) * rr * R, a * Math.cos(p2), a * Math.sin(p2), b * Math.cos(p3), b * Math.sin(p3)); } };   // x, y, r², squash, reach, lobes
+    for (let i = 0; i < k; i++) {
+      const b = L.blobs[i], rr = r * b.sz * (1 + 0.06 * Math.sin(t * 0.7 + b.ph2)), p = ((t / b.T + b.ph / 6.283) % 1 + 1) % 1, up = p < 0.5, u = up ? p * 2 : p * 2 - 1;
+      const ur = Math.min(1, u * 1.15), uf = Math.max(0, (u - LAVA.REST) / (1 - LAVA.REST));                  // rising; falling after a rest at the top
+      const lo = top + rr * 0.55, hi = Math.min(lo, rr * 1.05 + 1), e = up ? ease(ur) : 1 - ease(uf), y = lo - (lo - hi) * e;
+      const x = W * b.x + W * 0.06 * Math.sin(6.283 * t / (b.T * 1.7) + b.ph2), sp = Math.sin(Math.PI * (up ? ur : uf)), rest = !up && u < LAVA.REST ? Math.sin(Math.PI * u / LAVA.REST) : 0;
+      const sy = 1 + LAVA.STRETCH * sp - 0.22 * rest, sx = 1 / Math.sqrt(sy), dir = up ? 1 : -1;
+      ball(x, y, rr * sx, sx / sy, fr ? b.lb : null);                                          // the body: taller while it moves, flatter at rest; free form: uneven
+      if (sp > 0.3) ball(x, y + dir * rr * sy * 0.62 * sp, rr * 0.55 * sp, 1);                 // a drop trailing behind it: the teardrop
+      const gap = top - (y + rr * sy);                                                         // the neck while it pulls free of the pool
+      if (up && gap > -rr && gap < LAVA.NECK * rr) { const q = 1 - Math.max(0, gap) / (LAVA.NECK * rr); if (q > 0.45) for (let j = 1; j <= 2; j++) ball(x, y + rr * sy + (Math.max(0, gap) + rr * 0.3) * j / 3, rr * 0.34 * q * (1.15 - j * 0.15), 1); }
+    }
+    const nd = Math.max(1, Math.round(W / Math.max(14, pool * 3.2)));                          // the pool swells in slow domes
+    for (let i = 0; i < nd; i++) ball(W * (i + 0.5) / nd + 3 * Math.sin(t * 0.3 + i), top + pool * 0.4, pool * (0.55 + 0.3 * Math.sin(t * 0.45 + i * 2.1 + L.ph0)), 1.25, fr ? L.blobs[i % L.blobs.length].lb : null);
+    const D = L.img.data, sq = LAVA.SHAPE === "square", E = LAVA.EDGE, I = LAVA.IRI, C = L.col, pR = pool * R, n = B.length, act = [];
+    for (let py = 0; py < h; py++) {
+      const yc = py + 0.5, dB = Math.max(0.5, h - yc), q0 = pR / dB, q2 = q0 * q0, P = q2 * q2, Gy0 = 4 * P / dB, lift = LAVA.GLOW * Math.pow(yc / h, 2);
+      act.length = 0; for (let j = 0; j < n; j += 9) if (Math.abs(yc - B[j + 1]) * B[j + 3] < B[j + 4]) act.push(j);   // only the drops near this row
+      let o = py * w * 4;
+      for (let px = 0; px < w; px++, o += 4) {
+        const xc = px + 0.5; let F = P, gx = 0, gy = Gy0;
+        for (let a = 0; a < act.length; a++) { const j = act[a], dx = xc - B[j]; if (dx > B[j + 4] || -dx > B[j + 4]) continue;
+          const dy = yc - B[j + 1], k2 = B[j + 3] * B[j + 3];
+          if (fr) { const dk = dy * B[j + 3], d2 = dx * dx + dk * dk + 0.01, d = Math.sqrt(d2), d3 = d2 * d;   // free form: the radius swells and dips round the drop (no angles needed)
+            const wv = 1 + B[j + 5] * (dx * dx - dk * dk) / d2 + B[j + 6] * 2 * dx * dk / d2 + B[j + 7] * (dx * dx * dx - 3 * dx * dk * dk) / d3 + B[j + 8] * (3 * dx * dx * dk - dk * dk * dk) / d3;
+            const g = B[j + 2] * wv * wv / d2, f = g * g, c = 4 * f / d2; F += f; gx -= c * dx; gy -= c * k2 * dy; continue; }
+          if (sq) { const X2 = dx * dx, Y2 = dy * dy * k2, Dd = Math.sqrt(X2 * X2 + Y2 * Y2) + 0.01, g = B[j + 2] / Dd, f = g * g, c = 4 * f / (Dd * Dd); F += f; gx -= c * X2 * dx; gy -= c * Y2 * k2 * dy; continue; }   // a squircle
+          const Dd = dx * dx + dy * dy * k2 + 0.01, g = B[j + 2] / Dd, f = g * g, c = 4 * f / Dd; F += f; gx -= c * dx; gy -= c * k2 * dy; }
+        let ga = lift + LAVA.HALO * (F > 0.3 ? Math.min(1, (F - 0.3) / (0.7 - E)) : 0);            // the lamp's light from below, and the glow round the wax
+        if (F < 1 - E) { D[o] = C.hot[0]; D[o + 1] = C.hot[1]; D[o + 2] = C.hot[2]; D[o + 3] = 255 * Math.min(1, ga); continue; }
+        let al = (F - 1 + E) / (2 * E); al = al > 1 ? 1 : al * al * (3 - 2 * al);
+        const gm = Math.sqrt(gx * gx + gy * gy) + 1e-6, nx = -gx / gm, ny = -gy / gm, rim = F < 9 ? (1 - (F - 1) / 8) ** 2 : 0;   // outward normal; how near the edge
+        let c0 = (F - 3) / 17; c0 = c0 < 0 ? 0 : c0 > 1 ? 1 : c0 * c0 * (3 - 2 * c0);                  // the hot heart
+        const under = ny > 0 ? ny * rim : 0, over = ny < 0 ? -ny * rim : 0;                               // lit underneath, shaded on top
+        let cr = C.wax[0], cg = C.wax[1], cb = C.wax[2], m = c0 * LAVA.HEART;
+        cr += (C.hot[0] - cr) * m; cg += (C.hot[1] - cg) * m; cb += (C.hot[2] - cb) * m;
+        m = under * LAVA.UNDER; cr += (C.hot[0] - cr) * m; cg += (C.hot[1] - cg) * m; cb += (C.hot[2] - cb) * m;
+        m = over * LAVA.OVER; cr += (C.shade[0] - cr) * m; cg += (C.shade[1] - cg) * m; cb += (C.shade[2] - cb) * m;
+        if (I.ON) { const ph = 6.283 * (I.BANDS / Math.sqrt(F) + I.TILT * (nx + ny) + t * I.DRIFT + L.ph0), lo = 255 * I.LIGHT, hi = 255 - lo;   // a thin-film sheen: bands follow the
+          m = I.MIX[0] + (I.MIX[1] - I.MIX[0]) * rim; cr += (lo + hi * (0.5 + 0.5 * Math.cos(ph)) - cr) * m; cg += (lo + hi * (0.5 + 0.5 * Math.cos(ph - 2.094)) - cg) * m; cb += (lo + hi * (0.5 + 0.5 * Math.cos(ph - 4.189)) - cb) * m; }   // wax's shape and turn with it
+        al *= LAVA.ALPHA * (F < 2.5 ? 0.78 + 0.22 * (F - 1) / 1.5 : 1); ga = Math.min(1, ga) * (1 - al); const A = al + ga;   // a little see-through at the edge
+        D[o] = (cr * al + C.hot[0] * ga) / A; D[o + 1] = (cg * al + C.hot[1] * ga) / A; D[o + 2] = (cb * al + C.hot[2] * ga) / A; D[o + 3] = 255 * A; }
+    }
+    L.ctx.putImageData(L.img, 0, 0);
+  }
+  function lavaDraw(now) { const t = now / 1000 * LAVA.SPEED; lava.lamps.forEach(L => lavaLamp(L, t)); }
+  function lavaTick(now) {
+    lava.raf = 0; if (!squaresOpen()) return;
+    if (now - lava.last >= 1000 / LAVA.FPS - 2) { lava.last = now; const t0 = performance.now(); lavaDraw(now); lavaAuto(performance.now() - t0); }
+    lava.raf = requestAnimationFrame(lavaTick);
+  }
+  function lavaAuto(ms) {                                   // a slower phone: less detail rather than fewer frames
+    const A = LAVA.AUTO; if (!A) return; lava.ms = lava.ms ? lava.ms * 0.9 + ms * 0.1 : ms;
+    if (++lava.n < A.FRAMES) return; lava.n = 0; if (lava.ms > A.BUDGET && lava.res > A.RES_MIN + 1e-6) { lava.res = Math.max(A.RES_MIN, lava.res - A.STEP); lava.ms = 0; }
+  }
+  function lavaGo() { if (!LAVA.ON || lava.raf) return; if (sqStill()) { lavaDraw(performance.now()); return; } lava.raf = requestAnimationFrame(lavaTick); }
+  function lavaStop() { if (lava.raf) cancelAnimationFrame(lava.raf); lava.raf = 0; }
   function sqEnter() {                                        // into the feed the squares drew
     if (!squaresOpen() || SQ.el.classList.contains("sq-going")) return;
     sq.seen = true; sqSave(); buzz(SQUARES.HAPTIC_ENTER);
@@ -12611,7 +12730,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
     ccDebug() { const run = stCur.run; if (!run) return null; const fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize); return { fs, n: run.all.length, rects: run.all.map(x => [x.textContent].concat(ccRects(x).map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]), [x.getBoundingClientRect().left, x.getBoundingClientRect().width].map(Math.round))), B: ccLines(run, fs).map(b => [Math.round(b.l), Math.round(b.t), Math.round(b.r), Math.round(b.b)]), clip: run.clip ? run.clip.getBoundingClientRect().left : null, hidden: stFrame.hidden }; },
     axScrubTo(k, p) { ax.drag = {}; if (!axBegin(k)) return false; axScrub(k, p); axEnd(k); ax.drag = null; return true; }, axIndexAt, rrSentencesOf(t) { const p = document.createElement("p"); p.innerHTML = t.split(" ").map(w => '<span class="rw">' + w + "</span>").join(" "); return rrSentences([...p.querySelectorAll(".rw")]).map(([a, b]) => t.split(" ").slice(a, b).join(" ")); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
-    SYMBI, setSymbi, symbiSwap, syCancel, BOOKSHELF, bksOpen, bksClose, bksBooks, openWork, ENTER, setEnter, enterNext, enterSettings, enterPick: enPick, get enter() { const p = enter.page; return { on: enter.on, page: p ? p.def.name : null, done: !!(p && p.done), pending: !!enPeek(p), written: p ? p.n : 0, live: enter.anims.length, finale: enter.finale ? enter.finale.name : null, finales: enter.finales, last: enter.lastFinale, veiled: enter.hl ? enter.hl.size : 0, kept: enter.done.length, words: enter.words, pen: !!enter.pen, sparks: enter.sparks.length, pick: !!(enter.pick && !enter.pick.hidden) }; }, ECHO, echoOpen, echoClose, echoSay, echoIndex, echoMock, echoSettings, echoMem, echoSheet, echoGo, echoCore, echoReason, mindWake, mindAsk, get echo() { return { open: echo.open, sheet: echo.sheet, busy: echo.busy, index: echo.ix ? { passages: echo.ix.H.nP, questions: echo.ix.H.nQ, works: echo.ix.H.works.length } : null, mind: { have: mindHave(), ready: echo.mind.ready, id: echo.mind.id, loading: echo.mind.loading, speed: echo.mind.speed, err: echo.mind.err }, starts: echo.starts || [] }; }, MOREBOOKS, DOORS, NSTUCK, starTuck, get doors() { return { on: bksCarvedOn(), hit: bks.hit || 0, miss: bks.miss || 0, n: Object.keys(DOORS.BOX).length }; }, get bookshelf() { return { open: bks.open, tab: bks.tab, chip: bks.chip, shown: bks.el ? bksList().length : 0 }; }, ALOUD, alStart, alStop, SCRUB, rdToPara, scrubSync, get scrub() { return { from: scrub.from, width: scrub.line ? scrub.line.style.width : "" }; }, get aloud() { return { on: al.on, hello: al.hello, ready: al.ready, voice: al.voice, speed: al.speed, voices: al.voices.length, info: al.info, map: al.map && al.map.kind }; }, WRITE, wrOpen, wrClose, wrDo, wrHere, wrSource, get write() { return { open: wr.open, ready: wr.ready, failed: wr.failed, queue: wr.queue.length, doc: wr.doc, docs: wr.docs }; }, BAR, barShow, barHide, barSide, placeGo, get bar() { return { on: bar.on, side: bar.side, made: !!bar.el, places: placeList() }; }, RAIN, setRain, setThunder, rainRender, rainThunder, get rain() { return { on: rain.on, thunder: rain.thunder, playing: !!rain.bed, booms: rain.booms }; }, RMARK, setRmark, rrSentence, get rmark() { return { on: rm.on, two: rmTwoOn(), ready: rm.ready, staffs: rm.staffs.size, leaving: rm.leaving.length, act: rm.act ? { key: rm.act.key, head: rm.act.head, W: rm.act.W, x0: rm.act.L.x0 } : null, start: rm.start, u: rm.met ? rm.met.u : 0 }; }, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    SYMBI, setSymbi, symbiSwap, syCancel, BOOKSHELF, bksOpen, bksClose, bksBooks, openWork, ENTER, setEnter, enterNext, enterSettings, enterPick: enPick, get enter() { const p = enter.page; return { on: enter.on, page: p ? p.def.name : null, done: !!(p && p.done), pending: !!enPeek(p), written: p ? p.n : 0, live: enter.anims.length, finale: enter.finale ? enter.finale.name : null, finales: enter.finales, last: enter.lastFinale, veiled: enter.hl ? enter.hl.size : 0, kept: enter.done.length, words: enter.words, pen: !!enter.pen, sparks: enter.sparks.length, pick: !!(enter.pick && !enter.pick.hidden) }; }, ECHO, echoOpen, echoClose, echoSay, echoIndex, echoMock, echoSettings, echoMem, echoSheet, echoGo, echoCore, echoReason, mindWake, mindAsk, get echo() { return { open: echo.open, sheet: echo.sheet, busy: echo.busy, index: echo.ix ? { passages: echo.ix.H.nP, questions: echo.ix.H.nQ, works: echo.ix.H.works.length } : null, mind: { have: mindHave(), ready: echo.mind.ready, id: echo.mind.id, loading: echo.mind.loading, speed: echo.mind.speed, err: echo.mind.err }, starts: echo.starts || [] }; }, MOREBOOKS, DOORS, NSTUCK, starTuck, get doors() { return { on: bksCarvedOn(), hit: bks.hit || 0, miss: bks.miss || 0, n: Object.keys(DOORS.BOX).length }; }, get bookshelf() { return { open: bks.open, tab: bks.tab, chip: bks.chip, shown: bks.el ? bksList().length : 0 }; }, ALOUD, alStart, alStop, SCRUB, rdToPara, scrubSync, get scrub() { return { from: scrub.from, width: scrub.line ? scrub.line.style.width : "" }; }, get aloud() { return { on: al.on, hello: al.hello, ready: al.ready, voice: al.voice, speed: al.speed, voices: al.voices.length, info: al.info, map: al.map && al.map.kind }; }, WRITE, wrOpen, wrClose, wrDo, wrHere, wrSource, get write() { return { open: wr.open, ready: wr.ready, failed: wr.failed, queue: wr.queue.length, doc: wr.doc, docs: wr.docs }; }, BAR, barShow, barHide, barSide, placeGo, get bar() { return { on: bar.on, side: bar.side, made: !!bar.el, places: placeList() }; }, RAIN, setRain, setThunder, rainRender, rainThunder, get rain() { return { on: rain.on, thunder: rain.thunder, playing: !!rain.bed, booms: rain.booms }; }, RMARK, setRmark, rrSentence, get rmark() { return { on: rm.on, two: rmTwoOn(), ready: rm.ready, staffs: rm.staffs.size, leaving: rm.leaving.length, act: rm.act ? { key: rm.act.key, head: rm.act.head, W: rm.act.W, x0: rm.act.L.x0 } : null, start: rm.start, u: rm.met ? rm.met.u : 0 }; }, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, get lava() { return { lamps: lava.lamps.size, running: !!lava.raf, res: lava.res, fills: [...lava.lamps].map(([k, L]) => [k, +L.f.toFixed(3)]) }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
