@@ -6309,6 +6309,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // round 47 (Jordan): TEXTSIZE: hold one finger still (HOLD_MS: the same tick as the hold that rolls a scroll up), then drag up to grow
   // the text, down to shrink it (UP_GROWS false: the other way). Every PX px dragged is one STEP, from MIN to MAX. The strips and the
   // whole-work reader keep their own sizes. Holding on without moving still rolls the scroll up; a plain swipe is still a swipe.
+  // round 126: a two-finger pinch inside a whole work sets the same reader size (PINCH, beside WRAP, near the end).
   const TEXTSIZE = { ON: true, HOLD_MS: LP_MS, STILL: LP_MOVE, START: 12, PX: 14, STEP: 0.05, MIN: 0.6, MAX: 2.5, UP_GROWS: true, HAPTIC_STEP: 4,
                      READ_KEY: "lexicon-feed-read-size", MSG: v => "text " + Math.round(v * 100) + "%" };
   let rdSize = 1;
@@ -15487,6 +15488,120 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { FIGS, figOpen, figClose, figTray, figTrayClose, figLoad, figChoose });
   Object.defineProperties(window.__lexicon, { figs: { configurable: true, get() { const V = fg.view; return { loaded: [...fg.meta.keys()].filter(k => fg.meta.get(k)), open: !!(V && !V.el.hidden), mk: V && V.mk, z: V ? V.z : 1, tray: !!fg.tray, choice: fg.choice }; } } });
   // ================= end of round 125 =================
+  // ================= round 126 (Jordan): every letter stays on the screen, a pinch sets the text size, and the music joins the sound popover =================
+  // WRAP: a word longer than the whole line (a web address, a long joined name) no longer runs off both edges. In the one-sentence
+  // view the sentence box keeps to the screen's width, and the sentence first grows a little smaller, down to FIT_MIN of its size, so the
+  // long word fits on one line; past FIT_MIN the long word breaks across lines. In the page view a long word breaks across lines (PAGE),
+  // and the faint sentences above and below the one sentence break the same way (GHOSTS).
+  // PINCH: inside a whole work, two fingers drawing together make the text smaller and two fingers spreading apart make the text bigger.
+  // The page view's pinch moves the same size as the hold-and-drag of round 47 (TEXTSIZE: the same MIN, MAX and saved size), and the
+  // paragraph under the fingers stays under the fingers (KEEP_PLACE). The one-sentence view keeps a size of its own (ONE_KEY, from
+  // ONE_MIN to ONE_MAX), so a size chosen for the page never jumps the one sentence. A small buzz every HAPTIC_EVERY of size.
+  var WRAP = { ON: true, FIT: true, FIT_MIN: 0.72, FIT_ROOM: 0.98, PAGE: true, GHOSTS: true };
+  var PINCH = { ON: true, PAGE: true, ONE: true, START: 12, SNAP: 0.01, HAPTIC_EVERY: 0.05, HAPTIC_STEP: 4, KEEP_PLACE: true, CLICK_MS: 450,
+                ONE_KEY: "readfeed-one-size", ONE_MIN: 0.6, ONE_MAX: 2.2, MSG: (v, inOne) => (inOne ? "sentence " : "text ") + Math.round(v * 100) + "%" };
+  var pin = { armed: false, on: false, what: "", d0: 0, v0: 1, v: 1, want: 0, buzzAt: 1, ended: 0, raf: 0, anchor: null, pinches: 0 };
+  let oneSize = 1;
+  try { const v = parseFloat(localStorage.getItem(PINCH.ONE_KEY)); if (v >= PINCH.ONE_MIN && v <= PINCH.ONE_MAX) oneSize = v; } catch (err) { /* nothing saved */ }
+  { const st = document.createElement("style"); st.textContent =
+    "#reader #rd-one .o-sent { font-size: calc(" + ONE.FONT_PX + "px * var(--one-size, 1) * var(--one-fit, 1)); }" +
+    (WRAP.ON ? "#reader #rd-one .o-sent { width: 100%; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; } #reader #rd-one .o-sent.wrap-measure { overflow-wrap: normal; }" : "") +
+    (WRAP.ON && WRAP.GHOSTS ? "#reader #rd-one .o-prev, #reader #rd-one .o-next { width: 100%; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; }" : "") +
+    (WRAP.ON && WRAP.PAGE ? "#reader .rd-col p { overflow-wrap: anywhere; } #reader .rd-col .rw { max-width: 100%; overflow-wrap: anywhere; }" : "");
+    document.head.appendChild(st); }
+  rd.el.style.setProperty("--one-size", String(oneSize));
+
+  function wrapFit() {                                       // the one sentence a little smaller when one of the sentence's words is wider than the line
+    const s = one && one.sent; if (!s) return 1;
+    const was = s.style.getPropertyValue("--one-fit") || "1"; let fit = 1;
+    s.style.setProperty("--one-fit", "1");
+    if (WRAP.ON && WRAP.FIT && oneOn()) {
+      s.classList.add("wrap-measure");                         // the words unbroken for a moment, so each word shows its whole width
+      const cs = getComputedStyle(s), room = s.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      let wide = 0; s.querySelectorAll(".ow").forEach(w => { for (const r of w.getClientRects()) if (r.width > wide) wide = r.width; });
+      s.classList.remove("wrap-measure");
+      if (room > 0 && wide > room) fit = Math.max(WRAP.FIT_MIN, Math.floor(room / wide * WRAP.FIT_ROOM * 1000) / 1000);
+    }
+    s.style.setProperty("--one-fit", String(fit));
+    if (String(fit) !== was && typeof rmRelayout === "function") rmRelayout();   // the corner rods follow the new word places
+    return fit;
+  }
+  function setOneSize(v) {
+    oneSize = Math.round(Math.max(PINCH.ONE_MIN, Math.min(PINCH.ONE_MAX, v)) * 100) / 100; rd.el.style.setProperty("--one-size", String(oneSize));
+    try { localStorage.setItem(PINCH.ONE_KEY, String(oneSize)); } catch (err) { /* private mode */ }
+    wrapFit(); if (typeof rmRelayout === "function") rmRelayout();
+    return oneSize;
+  }
+  const oneRender126 = oneRender;
+  oneRender = function () { oneRender126.apply(this, arguments); if (oneOn()) wrapFit(); };
+  addEventListener("resize", () => { if (oneOn()) wrapFit(); });
+
+  // the pinch: the size grows and shrinks with the room between the two fingers
+  function pinDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  function pinWhere() { return oneOn() ? (PINCH.ONE ? "one" : "") : (PINCH.PAGE ? "page" : ""); }
+  function pinAnchor(t) {                                    // the paragraph under the middle of the two fingers, and how far down that paragraph the middle sits
+    if (!PINCH.KEEP_PLACE) return null;
+    const x = (t[0].clientX + t[1].clientX) / 2, y = (t[0].clientY + t[1].clientY) / 2;
+    let p = document.elementFromPoint(x, y); p = p && p.closest && p.closest("#reader .rd-col p[data-i]");
+    if (!p) p = [...rdCol.querySelectorAll("p[data-i]")].find(q => q.getBoundingClientRect().bottom > y) || null;
+    if (!p) return null;
+    const r = p.getBoundingClientRect(); return { p, y, f: r.height ? (y - r.top) / r.height : 0 };
+  }
+  function pinApply() {
+    pin.raf = 0; const v = pin.want; if (!v) return;
+    if (pin.what === "one") { setOneSize(v); return; }
+    setReadSize(v);
+    const a = pin.anchor; if (a && a.p.isConnected) { const r = a.p.getBoundingClientRect(); rdBody.scrollTop += r.top + a.f * r.height - a.y; }
+  }
+  rd.el.addEventListener("touchstart", e => {
+    if (e.touches.length !== 2) return;
+    if (!PINCH.ON || rd.el.hidden || !rd.paras || (e.target.closest && e.target.closest(".rd-h"))) return;
+    const where = pinWhere(); if (!where) return;
+    pin.armed = true; pin.on = false; pin.what = where; pin.d0 = pinDist(e.touches);
+    pin.v0 = pin.v = pin.buzzAt = where === "one" ? oneSize : rdSize; pin.anchor = where === "page" ? pinAnchor(e.touches) : null;
+    [() => clearHold(), () => cancelLp(), () => bkClear()].forEach(f => { try { f(); } catch (err) { /* nothing held */ } });   // two fingers: no hold, no rolled-up scroll, no bookmark strip
+  }, { capture: true, passive: true });
+  rd.el.addEventListener("touchmove", e => {
+    if (!pin.armed) return;
+    if (e.touches.length !== 2) { e.preventDefault(); return; }   // one finger left after the pinch: the page holds still until both fingers are up
+    e.preventDefault();                                        // a pinch, not a scroll
+    const d = pinDist(e.touches);
+    if (!pin.on) { if (Math.abs(d - pin.d0) < PINCH.START) return; pin.on = true; pin.d0 = d; pin.pinches++; }
+    const lo = pin.what === "one" ? PINCH.ONE_MIN : TEXTSIZE.MIN, hi = pin.what === "one" ? PINCH.ONE_MAX : TEXTSIZE.MAX;
+    const v = Math.max(lo, Math.min(hi, Math.round(pin.v0 * d / Math.max(1, pin.d0) / PINCH.SNAP) * PINCH.SNAP));
+    if (Math.abs(v - pin.v) < PINCH.SNAP / 2) return;
+    pin.v = pin.want = Math.round(v * 100) / 100;
+    if (!pin.raf) pin.raf = requestAnimationFrame(pinApply);
+    if (Math.abs(pin.v - pin.buzzAt) >= PINCH.HAPTIC_EVERY - 1e-6 || pin.v === lo || pin.v === hi) {
+      if (pin.v !== pin.buzzAt) { pin.buzzAt = pin.v; buzz(PINCH.HAPTIC_STEP); }
+      popup(PINCH.MSG(pin.v, pin.what === "one"), null);
+    }
+  }, { capture: true, passive: false });
+  ["touchend", "touchcancel"].forEach(t => rd.el.addEventListener(t, e => {
+    if (!pin.armed) return;
+    e.stopPropagation();                                       // a pinch is not a swipe to the next sentence, nor a tap
+    if (e.touches.length) return;
+    if (pin.on) { pin.ended = performance.now(); if (pin.raf) { cancelAnimationFrame(pin.raf); pinApply(); } popup(PINCH.MSG(pin.v, pin.what === "one"), null); }
+    pin.armed = pin.on = false; pin.anchor = null;
+  }, { capture: true, passive: true }));
+  rd.el.addEventListener("click", e => { if (performance.now() - pin.ended < PINCH.CLICK_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // SOUNDPOP (Jordan): the music joins the sound popover (the volume button's slider), as a chip like "rain" and "thunder". The chip is the
+  // same switch as Music in the menu's Sound row: one setting, two places to reach the setting. PLACE: "first" puts the music chip before
+  // "rain"; "last" after "thunder". On a narrow screen (the cover screen) the chips wrap under the slider instead of running off (WRAP).
+  var SOUNDPOP = { MUSIC: true, LABEL: "music", ARIA: "Music", PLACE: "first", WRAP: true };
+  { const pop = document.getElementById("vol-pop"); if (pop && SOUNDPOP.MUSIC) {
+      const b = document.createElement("button"); b.type = "button"; b.id = "music-btn"; b.className = "vp-chip"; b.textContent = SOUNDPOP.LABEL; b.setAttribute("aria-label", SOUNDPOP.ARIA);
+      b.addEventListener("click", () => setMusic(!sound.music));
+      const rainChip = document.getElementById("rain-btn");
+      if (SOUNDPOP.PLACE === "first" && rainChip) pop.insertBefore(b, rainChip); else pop.appendChild(b);
+      if (SOUNDPOP.WRAP) { const st = document.createElement("style"); st.textContent = "#vol-pop { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; max-width: calc(100vw - 24px); box-sizing: border-box; }"; document.head.appendChild(st); }
+      const syncSound126 = syncSound;
+      syncSound = function () { syncSound126.apply(this, arguments); b.setAttribute("aria-pressed", sound.music ? "true" : "false"); };
+      syncSound(); } }
+  Object.assign(window.__lexicon, { WRAP, PINCH, wrapFit, setOneSize, SOUNDPOP });
+  Object.defineProperties(window.__lexicon, { pinch: { configurable: true, get() { return { armed: pin.armed, on: pin.on, what: pin.what, v: pin.v, pinches: pin.pinches, oneSize, readSize: rdSize, fit: one && one.sent ? one.sent.style.getPropertyValue("--one-fit") : "" }; } } });
+  // ================= end of round 126 =================
 
 
   }
