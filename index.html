@@ -6212,6 +6212,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (typeof oneOn === "function" && oneOn()) oneRender();   // round 88
     if (typeof rmSync === "function") rmSync();                 // round 89: the reading mark follows
     if (typeof placeSave === "function") placeSave();           // round 95: and the place is kept
+    if (typeof BMARK_READY !== "undefined" && BMARK_READY) bmAfterShow();   // round 124: the bookmark frame goes once you read on
     if (typeof scrubSync === "function") scrubSync();           // round 98: and the line under the title shows it
     const first = ws[rr.w]; if (!first) return;
     const mk = first.closest("mark.rd-q"); rd.el.style.setProperty("--rd-glow", mk ? getComputedStyle(mk).getPropertyValue("--glow") : "#ffd76a");
@@ -6476,7 +6477,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (rd.el.hidden || rd.key !== pl.key) { const ok = await openReader(e); if (!ok || !rd.paras || rd.key !== pl.key) return false; }
     const p = Math.max(0, Math.min(rd.paras.length - 1, pl.p)); rdRender(Math.max(0, p - READ.CHUNK), Math.min(rd.paras.length, p + READ.CHUNK));
     const pEl = rrPara(p); if (!pEl) return true; const br = rdBody.getBoundingClientRect(); rdBody.scrollTop += pEl.getBoundingClientRect().top - br.top - rdBody.clientHeight * 0.32;
-    const ws = rrWords(pEl); if (ws.length) { const ss = rrSentences(ws), s = ss.find(x => pl.w >= x[0] && pl.w < x[1]) || ss[0]; rr.p = p; rr.w = s[0]; rr.lever = !roll.on; rrShow(true, s[1] - s[0]); }
+    const ws = rrWords(pEl); if (ws.length) { const ss = rrSentences(ws), s = ss.find(x => pl.w >= x[0] && pl.w < x[1]) || ss[0]; rr.p = p; rr.w = s[0]; rr.lever = !roll.on; rrShow(true, s[1] - s[0]); if (typeof BMARK_READY !== "undefined" && BMARK_READY) bmFrameShow(p, pl.w); }   /* round 124: the frame over the word you left at */
     return true;
   }
   function barIdle() { clearTimeout(bar.idle); if (bar.on && BAR.IDLE_MS) bar.idle = setTimeout(() => barHide(), BAR.IDLE_MS); }
@@ -6496,7 +6497,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (kind === "books") { const L = placeList(); h += "<h3>" + E(BAR.LABELS.books) + '</h3><div class="b-sec">' + E(BAR.T_PLACES) + "</div>";
       if (!L.length) h += '<p class="b-none">' + E(BAR.MSG_NONE) + "</p>";
       L.forEach((x, i) => { h += '<div class="b-row' + (i ? "" : " last") + '" data-place="' + E(x.key) + '"><svg class="b-ring" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M16.2 6.2a7.3 7.3 0 1 0 1.1 3.8"/><circle cx="16.6" cy="6.6" r="1.5" fill="currentColor" stroke="none"/></svg>' +
-        '<div class="b-t"><b>' + E(x.title) + "</b><span>" + (x.snip ? "“" + E(x.snip) + "…” · " : "") + "paragraph " + (x.p + 1) + " of " + x.n + '</span><div class="b-bar"><i style="width:' + (100 * (x.p + 1) / Math.max(1, x.n)).toFixed(1) + '%"></i></div></div><button type="button" class="b-x" data-forget="' + E(x.key) + '" aria-label="Forget this place">×</button></div>'; });
+        '<div class="b-t"><b>' + E(x.title) + "</b><span>" + (x.snip ? "“" + E(x.snip) + "…” · " : "") + "paragraph " + (x.p + 1) + " of " + x.n + '</span><div class="b-bar"><i style="width:' + (100 * (x.p + 1) / Math.max(1, x.n)).toFixed(1) + '%"></i></div></div><button type="button" class="b-x" data-forget="' + E(x.key) + '" aria-label="Forget this place">×</button></div>' + (typeof BMARK_READY !== "undefined" && BMARK_READY ? bmRows(x.key, E) : ""); });   /* round 124: its bookmarks */
       const first = new Map(); Object.keys(SCROLIO.qpos).forEach(uid => { const k = SCROLIO.qpos[uid][0]; if (!first.has(k) && rdEntry.has(uid)) first.set(k, uid); });
       const lib = [...first.keys()].map(k => ({ k, w: SCROLIO.works[k] || [null, k, ""] })).sort((a, b) => String(a.w[1] || a.w[2]).localeCompare(String(b.w[1] || b.w[2])));
       h += '<div class="b-sec">' + E(BAR.T_LIB) + " · " + lib.length + '</div><div class="b-lib">' + lib.map(x => '<button type="button" data-work="' + E(first.get(x.k)) + '"><b>' + E(x.w[1] || x.w[2]) + "</b>" + (x.w[1] && x.w[2] ? "<span>" + E(x.w[2]) + "</span>" : "") + "</button>").join("") + "</div>"; }
@@ -6559,7 +6560,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       else if (k === "write") { if (wr.open) wrClose(); else wrOpen(); barChose(); }
       else if (k === "quotes") { barFeed(DOOR.FEEDS.find(f => f[1] === BAR.QUOTES_MODE) || DOOR.FEEDS[0]); barChose(); }
       else { const L = placeList(); if (L.length) { placeGo(L[0].key); barChose(); } else barPlaque("books"); } });
-    P.addEventListener("click", e => { barIdle(); if (wrPlaqueClick(e) || alPlaqueClick(e)) return; const x = e.target.closest("[data-forget]"), r = e.target.closest("[data-place]"), w = e.target.closest("[data-work]"), f = e.target.closest("[data-feed]");
+    P.addEventListener("click", e => { barIdle(); if (wrPlaqueClick(e) || alPlaqueClick(e)) return; if (typeof BMARK_READY !== "undefined" && BMARK_READY && bmPlaqueClick(e)) return; const x = e.target.closest("[data-forget]"), r = e.target.closest("[data-place]"), w = e.target.closest("[data-work]"), f = e.target.closest("[data-feed]");
       if (x) { delete bar.places[x.dataset.forget]; placeStore(); barPlaque("books"); return; }
       if (r) { placeGo(r.dataset.place); barChose(); } else if (w) { const en = rdEntry.get(w.dataset.work); wrClose(); if (en) openReader(en); barChose(); } else if (f) { barFeed(DOOR.FEEDS[+f.dataset.feed]); barChose(); } });
     P.addEventListener("scroll", barIdle, { passive: true });
@@ -6790,6 +6791,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     scrub.el.style.top = (rd.el.querySelector(".rd-h").offsetHeight - SCRUB.HIT / 2) + "px"; scrub.line.style.width = (100 * (p + 1) / n).toFixed(2) + "%";
     scrub.el.setAttribute("aria-valuemax", String(n)); scrub.el.setAttribute("aria-valuenow", String(p + 1)); scrub.el.setAttribute("aria-valuetext", SCRUB.CAP(p, n));
     scrub.tick.hidden = !(SCRUB.TICK && scrub.from); if (scrub.from) scrub.tick.style.left = (100 * (scrub.from.p + 1) / n).toFixed(2) + "%";
+    if (typeof BMARK_READY !== "undefined" && BMARK_READY) bmGems();   // round 124: the bookmarks as gems on the line
   }
   function rdToPara(p, w) {                                  // to a paragraph of the work (its first sentence, or the sentence holding word w)
     const n = rd.paras.length; p = Math.max(0, Math.min(n - 1, p)); rdRender(Math.max(0, p - READ.CHUNK), Math.min(n, p + READ.CHUNK)); if (typeof rmReset === "function") rmReset();
@@ -8350,7 +8352,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   });
   var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260, NEXT: "zone", ZONE_H: 72, ZONE_LABEL: "Next",   // NEXT: "zone" = what comes next is never shown, only a place to tap; "ghost" = shown faint, as before
    
-    CAP: (p, n) => "paragraph " + (p + 1) + " of " + n, SHOW_CAP: true,
+    CAP: (p, n, w) => "paragraph " + (p + 1) + " of " + n + (w >= 0 ? " \u00b7 word " + (w + 1) : ""), SHOW_CAP: true,   /* round 124 (Jordan): the word number in the paragraph too */
     LABEL: on => on ? "one sentence" : "full page", ARIA: on => "The whole work: " + (on ? "one sentence at a time" : "the full page") + ". Tap to change.",   // round 90; round 91: its own button
     ROLL_GAP: ".32em", ROLL_LH: 1.72,           // round 93: while rolling here, the room between words and between lines (for the corners)
     BTN: true, BTN_PLACE: 1, CAP_LEFT: "34%",       // the button sits in the bottom row's second place, beside the roll button; the paragraph count keeps to its right
@@ -8421,7 +8423,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (RDLENS_READY && lens.tool === "inspect") rdlSync();   // round 117: the stack follows the sentence
     { let lit = 0; for (let j = s[0]; j < s[1]; j++) { const sp = one.map && one.map.get(ws[j]), on = ws[j].classList.contains("on"); if (sp) sp.classList.toggle("on", on); if (on) lit++; } one.sent.classList.toggle("part", lit > 0 && lit < s[1] - s[0]); }   /* round 93 */
     one.bar.style.width = (100 * (rr.p + 1) / Math.max(1, rd.paras.length)).toFixed(2) + "%";
-    one.cap.textContent = ONE.SHOW_CAP ? ONE.CAP(rr.p, rd.paras.length) : "";
+    one.cap.textContent = ONE.SHOW_CAP ? ONE.CAP(rr.p, rd.paras.length, rr.w) : "";
   }
   function oneStart(tries) {                                 // in a freshly opened work: light the sentence you came in on
     if (!oneOn()) return; if (rr.p >= 0) { oneRender(); return; }
@@ -8472,7 +8474,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function closeReader(quiet, fromPop) {
     if (rd.el.hidden) return false;
     if (RDLENS_READY) rdlClear();                             // round 117: the stack in the whole work goes with it (the view as it was)
-    rd.el.hidden = true; rdCol.innerHTML = ""; if (rd.obs) rd.obs.disconnect(); rd.uid = null; rmReset(); document.body.classList.remove("rd-one-view");
+    rd.el.hidden = true; rdCol.innerHTML = ""; if (rd.obs) rd.obs.disconnect(); rd.uid = null; rmReset(); if (typeof BMARK_READY !== "undefined" && BMARK_READY) bmFrameHide(true); document.body.classList.remove("rd-one-view");
     rr.p = -1; document.body.classList.remove("reading"); if (stFrame && rd.frameShown) { stFrame.hidden = true; rd.frameShown = false; } stCur.w = null; syncGhost();
     if (!quiet) buzz(FOCUS.HAPTIC_OFF);
     if (!fromPop && history.state && history.state.reader) try { history.back(); } catch (err) { /* fine */ }   // leave no step behind in the history
@@ -13935,7 +13937,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         if (!res.c.length || res.c[0].lost) { res.k = "lost"; res.c = res.c.filter(z => !z.lost); if (res.c.length) res.k = "ana"; }
         res.rank = []; { const seen = new Set(); for (const q of ranked) { if (res.rank.length >= (opt.rank || 5)) break;   /* round 123: the likely nouns, best first, with their scores */
           const v = q.idea ? { text: q.idea.text, band: bandOf(q.idea.ds), ds: q.idea.ds, idea: 1, ref: q.idea.ref } : view(q.m, i); if (!v || v.lost || seen.has(v.text)) continue; seen.add(v.text); v.s = Math.round(q.s); res.rank.push(v); } }
-        res.conf = confOf(top, two, res, ranked, i); if (opt.debug) res.dbg = ranked.slice(0, 6).map(q => (q.idea ? "idea" : (q.m.k + ":" + (q.m.kind || "") + ":" + (T[q.m.h] || {}).t + ":e" + q.m.ent)) + "=" + Math.round(q.s) + "/ag" + q.ag + "/ds" + q.ds);
+        res.conf = confOf(top, two, res, ranked, i);
+        res.rank.forEach((v, k) => { const r = v.s / Math.max(1, top.s); v.conf = k === 0 ? res.conf : Math.min(res.conf, r >= 0.92 ? 2 : r >= 0.70 ? 1 : 0); });   /* round 124: each likely noun its own gems (Jordan chose four gems, swiped sideways) */
+        if (opt.debug) res.dbg = ranked.slice(0, 6).map(q => (q.idea ? "idea" : (q.m.k + ":" + (q.m.kind || "") + ":" + (T[q.m.h] || {}).t + ":e" + q.m.ent)) + "=" + Math.round(q.s) + "/ag" + q.ag + "/ds" + q.ds);
         if (!top.idea) finish(res, top.m.kind === "co" ? -1 : top.m.ent, i);
       }
       function isSubj(i) { const g = G.find(q => q.cl === T[i].cl); return !!g && i < g.a; }
@@ -13976,7 +13980,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         return { text: span(T, a, b, segs) + (b < j ? "…" : ""), ds: x.si - T[a].si, ref: [a, b] };
       }
       out.forEach(r => { r.x = T[r.i]; if (r.k === "ana" && !r.c.length) r.k = "lost"; });
-      if (opt.epithets) out.forEach(r => r.c.forEach(c => { const t = (c.text || "").replace(/…$/, ""), who = opt.epithets[t] || opt.epithets[t.replace(/^The /, "the ")]; if (who && !c.epi) { c.text = who + " (" + t + ")"; c.epi = 1; } }));   /* round 117: a title the work gives someone, shown with the name ("Jesus (Faithful and True)"); matched exactly, capitals included */
+      if (opt.epithets) out.forEach(r => r.c.concat(r.rank || []).forEach(c => {   /* round 124: the likely nouns too */ const t = (c.text || "").replace(/…$/, ""), who = opt.epithets[t] || opt.epithets[t.replace(/^The /, "the ")]; if (who && !c.epi) { c.text = who + " (" + t + ")"; c.epi = 1; } }));   /* round 117: a title the work gives someone, shown with the name ("Jesus (Faithful and True)"); matched exactly, capitals included */
       return { T, res: want ? out.filter(r => want.has(T[r.i].g)) : out, A };
     }
     /* ---------- the names a book gives "he" or "she" (counted near each name in the text) ---------- */
@@ -14243,10 +14247,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const byWi = new Map();
     r.res.forEach(x => {
       const T = r.T, tk = x.x; if (tk.g !== seg) return;
-      const c = x.c.map(z => ({ text: z.text, band: z.band, idea: !!z.idea, ahead: !!z.ahead, gen: !!z.gen, g: z.ref ? T[z.ref[0]].g : -1, wa: z.ref ? T[z.ref[0]].wi : -1, wb: z.ref ? T[z.ref[1]].wi : -1 }));
+      const one = z => ({ text: z.text, band: z.band, idea: !!z.idea, ahead: !!z.ahead, gen: !!z.gen, g: z.ref ? T[z.ref[0]].g : -1, wa: z.ref ? T[z.ref[0]].wi : -1, wb: z.ref ? T[z.ref[1]].wi : -1, conf: z.conf });
+      const c = x.c.map(one), rank = (x.rank && x.rank.length ? x.rank : x.c).map(one);   /* round 124: the likely nouns, best first, each with its gems */
       const k = x.k === "rel" || x.k === "ord" ? "ana" : x.k;
       const d = k === "ahead" ? 0 : k === "none" ? -1 : k === "lost" ? 4 : c.length ? c[0].band : 4;
-      byWi.set(tk.wi, { wi: tk.wi, off: tk.off || 0, len: tk.t.length, k, d, amb: !!x.amb && c.length > 1, why: x.why || "", c, ctx });
+      byWi.set(tk.wi, { wi: tk.wi, off: tk.off || 0, len: tk.t.length, k, d, amb: !!x.amb && c.length > 1, why: x.why || "", c, ctx, conf: x.conf, rank });
     });
     return { byWi, ctx };
   }
@@ -14312,7 +14317,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     for (let k = i; k < rd.paras.length && tg.length < PRON.BATCH && (!tg.length || tl < PRON.BATCH_CHARS); k++) {
       if (k > i && pr.rdRes.has(k)) break; const [a, b] = rd.paras[k], t = rd.text.slice(a, b).replace(/_/g, ""); segs.push({ text: t, para: true }); idx.push(k); tg.push(segs.length - 1); tl += t.length; }
     try { const names = prNames(rd.key, rd.text, rd.paras[i][0]), r = pr.core.resolve(segs, { target: tg, names, maxBack: PRON.MAX_BACK, ambig: PRON.AMBIG, epithets: PRON.EPITHETS });
-      tg.forEach(g => { const p = prPack(r, true, g); p.byWi.forEach(it => it.c.forEach(z => { z.p = z.g >= 0 ? idx[z.g] : -1; })); pr.rdRes.set(idx[g], p); }); }
+      tg.forEach(g => { const p = prPack(r, true, g); p.byWi.forEach(it => it.c.concat(it.rank || []).forEach(z => { z.p = z.g >= 0 ? idx[z.g] : -1; })); pr.rdRes.set(idx[g], p); }); }
     catch (err) { tg.forEach(g => pr.rdRes.set(idx[g], { byWi: new Map(), ctx: true })); }
     while (pr.rdRes.size > 400) pr.rdRes.delete(pr.rdRes.keys().next().value);
     return pr.rdRes.get(i) || { byWi: new Map(), ctx: true };
@@ -14351,9 +14356,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     prClose(true);
     const c = prCard(), cs = getComputedStyle(sp), size = parseFloat(cs.fontSize) || 20;
     const row = (n, cue, cls) => '<div class="pr-row' + (cls ? " " + cls : "") + '"><b class="pr-n">' + prEsc(n) + '</b><i class="pr-d">' + prEsc(cue) + "</i></div>";
-    let h = "";
+    let h = "", usedM = false;
     if (it.k === "none") h = row(PRON.NONE, PRON.WHY[it.why] || "", "pr-none");
     else if (it.k === "lost") h = row(sp.textContent, it.ctx ? PRON.LOST : PRON.LOST_QUOTE, "pr-lost");
+    else if (typeof PRMETER_READY !== "undefined" && PRMETER_READY && PRMETER.ON && !PRMETER.OR && (it.rank || it.c).length) { h = prmOpen(sp, it); usedM = true; }   /* round 124: four gems, swiped sideways */
     else it.c.forEach((z, k) => { if (k) h += '<div class="pr-or">' + prEsc(PRON.OR) + "</div>"; h += row(z.text, PRON.CUES[z.ahead ? 0 : z.band] || "", z.idea ? "pr-idea" : ""); });
     c.innerHTML = h + '<span class="pr-tip" aria-hidden="true"></span>';
     const glow = cs.getPropertyValue("--prg").trim() || cs.getPropertyValue("--glow").trim() || "#22c3a6";
@@ -14368,7 +14374,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     c.style.left = left + "px"; c.style.top = (above ? r.top - ch - PRON.GAP : r.bottom + PRON.GAP) + "px";
     c.style.setProperty("--pr-nx", (cx - left).toFixed(1) + "px"); c.classList.toggle("below", !above);
     c.style.visibility = ""; sp.classList.add("pr-open"); pr.open = sp;
-    prLight(sp, it); try { buzz(PRON.HAPTIC); } catch (err) { /* no buzz */ }
+    if (usedM) { if (prm.items[0].conf === undefined) prm.items[0].conf = it.conf !== undefined ? it.conf : it.k === "ahead" ? 3 : 2; const M = prmHtml(); c.innerHTML = M.h + '<span class="pr-tip" aria-hidden="true"></span>'; c.setAttribute("aria-label", M.aria); c.classList.toggle("pager", prm.items.length > 1); prmPlace(sp); }
+    else { if (typeof prm !== "undefined") prm.items = null; c.classList.remove("pager"); }
+    prLight(sp, usedM ? { k: it.k, c: [prm.items[prm.cur]], ctx: it.ctx } : it); try { buzz(PRON.HAPTIC); } catch (err) { /* no buzz */ }
     return true;
   }
   function prLight(sp, it) {                                 // a soft light on the noun, when it is on the screen
@@ -15038,6 +15046,167 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   Object.assign(window.__lexicon, { TURN, setTurn, turnMode });
   // ================= end of round 121 =================
+  // ================= round 124 (Jordan chose: the meter "A", the frame "C"; "it shall count both paragraph count and word number in paragraph") =================
+  // PRMETER: each pronoun card shows four gems that fill up, 0 to 4: how sure the reach is of the noun shown. A swipe sideways on the card (or a tap on
+  // ‹ ›, or on a dot) shows the next likely noun, best first, each with its own gems; the dots count the nouns. The noun shown is lit in the text.
+  var PRMETER_READY = false;
+  var PRMETER = { ON: true, OR: false, SWIPE_PX: 26, MAX: 5, HAPTIC: 6, SLIDE_MS: 180,
+    LEVELS: ["no noun found", "a guess", "leaning", "likely", "sure"], ARIA: (n, k, m) => "confidence " + n + " of 4" + (m > 1 ? ", noun " + (k + 1) + " of " + m : "") };
+  var prm = { items: null, cur: 0, sp: null, x0: null, id: null };
+  { const st = document.createElement("style"), GEM = "radial-gradient(circle at 35% 32%, #c9ffd6 0 12%, #3fd07a 30%, #127a3c 62%, #08401f)";
+    st.textContent = "#pr-card .pr-gems { display: inline-flex; gap: 8px; align-items: center; margin: 6px 0 0 2px; }" +
+      "#pr-card .pr-gems i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.2px solid color-mix(in srgb, var(--prg, #b58a2e) 55%, #b58a2e); box-sizing: border-box; }" +
+      "#pr-card .pr-gems i.on { background: " + GEM + "; border-color: #d9b45a; box-shadow: 0 0 5px rgba(40, 190, 100, .55); }" +
+      "#pr-card .pr-pager { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 7px; }" +
+      "#pr-card .pr-pager button { appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 2px 6px; font: 600 13px/1 system-ui, sans-serif; color: #a8822f; cursor: pointer; }" +
+      "#pr-card .pr-pager button[disabled] { opacity: .25; } #pr-card .pr-pager b { width: 5px; height: 5px; border-radius: 3px; background: #d9b45a; opacity: .38; cursor: pointer; } #pr-card .pr-pager b.cur { opacity: 1; width: 14px; }" +
+      "#pr-card.pager { touch-action: none; user-select: none; -webkit-user-select: none; } #pr-card .pr-slide { will-change: transform; }";
+    document.head.appendChild(st); }
+  function prmGems(n) { let h = '<span class="pr-gems" role="img">'; for (let k = 0; k < 4; k++) h += '<i class="' + (k < n ? "on" : "") + '"></i>'; return h + "</span>"; }
+  function prmHtml() {                                       // the noun shown, its cue and its gems; the dots when there are more
+    const z = prm.items[prm.cur], m = prm.items.length, n = Math.max(0, Math.min(4, z.conf || 0));
+    let h = '<div class="pr-slide"><div class="pr-row' + (z.idea ? " pr-idea" : "") + '"><b class="pr-n">' + prEsc(z.text) + '</b><i class="pr-d">' + prEsc(PRON.CUES[z.ahead ? 0 : z.band] || "") + "</i></div>" + prmGems(n) + "</div>";
+    if (m > 1) { h += '<div class="pr-pager"><button type="button" data-prm="-1" aria-label="the likelier noun"' + (prm.cur ? "" : " disabled") + ">‹</button>";
+      for (let k = 0; k < m; k++) h += '<b data-prk="' + k + '"' + (k === prm.cur ? ' class="cur"' : "") + "></b>";
+      h += '<button type="button" data-prm="1" aria-label="the next likely noun"' + (prm.cur < m - 1 ? "" : " disabled") + ">›</button></div>"; }
+    return { h, aria: PRMETER.ARIA(n, prm.cur, m) + ": " + PRMETER.LEVELS[n] };
+  }
+  function prmPlace(sp) {                                    // as the card is placed when it opens: above the word if there is room, its tip on the word
+    const c = pr.card, cs = getComputedStyle(sp), size = parseFloat(cs.fontSize) || 20;
+    c.querySelectorAll(".pr-n").forEach(n => { n.style.fontWeight = cs.fontWeight; n.style.fontFamily = cs.fontFamily; n.style.fontSize = Math.max(16, Math.min(26, size * 0.78)).toFixed(1) + "px"; n.style.letterSpacing = cs.letterSpacing; });
+    const r = sp.getBoundingClientRect(), W = Math.min(PRON.CARD_W, innerWidth - 16); c.style.width = "auto"; c.style.maxWidth = W + "px";
+    const cw = c.offsetWidth, ch = c.offsetHeight, top0 = 8 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0);
+    const cx = r.left + r.width / 2, left = Math.max(8, Math.min(innerWidth - cw - 8, cx - cw / 2)), above = r.top - ch - PRON.GAP >= top0;
+    c.style.left = left + "px"; c.style.top = (above ? r.top - ch - PRON.GAP : r.bottom + PRON.GAP) + "px"; c.style.setProperty("--pr-nx", (cx - left).toFixed(1) + "px"); c.classList.toggle("below", !above);
+  }
+  function prmFill(dir) {                                    // write the card for the noun shown, keep its place, light that noun
+    const c = pr.card, M = prmHtml(); c.innerHTML = M.h + '<span class="pr-tip" aria-hidden="true"></span>'; c.setAttribute("aria-label", M.aria);
+    c.classList.toggle("pager", prm.items.length > 1); prmPlace(prm.sp);
+    if (window.CSS && CSS.highlights) CSS.highlights.delete("pr-src"); prLight(prm.sp, { k: "ana", c: [prm.items[prm.cur]], ctx: prItemOf(prm.sp) && prItemOf(prm.sp).ctx });
+    if (dir && !calm()) { const s = c.querySelector(".pr-slide"); if (s && s.animate) s.animate([{ opacity: 0, transform: "translateX(" + (dir * 18) + "px)" }, { opacity: 1, transform: "none" }], { duration: PRMETER.SLIDE_MS, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+  }
+  function prmGo(k) { if (!prm.items || !pr.open) return false; const m = prm.items.length, to = Math.max(0, Math.min(m - 1, k)); if (to === prm.cur) return false;
+    const dir = to > prm.cur ? 1 : -1; prm.cur = to; prmFill(dir); try { buzz(PRMETER.HAPTIC); } catch (err) { /* no buzz */ } return true; }
+  function prmOpen(sp, it) {                                 // called by prOpen for a card that has likely nouns
+    prm.sp = sp; prm.items = (it.rank && it.rank.length ? it.rank : it.c).slice(0, PRMETER.MAX); prm.cur = 0;
+    if (prm.items[0] && prm.items[0].conf === undefined) prm.items[0].conf = it.conf;
+    return prmHtml().h;
+  }
+  if (PRMETER.ON) {
+    const c = prCard();
+    c.addEventListener("pointerdown", e => { if (!prm.items || prm.items.length < 2 || e.target.closest("button, [data-prk]")) return; prm.x0 = e.clientX; prm.id = e.pointerId; e.stopPropagation(); });
+    c.addEventListener("pointermove", e => { if (prm.x0 === null || e.pointerId !== prm.id) return; const s = c.querySelector(".pr-slide"); if (s) s.style.transform = "translateX(" + Math.max(-40, Math.min(40, (e.clientX - prm.x0) * 0.5)).toFixed(1) + "px)"; });
+    const end = e => { if (prm.x0 === null || e.pointerId !== prm.id) return; const dx = e.clientX - prm.x0; prm.x0 = null; const s = c.querySelector(".pr-slide"); if (s) s.style.transform = "";
+      if (Math.abs(dx) >= PRMETER.SWIPE_PX) prmGo(prm.cur + (dx < 0 ? 1 : -1)); e.stopPropagation(); };
+    c.addEventListener("pointerup", end); c.addEventListener("pointercancel", e => { prm.x0 = null; const s = c.querySelector(".pr-slide"); if (s) s.style.transform = ""; });
+    c.addEventListener("click", e => { const b = e.target.closest("[data-prm]"), d = e.target.closest("[data-prk]"); if (b) { prmGo(prm.cur + +b.dataset.prm); e.stopPropagation(); } else if (d) { prmGo(+d.dataset.prk); e.stopPropagation(); } });
+    PRMETER_READY = true;
+  }
+  // BMARK: a book you come back to (Books, Keep reading) shows a frame over the word you left at: gold brackets close round the word and a green ribbon
+  // hangs below it. The frame goes once you read on. A hold on the paragraph count (one sentence at a time: "paragraph 11 of 1599 · word 14") keeps a
+  // bookmark on the word being read; a hold there again takes the bookmark away. Each bookmark is a gem on the gold line under the title (a tap goes there)
+  // and a row under its book in Books (held), with its paragraph and word. Everything adjustable lives in BMARK.
+  var BMARK_READY = false;
+  var BMARK = { ON: true, KEY: "lexicon-feed-bookmarks", MAX: 60, HOLD_MS: 600, MOVE: 10, FADE_MS: 420, HAPTIC: [10, 40, 10], HAPTIC_OFF: 14,
+    PAD: 5, ROD: 4, ARM: 11, RIBBON: [11, 15, 14], GEM: 9, GEM_HIT: 22, SNIP: 7,
+    ROD_H: "linear-gradient(180deg, #c49d4c, #b18f43 15%, #4a3719 40%, #533e1c 50%, #d6c896 66%, #e6d9a8 72%, #8c6b30 86%, #c49f55)",
+    ROD_V: "linear-gradient(90deg, #c49d4c, #b18f43 15%, #4a3719 40%, #533e1c 50%, #d6c896 66%, #e6d9a8 72%, #8c6b30 86%, #c49f55)",
+    SILK: "linear-gradient(90deg, #0c5a2c, #23a258 45%, #0e6b34)",
+    T: { kept: (p, w) => "bookmark kept · paragraph " + (p + 1) + " · word " + (w + 1), gone: "bookmark taken away", hold: "Hold to keep a bookmark on the word being read",
+         row: (p, w) => "¶ " + (p + 1) + " · word " + (w + 1), go: "Go to this bookmark", forget: "Take this bookmark away", gem: (p, w) => "Bookmark: paragraph " + (p + 1) + ", word " + (w + 1) } };
+  var bm = { all: {}, frame: null, el: null, raf: 0, sig: "", hold: null };
+  try { const o = JSON.parse(localStorage.getItem(BMARK.KEY) || "null"); if (o && typeof o === "object") bm.all = o; } catch (err) { /* nothing kept */ }
+  function bmStore() { try { localStorage.setItem(BMARK.KEY, JSON.stringify(bm.all)); } catch (err) { /* private mode */ } }
+  function bmList(key) { const b = bm.all[key]; return b && Array.isArray(b.marks) ? b.marks : []; }
+  function bmSnip(p, w) { const pEl = rrPara(p), ws = pEl ? rrWords(pEl) : []; return ws.slice(w, w + BMARK.SNIP).map(x => x.textContent).join(" "); }
+  function bmToggle(p, w) {                                  // keep a bookmark on word w of paragraph p, or take it away when one is there
+    if (!rd.key || p < 0) return null; const b = bm.all[rd.key] || (bm.all[rd.key] = { uid: rd.uid, title: rd.el.querySelector(".rd-t b") ? rd.el.querySelector(".rd-t b").textContent : "", marks: [] });
+    b.uid = rd.uid || b.uid; const k = b.marks.findIndex(m => m.p === p && m.w === w); let kept;
+    if (k >= 0) { b.marks.splice(k, 1); kept = false; } else { b.marks.push({ p, w, t: Date.now(), snip: bmSnip(p, w) }); b.marks.sort((x, y) => x.p - y.p || x.w - y.w); while (b.marks.length > BMARK.MAX) b.marks.splice(b.marks.reduce((a, m, i, A) => m.t < A[a].t ? i : a, 0), 1); kept = true; }
+    if (!b.marks.length) delete bm.all[rd.key]; bmStore(); bmGems(true); return kept;
+  }
+  function bmWordEl(p, w) {                                  // the word on the screen: in the one sentence when it is shown, else on the page
+    const pEl = rrPara(p), ws = pEl ? rrWords(pEl) : [], pw = ws[w]; if (!pw) return null;
+    if (typeof oneOn === "function" && oneOn()) { const o = one.map && one.map.get(pw); return o && o.isConnected ? o : null; }
+    return pw;
+  }
+  function bmFrameEl() {
+    if (bm.el) return bm.el; const el = bm.el = document.createElement("div"); el.id = "bm-frame"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<i class="t"></i><i class="b"></i><i class="lt"></i><i class="lb"></i><i class="rt"></i><i class="rb"></i><i class="rib"></i>'; rd.el.appendChild(el); return el;
+  }
+  function bmTick() {                                        // keep the frame on its word as the page moves
+    bm.raf = 0; const F = bm.frame; if (!F || rd.el.hidden) return; const el = bmFrameEl(), w = bmWordEl(F.p, F.w);
+    let show = false;
+    if (w) { const r = w.getBoundingClientRect(), o = rd.el.getBoundingClientRect(), box = (typeof oneOn === "function" && oneOn() ? one.el : rdBody).getBoundingClientRect();
+      show = r.width > 0 && r.bottom > box.top + 2 && r.top < box.bottom - 2;
+      if (show) { const P = BMARK.PAD; el.style.left = (r.left - o.left - P).toFixed(1) + "px"; el.style.top = (r.top - o.top - 3).toFixed(1) + "px"; el.style.width = (r.width + 2 * P).toFixed(1) + "px"; el.style.height = (r.height + 6).toFixed(1) + "px"; } }
+    el.classList.toggle("on", show && !F.going); el.hidden = !show && !F.going;
+    if (!F.going) bm.raf = requestAnimationFrame(bmTick);
+  }
+  function bmFrameShow(p, w) {                               // the frame over word w of paragraph p, until you read on
+    if (!BMARK.ON || p < 0) return; bm.frame = { p, w: Math.max(0, w || 0), going: false }; bmFrameEl().hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!bm.raf) bm.raf = requestAnimationFrame(bmTick); }));
+  }
+  function bmFrameHide(now) {
+    const F = bm.frame; if (!F) return; bm.frame = null; if (bm.raf) { cancelAnimationFrame(bm.raf); bm.raf = 0; }
+    const el = bm.el; if (!el) return; el.classList.remove("on"); if (now || calm()) { el.hidden = true; return; } setTimeout(() => { if (!bm.frame) el.hidden = true; }, BMARK.FADE_MS + 30);
+  }
+  function bmAfterShow() {                                   // called as each run is lit: the frame goes once the reading has moved past its word
+    const F = bm.frame; if (!F || rr.p < 0) return; if (rr.p === F.p && F.w >= rr.w && F.w < rr.w + Math.max(1, rr.n)) return; bmFrameHide();
+  }
+  function bmGo(p, w) { if (rd.el.hidden || !rd.paras) return false; if (typeof rdToPara === "function") rdToPara(p, w); bmFrameShow(p, w); try { buzz(HISTORY.HAPTIC_STEP); } catch (err) { /* no buzz */ } return true; }
+  function bmGems(force) {                                   // the bookmarks as gems on the gold line under the title
+    if (!BMARK.ON || !scrub.el || !rd.paras) return; const L = bmList(rd.key), n = Math.max(1, rd.paras.length), sig = rd.key + ":" + n + ":" + L.map(m => m.p + "." + m.w).join(",");
+    if (!force && sig === bm.sig) return; bm.sig = sig; let box = scrub.el.querySelector(".s-gems"); if (!box) { box = document.createElement("div"); box.className = "s-gems"; scrub.el.appendChild(box); }
+    box.innerHTML = L.map(m => '<button type="button" class="s-gem" data-bmp="' + m.p + '" data-bmw="' + m.w + '" aria-label="' + prEsc(BMARK.T.gem(m.p, m.w)) + '" style="left:' + (100 * (m.p + 1) / n).toFixed(2) + '%"></button>').join("");
+  }
+  function bmRows(key, E) {                                  // the book's bookmarks under its row in Books (held)
+    const L = bmList(key); if (!L.length) return "";
+    return '<div class="b-bms">' + L.map(m => '<div class="b-bm" data-bm="' + E(key) + "|" + m.p + "|" + m.w + '" role="button" aria-label="' + E(BMARK.T.go) + '"><i class="b-rib" aria-hidden="true"></i><span><b>' + E(BMARK.T.row(m.p, m.w)) + "</b>" + (m.snip ? " · “" + E(m.snip) + "…”" : "") + '</span><button type="button" class="b-bmx" data-bmx="' + E(key) + "|" + m.p + "|" + m.w + '" aria-label="' + E(BMARK.T.forget) + '">×</button></div>').join("") + "</div>";
+  }
+  function bmPlaqueClick(e) {                                // a bookmark row: go there; its ×: take it away
+    const x = e.target.closest("[data-bmx]"), r = e.target.closest("[data-bm]"); if (!x && !r) return false;
+    const [key, p, w] = (x || r).dataset[x ? "bmx" : "bm"].split("|"), P = +p, Wd = +w;
+    if (x) { const b = bm.all[key]; if (b) { b.marks = b.marks.filter(m => !(m.p === P && m.w === Wd)); if (!b.marks.length) delete bm.all[key]; bmStore(); } barPlaque("books", true); bmGems(true); return true; }
+    const b = bm.all[key]; placeGo({ key, uid: b && b.uid, p: P, w: Wd }); if (typeof barChose === "function") barChose(); return true;
+  }
+  if (BMARK.ON) {
+    const st = document.createElement("style"), B = BMARK, GEM = "radial-gradient(circle at 35% 32%, #c9ffd6 0 12%, #3fd07a 30%, #127a3c 62%, #08401f)";
+    st.textContent = "#bm-frame { position: absolute; z-index: 5; pointer-events: none; opacity: 0; transition: opacity " + B.FADE_MS + "ms ease; } #bm-frame.on { opacity: 1; } #bm-frame[hidden] { display: none; }" +
+      "#bm-frame i { position: absolute; display: block; } #bm-frame .t, #bm-frame .b { left: 0; right: 0; height: " + B.ROD + "px; background: " + B.ROD_H + "; border-radius: 1px; } #bm-frame .t { top: 0; } #bm-frame .b { bottom: 0; }" +
+      "#bm-frame .lt, #bm-frame .lb, #bm-frame .rt, #bm-frame .rb { width: " + B.ROD + "px; height: " + B.ARM + "px; background: " + B.ROD_V + "; } #bm-frame .lt, #bm-frame .rt { top: 0; } #bm-frame .lb, #bm-frame .rb { bottom: 0; } #bm-frame .lt, #bm-frame .lb { left: 0; } #bm-frame .rt, #bm-frame .rb { right: 0; }" +
+      "#bm-frame .rib { left: " + B.RIBBON[2] + "px; top: 100%; margin-top: -2px; width: " + B.RIBBON[0] + "px; height: " + B.RIBBON[1] + "px; background: " + B.SILK + "; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }" +
+      "#rd-scrub .s-gems { position: absolute; inset: 0; pointer-events: none; } #rd-scrub .s-gem { position: absolute; top: 50%; width: " + B.GEM_HIT + "px; height: " + B.GEM_HIT + "px; margin: " + (-B.GEM_HIT / 2) + "px 0 0 " + (-B.GEM_HIT / 2) + "px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; z-index: 2; -webkit-tap-highlight-color: transparent; }" +
+      "#rd-scrub .s-gem::before { content: \"\"; position: absolute; left: 50%; top: 50%; width: " + B.GEM + "px; height: " + B.GEM + "px; margin: " + (-B.GEM / 2) + "px 0 0 " + (-B.GEM / 2) + "px; border-radius: 50%; background: " + GEM + "; box-shadow: 0 0 0 1.2px #d9b45a, 0 0 6px rgba(40, 190, 100, .6); }" +
+      "#rd-one .o-cap { pointer-events: auto; padding: 12px 0; margin-bottom: -12px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: color .3s ease, text-shadow .3s ease, opacity .3s ease; }" +
+      "#rd-one .o-cap.bm-hold { opacity: 1; color: #a8822f; text-shadow: 0 0 8px rgba(233, 185, 73, .8); }" +
+      "#bar-plaque .b-bms { margin: -2px 0 6px 34px; } #bar-plaque .b-bm { display: flex; align-items: center; gap: 8px; padding: 5px 0; font: 500 12px/1.3 system-ui, sans-serif; cursor: pointer; }" +
+      "#bar-plaque .b-bm span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .9; } #bar-plaque .b-bm b { font-weight: 600; letter-spacing: .04em; }" +
+      "#bar-plaque .b-rib { flex: none; width: 7px; height: 11px; background: " + B.SILK + "; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }" +
+      "#bar-plaque .b-bmx { flex: none; appearance: none; -webkit-appearance: none; border: 0; background: none; color: inherit; opacity: .55; font: 400 16px/1 system-ui; padding: 2px 6px; cursor: pointer; }";
+    document.head.appendChild(st);
+    if (one.cap) {                                           // the paragraph count: a hold keeps a bookmark (or takes it away)
+      one.cap.setAttribute("role", "button"); one.cap.setAttribute("aria-label", BMARK.T.hold); one.cap.title = BMARK.T.hold;
+      const stop = () => { if (bm.hold) { clearTimeout(bm.hold.t); bm.hold = null; } one.cap.classList.remove("bm-hold"); };
+      one.cap.addEventListener("pointerdown", e => { e.stopPropagation(); stop(); if (rr.p < 0) return; const h = bm.hold = { x: e.clientX, y: e.clientY, id: e.pointerId, p: rr.p, w: rr.w };
+        one.cap.classList.add("bm-hold"); h.t = setTimeout(() => { if (bm.hold !== h) return; bm.hold = null; one.cap.classList.remove("bm-hold"); bm.held = performance.now();
+          const kept = bmToggle(h.p, h.w); if (kept === null) return; try { buzz(kept ? BMARK.HAPTIC : BMARK.HAPTIC_OFF); } catch (err) { /* no buzz */ }
+          popup(kept ? BMARK.T.kept(h.p, h.w) : BMARK.T.gone, "#d9b45a"); if (kept) bmFrameShow(h.p, h.w); else if (bm.frame && bm.frame.p === h.p && bm.frame.w === h.w) bmFrameHide(); }, BMARK.HOLD_MS); });
+      one.cap.addEventListener("pointermove", e => { if (bm.hold && e.pointerId === bm.hold.id && Math.hypot(e.clientX - bm.hold.x, e.clientY - bm.hold.y) > BMARK.MOVE) stop(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(t => one.cap.addEventListener(t, stop));
+      ["touchstart", "touchend", "click"].forEach(t => one.cap.addEventListener(t, e => e.stopPropagation()));
+      one.cap.addEventListener("contextmenu", e => e.preventDefault());
+    }
+    if (scrub.el) {                                          // the gems on the gold line: a tap goes to the bookmark (the line's own drawing is not started)
+      scrub.el.addEventListener("pointerdown", e => { if (e.target.closest(".s-gem")) e.stopPropagation(); }, true);
+      scrub.el.addEventListener("click", e => { const g = e.target.closest(".s-gem"); if (!g) return; e.stopPropagation(); bmGo(+g.dataset.bmp, +g.dataset.bmw); });
+    }
+    BMARK_READY = true;
+  }
+  Object.assign(window.__lexicon, { PRMETER, prmGo, BMARK, bmToggle, bmGo, bmFrameShow, bmFrameHide, barPlaque });
+  Object.defineProperties(window.__lexicon, { prm: { configurable: true, get() { return { items: prm.items ? prm.items.map(z => [z.text, z.conf]) : null, cur: prm.cur }; } },
+    bm: { configurable: true, get() { return { all: bm.all, frame: bm.frame, shown: !!(bm.el && !bm.el.hidden && bm.el.classList.contains("on")) }; } } });
+  // ================= end of round 124 =================
 
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
