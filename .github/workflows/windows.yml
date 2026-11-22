@@ -1,0 +1,37 @@
+name: Build Windows app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Put the page and the whole library beside the desktop shell
+        run: |
+          mkdir -p desktop/assets
+          cp -r android/app/src/main/assets/. desktop/assets/
+          cp index.html desktop/assets/index.html
+      - name: Build the installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+          ls -l dist
+      - name: Release the installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest-windows -y --cleanup-tag || true
+          gh release create latest-windows desktop/dist/Readfeed-Setup.exe --title "Readfeed for Windows, latest build" --notes "Built from ${GITHUB_SHA::7}. Run Readfeed-Setup.exe; Windows may ask to confirm an unsigned app (More info, then Run anyway)." --target "$GITHUB_SHA"

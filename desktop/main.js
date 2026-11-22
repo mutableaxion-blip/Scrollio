@@ -1,0 +1,66 @@
+// Readfeed for Windows: the same one-file page as the Android app, with the whole library beside the page.
+// The page is served from app://readfeed/ (the assets folder), so the books, the figures, the doors and the voices load offline.
+// The Android bridge (ScrollioBridge: work, workMeta, assetSize, assetChunk) is answered here, from the same packed files.
+const { app, BrowserWindow, protocol, net, ipcMain, shell, session } = require("electron");
+const path = require("path"), fs = require("fs"), zlib = require("zlib");
+
+const DESK = { WIDTH: 460, HEIGHT: 960, MIN_W: 340, MIN_H: 520, BG: "#f9dfc8", HOST: "readfeed", APP_HOST: "appassets.androidplatform.net" };
+const ASSETS = app.isPackaged ? path.join(process.resourcesPath, "assets") : path.join(__dirname, "assets");
+
+protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
+
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".css": "text/css",
+  ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".txt": "text/plain; charset=utf-8", ".gz": "application/gzip" };
+function fileFor(rel) {                                     // an asset path inside the assets folder, or null
+  const p = path.normalize(path.join(ASSETS, decodeURIComponent(rel)));
+  return p.startsWith(ASSETS) && fs.existsSync(p) && fs.statSync(p).isFile() ? p : null;
+}
+function serve(rel) {
+  const p = fileFor(rel || "index.html");
+  if (!p) return new Response("Not Found", { status: 404 });
+  return new Response(fs.readFileSync(p), { headers: { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache" } });
+}
+
+// the bridge: a book's whole text, a textbook's figure list, the Echo's packed index in base64 pieces
+const KEY = /^[a-z0-9-]{1,40}$/;
+function gunzipText(p) { try { return zlib.gunzipSync(fs.readFileSync(p)).toString("utf8"); } catch (e) { return ""; } }
+ipcMain.on("work", (e, key) => {
+  if (typeof key !== "string" || !KEY.test(key)) { e.returnValue = ""; return; }
+  const a = fileFor("works/" + key + ".txt.gzt"), b = fileFor("works/" + key + ".txt"), c = fileFor("works/" + key + ".txt.gz");
+  e.returnValue = a ? gunzipText(a) : b ? fs.readFileSync(b, "utf8") : c ? gunzipText(c) : "";
+});
+ipcMain.on("workMeta", (e, key) => { const p = typeof key === "string" && KEY.test(key) ? fileFor("works/" + key + ".meta.gzt") : null; e.returnValue = p ? gunzipText(p) : ""; });
+let held = { path: "", bytes: null };
+function assetBytes(rel) {
+  if (typeof rel !== "string" || !/^echo\/[A-Za-z0-9._-]{1,60}$/.test(rel)) return null;
+  if (held.bytes && held.path === rel) return held.bytes;
+  const p = fileFor(rel); if (!p) return null; held = { path: rel, bytes: fs.readFileSync(p) }; return held.bytes;
+}
+ipcMain.on("assetSize", (e, rel) => { const b = assetBytes(rel); e.returnValue = b ? b.length : 0; });
+ipcMain.on("assetChunk", (e, rel, off, len) => {
+  const b = assetBytes(rel); if (!b || off < 0 || len <= 0 || off >= b.length) { e.returnValue = ""; return; }
+  const n = Math.min(len, b.length - off); e.returnValue = b.subarray(off, off + n).toString("base64"); if (off + n >= b.length) held = { path: "", bytes: null };
+});
+
+function makeWindow() {
+  const win = new BrowserWindow({ width: DESK.WIDTH, height: DESK.HEIGHT, minWidth: DESK.MIN_W, minHeight: DESK.MIN_H, backgroundColor: DESK.BG, title: "Readfeed", autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: false, nodeIntegration: false, spellcheck: false } });
+  win.setMenuBarVisibility(false);
+  const inside = u => u.startsWith("app://" + DESK.HOST + "/") || u.startsWith("https://" + DESK.APP_HOST + "/");
+  win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^(https?|mailto):/.test(u) && !inside(u)) shell.openExternal(u); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (ev, u) => { if (!inside(u)) { ev.preventDefault(); if (/^(https?|mailto):/.test(u)) shell.openExternal(u); } });
+  win.loadURL("app://" + DESK.HOST + "/index.html");
+}
+
+app.whenReady().then(() => {
+  protocol.handle("app", req => serve(new URL(req.url).pathname.replace(/^\/+/, "")));
+  // the voices' page asks for the Android app's own address: answered from the same tts folder
+  session.defaultSession.protocol.handle("https", req => {
+    const u = new URL(req.url);
+    if (u.host === DESK.APP_HOST && /^\/tts\/[A-Za-z0-9_./-]{1,160}$/.test(u.pathname) && !u.pathname.includes("..")) return serve(u.pathname.slice(1));
+    return net.fetch(req, { bypassCustomProtocolHandlers: true });
+  });
+  makeWindow();
+  app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) makeWindow(); });
+});
+app.on("window-all-closed", () => app.quit());
