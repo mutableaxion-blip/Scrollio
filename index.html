@@ -1650,6 +1650,14 @@ eBook #29765. Public domain.
     .inspect-frame .spine { margin: 7px 0; }
     #pr-card { max-width: calc(100vw - 16px); }
   }
+  /* ---- round 116: the edges: a hidden tab slides up and down its edge and changes places with the tabs it passes ---- */
+  .dh-box > .dh-tab.edge-fixed { position: fixed; }
+  #bar-tab, .dh-box > .dh-tab { transition: top .18s ease; }
+  :is(#bar-tab, .dh-box > .dh-tab).edge-drag { transition: none; }
+  :is(#bar-tab, .dh-box > .dh-tab).edge-drag::before { width: 5px !important; opacity: 1 !important; filter: brightness(1.15); box-shadow: 0 0 12px rgba(255, 232, 170, .85) !important; }
+  body.edge-dragging, body.edge-dragging * { user-select: none !important; -webkit-user-select: none !important; }
+  /* round 116: the facet line (filled since round 115) folds away with Focus and the strips, so the quote looks as it did */
+  body.fold-shut .slide > .facetline { display: none !important; }
 </style>
 
 </head>
@@ -1697,7 +1705,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 <button id="nest-btn" type="button" aria-label="Nest" title="Nest"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5c0 4 3.4 6.5 7.5 6.5s7.5-2.5 7.5-6.5"/><path d="M2.5 9.5h15"/><path d="M6 12.5l8-3M7 15l7-3M5.5 9.5l5 3"/><circle cx="10" cy="6" r="1.6"/></svg></button>
 <button id="search-btn" type="button" aria-pressed="false" aria-label="Search" title="Search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.6" cy="8.6" r="4.9"/><path d="M12.2 12.2l4.6 4.6"/></svg></button>
 <button id="qnav-btn" type="button" aria-label="The run" title="The run"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.9" cy="3.3" r="1.9"/><path d="M11.8 6.8 9.2 12"/><path d="M5.4 9l3.6-2 3.1 2.2 2.8.6"/><path d="M9.2 12l3.4 2.7-1 4.4"/><path d="M9.2 12l-1.8 3.6-3.9.7"/></svg></button>
-<button id="reach-btn" type="button" aria-pressed="false" aria-label="Pronoun reach" title="Pronoun reach"></button>
+<button id="reach-btn" type="button" aria-pressed="false" aria-label="Pronoun seek" title="Pronoun seek"></button>
 <button id="inspect-btn" type="button" aria-pressed="false" aria-label="Inspect" title="Inspect"></button>
 <button id="tense-btn" type="button" aria-pressed="false" aria-label="Tense" title="Tense"></button>
 <button id="mood-btn" type="button" aria-pressed="false" aria-label="Mood wash" title="Mood wash"></button>
@@ -6471,8 +6479,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return true;
   }
   function barIdle() { clearTimeout(bar.idle); if (bar.on && BAR.IDLE_MS) bar.idle = setTimeout(() => barHide(), BAR.IDLE_MS); }
-  function barShow() { if (!bar.el) return; barTools(); bar.on = true; bar.el.classList.add("on"); bar.tab.setAttribute("aria-expanded", "true"); barIdle(); }
-  function barHide() { if (!bar.el) return; bar.on = false; bar.el.classList.remove("on"); bar.plaque.hidden = true; bar.kind = ""; bar.tab.setAttribute("aria-expanded", "false"); clearTimeout(bar.idle); }
+  function barShow() { if (!bar.el) return; if (EDGE_READY) edgeSoon(); barTools(); bar.on = true; bar.el.classList.add("on"); bar.tab.setAttribute("aria-expanded", "true"); barIdle(); }
+  function barHide() { if (!bar.el) return; if (EDGE_READY) edgeSoon(); bar.on = false; bar.el.classList.remove("on"); bar.plaque.hidden = true; bar.kind = ""; bar.tab.setAttribute("aria-expanded", "false"); clearTimeout(bar.idle); }
   function barChose() { if (BAR.HIDE_AFTER) setTimeout(barHide, 220); else barIdle(); }
   function barIcon(k) { return '<svg class="b-sym" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BAR.ICONS[k] + "</svg>"; }
   function barOrb(kind, icon) { return '<span class="b-orb"><u style="background:radial-gradient(circle at 35% 30%,#fff 0,#fff 12%,' + BAR.GEMS[kind] + ' 48%,rgba(0,0,0,.55) 130%)"></u>' + (icon || "") + "</span>"; }
@@ -6498,7 +6506,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function barFeed(f) { wrClose(); if (!rd.el.hidden) closeReader(); if ((journeyActive() ? "journey" : mode) === f[1]) return; setTimeout(() => { door.swing = true; try { doorOpen(f); } finally { door.swing = false; } }, rd.el.hidden ? 0 : 60); }
   function barSide(s) { bar.side = s === undefined ? (bar.side === "l" ? "r" : "l") : (s === "r" ? "r" : "l"); try { localStorage.setItem(BAR.KEY_SIDE, bar.side); } catch (err) { /* private mode */ }
-    if (bar.el) { bar.el.dataset.side = bar.side; bar.tab.dataset.side = bar.side; } const c = document.querySelector("#sheet [data-barside]"); if (c) c.textContent = BAR.SIDE_LABEL(bar.side); return bar.side; }
+    if (bar.el) { bar.el.dataset.side = bar.side; bar.tab.dataset.side = bar.side; if (EDGE_READY) edgeSoon(); } const c = document.querySelector("#sheet [data-barside]"); if (c) c.textContent = BAR.SIDE_LABEL(bar.side); return bar.side; }
   requestAnimationFrame(function barBoot() {                 // made once the levers' carving is there to borrow
     if (!BAR.ON || bar.el) return; const dh = document.getElementById("door-handle"), art = k => dh ? dh.style.getPropertyValue("--dh-art-" + k).trim() : "";
     if (!art("tip")) { bar.tries = (bar.tries || 0) + 1; if (bar.tries < 120) requestAnimationFrame(barBoot); return; }
@@ -6535,7 +6543,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const el = bar.el = document.createElement("div"); el.id = "bar"; ["root", "mid", "tip"].forEach(k => el.style.setProperty("--bar-" + k, art(k)));
     el.innerHTML = '<div class="b-scroll"><div class="b-in"><div class="b-rail"><i class="e"></i><i class="m"></i><i class="e r"></i></div>' + (BAR.GEMS.echo = ECHO.GEM, BAR.LABELS.echo = ECHO.LABEL, BAR.ICONS.echo = ECHO.ORB, ["quotes", "books", "write"].concat(ECHO.ON && ECHO.PLACE === "bar" ? ["echo"] : [])).map(k => '<button type="button" class="b-it" data-item="' + k + '" aria-label="' + BAR.LABELS[k] + '">' + barOrb(k, barIcon(k)) + "</button>").join("") + "</div></div>";
     const P = bar.plaque = document.createElement("div"); P.id = "bar-plaque"; P.hidden = true; document.body.append(tab, el, P); barSide(bar.side);
-    tab.addEventListener("click", () => barShow());
+    tab.addEventListener("click", () => { if (EDGE_READY && edgeSwallow(tab)) return; barShow(); });   /* round 116: a slide along the edge is not a tap */
+    if (EDGE_READY) { edgeBind(tab); edgeSoon(); }
     let holdT = 0; const stop = () => clearTimeout(holdT);
     el.addEventListener("pointerdown", e => { barIdle(); const it = e.target.closest(".b-it"); bar.held = false; stop(); if (!it) return;
       if (it.dataset.for) { const o = document.getElementById(it.dataset.for); if (o) o.dispatchEvent(new PointerEvent("pointerdown", { bubbles: false })); }   /* not bubbling: only the button itself should hear it */
@@ -9710,13 +9719,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       const r = oneR || el.getBoundingClientRect(), low = oneR ? oneR.bottom : reading ? innerHeight * READ.LEVER_Y - DOOR.BELOW_GAP : DOOR.PLACE === "below" ? doorBelow(slot) : null;
       const base = run && U.FOLLOW_LINE ? run.bottom + U.GAP : low !== null ? low + DOOR.BELOW_GAP : r.bottom + DOOR.DROP;   // under the line: the rod's middle GAP px below the words
       const y = Math.max(innerHeight * DOOR.MIN_Y, Math.min(innerHeight * DOOR.MAX_Y, reading || !ROW.FLOOR ? 1e9 : rowTop() - ROW.CLEAR - 14 - (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K, base));   // round 87: room for the − above the row
-      if (Math.abs(y - door.y) > 0.5) { door.y = y; dhs.forEach(h => { if (!dhIsTop(h)) h.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
+      if (Math.abs(y - door.y) > 0.5) { door.y = y; dhs.forEach(h => { if (!dhIsTop(h)) h.style.top = (y - DOOR.PIVOT[1] * DOOR.K) + "px"; }); if (EDGE_READY) edgeSoon(); }
       if (FOLD.ON && FOLD.OUTSIDE) { const fb = slot.querySelector(":scope > .fold"), lv = dhs.some(h => !dhIsTop(h) && !h.hidden && !h.classList.contains("dh-tucked"));   // round 80: the dash, under the levers
         if (fb) { const st = slot.getBoundingClientRect().top, want = lv ? door.y + (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K + FOLD.OUT_GAP : null, cap = rowTop() - ROW.CLEAR - fb.offsetHeight;   // round 87: never inside the row
           const t = want === null ? "" : (Math.min(want, cap) - st).toFixed(1) + "px"; if (fb.style.top !== t) fb.style.top = t; } }
       const yt = doorTopY(slot, reading, r);                // round 69: the pair above, just over the quote
       const room = !Number.isNaN(yt); [dhT, dhTR].forEach(h => h.classList.toggle("dh-cramped", !room));
-      if (yt !== null && room && Math.abs(yt - door.yt) > 0.5) { door.yt = yt; [dhT, dhTR].forEach(h => { h.style.top = (yt - DOOR.PIVOT[1] * DOOR.K) + "px"; }); }
+      if (yt !== null && room && Math.abs(yt - door.yt) > 0.5) { door.yt = yt; [dhT, dhTR].forEach(h => { h.style.top = (yt - DOOR.PIVOT[1] * DOOR.K) + "px"; }); if (EDGE_READY) edgeSoon(); }
     }
     document.body.classList.toggle("door-progress", !!DOOR.PROGRESS);   // the lever is the progress: the line under the strip steps aside
     const pr = reading ? rdProgress(el) : doorProgress(el), rest = (DOOR.SLICES[0] + DOOR.SLICES[1] + DOOR.SLICES[2] - (DOOR.HUB ? 0 : DOOR.HUB_CUT)) * DOOR.K;
@@ -10130,7 +10139,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   try { const m = JSON.parse(localStorage.getItem(TUCK.KEY) || "null"); if (m) { tuck.l = !!m.l; tuck.r = !!m.r; tuck.tl = "tl" in m ? !!m.tl : !!m.l; tuck.tr = "tr" in m ? !!m.tr : !!m.r; } } catch (err) { /* nothing saved */ }
   function tuckSide(h) { return (TUCK.EACH && dhIsTop(h) ? "t" : "") + (dhIsR(h) ? "r" : "l"); }   // round 77: the lever's own key
   function syncTuck(anim) {
-    dhs.forEach(h => { h.style.setProperty("--dh-piv", DOOR.PIVOT[1] * DOOR.K + "px"); if (anim) h.classList.add("dh-tuck-anim"); h.classList.toggle("dh-tucked", TUCK.ON && tuck[tuckSide(h)]); }); if (typeof starTuck === "function") starTuck();   /* round 100: the stars go with their levers */
+    dhs.forEach(h => { h.style.setProperty("--dh-piv", DOOR.PIVOT[1] * DOOR.K + "px"); if (anim) h.classList.add("dh-tuck-anim"); h.classList.toggle("dh-tucked", TUCK.ON && tuck[tuckSide(h)]); }); if (typeof starTuck === "function") starTuck(); if (EDGE_READY) edgeSoon();   /* round 100: the stars go with their levers */
     clearTimeout(syncTuck.t); if (anim) syncTuck.t = setTimeout(() => dhs.forEach(h => h.classList.remove("dh-tuck-anim")), TUCK.MS + 60);
   }
   function setTuck(side, on) {                               // side "l" / "r" (or "both"); on: tucked in or out (undefined: the other way)
@@ -10143,7 +10152,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   dhs.forEach(h => {
     const t = document.createElement("b"); t.className = "dh-tab"; t.setAttribute("aria-label", "Bring the handle back"); h.appendChild(t);
     t.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); });
-    t.addEventListener("pointerup", e => { e.stopPropagation(); setTuck(tuckSide(h), false); });
+    t.addEventListener("pointerup", e => { e.stopPropagation(); if (EDGE_READY && edgeSwallow(t)) return; setTuck(tuckSide(h), false); });   /* round 116: a slide along the edge is not a tap */
     ["click", "touchstart", "touchend"].forEach(ev => t.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   });
   syncTuck(false);
@@ -13888,7 +13897,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // a small card at the word: the noun in the sentence's own weight and how far back it lies (and, when the noun is on the screen, a soft
   // light on it); two nouns when the word could point to either; "no recoverable noun" for a generic "one" (and for "there is", "it rains"
   // and the like); "named right after" when the word points ahead ("he who…", "it is good to…"). The words are never changed: each
-  // pointer word is only wrapped, so it can be tinted and tapped. The switch is the "pronoun reach" orb on the bar (on until switched off;
+  // pointer word is only wrapped, so the word can be tinted and tapped. The switch is the "Pronoun seek" orb on the bar (on until switched off;
   // kept on this device); PRON.ON false takes it all away. Everything adjustable lives in PRON.
   // LENS: the five reading tools of Jordan's mock (readfeed-reading-tools.html) that Readfeed did not have, as orbs on the bar after the
   // others: Inspect (the sentence as subject, verb and what follows), Tense (the conjugation ladder of its verbs), Mood wash (each word in
@@ -13913,7 +13922,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       exist: "“there is” only opens the sentence", weather: "the weather, not a noun", time: "the time, not a noun", cond: "part of “were it not”" },
     LOST: "further back than these pages", LOST_QUOTE: "before this quote begins", OR: "or",
     CARD_W: 300, GAP: 10, HIGHLIGHT: true, HAPTIC: 8,
-    MSG_ON: "Pronoun reach on", MSG_OFF: "Pronoun reach off", LABEL: "Pronoun reach: tap a pronoun for its noun",
+    MSG_ON: "Pronoun seek on", MSG_OFF: "Pronoun seek off", LABEL: "Pronoun seek: tap a pronoun for its noun",
     ICON: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.6 15V10.4c0-3.3-2.4-5.6-5.8-5.6H4.4"/><path d="M7.2 2.2 4.4 4.8l2.8 2.6"/><circle cx="15.6" cy="16.4" r="1.25" fill="currentColor" stroke="none"/></svg>' };
   var pr = { on: PRON.DEFAULT, core: null, pk: null, loading: null, books: new Map(), names: new Map(), quote: new Map(), card: null, open: null, rdKey: "", rdRes: new Map(), t: 0, g: null, dw: new Map(), seq: 0 };
   try { const v = localStorage.getItem(PRON.KEY); if (v === "0" || v === "1") pr.on = v === "1"; } catch (err) { /* nothing kept */ }
@@ -14314,6 +14323,102 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     lens: { configurable: true, get() { return { tool: lens.tool, g: lens.g, voice: lens.voice }; } },
     lensCore: { configurable: true, get() { return pr.core; } } });
   // ================= end of round 115 =================
+  // ================= round 116 (Jordan): the edges =================
+  // Jordan: "Pronoun seek shall be a button on a hide able rail. Make the hidden b rail and levers drag able up and down on the edge of the
+  // screen and rearrangeable and lets plan to fill the edges with rails that take up the same space when hidden on each side we'll do this first."
+  // Jordan's name for the pronoun layer of round 115 is Pronoun seek (the orb, the toast and the label say so now).
+  // EDGE: whatever hides at a screen edge — the bar's platinum tab, each tucked lever's gold tab (and the rails to come) — keeps one place on
+  // its edge, each place the same size (SLOT). Hold a tab and slide the tab up or down: the tab goes where you let go and stays there (kept
+  // on this device as a share of the screen's height, so the inner screen and the cover screen keep the same order). Slide a tab past
+  // another tab on the same edge and the two tabs change places; tabs never sit on each other, and the other tabs make room as you go.
+  // A tap still does what a tap did before: the bar comes out; the lever comes back, to the lever's own place by the strip.
+  // Everything adjustable lives in EDGE.
+  var EDGE_READY = false;
+  var EDGE = { ON: true, KEY: "lexicon-feed-edge", SLOT: 52, GAP: 8, TOP: 58, BOTTOM: 6, START: 7, SWALLOW_MS: 400,
+    HAPTIC_GRAB: 8, HAPTIC_SWAP: 5, HAPTIC_DROP: [6, 30, 6] };
+  var edge = { pos: {}, drag: null, swallow: null, raf: 0, order: "" };
+  try { const m = JSON.parse(localStorage.getItem(EDGE.KEY) || "null"); if (m && typeof m === "object") edge.pos = m; } catch (err) { /* nothing kept */ }
+  const edgeProbe = (() => { const p = document.createElement("div"); p.setAttribute("aria-hidden", "true");
+    p.style.cssText = "position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top);border-bottom:0 solid;padding-bottom:env(safe-area-inset-bottom)";
+    document.body.appendChild(p); return p; })();
+  function edgeSafe(k) { const cs = getComputedStyle(edgeProbe), v = parseFloat(k === "--sat" ? cs.height : cs.paddingBottom); return isNaN(v) ? 0 : v; }
+  function edgeItems() {                                     // what is hiding at an edge just now: { id, el, side, natural() }
+    const out = [];
+    if (BAR.ON && bar.tab && bar.el) out.push({ id: "bar", el: bar.tab, side: bar.side === "r" ? "r" : "l", shown: !bar.on,
+      natural: () => innerHeight - BAR.TAB_UP - EDGE.SLOT / 2 - edgeSafe("--sab") });
+    if (TUCK.ON) dhs.forEach(h => { const t = h.querySelector(":scope > .dh-tab"); if (!t) return;
+      out.push({ id: "lever-" + tuckSide(h), el: t, side: dhIsR(h) ? "r" : "l", shown: !h.hidden && h.classList.contains("dh-tucked"),
+        natural: () => (parseFloat(h.style.top) || 0) + (parseFloat(h.style.getPropertyValue("--dh-piv")) || 108) }); });
+    return out;
+  }
+  function edgeFit(ys, fixed, lo, hi, d) {                    // keep the order; no tab overlaps another; the tab held stays put when the room allows
+    const y = ys.map(v => Math.max(lo, Math.min(hi, v)));
+    if (fixed >= 0) { for (let i = fixed + 1; i < y.length; i++) y[i] = Math.max(y[i], y[i - 1] + d); for (let i = fixed - 1; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] - d); }
+    else for (let i = 1; i < y.length; i++) y[i] = Math.max(y[i], y[i - 1] + d);
+    for (let i = y.length - 1; i >= 0; i--) { const cap = i === y.length - 1 ? hi : y[i + 1] - d; if (y[i] > cap) y[i] = cap; }
+    for (let i = 0; i < y.length; i++) { const fl = i === 0 ? lo : y[i - 1] + d; if (y[i] < fl) y[i] = fl; }
+    return y;
+  }
+  function edgeLayout(dragId, dragY, save) {
+    if (!EDGE_READY || !EDGE.ON) return;
+    const H = innerHeight, lo = EDGE.TOP + edgeSafe("--sat") + EDGE.SLOT / 2, hi = H - EDGE.BOTTOM - edgeSafe("--sab") - EDGE.SLOT / 2, d = EDGE.SLOT + EDGE.GAP;
+    const all = edgeItems(); let order = "";
+    ["l", "r"].forEach(side => {
+      const its = all.filter(x => x.side === side && x.shown);
+      const want = its.map(x => ({ x, y: x.id === dragId ? dragY : (typeof edge.pos[x.id] === "number" ? edge.pos[x.id] * H : x.natural()) }));
+      want.sort((a, b) => a.y - b.y || (a.x.id === dragId ? -1 : b.x.id === dragId ? 1 : 0));
+      const ys = edgeFit(want.map(w => w.y), want.findIndex(w => w.x.id === dragId), lo, hi, d);
+      want.forEach((w, k) => { edgePut(w.x, ys[k]); if (save && w.x.side === (all.find(z => z.id === dragId) || {}).side) edge.pos[w.x.id] = +(ys[k] / H).toFixed(4); });
+      order += side + ":" + want.map(w => w.x.id).join(",") + ";";
+    });
+    all.filter(x => !x.shown).forEach(x => edgeUnput(x));
+    if (dragId && edge.order && order !== edge.order) { try { buzz(EDGE.HAPTIC_SWAP); } catch (err) { /* no buzz */ } }   // a tab has changed places
+    edge.order = order;
+    if (save) try { localStorage.setItem(EDGE.KEY, JSON.stringify(edge.pos)); } catch (err) { /* private mode */ }
+  }
+  function edgePut(x, y) {                                   // the tab at its place (centre y, in px)
+    const top = (y - EDGE.SLOT / 2).toFixed(1) + "px";
+    if (x.id === "bar") { if (x.el.style.top !== top) { x.el.style.top = top; x.el.style.bottom = "auto"; } }
+    else { x.el.classList.add("edge-fixed"); if (x.el.style.top !== top) x.el.style.top = top; }
+  }
+  function edgeUnput(x) { if (x.id !== "bar") { x.el.classList.remove("edge-fixed"); x.el.style.top = ""; } }
+  function edgeSoon() { if (!EDGE_READY || edge.raf || edge.drag) return; edge.raf = requestAnimationFrame(() => { edge.raf = 0; edgeLayout(null, 0, false); }); }
+  function edgeSwallow(el) {                                 // was the touch a slide along the edge (so not a tap)?
+    if (edge.drag && edge.drag.el === el && edge.drag.moved) return true;
+    const s = edge.swallow; if (s && s.el === el && performance.now() - s.t < EDGE.SWALLOW_MS) { edge.swallow = null; return true; }
+    return false;
+  }
+  function edgeBind(el) {                                    // hold and slide a tab along its edge
+    if (!el || el._edge) return; el._edge = true; el.style.touchAction = "none";
+    el.addEventListener("pointerdown", e => {
+      edge.swallow = null;                                   // a new touch: whatever the last slide swallowed is over
+      if (!EDGE_READY || !EDGE.ON || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const it = edgeItems().find(x => x.el === el); if (!it) return;
+      const r = el.getBoundingClientRect(); edge.drag = { id: it.id, el, pid: e.pointerId, y0: e.clientY, c0: r.top + r.height / 2, y: r.top + r.height / 2, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* fine without it */ }
+    });
+    el.addEventListener("pointermove", e => {
+      const d = edge.drag; if (!d || d.el !== el || d.pid !== e.pointerId) return;
+      const dy = e.clientY - d.y0;
+      if (!d.moved) { if (Math.abs(dy) < EDGE.START) return; d.moved = true; el.classList.add("edge-drag"); document.body.classList.add("edge-dragging"); try { buzz(EDGE.HAPTIC_GRAB); } catch (err) { /* no buzz */ } }
+      e.preventDefault(); d.y = d.c0 + dy; edgeLayout(d.id, d.y, false);
+    });
+    const end = e => {
+      const d = edge.drag; if (!d || d.el !== el || d.pid !== e.pointerId) return;
+      if (d.moved) { edge.swallow = { el, t: performance.now() }; edgeLayout(d.id, d.y, true); try { buzz(EDGE.HAPTIC_DROP); } catch (err) { /* no buzz */ } }
+      edge.drag = null; el.classList.remove("edge-drag"); document.body.classList.remove("edge-dragging");
+      if (d.moved) edgeSoon();
+    };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  }
+  function edgeReset() { edge.pos = {}; try { localStorage.removeItem(EDGE.KEY); } catch (err) { /* private mode */ } edgeLayout(null, 0, false); }
+  dhs.forEach(h => edgeBind(h.querySelector(":scope > .dh-tab")));   // the levers' tabs (the bar's tab is bound when the bar is made)
+  addEventListener("resize", edgeSoon);
+  EDGE_READY = EDGE.ON;
+  requestAnimationFrame(function edgeBoot() { if (bar.tab) { edgeBind(bar.tab); edgeSoon(); } else if ((edgeBoot.n = (edgeBoot.n || 0) + 1) < 240) requestAnimationFrame(edgeBoot); });
+  Object.assign(window.__lexicon, { EDGE, edgeLayout, edgeReset, setTuck, edgeItems: () => edgeItems().map(x => ({ id: x.id, side: x.side, shown: x.shown, y: x.el.getBoundingClientRect().top + x.el.getBoundingClientRect().height / 2 })) });
+  Object.defineProperty(window.__lexicon, "edgePos", { configurable: true, get() { return JSON.parse(JSON.stringify(edge.pos)); } });
+  // ================= end of round 116 =================
 
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
