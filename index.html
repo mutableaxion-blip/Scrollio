@@ -13203,6 +13203,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const OBJP = S("me us you thee ye him her it them whom");
     const ABBR = S("mr mrs dr st mt jr sr vs etc cf viz ch chap vol no fig esq rev col gen capt lt sgt prof hon messrs mme mlle ibid op");
     const TITLE = S("mr mrs dr st sir lord lady king queen prince princess saint mt capt col gen prof rev master miss madame mme mlle");
+    /* round 123 (Jordan: "His sympathetic appreciation…" was given "English"): words for peoples, languages, faiths and schools. A capital letter
+       makes them look like names, and the library's names list had learned them as men's names (a capital word with "he" close after it);
+       they are not a person by themselves. KIND_ADJ: never one person ("the English" = the people); KIND_PER: also one person ("a Greek",
+       "the Moor", "Christian answered"). Before a noun both only describe it ("this English translation" is a translation). */
+    const KIND_ADJ = S("English French Dutch Welsh Irish Scottish Scotch Spanish Danish Swedish Polish Turkish Chinese Japanese Portuguese Swiss Flemish British Jewish Moorish Gothic Celtic Gallic Teutonic Norse Hellenic Hellenistic Semitic Attic Latin Sanskrit Platonic Socratic Aristotelian Kantian Hegelian Cartesian Darwinian Newtonian Copernican Ptolemaic Machiavellian Utopian Homeric Shakespearean Shakespearian Miltonic Napoleonic Augustan Ciceronian Victorian Elizabethan Biblical Scriptural Apostolic Episcopal Byzantine Ottoman Asiatic Oriental Occidental Arabic Romanesque Germanic Slavonic Slavic Hellenistic");
+    const KIND_PER = S("Greek Roman Christian Jew Hebrew Israelite Gentile Pagan American Indian Egyptian Persian Arab Arabian Turk Moor Saxon Norman Dane Swede Pole Celt Gaul Goth Hun Vandal Briton Scot German Italian Russian Prussian Austrian Hungarian Bohemian Venetian Florentine Parisian Athenian Spartan Trojan Theban Corinthian Ephesian Galatian Macedonian Thracian Cretan Ionian Dorian Phoenician Carthaginian Etruscan Sabine Babylonian Assyrian Syrian Chaldean Chaldaean Mede Parthian Philistine Canaanite Samaritan Pharisee Sadducee Levite Nazarene Galilean Hindu Hindoo Buddhist Moslem Muslim Mussulman Mohammedan Mahometan Catholic Protestant Puritan Quaker Methodist Anglican Lutheran Calvinist Stoic Cynic Epicurean Sophist Pythagorean Platonist Mexican Peruvian Canadian Australian European Asian African Scandinavian Ethiopian Abyssinian Norwegian Hellene Tartar Mongol Saracen");
+    const kindOf = w => KIND_ADJ.has(w) ? "adj" : KIND_PER.has(w) ? "per" : (/s$/.test(w) && (KIND_PER.has(w.slice(0, -1)) || KIND_PER.has(w.replace(/es$/, "")))) ? "pl" : "";
+    const SPEAKV = S("said saith quoth answered replied cried asked spake");
+    const CONF = [0.40, 0.22, 0.10];                          /* round 123: the lead (share of the best score) for confidence 4, 3, 2; below: 1 */
     const CHILD = S("child baby infant babe");
     const WEATHER = S("rain rains rained raining snow snows snowed thunder thunders thundered lighten lightens lightened");
     const CONTENT_N = S("fact idea belief hope fear news notion sign proof chance possibility claim assurance conviction certainty rumour rumor report");
@@ -13341,10 +13350,31 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         let pick = null;
         const name = x.cap && !/^\p{Lu}{2,}$/u.test(x.t) ? NM.get(x.t) : (/^\p{Lu}{2,}$/u.test(x.t) ? NM.get(x.t[0] + x.t.slice(1).toLowerCase()) : null);
         const lexical = c.length > 0;
-        if (x.cap && !x.first && (name || !lexical || (c.every(o => o.p === "n") && !dictPos(x.lw))) && !PR[x.lw] && !PERSONAL.has(x.lw) && x.lw !== "i") pick = { p: "name", lem: x.t, g: name || "" };
+        const kd = x.cap ? kindOf(/^\p{Lu}{2,}$/u.test(x.t) ? x.t[0] + x.t.slice(1).toLowerCase() : x.t) : "";   /* round 123: a people, a language, a faith, a school */
+        if (kd) {
+          const pvk = T[i - 1] && T[i - 1].w ? T[i - 1] : null, nxk = T[i + 1] && T[i + 1].w ? T[i + 1] : null;   /* the very next and previous words, nothing between */
+          const nxc = nxk && !nxk.cap ? (nxk.c || []) : [];
+          const nx2 = nxk && T[i + 2] && T[i + 2].w && !T[i + 2].cap ? T[i + 2] : null;
+          const nounNx = nxc.some(isN) && !nxc.some(o => /^(aux|prep|cc|cs|det|pron|neg)$/.test(o.p)) && (kd === "adj" || !nxc.some(o => o.p === "v" && /3sg|past/.test(o.form || ""))) ||
+            nxc.some(o => o.p === "a") && !nxc.some(isN) && nx2 && (nx2.c || []).some(isN);   /* "the Roman catholic commander" */
+          const detB = pvk && (DET.has(pvk.lw) || POSS.has(pvk.lw) || pvk.lw === "one");
+          if (pvk && pvk.cap && TITLE.has(pvk.lw)) pick = { p: "name", lem: x.t, g: name || "p" };          /* "Mr. English": a person */
+          else if (kd !== "pl" && nounNx) pick = { p: "a", lem: x.t };                                        /* "this English translation": it describes the noun after it */
+          else if (kd === "pl") pick = { p: "name", lem: x.t, g: "g" };                                       /* "the Greeks", "Romans": a people, many */
+          else if (kd === "per" && detB) pick = { p: "name", lem: x.t, g: "p" };                              /* "a Greek", "the Moor": one person */
+          else if (kd === "adj" && pvk && pvk.lw === "the") pick = { p: "name", lem: x.t, g: "g" };           /* "the English": the people, many */
+          else if (kd === "per" && (nxk && nxc.some(o => o.p === "v" && /3sg|past/.test(o.form || "")) || pvk && SPEAKV.has(pvk.lw))) pick = { p: "name", lem: x.t, g: "p" };   /* "Christian answered", "said Christian": one called so */
+          else pick = { p: "name", lem: x.t, g: "k" };                                                          /* "into English", "Greek is…": a language or a kind, never "he" or "she" */
+        }
+        else if (x.cap && !x.first && (name || !lexical || (c.every(o => o.p === "n") && !dictPos(x.lw))) && !PR[x.lw] && !PERSONAL.has(x.lw) && x.lw !== "i") pick = { p: "name", lem: x.t, g: name || "" };
         else if (x.cap && x.first && !lexical) pick = { p: "name", lem: x.t, g: name || "" };
         else if (x.cap && x.first && name && (name === "m" || name === "f" || name === "l") && !c.some(o => /^(aux|pron|det|prep|cc|cs|neg|intj|r)$/.test(o.p)) && x.lw !== "i") pick = { p: "name", lem: x.t, g: name };
         else if (/^\p{Lu}{2,}$/u.test(x.t) && name) pick = { p: "name", lem: x.t, g: name };
+        if (pick && pick.p === "name" && !kd && !TITLE.has(x.lw)) {   /* round 123: "the Darwin family", "this Bergson translation": a name between "the" (or "his") and a plain noun describes the noun */
+          const pvk = T[i - 1] && T[i - 1].w ? T[i - 1] : null, nxk = T[i + 1] && T[i + 1].w && !T[i + 1].cap ? T[i + 1] : null, nxc = nxk ? nxk.c || [] : [];
+          if (pvk && (DET.has(pvk.lw) && !/^(what|which|whose|whatever|whichever|whatsoever|such|much|many|more|most|few|several|all|both|either|neither|own|other|another)$/.test(pvk.lw) || POSS.has(pvk.lw) && pvk.lw !== "whose") &&
+              nxc.some(isN) && !nxc.some(o => /^(v|aux|prep|cc|cs|det|pron|neg)$/.test(o.p))) pick = { p: "a", lem: x.t };
+        }
         if (!pick) {
           const pvp = pv ? pv.p : "", pvl = pv ? pv.lw : "";
           const has = p => c.find(o => o.p === p);
@@ -13393,6 +13423,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         if (x.p === "n" && IRN[x.lw]) lem = IRN[x.lw];
         const d = x.p === "name" ? null : (dw(lem) || dw(x.lw));
         x.cls = d && d.cls ? d.cls : "."; x.cat = d ? d.cat : ""; x.mood = d && d.mood >= 0 ? d.mood : -1;
+        if (x.p === "n" && x.cls === "p" && !NG[lem]) { if (/woman$/.test(lem)) x.cls = "f"; else if (/man$/.test(lem)) x.cls = "m"; else if (/ess$/.test(lem) && !/ness$/.test(lem)) x.cls = "f"; }   /* round 123: "the dairyman", "the duchess" */
         if (x.p === "n" && NG[lem]) x.cls = NG[lem];
         else if (x.p === "n" && PERSON_N.has(lem) && x.cls !== "m" && x.cls !== "f") x.cls = "p";
         else if (x.p === "n" && PLACE_N.has(lem) && x.cls === ".") x.cls = "l";
@@ -13444,6 +13475,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (kind === "name") {
         const g = H.ng || NM.get(H.t) || "";
         np.gen = g === "m" ? "m" : g === "f" ? "f" : g === "p" ? "x" : "?"; np.anim = g === "l" ? "l" : g === "n" ? "t" : g ? "p" : "?"; np.num = "s";
+        if (g === "k") { np.anim = "t"; np.gen = "n"; np.kindw = kindOf(H.t) || "adj"; } else if (g === "g") { np.anim = "g"; np.gen = "x"; np.num = "p"; np.kindw = "pl"; }   /* round 123 */
         const tl = T[a] && TITLE.has(T[a].lw) ? T[a].lw : (T[a] && T[a].lw === "the" && T[a + 1] && TITLE.has(T[a + 1].lw) ? T[a + 1].lw : ""); if (tl) { np.titled = 1; np.anim = "p"; np.gen = /^(mrs|lady|queen|princess|miss|madame|mme|mlle)$/.test(tl) ? "f" : /^(mr|sir|lord|king|prince|capt|col|gen)$/.test(tl) ? "m" : np.gen; }
       } else {
         const c = H.cls || ".";
@@ -13533,10 +13565,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     /* subjects, objects, obliques */
     function roles(T, N, G) {
       N.forEach(np => {
-        const pv = (() => { for (let j = np.a - 1; j >= 0; j--) { if (T[j].w) return T[j]; if (!/^[“”"‘’]$/.test(T[j].t)) return null; } return null; })();
+        const before = a => { for (let j = a - 1; j >= 0; j--) { if (T[j].w) return T[j]; if (!/^[“”"‘’]$/.test(T[j].t)) return null; } return null; };
+        let a0 = np.a; for (let hop = 0; hop < 4; hop++) { const g0 = before(a0); if (!g0 || g0.p !== "gen") break; const P = N.find(q => q.kind !== "co" && q.b === g0.i - 1); if (!P) break; a0 = P.a; }   /* round 123 */
+        const pv = before(a0);
         np.cl = T[np.h].cl; np.prep = pv && pv.p === "prep" ? pv.lw : "";
         const g = G.find(q => q.cl === np.cl);
-        if (np.prep) np.role = np.prep === "of" ? "of" : "obl";
+        if (pv && /^(o|oh)$/.test(pv.lw) && !np.prep) np.role = "voc";   /* round 123: "you, O Athenians": spoken to, not spoken of */
+        else if (np.prep) np.role = np.prep === "of" ? "of" : "obl";
         else if (pv && pv.p === "v") np.role = "obj";
         else if (T[np.b + 1] && T[np.b + 1].p === "gen") np.role = "pos";
         else if (g && np.b < g.a) np.role = "sub";
@@ -13563,7 +13598,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         if (pv && (SAYV.has(pv.lw) || /^(so|such|now|in|except|but|save|given|order|provided|seeing|than|as)$/.test(pv.lw) || pv.p === "a")) { x.use = "cs"; x.rel = false; return; }
         if (nx && T[i - 1] && !T[i - 1].w && T[i - 1].t === "," && (SUBJ.has(nx.lw) && nx.lw !== "who" || DET.has(nx.lw) || POSS.has(nx.lw) || nx.p === "name")) { x.use = "cs"; x.rel = false; return; }
         if (nx && T[i - 1] && !T[i - 1].w && T[i - 1].t === "," && pv && (pv.p === "n" || pv.p === "v" && /s$/.test(pv.lw)) && (nx.p === "aux" || nx.p === "v")) { x.use = "rel"; return; }
-        if (pv && (pv.p === "n" || pv.p === "name" || /^(all|those|he|they|one|nothing|something|anything|everything|whatever|none|him|them|her|us|me|thee|you|ye|these|whosoever)$/.test(pv.lw))) {
+        if (pv && (pv.p === "n" || pv.p === "name" || /^(all|those|he|they|one|nothing|something|anything|everything|whatever|none|him|them|her|us|me|thee|you|ye|these|whosoever|much|little|aught|naught|everyone|everybody|anyone|anybody|someone|somebody|nobody)$/.test(pv.lw))) {   /* round 123: "much that was dark" */
           if (pv.p === "n" && CONTENT_N.has(pv.lem) && nx && (SUBJ.has(nx.lw) || DET.has(nx.lw) || nx.p === "name")) { x.use = "cs"; x.rel = false; return; }
           x.use = "rel"; return;
         }
@@ -13627,8 +13662,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
               while (e + 1 < after.length && /^(alone|only|also|himself|herself|itself|themselves)$/.test(after[e + 1].lw)) e++;
               const y = after[e + 1]; if (y && !y._c && /^(that|who|whom|which)$/.test(y.lw)) return { k: "ahead", from: y.i, cleft: 1 };
             }
+            const skipC = new Set();                        /* round 123: "It was his intention, had he lived to see…, to introduce it": a clause set off by commas is passed over */
+            after.forEach((y, q) => { if (!y._c || (q > 0 && after[q - 1]._c === y._c)) return; const z = after[q + 1];
+              if (/^(had|were|should|did|could|would|might|was)$/.test(y.lw) && z && z._c === y._c && (SUBJ.has(z.lw) || PERSONAL.has(z.lw)) || SUBORD.has(y.lw)) skipC.add(y._c); });
             for (let q = k0; q < after.length; q++) {
-              const y = after[q];
+              const y = after[q]; if (skipC.has(y._c)) continue;
               if (y.lw === "to" && isV(after[q + 1]) && !(after[q + 1].p === "n" && !(after[q + 1].c || []).some(c => c.p === "v"))) return { k: "ahead", from: y.i };
               if (y.lw === "that" && q > k0 - (objIt ? 1 : 0) && (!y._c || (T[y.i - 1] && T[y.i - 1].t === ",")) && (y.use !== "rel" || (after[q + 1] && (SUBJ.has(after[q + 1].lw) && after[q + 1].lw !== "who" || DET.has(after[q + 1].lw) || POSS.has(after[q + 1].lw) || after[q + 1].p === "name")))) return { k: "ahead", from: y.i };
               if (/^(whether|how|why|what|when|if|lest)$/.test(y.lw) && q > k0 && !y._c) return { k: "ahead", from: y.i };
@@ -13736,7 +13774,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     function resolve(segs, opt) {
       opt = opt || {};
       const A = analyse(segs), T = A.T, N = A.N, G = A.G, out = [];
-      if (opt.names) N.forEach(np => { if (np.name && !np.titled) { const g = opt.names[T[np.h].t]; if (g && np.gen !== (g === "m" ? "m" : g === "f" ? "f" : np.gen) && np.anim !== "l") { if (g === "m" || g === "f") { np.gen = g; np.anim = "p"; } else if (g === "l") { np.anim = "l"; np.gen = "n"; } } } });
+      if (opt.names) N.forEach(np => { if (np.name && !np.titled && np.kindw !== "adj" && np.kindw !== "pl") { const g = opt.names[T[np.h].t]; if (g && np.gen !== (g === "m" ? "m" : g === "f" ? "f" : np.gen) && np.anim !== "l") { if (g === "m" || g === "f") { np.gen = g; np.anim = "p"; } else if (g === "l") { np.anim = "l"; np.gen = "n"; } } } });
       const mentions = N.filter(np => np.kind !== "co").map(np => Object.assign(np, { ent: -1 }));
       const co = N.filter(np => np.kind === "co");
       const ents = [];
@@ -13783,7 +13821,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       /* partitives and floats take what their word took */
       out.forEach(r => { if (r.k === "part" || r.k === "float") {
         const t = r.to, tr = prMent.get(t);
-        if (tr && tr.k === "ana") { r.k = "ana"; r.c = tr.c.slice(); r.amb = tr.amb; }
+        if (tr && tr.k === "ana") { r.k = "ana"; r.c = tr.c.slice(); r.amb = tr.amb; r.conf = tr.conf; r.rank = tr.rank; }
         else if (tr && tr.k !== "ana") { r.k = tr.k; r.c = tr.c.slice(); r.why = tr.why; }
         else { const np = T[t].np; if (np) { r.k = "ana"; r.c = [{ text: span(T, np.a, np.b, segs), band: 0, ahead: r.k === "part" ? 1 : 0, ref: [np.a, np.b] }]; if (r.c[0].ahead) r.k = "ahead"; }
           else if (PERSONAL.has(T[t].lw)) { r.k = "ana"; r.c = [{ text: T[t].t, band: bandOf(0), ds: 0, ref: [t, t] }]; }
@@ -13823,30 +13861,44 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
           let j = i - 1, hop = 0; while (j >= 0 && hop < 5 && (!T[j].w && T[j].t === "," || T[j].w && (T[j].p === "prep" || T[j].p === "cc" || T[j].p === "v" && /pp|past|ing/.test(T[j].form) && hop > 0))) { j--; hop++; }
           if (j >= 1 && T[j].w && PR[T[j].lw] && T[j - 1] && T[j - 1].w && T[j - 1].p === "prep" && T[j - 2] && T[j - 2].np) j = j - 2;
           const np = j >= 0 && T[j].np ? T[j].np : null, pm = j >= 0 && prMent.get(j);
-          if (np) { res.c.push(view(np, i)); finish(res, np.ent, i); relAnt.set(x.cl, np.ent); return; }
-          if (pm && pm.c.length) { res.c = pm.c.slice(); res.amb = pm.amb; res.k = pm.k; return; }
+          if (np) { res.c.push(view(np, i)); res.conf = 3; finish(res, np.ent, i); relAnt.set(x.cl, np.ent); return; }
+          if (pm && pm.c.length) { res.c = pm.c.slice(); res.amb = pm.amb; res.k = pm.k; res.conf = pm.conf; res.rank = pm.rank; return; }
+          if (j >= 0 && T[j].w && /^(all|much|little|nothing|something|anything|everything|aught|naught|none|everyone|everybody|anyone|anybody|someone|somebody|nobody|whatever)$/.test(T[j].lw)) { res.c.push({ text: T[j].t, band: 1, ds: 0, ref: [j, j] }); res.conf = 3; return; }   /* round 123: "much that was dark": the quantity itself */
           res.k = "lost"; return;
         }
         if (cls.k === "ord") {
           const prev = allM.filter(m => m.si >= x.si - 2 && m.h < i && m.k === "np").slice(-6);
           const uniq = []; for (let k = prev.length - 1; k >= 0 && uniq.length < 2; k--) if (!uniq.some(u => u.ent === prev[k].ent)) uniq.unshift(prev[k]);
-          if (uniq.length === 2) { const np = cls.which === "former" ? uniq[0] : uniq[1]; res.c.push(view(np, i)); finish(res, np.ent, i); } else res.k = "lost";
+          if (uniq.length === 2) { const np = cls.which === "former" ? uniq[0] : uniq[1]; res.c.push(view(np, i)); res.conf = 3; finish(res, np.ent, i); } else res.k = "lost";
           return;
         }
+        { const o1 = T[i + 1], q = T[i + 2] && T[i + 2].np; if (o1 && !o1.w && /^[\[(]$/.test(o1.t) && q && q.name && q.a === i + 2 && T[q.b + 1] && /^[\])]$/.test(T[q.b + 1].t)) {   /* round 123: "He [Darwin] seems…": the name in brackets is the answer */
+          res.c.push({ text: span(T, q.a, q.b, segs), band: 1, ds: 0, ref: [q.a, q.b], name: true }); res.conf = 4; res.rank = res.c.slice(); return; } }
         const win = opt.maxBack || 14;
         const inside = m => {                               /* "no reason for believing in it": not that reason */
           if (m.si !== x.si || m.cl !== x.cl || !T[m.b + 1] || !T[m.b + 1].w || T[m.b + 1].p !== "prep") return false;
           for (let k = m.b + 1; k < i; k++) if (!T[k].w || T[k].inG) return false;
           return true; };
         const ra = relAnt.has(pclause) && (role === "obj" || c === "obl" || c === "subobj" && !isSubj(i)) ? relAnt.get(pclause) : -2;   /* "reason, which has no part in it": not reason */
-        const pool = allM.concat(co).filter(m => m.h < i && x.si - m.si <= win && !(m.a <= i && i <= m.b) && !inside(m) && m.ent !== ra);
+        const pool = allM.concat(co).filter(m => m.h < i && x.si - m.si <= win && !(m.a <= i && i <= m.b) && !inside(m) && m.ent !== ra && !capsLine(m.si));   /* round 123: a heading in capitals ("HENRY HOLT AND COMPANY") is not part of what is told */
+        const dj = new Map();                                /* round 123: a name the pronoun's own phrase goes on to give is someone else: "His appreciation of Professor Bergson's thought" is not Bergson's; "He said Bergson…" is not Bergson */
+        if (role === "pos" || role === "sub") {
+          let b = i;
+          if (role === "pos" && T[i].np && T[i].np.a === i) { b = T[i].np.b; for (let hop = 0; hop < 6; hop++) { const j = b + 1; if (T[j] && T[j].w && (T[j].lw === "of" || T[j].p === "gen") && T[j + 1] && T[j + 1].np && T[j + 1].np.a === j + 1) b = T[j + 1].np.b; else break; } }
+          else if (role === "sub") b = clauseEnd(T, i);
+          for (let k = i + 1; k <= b && k < T.length; k++) { const q = T[k].np; if (!q || !q.name || T[q.h].si !== x.si) continue; const pq = prevW(T, q.a);
+            if (pq && (pq.p === "aux" && AUXT[pq.lw] && AUXT[pq.lw][0] === "be" || /^(called|named|became|become|becomes)$/.test(pq.lw))) continue;   /* "he is Bergson", "was called…": the same one */
+            dj.set(T[q.h].t, q.gen); }
+        }
         const pw1 = prevW(T, i), pw2 = pw1 ? prevW(T, pw1.i) : null, mounted = !!(pw1 && /^(upon|on|onto|astride)$/.test(pw1.lw) && pw2 && (MOUNTV.has(pw2.lw) || MOUNTV.has(pw2.lem)));   /* round 117: "he that sat upon him": a mount */
         pool.forEach(m => {
           const ag = agree(x, f, m.k === "pr" ? m : (m.ent >= 0 && ents[m.ent] ? Object.assign({}, m, { gen: m.gen === "?" || m.gen === "x" ? ents[m.ent].gen : m.gen }) : m));
-          if (ag === null) return;
+          if (ag === null || m.role === "voc") return;
+          if (dj.size) { const e0 = m.ent >= 0 ? ents[m.ent] : null, nm = (m.name ? [m] : []).concat(e0 ? e0.nouns.filter(n => n.name) : []); if (nm.some(n => dj.has(T[n.h].t) && !(dj.get(T[n.h].t) === "m" && n.gen === "f" || dj.get(T[n.h].t) === "f" && n.gen === "m"))) return; }   /* "Mrs. Otis" is not "Mr. Otis" */   /* round 123 */
           const ds = x.si - m.si; let s = (REC[Math.min(ds, REC.length - 1)] || 5) + ag;
           s += ROLE[m.role || ""] || 0;
           if (role && role === m.role && (role === "sub" || role === "obj")) s += 18;
+          if (role === "sub" && m.role === "pos" && m.cl !== pclause && ag === 0) { const Pn = m.k === "pr" ? T[m.h].np : (T[m.b + 1] && T[m.b + 1].p === "gen" && T[m.b + 2] ? T[m.b + 2].np : null); if (Pn && Pn.role === "sub") s += 18; }   /* round 123: the possessor of a subject goes on as the topic: "His appreciation … is well known, and he has expressed…" */
           if (ds === 0) s -= Math.min(24, (i - m.h) * 0.45);
           const e = m.ent >= 0 ? ents[m.ent] : null;
           if (e) s += Math.min(3, e.ms.length - 1) * 6;
@@ -13863,7 +13915,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
             else if (role === "pos" && m.role === "sub") s += 10;
           } else if (isRefl) s -= 30;
           if (c === "dem" && m.anim === "p") s -= 30;
-          cand.push({ m, s, ds });
+          cand.push({ m, s, ds, ag });
         });
         if (cls.idea) {                                      /* "This is…": the thought before it; "do that": the deed */
           const pw0 = prevW(T, i), sub = isSubj(i) && (x.first || (pw0 && /^(and|but|for|so|yet)$/.test(pw0.lw)));
@@ -13871,7 +13923,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
           const ic = ideaBefore(i);
           if (ic) cand.push({ idea: ic, s: deed ? 170 : sub ? (x.lw === "it" ? 104 : 150) : (x.lw === "it" ? 60 : 92), ds: ic.ds });
         }
-        if (!cand.length) { res.k = "lost"; return; }
+        if (!cand.length) { res.k = "lost"; res.conf = 0; return; }
         const best = new Map();
         cand.forEach(q => { const key = q.idea ? "idea" : (q.m.kind === "co" ? "co" + q.m.h : "e" + q.m.ent); if (!best.has(key) || best.get(key).s < q.s) best.set(key, q); });
         const ranked = [...best.values()].sort((p, q) => q.s - p.s);
@@ -13881,9 +13933,25 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         add(top);
         if (two && two.s >= top.s * AMB.RATIO && top.s - two.s <= AMB.GAP && Math.abs(bandOf(two.ds) - bandOf(top.ds)) <= (AMB.BANDS === undefined ? 1 : AMB.BANDS)) { add(two); res.amb = res.c.length > 1; }
         if (!res.c.length || res.c[0].lost) { res.k = "lost"; res.c = res.c.filter(z => !z.lost); if (res.c.length) res.k = "ana"; }
+        res.rank = []; { const seen = new Set(); for (const q of ranked) { if (res.rank.length >= (opt.rank || 5)) break;   /* round 123: the likely nouns, best first, with their scores */
+          const v = q.idea ? { text: q.idea.text, band: bandOf(q.idea.ds), ds: q.idea.ds, idea: 1, ref: q.idea.ref } : view(q.m, i); if (!v || v.lost || seen.has(v.text)) continue; seen.add(v.text); v.s = Math.round(q.s); res.rank.push(v); } }
+        res.conf = confOf(top, two, res, ranked, i); if (opt.debug) res.dbg = ranked.slice(0, 6).map(q => (q.idea ? "idea" : (q.m.k + ":" + (q.m.kind || "") + ":" + (T[q.m.h] || {}).t + ":e" + q.m.ent)) + "=" + Math.round(q.s) + "/ag" + q.ag + "/ds" + q.ds);
         if (!top.idea) finish(res, top.m.kind === "co" ? -1 : top.m.ent, i);
       }
       function isSubj(i) { const g = G.find(q => q.cl === T[i].cl); return !!g && i < g.a; }
+      function capsLine(si) { const M = capsLine.m || (capsLine.m = new Map()); if (M.has(si)) return M.get(si); const ws = T.filter(z => z.w && z.si === si && /\p{L}/u.test(z.t)); const v = ws.length > 1 && ws.every(z => z.t === z.t.toUpperCase()); M.set(si, v); return v; }
+      function confOf(top, two, res, ranked, i) {                      /* round 123 (Jordan: "a confidence level on a meter that fills up from 0-4"): the lead the best answer has over the next one; less when the two are
+                                                               close, the answer is far back, it fits only loosely, or it was itself reached through a pronoun less sure than this; 0 = nothing found */
+        if (!top) return 0; const C = opt.conf || CONF, lead = two ? (top.s - two.s) / Math.max(1, Math.abs(top.s)) : 1;
+        let c = lead >= C[0] ? 4 : lead >= C[1] ? 3 : lead >= C[2] ? 2 : 1;
+        if (res.amb) c = Math.min(c, 1);
+        if (!top.idea && top.ag !== undefined && top.ag <= -10) c--;
+        if (top.ds >= 3) c--;
+        if (ranked.filter(q => q.s >= top.s * 0.6).length >= 4) c = Math.min(c, 2);   /* many nouns could fit (an "it" among several things): never more than 2 */
+        if (/^(it|its|itself)$/.test(T[i].lw)) c = Math.min(c, 3);   /* an "it" may point at nothing at all, or ahead ("it pleases you to…"): never 4 */
+        if (!top.idea && top.m && top.m.k === "pr") { const via = prMent.get(top.m.h); if (via && via.conf !== undefined) c = Math.min(c, via.conf); }
+        return Math.max(1, Math.min(4, c));
+      }
       function finish(res, ent, i) { if (ent >= 0 && ents[ent]) { const e = ents[ent]; const pm = { k: "pr", h: i, a: i, b: i, si: T[i].si, cl: T[i].cl, role: "", ent, num: e.num, gen: e.gen, anim: e.anim, pers: e.pers }; pm.role = PR[T[i].lw] ? (PR[T[i].lw][2] === "sub" || (PR[T[i].lw][2] === "subobj" && isSubj(i)) ? "sub" : PR[T[i].lw][2] === "pos" ? "pos" : "obj") : ""; e.ms.push(pm); allM.push(pm); T[i].np = T[i].np || null; } }
       function view(m, i) {                                   /* the noun shown for a mention: its own words, or its entity's nearest noun before the pronoun */
         let np = m;
@@ -13917,6 +13985,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       while ((m = RE.exec(text))) {
         const w = m[1]; let k = m.index - 1; while (k >= 0 && " \t\"“‘'(_".includes(text[k])) k--;
         if (k < 0 || "!?:\n".includes(text[k]) || (text[k] === "." && !/(?:^|[^A-Za-z])(Mr|Mrs|Dr|St|Mme|Mlle|Capt|Col|Gen|Rev|Prof)$/.test(text.slice(Math.max(0, k - 6), k)))) continue;
+        const kd = kindOf(w);                                  /* round 123: a people or a language is not a man's or a woman's name, unless the book uses it as one */
+        if (kd === "adj" || kd === "pl") continue;
+        if (kd === "per") { const nw = /^[\s,]*(\p{Ll}+)/u.exec(text.slice(m.index + w.length, m.index + w.length + 24)), pw = /(\p{Ll}+)[\s,]*$/u.exec(text.slice(Math.max(0, m.index - 16), m.index));
+          if (!(nw && /^(said|saith|answered|replied|cried|asked|went|came|saw|looked|thought|began|took|told|spake|stood|turned|ran|fell|knew|felt)$/.test(nw[1]) || pw && SPEAKV.has(pw[1]))) continue; }
         const nx = text.slice(m.index + w.length, m.index + w.length + 80).toLowerCase(), hit = /\b(he|him|his|himself|she|her|hers|herself)\b/.exec(nx);
         const pre = text.slice(Math.max(0, m.index - 8), m.index).toLowerCase();
         let c = cnt.get(w); if (!c) cnt.set(w, c = [0, 0, 0]);
