@@ -123,6 +123,12 @@ public class MainActivity extends Activity {
             try (InputStream in = getAssets().open("works/" + key + ".txt")) { return readAll(in); } catch (IOException e) { /* try the packed one */ }
             try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".txt.gz"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
         }
+        /** round 125: a textbook's figures, tables, headings and symbols (works/<key>.meta.gzt, packed); "" for a book with none. */
+        @JavascriptInterface
+        public String workMeta(String key) {
+            if (key == null || !key.matches("[a-z0-9-]{1,40}")) return "";
+            try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".meta.gzt"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
+        }
         /** A packed file of the app's own (the Echo's index), handed over in pieces: its size, then base64 slices. Read once, kept until its last piece is given. */
         private byte[] asset; private String assetPath = "";
         private synchronized byte[] assetBytes(String path) {
