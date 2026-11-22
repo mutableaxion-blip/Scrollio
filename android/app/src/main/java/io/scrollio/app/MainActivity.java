@@ -2,6 +2,8 @@ package io.scrollio.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
@@ -28,10 +30,20 @@ public class MainActivity extends Activity {
     private MindBridge mind;   // the Echo's mind: a small language model run on the phone
     /** The read-aloud voice (assets/tts) is given to its frame under this https address, so its scripts, its worker and its model store all work. Nothing is fetched from that host. */
     private static final String ASSET_HOST = "appassets.androidplatform.net";
+    /** round 121 (Jordan): "Enable landscape viewing". How the screen turns, kept on the phone: "turn" = with the phone, upright or sideways, even when the
+     *  phone's own rotation is locked; "phone" = as the phone is set (its rotation lock decides); "upright" = always upright. Menu > Screen changes it. */
+    private static final String TURN_DEFAULT = "turn";
+    private SharedPreferences prefs() { return getSharedPreferences("readfeed", MODE_PRIVATE); }
+    private void applyTurn(String mode) {
+        setRequestedOrientation("upright".equals(mode) ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            : "phone".equals(mode) ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            : ActivityInfo.SCREEN_ORIENTATION_SENSOR);   // with the phone: upright and both sideways ways, the phone's lock aside
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyTurn(prefs().getString("turn", TURN_DEFAULT));   // round 121
         web = new WebView(this);
         web.setBackgroundColor(0xFFF9DFC8);   // the page's own colour while it loads (never a black screen)
         getWindow().getDecorView().setBackgroundColor(0xFFF9DFC8);
@@ -94,6 +106,15 @@ public class MainActivity extends Activity {
 
     /** Scrolio's library: the whole text of a quoted work, from the APK's assets (works/<key>.txt.gz), for the reading layer. */
     public class Library {
+        /** round 121: how the screen turns ("turn", "phone", "upright"); null or "" only asks. */
+        @JavascriptInterface
+        public String orientation(String mode) {
+            if (mode != null && mode.matches("turn|phone|upright")) {
+                prefs().edit().putString("turn", mode).apply();
+                final String m = mode; runOnUiThread(() -> applyTurn(m));
+            }
+            return prefs().getString("turn", TURN_DEFAULT);
+        }
         @JavascriptInterface
         public String work(String key) {
             if (key == null || !key.matches("[a-z0-9-]{1,40}")) return "";

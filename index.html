@@ -14879,6 +14879,52 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rmHoldAt: (x, y) => { const h = rmHit(x, y); return h ? (h.S.paused ? rmLetGo(h.S, performance.now()) : rmHold(h.S, performance.now())) : false; } });
   Object.defineProperty(window.__lexicon, "rmPace", { configurable: true, get() { return rmWpm(); } });
   // ================= end of round 118 =================
+  // ================= round 121 (Jordan): "Enable landscape viewing" =================
+  // TURN: the app turns with the phone, upright or sideways (the phone's own rotation lock aside); Menu > Screen: "Turns with the phone",
+  // "As the phone is set" (the phone's lock decides), "Stays upright". The choice is kept on the phone (the app's Android side holds it).
+  // Turning keeps your place: in a whole work, the words being read (or else the paragraph at the top) come back into view after the turn.
+  var TURN_READY = false;
+  var TURN = { ON: true, LABEL: "Screen", AFTER: "Look", READ_AT: 0.32,
+    MODES: [["turn", "Turns with the phone"], ["phone", "As the phone is set"], ["upright", "Stays upright"]] };
+  var turn = { w: innerWidth, anchor: null, raf: 0, box: null };
+  function turnBridge() { try { return window.ScrollioBridge && typeof window.ScrollioBridge.orientation === "function" ? window.ScrollioBridge : null; } catch (err) { return null; } }
+  function turnMode() { const b = turnBridge(); if (!b) return ""; try { return String(b.orientation("") || ""); } catch (err) { return ""; } }
+  function setTurn(m) { const b = turnBridge(); if (!b || !TURN.MODES.some(x => x[0] === m)) return turnMode(); try { b.orientation(m); } catch (err) { /* older app */ } turnSync(); try { buzz(8); } catch (err) { /* no buzz */ } return turnMode(); }
+  function turnSync() { if (!turn.box) return; const m = turnMode(); turn.box.querySelectorAll("[data-turn]").forEach(b => { const on = b.dataset.turn === m; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
+  function turnAnchor() {                                    // in a whole work: the paragraph at the top of the page, and how far down it sits
+    turn.raf = 0;
+    if (typeof rd === "undefined" || rd.el.hidden || !rdBody.clientHeight) { turn.anchor = null; return; }
+    const br = rdBody.getBoundingClientRect(), p = [...rdCol.querySelectorAll("p[data-i]")].find(q => q.getBoundingClientRect().bottom > br.top + 4);
+    turn.anchor = p ? { el: p, frac: (p.getBoundingClientRect().top - br.top) / rdBody.clientHeight } : null;
+  }
+  if (TURN.ON) {
+    rdBody.addEventListener("scroll", () => { if (!turn.raf) turn.raf = requestAnimationFrame(turnAnchor); }, { passive: true });
+    addEventListener("resize", () => {
+      if (Math.abs(innerWidth - turn.w) < 2) return;         // a turn of the phone (or of the fold), not the keyboard
+      turn.w = innerWidth;
+      if (typeof rd === "undefined" || rd.el.hidden) return;
+      const a = turn.anchor;
+      requestAnimationFrame(() => requestAnimationFrame(() => {   // once the page has been laid out afresh
+        const br = rdBody.getBoundingClientRect(), on = rdCol.querySelector(".rw.on");
+        if (on) { const r = on.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - rdBody.clientHeight * TURN.READ_AT; }
+        else if (a && a.el.isConnected) { const r = a.el.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - a.frac * rdBody.clientHeight; }
+        turnAnchor();
+      }));
+    });
+    if (turnBridge() && sheet) {                             // Menu > Screen (only in the app: a browser keeps its own way)
+      const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = TURN.LABEL;
+      const box = turn.box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", TURN.LABEL);
+      TURN.MODES.forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.turn = k; b.textContent = label; box.appendChild(b); });
+      const look = [...sheet.querySelectorAll(".sheet-label")].find(x => x.textContent.trim() === TURN.AFTER);   // Menu > Look: after the Look choices, before Size
+      let at = look; while (at && at.nextElementSibling && !at.nextElementSibling.matches("p.sheet-label")) at = at.nextElementSibling;
+      if (at) at.after(lab, box); else sheet.appendChild(lab), sheet.appendChild(box);
+      box.addEventListener("click", e => { const b = e.target.closest("[data-turn]"); if (b) setTurn(b.dataset.turn); });
+      turnSync();
+    }
+    TURN_READY = true;
+  }
+  Object.assign(window.__lexicon, { TURN, setTurn, turnMode });
+  // ================= end of round 121 =================
 
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
