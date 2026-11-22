@@ -15618,6 +15618,60 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (!BEATS.MENU_ROW) { soundBox.hidden = true; soundBox.style.display = "none"; const lab = soundBox.previousElementSibling; if (lab && lab.classList.contains("sheet-label") && /^Sound$/.test(lab.textContent.trim())) { lab.hidden = true; lab.style.display = "none"; } } } }
   Object.assign(window.__lexicon, { BEATS });
   // ================= end of round 127 =================
+  // ================= round 128 (Jordan): the header names the chapter, the rods sit on clear paper, the word-card hint retires =================
+  // HEAD: the header's second line inside a whole work never shows the book's inner code (such as "W:1342"). Inside a book the
+  // line names the chapter being read, found from the book's own chapter lines (RE, at most MAX_LEN letters); a textbook keeps
+  // its section names from round 125. Before the first chapter line the line shows the quote's place, or stays empty.
+  var HEAD = { ON: true, CODE: false, CHAPTER: true, MAX_LEN: 80, SCROLL_MS: 160,
+               RE: /^(chapter|book|part|volume|canto|act|scene|stave|letter|section)\b[\s.:]*([0-9]+|[ivxlcdm]+\b|the\s+\w+|[a-z]+(-[a-z]+)?)\b/i };
+  // FOOT: in the page view the gold rods sit on clear paper: the page fades out FADE px above the rods and is gone CLEAR px above
+  // the rods' top, so no line of text runs under the rods.
+  var FOOT = { ON: true, CLEAR: 8, FADE: 34 };
+  // HINT: "pull the line down for the meaning" shows on the word cards until the meaning has been pulled down AFTER times; then the
+  // hint retires (kept in KEY). AFTER 0: the hint never shows; a very large AFTER: the hint always shows.
+  var HINT = { ON: true, AFTER: 3, KEY: "readfeed-hint-pulls" };
+  const hd = { key: "", heads: [], t: 0 };
+  function headList() {                                      // the book's chapter lines: [[paragraph, text], ...], made once per book
+    if (hd.key === rd.key) return hd.heads; hd.key = rd.key; hd.heads = [];
+    if (!rd.paras || !rd.text) return hd.heads;
+    for (let i = 0; i < rd.paras.length; i++) { const [a, b] = rd.paras[i]; if (b - a > HEAD.MAX_LEN) continue; const t = rd.text.slice(a, b).replace(/\s+/g, " ").trim(); if (HEAD.RE.test(t)) hd.heads.push([i, t.replace(/[.:]\s*$/, "")]); }
+    return hd.heads;
+  }
+  function headSub() {
+    if (!HEAD.ON || rd.el.hidden || !rd.key) return;
+    const sp = rd.el.querySelector(".rd-t span"); if (!sp) return;
+    const M = typeof fg !== "undefined" && fg.meta ? fg.meta.get(rd.key) : null;
+    let t = sp.textContent;
+    if (!HEAD.CODE && rd.uid) t = t.split(" · ").filter(x => x.trim() !== rd.uid).join(" · ");
+    if (!HEAD.CODE) t = t.split(" · ").filter(x => !/^[A-Z]{1,3}:[\w-]+$/.test(x.trim())).join(" · ");
+    if (HEAD.CHAPTER && !(M && M.heads && M.heads.length)) {
+      let p = rr.p; if (p < 0) { const q = [...rdCol.querySelectorAll("p[data-i]")].find(e => e.getBoundingClientRect().bottom > 80); p = q ? +q.dataset.i : -1; }
+      let best = null; if (p >= 0) for (const h of headList()) { if (h[0] > p) break; best = h; }
+      if (best) t = best[1];
+    }
+    if (sp.textContent !== t) sp.textContent = t;
+  }
+  const rrShow128 = rrShow; rrShow = function () { const r = rrShow128.apply(this, arguments); headSub(); return r; };
+  const openReader128 = openReader; openReader = function () { const r = openReader128.apply(this, arguments); Promise.resolve(r).then(() => { headSub(); footFit(); setTimeout(() => { headSub(); footFit(); }, 400); }); return r; };
+  rdBody.addEventListener("scroll", () => { clearTimeout(hd.t); hd.t = setTimeout(headSub, HEAD.SCROLL_MS); }, { passive: true });
+  headSub();
+  function footFit() {                                       // the clear band under the page reaches CLEAR px above the rods
+    if (!FOOT.ON || rd.el.hidden) return;
+    const y = innerHeight * READ.LEVER_Y, arm = document.querySelector("#door-handle .dh-arm"), r = arm && arm.getBoundingClientRect();
+    const top = r && r.height && !arm.closest("[hidden]") && Math.abs(r.top - y) < 80 ? r.top : y - 16;
+    rd.el.style.setProperty("--rd-foot2", Math.max(40, Math.round(innerHeight - top + FOOT.CLEAR + FOOT.FADE)) + "px");
+  }
+  if (FOOT.ON) { const st = document.createElement("style"); st.textContent = "#reader::after { height: var(--rd-foot2, var(--rd-foot, 20vh)); background: linear-gradient(color-mix(in srgb, var(--rd-page, #f9dfc8) 0%, transparent), var(--rd-page, #f9dfc8) " + FOOT.FADE + "px); }"; document.head.appendChild(st);
+    addEventListener("resize", () => setTimeout(footFit, 120)); }
+  { let pulls = 0; try { pulls = +localStorage.getItem(HINT.KEY) || 0; } catch (err) { /* nothing saved */ }
+    const learned = () => HINT.ON && pulls >= HINT.AFTER;
+    const st = document.createElement("style"); st.textContent = "body.hint-learned .slide > .defs-hint { display: none !important; }"; document.head.appendChild(st);
+    document.body.classList.toggle("hint-learned", learned());
+    let was = document.body.classList.contains("defs-open");
+    new MutationObserver(() => { const on = document.body.classList.contains("defs-open"); if (on && !was && HINT.ON) { pulls++; try { localStorage.setItem(HINT.KEY, String(pulls)); } catch (err) { /* private mode */ } document.body.classList.toggle("hint-learned", learned()); } was = on; })
+      .observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+  Object.assign(window.__lexicon, { HEAD, FOOT, HINT, headSub, footFit });
+  // ================= end of round 128 =================
 
 
   }
