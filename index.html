@@ -2605,7 +2605,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (RUN.SIZES.includes(p.run)) runSize = p.run; else if (p.run === "auto") runSize = "phrase";
       if (["scroll", "rods", "ball"].includes(p.shape)) CRUMPLE.SHAPE = p.shape;
       if (p.progStyle === "helix" || p.progStyle === "solid" || p.progStyle === "serpent") { progStyle = p.progStyle; if (CHARGE.PROGRESS) CHARGE.PROGRESS.STYLE = progStyle; }
-      if (Number.isFinite(p.autoWpm)) { autoWpmPref = p.autoWpm; if (typeof AUTO !== "undefined" && AUTO.SPEEDS.includes(p.autoWpm)) autoWpm = p.autoWpm; }
+      if (Number.isFinite(p.autoWpm)) { autoWpmPref = p.autoWpm; if (typeof AUTO !== "undefined" && (AUTO.SPEEDS.includes(p.autoWpm) || p.autoWpm >= AUTO.MIN && p.autoWpm <= AUTO.MAX)) autoWpm = p.autoWpm; }
       if (p.sideRight === "back" || p.sideRight === "forward") { sideRight = p.sideRight; if (ROLL.SIDE) ROLL.SIDE.RIGHT = sideRight; }
       if (p.nestLayout === "strips" || p.nestLayout === "page") { nestLayout = p.nestLayout; document.body.classList.toggle("nests-page", nestLayout === "page"); }
       if (Number.isInteger(p.stripLines)) strip.lines = Math.max(STRIP.MIN_LINES, Math.min(STRIP.MAX_LINES, p.stripLines));
@@ -8012,10 +8012,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const A = RM_ART.meta, I = rm.img, c = S.ctx, u = S.u, dpr = S.dpr, P = RMARK.PERIOD, K = 2 * Math.PI / P, kk = u * dpr / A.SPX, sl = RMARK.SLICE, Wd = S.el.width, Hs = A.H, TW = I.gT.naturalWidth || 296;
     const sst = (a, b, x) => { let t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, Wd, S.el.height); c.imageSmoothingQuality = "high";
-    const tau = S.morph ? Math.min(1, (now - S.morph) / RMARK.MORPH_MS) : 0, XT = 1.0, LS = RMARK.STIFF, FW = RMARK.FRONT / 2;
+    const tau = S.unmorph ? S.unFrom * Math.max(0, 1 - (now - S.unmorph) / (RMARK.MORPH_MS * Math.max(0.05, S.unFrom))) : S.morph ? Math.min(1, (now - S.morph) / RMARK.MORPH_MS) : 0, XT = 1.0, LS = RMARK.STIFF, FW = RMARK.FRONT / 2;   // round 118: a held serpent's staff can turn back
+    const WM = S.pw != null ? S.pw : S.W;                  // round 118: held, the staff is as long as the serpent was
     const gt = sst(0, 0.62, tau), ft = sst(0.18, 0.92, tau), rt = sst(0.35, 1, tau), xf = sst(0.72, 1, tau);
-    const GX = tau > 0 ? (XT - 8) + (S.W + 10 - (XT - 8)) * gt : -1e9, FS = tau > 0 ? (XT - 5) + (S.W + LS + 5 - (XT - 5)) * ft : -1e9;
-    const tip = (S.morph ? S.W : S.head) - 2.2 * (1 - rt), Ox = tip - 7.2, NX = Ox - A.NECK, slim = A.RS / A.RB, X = v => (v - S.x0u) * u * dpr;
+    const GX = tau > 0 ? (XT - 8) + (WM + 10 - (XT - 8)) * gt : -1e9, FS = tau > 0 ? (XT - 5) + (WM + LS + 5 - (XT - 5)) * ft : -1e9;
+    const tip = (S.morph ? WM : S.head) - 2.2 * (1 - rt), Ox = tip - 7.2, NX = Ox - A.NECK, slim = A.RS / A.RB, X = v => (v - S.x0u) * u * dpr;
     const taper = x => { if (S.sq) return 1; const t = Math.min(1, Math.max(0, (x - XT) / ((S.el2 ? RMARK.TWO_TAPER : RMARK.TAPER) * P))); return 0.13 + 0.87 * (1 - Math.pow(1 - t, 2.4)); };   // round 117: square: full from the corner
     const stiff = x => tau > 0 ? sst(0, 1, (FS - x) / LS) : 0;
     const wave = (x, tp, s) => RMARK.AMP * (1 - 0.93 * sst(Ox - 0.8 * P, Ox + 0.05 * P, x)) * Math.sqrt(tp) * (1 - s) * Math.sin(K * x) * (S.sq ? sst(S.bx, S.bx + RMARK.SQ_EASE * P, x) : 1);   // round 117: square: straight out of the corner
@@ -8035,7 +8036,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         if (g > 0) { c.globalAlpha = aA * g; c.drawImage(I.kH, sx, 0, sw, Hs, px, dy, sl, dh); } }
     }
     if (xf > 0) {                                           // the true staff: pommel, rod, and the serpent's head for its tip
-      c.globalAlpha = xf; const y0 = S.axis - A.YT * A.SPX * kk, hB = Hs * kk, lx = Math.round(X(A.SL_X0)), lw = Math.round(A.SL_W * kk), rw = Math.round(A.SR_W * kk), rx0 = Math.round(X(S.W + 3.3)) - rw, mx0 = S.sq ? Math.round(X(S.bx - A.RS)) : RMARK.SQUARE ? Math.round(X(XT)) : lx + lw;   /* round 117: the rod from the square start */
+      c.globalAlpha = xf; const y0 = S.axis - A.YT * A.SPX * kk, hB = Hs * kk, lx = Math.round(X(A.SL_X0)), lw = Math.round(A.SL_W * kk), rw = Math.round(A.SR_W * kk), rx0 = Math.round(X(WM + 3.3)) - rw, mx0 = S.sq ? Math.round(X(S.bx - A.RS)) : RMARK.SQUARE ? Math.round(X(XT)) : lx + lw;   /* round 117: the rod from the square start */
       if (rx0 > mx0) c.drawImage(I.sM, 1, 0, (I.sM.naturalWidth || 8) - 2, Hs, mx0, y0, rx0 - mx0, hB);
       if (rx0 >= mx0) c.drawImage(I.sR, rx0, y0, rw, hB); else { const cut = (mx0 - rx0) / kk; c.drawImage(I.sR, cut, 0, A.SR_W - cut, Hs, mx0, y0, rw - (mx0 - rx0), hB); }
       if (!RMARK.SQUARE) c.drawImage(I.sL, lx, y0, lw, hB);   // round 117: no pommel
@@ -8051,11 +8052,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     }
     c.globalAlpha = 1;
     if (tau > 0 && gt < 1) { const xg = Math.min(GX, Ox + 4), tp = taper(Math.max(XT, xg)); rmGlint(c, X(xg), S.axis - (wave(xg, tp, stiff(xg)) + 1.0) * u * dpr, 2.3 * u * dpr, 0.9 * Math.min(1, gt * 8)); }
-    if (S.morph) { const t2 = (now - S.morph - RMARK.MORPH_MS) / RMARK.SHEEN_MS;
-      if (t2 > 0 && t2 < 1) { const cx = X(-8 + (S.W + 22) * t2), w = 9 * u * dpr, gr = c.createLinearGradient(cx - w, 0, cx + w, 0);
+    if (S.morph && !S.unmorph) { const t2 = (now - S.morph - RMARK.MORPH_MS) / RMARK.SHEEN_MS;
+      if (t2 > 0 && t2 < 1) { const cx = X(-8 + (WM + 22) * t2), w = 9 * u * dpr, gr = c.createLinearGradient(cx - w, 0, cx + w, 0);
         gr.addColorStop(0, "rgba(255,250,224,0)"); gr.addColorStop(0.5, "rgba(255,250,224,.6)"); gr.addColorStop(1, "rgba(255,250,224,0)");
         c.globalCompositeOperation = "source-atop"; c.fillStyle = gr; c.fillRect(cx - w, 0, 2 * w, S.el.height); c.globalCompositeOperation = "source-over";
-        rmGlint(c, X(S.W - 2.2), S.axis - 0.8 * u * dpr, (2.2 + 1.2 * (1 - t2)) * u * dpr, 0.95 * (1 - t2)); } }
+        rmGlint(c, X(WM - 2.2), S.axis - 0.8 * u * dpr, (2.2 + 1.2 * (1 - t2)) * u * dpr, 0.95 * (1 - t2)); } }
     if (S.el2) { const XJ = 1.2 + RMARK.FORK_LAP; rmTwo(S, tau > 0 ? gt : 0, { g: tau > 0 ? sst(GX + FW, GX - FW, XJ) : 0, s: stiff(XJ), xf }); }   // round 117: a bar takes the necks' own state where they meet it
   }
   function rmDrop(el) { el.remove(); (el._with || []).forEach(x => x.remove()); }   // round 107: a mark and whatever goes with it (the second neck, the fork)
@@ -8165,7 +8166,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (S.dur) { const t = Math.min(1, (now - S.t0) / S.dur); S.head = S.from + (S.to - S.from) * (S.lin ? t : t * t * (3 - 2 * t)); moving = true;
         if (t >= 1) { S.dur = 0; S.head = S.to; S.flick = now; if (S.then) { const f = S.then; S.then = null; f(now); } } }
       if (S.flick) { moving = true; if (now - S.flick >= RMARK.FLICK_MS) S.flick = 0; }
-      if (S.morph) { moving = true; if (now - S.morph > (S.dna ? RMARK.DNA.SETTLE_MS : RMARK.MORPH_MS + RMARK.SHEEN_MS)) S.done = true; }
+      if (S.unmorph) { moving = true; if (now - S.unmorph >= RMARK.MORPH_MS * Math.max(0.05, S.unFrom)) rmWake(S, now); }   // round 118: a serpent again
+      else if (S.morph && S.paused) { if (now - S.morph <= RMARK.MORPH_MS + RMARK.SHEEN_MS + 50) moving = true; }   // round 118: held: a staff, until tapped again
+      else if (S.morph) { moving = true; if (now - S.morph > (S.dna ? RMARK.DNA.SETTLE_MS : RMARK.MORPH_MS + RMARK.SHEEN_MS)) S.done = true; }
       if (moving || S.dirty) { rmDraw(S, now); S.dirty = false; }
       return moving && !S.done; };
     if (rm.act && each(rm.act)) busy = true;
@@ -8191,7 +8194,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function rmPaceStep() {                                    // round 112: the next reading pace, shared with the auto roll
     let S = [140, 220, 320, 450]; try { S = AUTO.SPEEDS; } catch (err) { /* the defaults */ }
-    const cur = rmWpm(), next = S[(S.indexOf(cur) + 1) % S.length] || S[0];
+    const cur = rmWpm(), next = S.find(v => v > cur) || S[0];   // round 118: from a swirled pace, the next speed up
     if (RMARK.PACE.WPM === "auto") { try { autoWpm = next; savePrefs(); const ap = document.getElementById("auto-pick"); if (ap) ap.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.wpm === next ? "true" : "false")); } catch (err) { RMARK.PACE.WPM = next; } }
     else RMARK.PACE.WPM = next;
     rmLabel(); return next;
@@ -8225,7 +8228,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const T = RMARK.TRACE, trace = T && T.ON && !quiet, fresh = [];
     rm.queue = rm.queue.filter(q => set.has(q.key)); if (rm.tracing && !rm.leaving.includes(rm.tracing)) rm.tracing = null;
     if (rm.act && (!act || rm.act.key !== act.key)) { const S = rm.act; rm.act = null;      // the line just left: its serpent runs to the end and turns to gold
-      if (set.has(S.key) && !quiet) { rm.leaving.push(S); S.then = t => { S.morph = t; if (rm.tracing === S) { rm.tracing = null; rm.next = true; } }; rmGo(S, S.W, now); if (!S.dur) { S.then = null; S.morph = now; } else if (trace && !rm.tracing) rm.tracing = S; } else rmDrop(S.el); }
+      if (S.paused || S.unmorph) { S.paused = false; S.unmorph = 0; S.rest = null; S.pw = null; if (set.has(S.key) && !quiet) { S.done = true; rm.leaving.push(S); } else rmDrop(S.el); }   // round 118: a held line left behind: a finished line's staff
+      else if (set.has(S.key) && !quiet) { rm.leaving.push(S); S.then = t => { S.morph = t; if (rm.tracing === S) { rm.tracing = null; rm.next = true; } }; rmGo(S, S.W, now); if (!S.dur) { S.then = null; S.morph = now; } else if (trace && !rm.tracing) rm.tracing = S; } else rmDrop(S.el); }
     keep.forEach(x => { if (rm.staffs.has(x.key) || rm.leaving.some(S => S.key === x.key) || rm.queue.some(q => q.key === x.key)) return;
       if (trace) { fresh.push(x); return; }                  /* round 110: traced in turn, below */
       if (end && x.key === end.key && !quiet) { const S = rmSerp(x.key, x.L, RMARK.MIN_HEAD); rm.leaving.push(S); S.then = t => { S.morph = t; }; rmGo(S, S.W, now); if (!S.dur) { S.then = null; S.morph = now; } }   /* round 92: it crosses the line and turns to gold on arriving */
@@ -8235,7 +8239,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (rm.queue.length) rmTraceNext(now);
     if (act) { const hx = Math.max(RMARK.MIN_HEAD, Math.min((headEl.getBoundingClientRect().right - rm.layer.getBoundingClientRect().left - act.L.x0) / M.u - 1.7, act.L.W));
       if (!rm.act) rm.act = rmSerp(act.key, act.L, quiet ? hx : RMARK.MIN_HEAD);
-      if (quiet) { rm.act.head = rm.act.to = hx; rm.act.dur = 0; rm.act.dirty = true; } else rmGo(rm.act, hx, now); }
+      if (rm.act.paused || rm.act.unmorph) { /* round 118: held: the head waits where it was tapped */ }
+      else if (quiet) { rm.act.head = rm.act.to = hx; rm.act.dur = 0; rm.act.dirty = true; } else rmGo(rm.act, hx, now); }
     if (!rm.raf) rm.raf = requestAnimationFrame(rmTick);
   }
   function rmLabel() { const rp = document.getElementById("run-pick"), b = rp && rp.querySelector("[data-rmark]"); if (b) { b.textContent = RMARK.LABEL(rm.on, rmTwoOn(), rmWpm()); b.setAttribute("aria-pressed", rm.on ? "true" : "false"); }
@@ -9561,7 +9566,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
                        HAPTIC: [0, 14, [14, 30, 22], [14, 30, 22, 30, 40]] };
   // The auto button (top left) starts and stops auto roll; hold it for the speed. With roll reading off it
   // starts the auto scroll instead.
-  const AUTO = { SPEEDS: [140, 220, 320, 450], HOLD_MS: 450 };
+  const AUTO = { SPEEDS: [140, 220, 320, 450], HOLD_MS: 450, MIN: 60, MAX: 900 };   // round 118: MIN, MAX: the pace a swirl on the serpent's head may set, between the speeds
 
   // ---- progress bars ----
   function helixTile(c, hi) {
@@ -10616,7 +10621,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
 
   // ---- the auto button ----
-  let autoWpm = AUTO.SPEEDS.includes(autoWpmPref) ? autoWpmPref : AUTO.SPEEDS[1];
+  let autoWpm = AUTO.SPEEDS.includes(autoWpmPref) || autoWpmPref >= AUTO.MIN && autoWpmPref <= AUTO.MAX ? autoWpmPref : AUTO.SPEEDS[1];   // round 118: a swirled pace stays
   const autoLevel = () => Math.max(0, Math.min(1, (autoWpm - CHARGE.MIN_WPM) / (CHARGE.MAX_WPM - CHARGE.MIN_WPM)));
   function autoToggle() {
     if (stAuto.on || stScroll.on) { autoStop(); scrollStop(); return false; }
@@ -14729,6 +14734,108 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { RDLENS, rdlSync });
   Object.defineProperty(window.__lexicon, "rdl", { configurable: true, get() { return { on: !!(rdl.el && rdl.el.isConnected), key: rdl.key, opened: rdl.opened, one: one.on, text: rdl.el && rdl.el.isConnected ? rdl.el.innerText.replace(/\s+/g, " ").slice(0, 200) : "" }; } });
   // ================= end of round 117 =================
+  // ================= round 118 (Jordan): hold the serpent, and swirl its head =================
+  // Jordan: "Make tapping the snakes head pause it and turn it to gold staff the tap again to make it snake again" and "Take the snakes head
+  // and swirl it clockwise to make it go faster and counter clockwise for slower".
+  // RMTAP: a tap on a serpent's head (either head, with two) holds the serpent where the head is: the serpent stops, turns to gold and draws
+  // itself straight into a staff as long as itself; the lines waiting to be traced wait too. A tap on the staff's head turns the staff back
+  // into the serpent, which goes on from where it stopped (and catches up with the reading). A line the reading leaves while its serpent is
+  // held keeps its staff, whole, as a finished line does.
+  // A swirl that starts on a head sets the reading pace: each quarter turn clockwise is FACTOR faster, each quarter turn counter-clockwise
+  // FACTOR slower (between AUTO.MIN and AUTO.MAX words a minute). The turning is read from the way the finger's path bends, so the circles
+  // can be drawn anywhere once the swirl has begun. The pace is the app's own reading pace (the auto roll's), so the serpent switch's label
+  // and the auto speeds follow it; a serpent tracing a line takes up the new pace at once.
+  var RMTAP_READY = false;
+  var RMTAP = { ON: true, DX: 22, DY: 14, HEAD_X: -4, MOVE: 10, MS: 650, EAT_MS: 450, HAPTIC: [8, 40, 8],
+    SWIRL: { ON: true, STEP_DEG: 90, FACTOR: 1.12, SEG: 6, HAPTIC: 6, MSG: w => "serpent · " + w + " wpm" } };
+  var rmg = null, rmEat = 0, rmTouch = false;
+  function rmHeads() {                                       // each living or held serpent's head(s) on the screen
+    const out = [], add = S => {
+      if (!S || S.dna || !S.el || !S.el.isConnected || (S.morph && !S.paused)) return;
+      const r = S.el.getBoundingClientRect(); if (!r.width) return;
+      const hx = (S.paused && S.pw != null ? S.pw : S.head) + RMTAP.HEAD_X, x = r.left + (hx - S.x0u) * S.u;
+      out.push({ S, x, y: r.top + S.axis / S.dpr });
+      if (S.el2 && S.el2.isConnected) { const r2 = S.el2.getBoundingClientRect(); out.push({ S, x, y: r2.top + (S.el2.height - S.axis) / S.dpr, top: true }); } };
+    add(rm.act); rm.leaving.forEach(add); return out;
+  }
+  function rmHit(cx, cy) {
+    let best = null, bd = 1e9;
+    rmHeads().forEach(h => { const dx = Math.abs(h.x - cx), dy = Math.abs(h.y - cy); if (dx <= RMTAP.DX && dy <= RMTAP.DY && dx + dy < bd) { bd = dx + dy; best = h; } });
+    return best;
+  }
+  function rmHold(S, now) {                                  // stop where the head is, and turn to a staff as long as the serpent
+    if (S.paused || S.morph) return false;
+    if (S.dur) { const t = Math.min(1, (now - S.t0) / S.dur), e = S.lin ? t : t * t * (3 - 2 * t); S.head = S.from + (S.to - S.from) * e;
+      S.rest = { to: S.to, left: Math.max(0, S.dur * (1 - t)), lin: S.lin, then: S.then, wpm: rmWpm() }; S.dur = 0; S.then = null; }
+    else S.rest = null;
+    S.paused = true; S.pw = S.head; S.flick = 0; S.morph = now; S.dirty = true;
+    if (!rm.raf) rm.raf = requestAnimationFrame(rmTick);
+    return true;
+  }
+  function rmLetGo(S, now) {                                 // the staff turns back into the serpent (rmTick calls rmWake when it has)
+    if (!S.paused || S.unmorph) return false;
+    S.unFrom = Math.min(1, (now - S.morph) / RMARK.MORPH_MS); S.unmorph = now; S.dirty = true;
+    if (!rm.raf) rm.raf = requestAnimationFrame(rmTick);
+    return true;
+  }
+  function rmWake(S, now) {                                  // a serpent again: on from where it stopped
+    S.unmorph = 0; S.morph = 0; S.paused = false; S.pw = null; S.dirty = true;
+    const R = S.rest; S.rest = null;
+    if (R) { const k = R.lin && R.wpm ? R.wpm / rmWpm() : 1;  // a pace changed while it was held
+      if (R.left > 0) { S.from = S.head; S.to = R.to; S.t0 = now; S.dur = R.left * k; S.lin = R.lin; S.then = R.then; } else if (R.then) R.then(now); }
+    if (S === rm.act) setTimeout(() => { try { rmSync(); } catch (err) { /* the work closed */ } }, 0);   // the head catches up with the reading
+  }
+  function rmSetWpm(w) {                                     // the reading pace, from the swirl
+    w = Math.round(Math.max(AUTO.MIN, Math.min(AUTO.MAX, w)));
+    const old = rmWpm(); if (w === old) return w;
+    if (RMARK.PACE.WPM === "auto") { autoWpm = w; try { savePrefs(); } catch (err) { /* private mode */ }
+      if (autoPick) autoPick.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.wpm === w ? "true" : "false"));
+      if (stAuto.on) stAuto.wpm = w; }
+    else RMARK.PACE.WPM = w;
+    const now = performance.now();                           // a line being traced takes up the new pace at once
+    [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t);
+      S.from = S.from + (S.to - S.from) * t; S.head = S.from; S.t0 = now; S.dur = Math.max(1, left * old / w); });
+    rmLabel(); return w;
+  }
+  function rmTurn(a) { return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; }
+  function rmSwirlMove(g, x, y) {                            // the bend of the path: clockwise (on the screen) adds, counter-clockwise takes away
+    const dx = x - g.px, dy = y - g.py; if (Math.hypot(dx, dy) < RMTAP.SWIRL.SEG) return;
+    const h = Math.atan2(dy, dx); if (g.h != null) g.acc += rmTurn(h - g.h); g.h = h; g.px = x; g.py = y;
+    const step = RMTAP.SWIRL.STEP_DEG * Math.PI / 180;
+    while (g.acc >= step) { g.acc -= step; g.steps++; rmSetWpm(rmWpm() * RMTAP.SWIRL.FACTOR); rmSwirlTick(); }
+    while (g.acc <= -step) { g.acc += step; g.steps--; rmSetWpm(rmWpm() / RMTAP.SWIRL.FACTOR); rmSwirlTick(); }
+  }
+  function rmSwirlTick() { try { buzz(RMTAP.SWIRL.HAPTIC); } catch (err) { /* no buzz */ } popup(RMTAP.SWIRL.MSG(rmWpm()), null); }
+  if (RMTAP.ON) {
+    const reading = () => typeof rd !== "undefined" && rd.el && !rd.el.hidden;
+    addEventListener("pointerdown", e => {
+      rmg = null; if (!e.isPrimary || !reading() || !rmOn() || !rm.ready) return;
+      const h = rmHit(e.clientX, e.clientY); if (!h) return;
+      rmg = { S: h.S, id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, h: null, acc: 0, steps: 0, swirl: false, t: performance.now() };
+      e.stopPropagation();
+    }, true);
+    addEventListener("pointermove", e => {
+      const g = rmg; if (!g || e.pointerId !== g.id) return; e.stopPropagation();
+      if (!g.swirl && Math.hypot(e.clientX - g.x, e.clientY - g.y) > RMTAP.MOVE) g.swirl = RMTAP.SWIRL.ON;
+      if (g.swirl) rmSwirlMove(g, e.clientX, e.clientY);
+    }, true);
+    addEventListener("pointerup", e => {
+      const g = rmg; if (!g || e.pointerId !== g.id) return; rmg = null; e.stopPropagation(); rmEat = performance.now();
+      if (g.swirl || Math.hypot(e.clientX - g.x, e.clientY - g.y) > RMTAP.MOVE || performance.now() - g.t > RMTAP.MS) return;
+      const now = performance.now(); if (g.S.paused ? rmLetGo(g.S, now) : rmHold(g.S, now)) { try { buzz(RMTAP.HAPTIC); } catch (err) { /* no buzz */ } }
+    }, true);
+    addEventListener("pointercancel", e => { if (rmg && e.pointerId === rmg.id) rmg = null; }, true);
+    addEventListener("click", e => { if (rmEat && performance.now() - rmEat < RMTAP.EAT_MS) { rmEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+    // the page must not scroll, nor the one-sentence view step, under a finger that holds or swirls a head
+    addEventListener("touchstart", e => { rmTouch = false; const t = e.touches[0]; if (e.touches.length !== 1 || !reading() || !rmOn() || !rm.ready || !rmHit(t.clientX, t.clientY)) return; rmTouch = true; e.stopPropagation(); }, { capture: true, passive: true });
+    addEventListener("touchmove", e => { if (!rmTouch) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
+    ["touchend", "touchcancel"].forEach(ty => addEventListener(ty, e => { if (!rmTouch) return; rmTouch = false; e.stopPropagation(); }, { capture: true, passive: true }));
+    RMTAP_READY = true;
+  }
+  Object.assign(window.__lexicon, { RMTAP, rmSetWpm, rmHeads: () => rmHeads().map(h => ({ x: h.x, y: h.y, top: !!h.top, paused: !!h.S.paused, head: h.S.head, key: h.S.key })),
+    rmHoldAt: (x, y) => { const h = rmHit(x, y); return h ? (h.S.paused ? rmLetGo(h.S, performance.now()) : rmHold(h.S, performance.now())) : false; } });
+  Object.defineProperty(window.__lexicon, "rmPace", { configurable: true, get() { return rmWpm(); } });
+  // ================= end of round 118 =================
 
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
