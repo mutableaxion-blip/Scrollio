@@ -14,11 +14,11 @@
   "build": {
     "appId": "io.scrollio.readfeed",
     "productName": "Readfeed",
-    "artifactName": "Readfeed-Setup.${ext}",
+    "artifactName": "Readfeed-${os}.${ext}",
+    "nsis": { "artifactName": "Readfeed-Setup.${ext}", "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Readfeed" },
     "files": ["main.js", "preload.js", "package.json"],
     "extraResources": [{ "from": "assets", "to": "assets" }],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Readfeed" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }] },
     "compression": "normal"
   }
 }

@@ -15672,6 +15672,33 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       .observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
   Object.assign(window.__lexicon, { HEAD, FOOT, HINT, headSub, footFit });
   // ================= end of round 128 =================
+  // ================= round 129 (Jordan): on a laptop, a touchpad pinch or Ctrl + mouse wheel sets the text size =================
+  // DESKPINCH: a touchpad pinch reaches the page as a wheel turn with Ctrl held; inside a whole work that turn now moves the same size
+  // as the two-finger pinch (PINCH, round 126): the page size in the page view, the sentence's own size in the one-sentence view.
+  // RATE: how fast the size follows the wheel. KEYS: Ctrl and + / - / 0 grow, shrink and reset the size the same way.
+  var DESKPINCH = { ON: true, RATE: 0.006, KEYS: true, KEY_STEP: 0.1 };
+  function deskSize(f, x, y, reset) {                         // f: the factor (1.1 = 10% bigger); x, y: the point that stays put
+    const inOne = oneOn(); if (inOne ? !PINCH.ONE : !PINCH.PAGE) return;
+    const lo = inOne ? PINCH.ONE_MIN : TEXTSIZE.MIN, hi = inOne ? PINCH.ONE_MAX : TEXTSIZE.MAX, now = inOne ? oneSize : rdSize;
+    const v = reset ? 1 : Math.max(lo, Math.min(hi, Math.round(now * f * 100) / 100)); if (v === now) return;
+    pin.what = inOne ? "one" : "page"; pin.anchor = null;
+    if (!inOne && PINCH.KEEP_PLACE) { const t = [{ clientX: x, clientY: y }, { clientX: x, clientY: y }]; pin.anchor = pinAnchor(t); }
+    pin.want = v; pinApply(); popup(PINCH.MSG(v, inOne), null);
+  }
+  if (DESKPINCH.ON) {
+    rd.el.addEventListener("wheel", e => {
+      if (!e.ctrlKey || rd.el.hidden || !rd.paras) return;
+      e.preventDefault(); e.stopPropagation();                   // a size change, not a scroll, not a step to the next sentence
+      deskSize(Math.exp(-e.deltaY * DESKPINCH.RATE), e.clientX, e.clientY);
+    }, { capture: true, passive: false });
+    if (DESKPINCH.KEYS) addEventListener("keydown", e => {
+      if (!(e.ctrlKey || e.metaKey) || rd.el.hidden || !rd.paras) return;
+      const k = e.key, up = k === "+" || k === "=", down = k === "-" || k === "_", zero = k === "0"; if (!up && !down && !zero) return;
+      e.preventDefault(); deskSize(up ? 1 + DESKPINCH.KEY_STEP : 1 / (1 + DESKPINCH.KEY_STEP), innerWidth / 2, innerHeight / 2, zero);
+    }, true);
+  }
+  Object.assign(window.__lexicon, { DESKPINCH, deskSize });
+  // ================= end of round 129 =================
 
 
   }

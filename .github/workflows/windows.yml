@@ -34,4 +34,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest-windows -y --cleanup-tag || true
-          gh release create latest-windows desktop/dist/Readfeed-Setup.exe --title "Readfeed for Windows, latest build" --notes "Built from ${GITHUB_SHA::7}. Run Readfeed-Setup.exe; Windows may ask to confirm an unsigned app (More info, then Run anyway)." --target "$GITHUB_SHA"
+          gh release create latest-windows desktop/dist/Readfeed-Setup.exe desktop/dist/Readfeed-win.zip --title "Readfeed for Windows, latest build" --notes "Built from ${GITHUB_SHA::7}. Readfeed-Setup.exe installs; Readfeed-win.zip needs no install (unzip, run Readfeed.exe). Windows may ask to confirm an unsigned app (More info, then Run anyway)." --target "$GITHUB_SHA"

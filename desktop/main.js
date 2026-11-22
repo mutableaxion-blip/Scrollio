@@ -1,7 +1,7 @@
 // Readfeed for Windows: the same one-file page as the Android app, with the whole library beside the page.
 // The page is served from app://readfeed/ (the assets folder), so the books, the figures, the doors and the voices load offline.
 // The Android bridge (ScrollioBridge: work, workMeta, assetSize, assetChunk) is answered here, from the same packed files.
-const { app, BrowserWindow, protocol, net, ipcMain, shell, session } = require("electron");
+const { app, BrowserWindow, protocol, net, ipcMain, shell, session, Menu } = require("electron");
 const path = require("path"), fs = require("fs"), zlib = require("zlib");
 
 const DESK = { WIDTH: 460, HEIGHT: 960, MIN_W: 340, MIN_H: 520, BG: "#f9dfc8", HOST: "readfeed", APP_HOST: "appassets.androidplatform.net" };
@@ -46,6 +46,7 @@ function makeWindow() {
   const win = new BrowserWindow({ width: DESK.WIDTH, height: DESK.HEIGHT, minWidth: DESK.MIN_W, minHeight: DESK.MIN_H, backgroundColor: DESK.BG, title: "Readfeed", autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: false, nodeIntegration: false, spellcheck: false } });
   win.setMenuBarVisibility(false);
+  win.webContents.setVisualZoomLevelLimits(1, 1);         // a touchpad pinch reaches the page (the text size), never zooms the whole window
   const inside = u => u.startsWith("app://" + DESK.HOST + "/") || u.startsWith("https://" + DESK.APP_HOST + "/");
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^(https?|mailto):/.test(u) && !inside(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (ev, u) => { if (!inside(u)) { ev.preventDefault(); if (/^(https?|mailto):/.test(u)) shell.openExternal(u); } });
@@ -53,6 +54,7 @@ function makeWindow() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);                         // no hidden menu keys: Ctrl + and Ctrl - belong to the page
   protocol.handle("app", req => serve(new URL(req.url).pathname.replace(/^\/+/, "")));
   // the voices' page asks for the Android app's own address: answered from the same tts folder
   session.defaultSession.protocol.handle("https", req => {
