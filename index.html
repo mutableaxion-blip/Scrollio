@@ -15602,6 +15602,22 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { WRAP, PINCH, wrapFit, setOneSize, SOUNDPOP });
   Object.defineProperties(window.__lexicon, { pinch: { configurable: true, get() { return { armed: pin.armed, on: pin.on, what: pin.what, v: pin.v, pinches: pin.pinches, oneSize, readSize: rdSize, fit: one && one.sent ? one.sent.style.getPropertyValue("--one-fit") : "" }; } } });
   // ================= end of round 126 =================
+  // ================= round 127 (Jordan): the heartbeat and the steady beat join the music in the sound popover =================
+  // BEATS: a chip for the heartbeat and a chip for the steady beat, after the music chip, each the same switch as before (a chip
+  // tap presses the old switch, so nothing about the beats themselves changes). MENU_ROW false: the menu's Sound row (its label
+  // and its three buttons) leaves the menu, so each sound has one place: the volume button's popover.
+  var BEATS = { ON: true, CHIPS: [["heart", "heartbeat", "Heartbeat"], ["steady", "steady beat", "Steady beat"]], MENU_ROW: false };
+  { const pop = document.getElementById("vol-pop"), music = document.getElementById("music-btn");
+    if (pop && soundBox && BEATS.ON) {
+      const chips = BEATS.CHIPS.map(([key, label, aria]) => { const b = document.createElement("button"); b.type = "button"; b.id = key + "-btn"; b.className = "vp-chip"; b.textContent = label; b.setAttribute("aria-label", aria); b.dataset.beat = key;
+        b.addEventListener("click", () => { const old = soundBox.querySelector('[data-sound="' + key + '"]'); if (old) old.click(); }); return b; });
+      const after = music ? music.nextSibling : document.getElementById("rain-btn"); chips.forEach(b => pop.insertBefore(b, after));
+      const syncSound127 = syncSound;
+      syncSound = function () { syncSound127.apply(this, arguments); chips.forEach(b => { const old = soundBox.querySelector('[data-sound="' + b.dataset.beat + '"]'); if (old) b.setAttribute("aria-pressed", old.getAttribute("aria-pressed") || "false"); }); };
+      syncSound();
+      if (!BEATS.MENU_ROW) { soundBox.hidden = true; soundBox.style.display = "none"; const lab = soundBox.previousElementSibling; if (lab && lab.classList.contains("sheet-label") && /^Sound$/.test(lab.textContent.trim())) { lab.hidden = true; lab.style.display = "none"; } } } }
+  Object.assign(window.__lexicon, { BEATS });
+  // ================= end of round 127 =================
 
 
   }
