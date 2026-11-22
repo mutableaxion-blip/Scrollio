@@ -7896,7 +7896,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (rain.on) { const go = () => { document.removeEventListener("pointerdown", go, true); rainStart(); }; document.addEventListener("pointerdown", go, true); }   // sound may only begin after a touch
       document.addEventListener("visibilitychange", () => { if (document.hidden) rainStop(); else if (rain.on) rainStart(); }); } }
   var RMARK = { ON: true, DEFAULT: false, KEY: "lexicon-feed-rmark",
-    SCALE: 1.15, FONT_REF: 21.2,              // screen px per art unit when the text is 21.2px (it follows the text size)
+    SCALE: 1.15, FONT_REF: 21.2, SIZE: 1.5,   // round 120 (Jordan): "Make the snake and staffs 1.5x bigger": SIZE times larger (body, heads, wave, staffs, bars); the clear band between the lines widens by as much, so the marks never meet the letters or each other (1 = as before)              // screen px per art unit when the text is 21.2px (it follows the text size)
     FIT: 0.94, PAD: 0.5,                      // how much of the clear band between two lines the serpent may fill; px kept clear of the letters
     AMP: 2.4, PERIOD: 34, TAPER: 1.7,         // the wave: height and length (art units); how long the tail tapers (in wave lengths)
     MIN_HEAD: 13.5, MIN_W: 30,                // the shortest serpent, and the shortest staff
@@ -7963,7 +7963,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const c = document.createElement("canvas").getContext("2d"); c.font = font + cs.fontFamily;
     const asc = c.measureText("bdfhklt").actualBoundingBoxAscent || fs * 0.74, desc = c.measureText("gjpqy").actualBoundingBoxDescent || fs * 0.22;
     const top = desc + RMARK.PAD, bot = lh - asc - RMARK.PAD, frame = (rmTwoOn() && RMARK.FRAME) || dnaOn(), q = Math.max(1, (bot - top) / 4);   // round 112: two heads: a quarter band each side
-    const half = frame ? q : Math.max(2, (bot - top) / 2), u = Math.min(RMARK.SCALE * fs / RMARK.FONT_REF, half * RMARK.FIT / (RMARK.AMP + A.RB));
+    const half = frame ? q : Math.max(2, (bot - top) / 2), u = Math.min(RMARK.SCALE * (RMARK.SIZE || 1) * fs / RMARK.FONT_REF, half * RMARK.FIT / (RMARK.AMP + A.RB));   // round 120: SIZE (the band has widened to match)
     const s = rm.layer.style; s.setProperty("--rm-h", (A.H / A.SPX * u) + "px"); s.setProperty("--rm-pl", (A.SL_W / A.SPX * u - RMARK.LAP) + "px"); s.setProperty("--rm-pr", (A.SR_W / A.SPX * u - RMARK.LAP) + "px");   /* the rod runs a little way under each end piece: no seam */
     const mid = frame ? top + q : (top + bot) / 2, span = frame ? mid + asc + RMARK.PAD + q : lh;   // span: from the underline down here up to the overline above the letters
     if (RMARK.SQUARE) { s.setProperty("--rm-bw", (2 * A.RS * u) + "px"); s.setProperty("--rm-bt", (A.YT * u - span / 2 - RMARK.MID_LAP) + "px"); s.setProperty("--rm-bh", (span / 2 + RMARK.MID_LAP + 0.5 * A.RS * u) + "px"); }   // round 117: the resting bar's half, from the middle of the line down into the staff
@@ -8230,11 +8230,24 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rmLabel(); return next;
   }
   function rmWipe() { rm.staffs.forEach(el => rmDrop(el)); rm.staffs.clear(); if (rm.act) { rmDrop(rm.act.el); rm.act = null; } rm.leaving.forEach(S => rmDrop(S.el)); rm.leaving = []; rm.queue = []; rm.tracing = null; rm.wantAct = false; }
-  function rmReset() { rmWipe(); rm.start = null; rm.lines.clear(); rm.met = null; }
+  function rmReset() { rmWipe(); rmRoom(null, false); rm.start = null; rm.lines.clear(); rm.met = null; }
+  function rmRoom(el, on) {                                  // round 120: the room between the lines for marks SIZE times larger: the clear band widens by (SIZE - 1) of itself
+    [typeof one !== "undefined" ? one.sent : null, rdCol].forEach(x => { if (x && (!on || x !== el) && x.dataset.rmRoom) { x.style.lineHeight = ""; delete x.dataset.rmRoom; } });
+    if (!on || !el || !(RMARK.SIZE > 1)) return;
+    const was = el.style.lineHeight; if (el.dataset.rmRoom) el.style.lineHeight = "";
+    const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 19, lh0 = parseFloat(cs.lineHeight) || fs * 1.62;
+    const c = rmRoom.c || (rmRoom.c = document.createElement("canvas").getContext("2d")); c.font = cs.fontStyle + " " + cs.fontWeight + " " + fs + "px " + cs.fontFamily;
+    const asc = c.measureText("bdfhklt").actualBoundingBoxAscent || fs * 0.74, desc = c.measureText("gjpqy").actualBoundingBoxDescent || fs * 0.22;
+    const add = Math.max(0, lh0 - asc - desc - 2 * RMARK.PAD) * (RMARK.SIZE - 1);
+    if (add < 0.5) { delete el.dataset.rmRoom; return; }
+    const v = (lh0 + add).toFixed(2) + "px"; el.style.lineHeight = v; el.dataset.rmRoom = "1";
+    if (v !== was) { rm.met = null; rm.lines.clear(); }       // the lines lie anew
+  }
   function rmRelayout() { if (rm.lay) return; rm.lay = requestAnimationFrame(() => { rm.lay = 0; rm.lines.clear(); rm.met = null; rmWipe(); rmSync(true); }); }
   function rmSync(still) {                                   // bring the marks into line with where the reading has reached
     if (!rm.layer) { if (rmOn() && !rd.el.hidden) rmBoot(); else return; }
     const inOne = typeof oneOn === "function" && oneOn();
+    rmRoom(inOne ? one.sent : rdCol, rmOn() && !rd.el.hidden && !!rd.paras && (!inOne || RMARK.ONE));   // round 120: room for the larger marks while they are on
     if (!rmOn() || rd.el.hidden || !rd.paras || rr.p < 0 || !rm.ready || (inOne && !RMARK.ONE)) { rmWipe(); return; }
     if (inOne !== rm.inOne || (inOne && rm.layer1.parentNode !== one.sent)) { rmWipe(); rm.inOne = inOne; rm.lines.clear(); rm.met = null; if (inOne) one.sent.appendChild(rm.layer1); }   /* round 94: the page, or the one sentence (made afresh for each sentence) */
     rm.layer = inOne ? rm.layer1 : rm.layer0; rm.src = inOne ? one.sent : rdCol; if (inOne) { rm.met = null; rm.lines.delete("one"); }
