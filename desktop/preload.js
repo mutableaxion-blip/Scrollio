@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("ScrollioBridge", {
   work: key => ipcRenderer.sendSync("work", String(key)),
   workMeta: key => ipcRenderer.sendSync("workMeta", String(key)),
+  units: name => ipcRenderer.sendSync("units", String(name)),
   assetSize: p => ipcRenderer.sendSync("assetSize", String(p)),
   assetChunk: (p, off, len) => ipcRenderer.sendSync("assetChunk", String(p), off | 0, len | 0)
 });

@@ -148,6 +148,12 @@ public class MainActivity extends Activity {
             if (key == null || !key.matches("[a-z0-9-]{1,40}")) return "";
             try (InputStream in = new GZIPInputStream(getAssets().open("works/" + key + ".meta.gzt"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
         }
+        /** round 142: the library's sort for the Weaver: works/<name>.units.gzt (a book's sentences, clauses and phrases; or library-catalog, library-words), unpacked; "" if not here. */
+        @JavascriptInterface
+        public String units(String name) {
+            if (name == null || !name.matches("[a-z0-9-]{1,40}")) return "";
+            try (InputStream in = new GZIPInputStream(getAssets().open("works/" + name + ".units.gzt"), 65536)) { return readAll(in); } catch (IOException e) { return ""; }
+        }
         /** A packed file of the app's own (the Echo's index), handed over in pieces: its size, then base64 slices. Read once, kept until its last piece is given. */
         private byte[] asset; private String assetPath = "";
         private synchronized byte[] assetBytes(String path) {

@@ -1,6 +1,6 @@
 // Readfeed for Windows: the same one-file page as the Android app, with the whole library beside the page.
 // The page is served from app://readfeed/ (the assets folder), so the books, the figures, the doors and the voices load offline.
-// The Android bridge (ScrollioBridge: work, workMeta, assetSize, assetChunk) is answered here, from the same packed files.
+// The Android bridge (ScrollioBridge: work, workMeta, units, assetSize, assetChunk) is answered here, from the same packed files.
 const { app, BrowserWindow, protocol, net, ipcMain, shell, session, Menu } = require("electron");
 const path = require("path"), fs = require("fs"), zlib = require("zlib");
 
@@ -30,6 +30,7 @@ ipcMain.on("work", (e, key) => {
   e.returnValue = a ? gunzipText(a) : b ? fs.readFileSync(b, "utf8") : c ? gunzipText(c) : "";
 });
 ipcMain.on("workMeta", (e, key) => { const p = typeof key === "string" && KEY.test(key) ? fileFor("works/" + key + ".meta.gzt") : null; e.returnValue = p ? gunzipText(p) : ""; });
+ipcMain.on("units", (e, name) => { const p = typeof name === "string" && KEY.test(name) ? fileFor("works/" + name + ".units.gzt") : null; e.returnValue = p ? gunzipText(p) : ""; });   // round 142: the library's sort
 let held = { path: "", bytes: null };
 function assetBytes(rel) {
   if (typeof rel !== "string" || !/^echo\/[A-Za-z0-9._-]{1,60}$/.test(rel)) return null;
