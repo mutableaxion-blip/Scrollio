@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.Manifest;
+import android.webkit.PermissionRequest;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
@@ -55,7 +58,23 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            /** round 134: eyes: the page asks for the front camera; Android asks the reader once, then the page is let in (the camera only). */
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    boolean wantsCamera = false;
+                    for (String r : request.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) wantsCamera = true;
+                    if (!wantsCamera) { request.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); return; }
+                    if (camAsk != null) camAsk.deny();
+                    camAsk = request;
+                    requestPermissions(new String[] { Manifest.permission.CAMERA }, REQ_CAMERA);
+                });
+            }
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) { if (camAsk == request) camAsk = null; }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -157,6 +176,16 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("(window.__scrollioBack && window.__scrollioBack()) ? 1 : 0", v -> { if (!"1".equals(v)) finish(); });
+    }
+
+    private static final int REQ_CAMERA = 4108;
+    private PermissionRequest camAsk;
+    @Override
+    public void onRequestPermissionsResult(int request, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(request, perms, results);
+        if (request != REQ_CAMERA || camAsk == null) return;
+        PermissionRequest r = camAsk; camAsk = null;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); else r.deny();
     }
 
     @Override
