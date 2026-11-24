@@ -10,6 +10,12 @@
    and what is written is saved on this device (the gate is Leeriana's own setting, and it is only set here if it has never been set). Outside a frame nothing changes. ═══ */
 (function () { var framed = false; try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; }
   if (!framed) return; window.__readfeedFramed = true;
+  /* Readfeed 121: counted from the first moment, for the page check Readfeed can ask for: what goes wrong (scripts, promises, files that would not load) and every touch and click, before any other script can take them */
+  try { var RE = window.__rfSeen = { errs: 0, last: '', files: 0, file: '', downs: 0, clicks: 0 };
+    window.addEventListener('error', function (e) { try { if (e && e.target && e.target !== window && !e.message) { RE.files++; var u = String(e.target.currentSrc || e.target.src || e.target.href || (e.target.tagName || '')); RE.file = u.slice(0, 5) === 'data:' ? u.slice(0, 22) : u.split(/[?#]/)[0].slice(-44); return; } RE.errs++; RE.last = String((e && (e.message || (e.error && e.error.message))) || 'error').slice(0, 140) + (e && e.lineno ? ' @' + e.lineno : ''); } catch (x) {} }, true);
+    window.addEventListener('unhandledrejection', function (e) { try { RE.errs++; RE.last = 'promise: ' + String((e && e.reason && (e.reason.message || e.reason)) || '').slice(0, 140); } catch (x) {} });
+    window.addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) RE.downs++; }, true);
+    window.addEventListener('click', function () { RE.clicks++; }, true); } catch (e) {}
   try { var K = 'leeriana-shelf142', s = null; try { s = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { s = null; } if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
     if (!('gate' in s)) { s.gate = false; localStorage.setItem(K, JSON.stringify(s)); } } catch (e) {} })();
 </script>
@@ -4607,9 +4613,78 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
       else if (o.op === 'add') added += add(o.item);
     } catch (e) {} });
     if (added) saved(); return { added: added, made: made }; }
+  /* ══ Readfeed 121 · the writing page never stays dead (Lil ol Ax, with a picture of this page inside the app: "None of the buttons work"). Two ways it could:
+     · Frozen for good. Leeriana freezes the page beneath an overlay with "inert": the book cover, the sign-in door, the Scrolleer. Each gives the page back the
+       state it found, so when two of them overlap in the wrong order (the Scrolleer coming up while the cover is still up, then the cover opening first) the
+       second hands back "frozen" for good: the page stays in sight, nothing on it takes a tap, and the buttons floating over it still do.
+       The plainest way there: a tap on the cover's "Open" while this page is still reading itself in. The cover goes, and the page's own late start then
+       freezes everything under a cover that is no longer there (the cover's first lock comes when the page has been read, and does not look whether the cover
+       has been opened); nothing ever thaws it. Seen in a test, with the app's own two pages.
+       THE WATCH: whenever nothing that freezes is showing, whatever is still frozen is thawed, every WATCH.everyMs and at once under a finger (whose tap is then
+       passed on to the button it meant), right after the page's own start, and once more when the page reports ready. A cover left half open is put away.
+     · Spinning for good. When a save does not fit the save space, Leeriana makes room and tries again; with no room left to make, that retry never ended and
+       never rested, so the page (and Readfeed around it) stopped answering. THE BREATHER: past BREATH.max askings in BREATH.perMs, the next answer comes after
+       BREATH.waitMs (one answer for all who wait). The save is still retried, at a calm pace, and the page keeps answering.
+     Readfeed is told each time ({ type: 'thaw' }, { type: 'full' }) and can ask how the page stands ({ type: 'check' }) or for Leeriana's own Save space sheet
+     ({ type: 'space' }). Leeriana's own code is not changed. Every amount is in WATCH and BREATH. ══ */
+  var WATCH = { on: true, everyMs: 1200, coverGraceMs: 2500, tapMs: 900, layerCover: 0.8, unseenOpacity: 0.05,
+    controls: 'button,a[href],input,select,textarea,summary,label,[role=button],[role=tab],[role=menuitem],[contenteditable=""],[contenteditable="true"],[tabindex]:not([tabindex="-1"])' };
+  var BREATH = { on: true, max: 4, perMs: 6000, waitMs: 4000, tellMs: 60000 };
+  var WS = { thaws: 0, last: '', taps: 0, lastTap: '', over: '', pend: null, pendT: 0, coverSince: 0, held: 0, told: 0 };
+  function isShown(el) { if (!el || el.hidden) return false; var s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function nameOf(el) { if (!el || !el.tagName) return 'nothing'; var t = el.tagName.toLowerCase(), n = el.id ? '#' + el.id : t + (el.classList && el.classList.length ? '.' + el.classList[0] : '');
+    if (!el.id && el !== document.body && el !== document.documentElement) { var p = el.closest ? el.parentElement && el.parentElement.closest('[id]') : null; if (p) n = '#' + p.id + ' ' + n; } return n.slice(0, 48); }
+  function freezers() {                                     /* what is showing now that rightly freezes the page beneath it */
+    var out = [], c = $('wf-book'), r = $('ss-scrolleer');
+    if (isShown(c)) { if (!c.classList.contains('wf-book-opening')) { WS.coverSince = 0; out.push('cover'); }
+      else { if (!WS.coverSince) WS.coverSince = Date.now(); if (Date.now() - WS.coverSince < WATCH.coverGraceMs) out.push('cover opening'); else { c.hidden = true; WS.coverSince = 0; WS.last = 'a half-open cover was put away'; } } } else WS.coverSince = 0;
+    if (document.documentElement.classList.contains('lr-locked142') || isShown($('lr-gate142')) || isShown($('lr-so'))) out.push('door');
+    if (r && isShown(r) && !r.classList.contains('ss-door')) out.push('scrolleer');
+    try { if (document.querySelector('dialog:modal')) out.push('dialog'); } catch (e) {}
+    return out; }
+  function frozenAll() { return Array.prototype.filter.call(document.body.children, function (x) { return x.inert && x.tagName !== 'SCRIPT' && x.tagName !== 'STYLE'; }); }
+  function frozen() { return frozenAll().filter(isShown); }  /* the frozen parts in sight */
+  function thaw(why) {                                       /* when a part in sight is frozen under nothing: every frozen part is thawed, the ones out of sight too (a panel opened later must not come up dead) */
+    if (!WATCH.on || !(innerWidth > 0 && innerHeight > 0)) return 0; if (freezers().length) return 0; var A = frozenAll(), F = A.filter(isShown); if (!F.length) return 0;
+    A.forEach(function (x) { x.inert = false; if (x.dataset && x.dataset.lr145) delete x.dataset.lr145; }); document.body.classList.remove('book-overlay-open');
+    WS.thaws++; WS.last = 'thawed ' + F.map(nameOf).slice(0, 3).join(', ') + (A.length > 3 ? ' +' + (A.length - Math.min(3, F.length)) : '') + ' (' + why + ')'; post({ type: 'thaw', n: A.length, shown: F.length, what: F.map(nameOf).slice(0, 6), why: why, thaws: WS.thaws }); return A.length; }
+  function controlAt(F, x, y) {                              /* the frozen control in sight under a point (a touch passes through what is frozen, so it is found by measure) */
+    var best = null; F.forEach(function (root) { Array.prototype.forEach.call(root.querySelectorAll(WATCH.controls), function (c) { var r = c.getBoundingClientRect(); if (!r.width || !r.height || x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+      var s = getComputedStyle(c); if (s.visibility === 'hidden' || s.display === 'none' || s.pointerEvents === 'none') return; if (!best || best.contains(c)) best = c; }); }); return best; }
+  function layerNote(e) {                                    /* for the page check: a wide layer that took a touch while a button lay beneath it (told, never acted on) */
+    var t = e.target; WS.over = ''; if (!t || !t.getBoundingClientRect || !document.elementsFromPoint) return; var wide = null;
+    for (var el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { var b = el.getBoundingClientRect(); if (b.width >= innerWidth * WATCH.layerCover && b.height >= innerHeight * WATCH.layerCover) wide = el; }
+    if (!wide || (t.closest && t.closest(WATCH.controls))) return; var under = document.elementsFromPoint(e.clientX, e.clientY), ctl = null;
+    for (var i = 0; i < under.length && !ctl; i++) { var u = under[i]; if (wide.contains(u)) continue; ctl = u.closest ? u.closest(WATCH.controls) : null; if (ctl && wide.contains(ctl)) ctl = null; }
+    if (ctl) WS.over = nameOf(wide) + (+getComputedStyle(wide).opacity < WATCH.unseenOpacity ? ' (unseen)' : '') + ' over ' + nameOf(ctl); }
+  window.addEventListener('pointerdown', function (e) { if (!WATCH.on || e.isPrimary === false) return; WS.taps++; WS.lastTap = nameOf(e.target);
+    try { layerNote(e); if (freezers().length) return; var F = frozen(); if (!F.length) return; var c = controlAt(F, e.clientX, e.clientY);
+      if (thaw('touch') && c) { WS.pend = c; WS.pendT = Date.now(); } } catch (x) {} }, true);
+  window.addEventListener('click', function (e) { var c = WS.pend; if (!c) return; WS.pend = null; if (Date.now() - WS.pendT > WATCH.tapMs || !c.isConnected) return;
+    if (e.target === c || c.contains(e.target)) return;      /* the tap reached its button by itself */
+    setTimeout(function () { try { if (c.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) c.focus(); else c.click(); } catch (x) {} }, 0); }, true);
+  setInterval(function () { try { thaw('watch'); } catch (e) {} }, WATCH.everyMs);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { try { thaw('start'); } catch (e) {} }, 0); });   /* right after the page's own late start (the cover's first lock) */
+  /* the breather */
+  function space() { var S = window.LeerianaStore172, R = null, er = window.__leerianaLastSaveError, guest = !!(window.LeerianaGuest235 && LeerianaGuest235.on), can = true; try { R = S && S.report ? S.report() : null; } catch (e) {}
+    if (!guest) { var L = window.__lrLine, set = L && L.oSet ? L.oSet : Storage.prototype.setItem, del = L && L.oRem ? L.oRem : Storage.prototype.removeItem; try { set.call(localStorage, 'lr-tmp-rf-check', '1'); del.call(localStorage, 'lr-tmp-rf-check'); } catch (e) { can = false; } }
+    return { failed: !!window.__wfSaveFailed, msg: er && er.message ? String(er.message).slice(0, 70) : '', total: R ? R.total : -1, limit: R ? R.limit : 0, top: R ? R.list.slice(0, 3).map(function (x) { return [String(x.name).slice(0, 34), x.n]; }) : [], held: WS.held, write: can }; }
+  function breather() { var S = window.LeerianaStore172; if (!BREATH.on || !S || S.__rfBreath || typeof S.relieve !== 'function') return !!(S && S.__rfBreath); var real = S.relieve, at = [], wait = null;
+    S.relieve = function () { var now = Date.now(); at = at.filter(function (t) { return now - t < BREATH.perMs; });
+      if (at.length < BREATH.max) { at.push(now); return real.call(S); }
+      WS.held++; if (now - WS.told > BREATH.tellMs) { WS.told = now; setTimeout(function () { try { post({ type: 'full', space: space() }); } catch (e) {} }, 0); }
+      if (!wait) wait = new Promise(function (res) { setTimeout(function () { wait = null; var p = 0; try { p = real.call(S); } catch (e) {} res(p); }, BREATH.waitMs); });   /* everyone held shares one answer: room is looked for once per BREATH.waitMs */
+      return wait; };
+    S.__rfBreath = true; return true; }
+  breather();
+  function check() { var E = window.__rfSeen || {}, lk = false, c = $('wf-book'); try { lk = !!(window.LeerioScrollLock && LeerioScrollLock.isLocked()); } catch (e) {}
+    return { frozen: frozen().map(nameOf).slice(0, 6), showing: freezers(), thaws: WS.thaws, last: WS.last, downs: E.downs || 0, clicks: E.clicks || 0, taps: WS.taps, lastTap: WS.lastTap, over: WS.over, errs: E.errs || 0, lastErr: E.last || '', files: E.files || 0, file: E.file || '',
+      save: space(), breather: breather(), vw: innerWidth, vh: innerHeight, scrollLock: lk, guest: !!(window.LeerianaGuest235 && LeerianaGuest235.on), cover: c ? (c.hidden ? 'away' : c.classList.contains('wf-book-opening') ? 'opening' : 'up') : 'none', doc: !!cur() }; }
   window.addEventListener('message', function (e) { if (e.source !== window.parent) return; var m = e.data; if (!m || m.rf !== 1) return;
     if (m.type === 'ops') { var r = run(m.ops); state('done', { added: r.added, made: r.made, token: m.token }); }
     else if (m.type === 'state') state('state', { token: m.token });
+    else if (m.type === 'check') { var rp = null; try { rp = check(); } catch (x) { rp = { failedToCheck: String(x && x.message || x).slice(0, 90) }; } post({ type: 'check', rep: rp, token: m.token }); }
+    else if (m.type === 'space') { try { window.LeerianaStore172.sheet(); } catch (x) {} }
     else if (m.type === 'leave') { try { saveCurrentDocument(); } catch (x) {} } });
   document.addEventListener('click', function (e) { var q = e.target && e.target.closest ? e.target.closest('.' + CFG.cls) : null; if (!q) return;
     post({ type: 'source', uid: q.getAttribute('data-rf-uid') || '', src: q.getAttribute('data-rf-src') || '', at: q.getAttribute('data-rf-at') || '', text: (q.textContent || '').slice(0, 400) }); }, true);
@@ -4621,10 +4696,10 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
   function watch() { setInterval(function () { if (document.hidden) return; var c = cur(), k = c ? c.id + '\n' + c.title : ''; if (k !== seen) { seen = k; state('doc'); } }, CFG.watchMs); }
   function ready() { var ok = false; try { ok = typeof currentDocId === 'string' && !!currentDocId && typeof createNewDocument === 'function' && !!$('note-content'); } catch (e) { ok = false; }
     if (!ok && ++tries < CFG.readyTries) { setTimeout(ready, CFG.readyEvery); return; }
-    watchNote(); var go = function () { var c = cur(); seen = c ? c.id + '\n' + c.title : ''; state('ready', { ok: ok }); watch(); };
+    watchNote(); breather(); var go = function () { try { thaw('ready'); } catch (x) {} var c = cur(); seen = c ? c.id + '\n' + c.title : ''; state('ready', { ok: ok }); watch(); };
     try { if (CFG.skipCover && window.StarSeekerCover && typeof window.StarSeekerCover.open === 'function') { var p = window.StarSeekerCover.open(), done = false, once = function () { if (!done) { done = true; go(); } }; if (p && p.then) p.then(once, once); setTimeout(once, 2500); return; } } catch (e) {}
     go(); }
-  window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, by: 'Readfeed 69 · Lil ol Ax' };
+  window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, watch: WATCH, breath: BREATH, check: check, thaw: thaw, by: 'Readfeed 69 · Lil ol Ax · the watch and the breather: Readfeed 121' };
   if (document.readyState === 'complete') setTimeout(ready, 60); else window.addEventListener('load', function () { setTimeout(ready, 60); });
 })();
 </script>
