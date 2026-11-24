@@ -3,9 +3,14 @@
 #   library-catalog: the act codes in order, and per book how many sentences, clauses and phrases fall in each sort.
 #   library-words:   every word (with its part of speech) the books use: how often, in how many books, its three busiest books,
 #                    the act its sentences lean to (with a 0-4 confidence), and the act the word itself names (promise → A3.1).
+# Readfeed 120: the feed's own works (keys "rf-…", from sort_feed.py) join the catalog and the word counts. Their sentences stay out of
+# the leanings (a definition's sort is set by rule, so it says nothing about the words in it), and every head word of the dictionary is
+# kept in the word list, even one no book uses (_heads.json).
 # Usage: python3 merge_units.py <units out dir> <works dir> <acts.json> <dest dir>
 import sys, os, re, gzip, json, glob, math
 from collections import Counter, defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from held import held                                            # Readfeed 120: words never offered on their own (a ninth column, "x")
 
 out, works, actsp, dest = sys.argv[1:5]
 A = json.load(open(actsp, encoding="utf-8")); ACT_LIST = []
@@ -29,7 +34,9 @@ print("books", len(cat), "word forms", len(vocab))
 WORD = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*")
 fam_of = [c.split(".")[0] for c in ACT_LIST]
 per = defaultdict(lambda: [0, 0, 0, 0, 0]); base = [0, 0, 0, 0, 0]
+HEADS = set(json.load(open(os.path.join(out, "_heads.json")))) if os.path.exists(os.path.join(out, "_heads.json")) else set()
 for key in sorted(cat):
+    if key.startswith("rf-"): continue                         # the feed's own works: counted, not weighed
     try:
         lines = gzip.open(os.path.join(out, key + ".units.gzt"), "rt", encoding="utf-8").read().split("\n")[1:]
         text = gzip.open(os.path.join(works, key + ".txt.gzt"), "rt", encoding="utf-8").read()
@@ -99,7 +106,7 @@ for code, ws in NAMES.items():
 rows = []
 for k, (n, nb, top) in vocab.items():
     w, t = k.split("\t")
-    if n < 2 and nb < 2: continue
+    if n < 2 and nb < 2 and k not in HEADS: continue
     c = per.get(w); lean = ""; lc = 0
     if c and sum(c) >= 12:
         s = sum(c); lifts = [(c[i] / s) / P[i] if P[i] else 0 for i in range(5)]; i = max(range(5), key=lambda j: lifts[j])
@@ -108,12 +115,12 @@ for k, (n, nb, top) in vocab.items():
         if L >= 1.5 and z >= 3 and c[i] >= 6:
             lean = "A" + str(i + 1); lc = 1 if L < 2 else 2 if L < 3 else 3 if L < 5 else 4
             if s < 40 and lc > 2: lc = 2
-    rows.append((w, t, n, nb, ",".join(b + ":" + str(m) for b, m in top), lean, lc, NAMED.get(w, "")))
+    rows.append((w, t, n, nb, ",".join(b + ":" + str(m) for b, m in top), lean, lc, NAMED.get(w, ""), "x" if held(w) else ""))
 rows.sort(key=lambda r: (-r[2], r[0]))
 os.makedirs(dest, exist_ok=True)
 with gzip.open(os.path.join(dest, "library-words.units.gzt"), "wt", encoding="utf-8", compresslevel=9) as f:
-    f.write(json.dumps({"v": 1, "n": len(rows), "fmt": "word\tpos\tcount\tbooks\ttop key:n,...\tlean act\tlean 0-4\tnames act"}) + "\n")
+    f.write(json.dumps({"v": 1, "n": len(rows), "fmt": "word\tpos\tcount\tbooks\ttop key:n,...\tlean act\tlean 0-4\tnames act\theld (x: never offered on its own)"}) + "\n")
     f.write("\n".join("\t".join(str(x) for x in r) for r in rows))
 C = {"v": 1, "acts": ACT_LIST, "books": cat, "base": base}
 with gzip.open(os.path.join(dest, "library-catalog.units.gzt"), "wt", encoding="utf-8", compresslevel=9) as f: f.write(json.dumps(C, separators=(",", ":")))
-print("words kept", len(rows), "named", sum(1 for r in rows if r[7]), "leaning", sum(1 for r in rows if r[5]))
+print("words kept", len(rows), "named", sum(1 for r in rows if r[7]), "leaning", sum(1 for r in rows if r[5]), "held", sum(1 for r in rows if r[8]))

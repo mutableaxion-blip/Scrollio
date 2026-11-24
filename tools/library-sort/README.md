@@ -16,3 +16,25 @@ Forms: d statement, q question, i command, e exclamation, f fragment, h heading.
 R relative, Q quoted, T after the quote. Phrase types: N noun, V verb, P prepositional, J adjective, R adverb.
 A phrase takes the act of its sentence. A word names an act (promise → A3.1) or leans to one (its sentences fall there more than
 chance; the gem says how much).
+
+## The feed's own text (Readfeed 120)
+
+The books hold all but two of the feed's quotes. What sits in no book is sorted too, as two works of their own beside the books:
+
+    NLTK_DATA=… python3 sort_feed.py <index.html> <works> <out> acts.json   # rf-wordnet and rf-lines: <key>.txt.gzt and <key>.units.gzt
+    python3 merge_units.py <out> <works> acts.json <dest>                   # again, so the catalog and the word list take them in
+
+- `rf-wordnet`: the dictionary the word cards read from (Princeton WordNet 3.0 glosses). Every definition is one unit, its phrases and
+  clauses inside it; its head word joins the word list even when no book uses it. A definition is sorted by rule as A1.6
+  (Classifications / Identifications) with three gems: the sentence rules would misread it (a verb's gloss looks like a command).
+- `rf-lines`: the feed's lines with no place in a book: quotes whose work is not on the shelf, the English glosses of quotes kept in
+  another language, and the curated word cards' own definitions.
+
+In such a work a head line stands above each entry (`amaze · verb`, or the feed entry's id) and a blank line between entries; a unit
+covers the text line only, and Readfeed reads the head line to say where a unit comes from (UNITS.OWN). These works are counted in the
+catalog and the word list but left out of the words' act leanings.
+
+`held.py` names the words the Weaver never offers on their own (sexual, vulgar and slur words: a short list, and WordNet's own usage
+marks). `library-words` carries them with an `x` in a ninth column and Readfeed keeps them out of the word rows and list (UNITS.HOLD);
+the dictionary entries for them are left out of `rf-wordnet`. The books' own sentences, clauses and phrases are never changed.
+
