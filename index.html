@@ -6575,7 +6575,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // sentence lit in a work) can be added to the piece you are writing or begin a new piece, and your pieces are listed to open. Each added sentence keeps
   // where it came from; a tap on it in the writing page offers the way back to that exact place. The works themselves are never changed.
   // Sentences added while the writing page is shut wait in a queue and are set down when it opens. Everything adjustable: WRITE.
-  var WRITE = { FULL_AT: 0.9, CHECK_MS: 4000, ON: true, SRC: "leeriana.html", KEEP: true, Z: 46, READY_MS: 30000, KEY_QUEUE: "lexicon-feed-write-queue", KEY_DOCS: "lexicon-feed-write-docs", QUEUE_MAX: 500, SNIP: 10, SRC_MS: 7000, LIST: 40,
+  var WRITE = { WEAVE: true, WEAVE_DOCK: 0.6, FULL_AT: 0.9, CHECK_MS: 4000, ON: true, SRC: "leeriana.html", KEEP: true, Z: 46, READY_MS: 30000, KEY_QUEUE: "lexicon-feed-write-queue", KEY_DOCS: "lexicon-feed-write-docs", QUEUE_MAX: 500, SNIP: 10, SRC_MS: 7000, LIST: 40,
     T: { head: "Write", remix: "Remix", pieces: "Pieces", add: t => "Add to “" + t + "”", addNew: "Add to the new piece", addAny: "Add to your piece", fresh: "Begin a new piece with it", blank: "New blank page", open: "Open the writing page",
       none: "Stop on a quote, or light a sentence in a work, and it can be added here", loading: "Opening the writing page…", missing: "The writing page could not be opened. Its file, leeriana.html, should sit beside Readfeed.",
       added: t => "added to “" + t + "”", waiting: n => "kept for your piece · " + n + " waiting",
@@ -6584,8 +6584,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       // now see to both. woke, full: said when they act. check…: the page check, one faint line at the foot of the quill's plaque once the writing page has
       // been up: "well" while nothing is amiss (a tap reads the whole check), the whole check when something is.
       woke: "the writing page had frozen · woken", full: "the writing page cannot save · its save space is full", check: "Page check", checkWell: "well", checkAsk: "tap to ask the writing page how it stands",
-      checkWait: "asking the writing page…", checkSilent: "the writing page did not answer · tap to ask again", checkOff: "the writing page is not open yet", checkSpace: "tap to see what fills the save space", waitNote: n => n + " waiting to be set down when the page opens", gone: "that place could not be found", back: "↗" } };
-  var wr = { el: null, frame: null, load: null, chip: null, ready: false, open: false, failed: false, queue: [], sent: 0, docs: [], doc: null, readyT: 0, chipT: 0, token: 0, src: null, thaws: 0, fulls: 0, rep: null, asked: 0, quietAsk: 0, checkOpen: false };
+      checkWait: "asking the writing page…", checkSilent: "the writing page did not answer · tap to ask again", checkOff: "the writing page is not open yet", checkSpace: "tap to see what fills the save space", typed: "set down at the cursor of your page", waitNote: n => n + " waiting to be set down when the page opens", gone: "that place could not be found", back: "↗" } };
+  var wr = { el: null, frame: null, load: null, chip: null, ready: false, open: false, failed: false, queue: [], sent: 0, docs: [], doc: null, readyT: 0, chipT: 0, token: 0, src: null, thaws: 0, fulls: 0, rep: null, asked: 0, quietAsk: 0, checkOpen: false, weave: { on: false, h: 0, mode: "" } };
   try { const q = JSON.parse(localStorage.getItem(WRITE.KEY_QUEUE) || "null"); if (Array.isArray(q)) wr.queue = q; const d = JSON.parse(localStorage.getItem(WRITE.KEY_DOCS) || "null"); if (d && Array.isArray(d.docs)) { wr.docs = d.docs; wr.doc = d.doc || null; } } catch (err) { /* nothing kept */ }
   { const st = document.createElement("style");             // its look, there from the start (the plaque uses it before the page is ever opened)
     st.textContent = "#write { position: fixed; inset: 0; z-index: " + WRITE.Z + "; background: var(--st-page, #f9dfc8); } #write[hidden] { display: none; } #write iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }" +
@@ -6630,6 +6630,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (m.type === "thaw") { wr.thaws++; if (wr.open && wr.ready && m.why !== "ready" && m.why !== "start") popup(WRITE.T.woke, null); }   // round 146: the page's own watch has woken it (said only once the page was up: a thaw while it loads is part of loading)
     else if (m.type === "full") { wr.fulls++; if (m.space) wr.rep = Object.assign(wr.rep || {}, { save: m.space }); if (wr.open) popup(WRITE.T.full, null); }
     else if (m.type === "check") { wr.rep = m.rep || null; wr.asked = 0; }
+    else if (m.type === "weaver") wrWeave(m);                 // round 147: the writing page's keys ask for the Weaver
     wrKeep(); if (bar.kind === "write" && bar.plaque && !bar.plaque.hidden) barPlaque("write", true);
   });
   function wrOpen(ops) {                                     // the writing page comes up over everything but the bar
@@ -6637,7 +6638,23 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     alStop(); wr.open = true; wr.el.hidden = false; document.body.classList.add("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.add("cur");
     if (wr.ready) { wrFlush(); wrPost({ type: "state" }); } return true;
   }
+  // round 147 (Jordan: "make sure all of weaver is available in Leeriana's keys"): the 🧶 layer of the writing page's keys carries the Weaver's mode switch
+  // (🧶 Word Weaver, ⚒ Phrase Foundry, ⛓ Clause Claimer, ❝ Sentence Seeker). A tap there asks Readfeed for its Weaver: one Weaver, with the rows from the books.
+  // The Weaver comes up docked over the lower part of the writing page (the height the page asks for, or WRITE.WEAVE_DOCK of the screen; the whole screen when the
+  // page says the screen is short; lower for the Weaver's views that are made for a whole screen, see the drop-in's DOCK), on the mode asked for. While the Weaver is docked, what the Weaver inserts is typed at the page's cursor: no asking where the
+  // sentence should go, the page under the Weaver being the answer (waType). Closing the Weaver, or the writing page, ends the docking. Off: WRITE.WEAVE = false.
+  function wrWeave(m) {
+    const W = window.ReadfeedWeaver; if (!WRITE.WEAVE || !W) return false;
+    if (m.close) { if (wr.weave.on && W.isOpen()) W.close(); return true; }
+    if (!wr.open) return false; const H = innerHeight, h = m.full ? 0 : Math.round(m.h > 0 && m.h < H ? m.h : H * WRITE.WEAVE_DOCK);
+    try { alStop(); } catch (err) { /* nothing reading aloud */ }
+    W.open({ history: false, mode: m.mode || "words", dock: h, seed: m.seed ? { text: String(m.seed), ref: null } : null });
+    wr.weave = { on: true, h: W.docked() || H, mode: m.mode || "words" }; wrPost({ type: "weaver-open", h: wr.weave.h, mode: wr.weave.mode }); return true;
+  }
+  addEventListener("weaver:close", () => { if (wr.weave.on) { wr.weave.on = false; wrPost({ type: "weaver-closed" }); } });
+  addEventListener("weaver:dock", e => { if (wr.weave.on) { wr.weave.h = (e.detail && e.detail.h) || innerHeight; wrPost({ type: "weaver-open", h: wr.weave.h, mode: wr.weave.mode }); } });   // the docked Weaver changed its height (its rows from the books stand taller than its other views)
   function wrClose() {
+    if (wr.weave.on) { try { window.ReadfeedWeaver.close(); } catch (err) { wr.weave.on = false; } }   // round 147: the docked Weaver goes with the page it was typing on
     if (!wr.open) return false; wr.open = false; wr.el.hidden = true; wr.chip.hidden = true; document.body.classList.remove("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.remove("cur");
     if (wr.ready) wrPost({ type: "leave" }); if (!WRITE.KEEP) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } return true;
   }
@@ -13258,7 +13275,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     AXSTRIP, get ax() { return { set: Object.assign({}, ax.set), last: ax.last, active: axActive() }; }, axOf(id, k) { return axOf(ENTRIES[ENTRY_INDEX.get(id)], k); }, axFree,
     ccDebug() { const run = stCur.run; if (!run) return null; const fs = run.fs || parseFloat(getComputedStyle(run.first.classList ? run.first : run.clip || document.body).fontSize); return { fs, n: run.all.length, rects: run.all.map(x => [x.textContent].concat(ccRects(x).map(r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]), [x.getBoundingClientRect().left, x.getBoundingClientRect().width].map(Math.round))), B: ccLines(run, fs).map(b => [Math.round(b.l), Math.round(b.t), Math.round(b.r), Math.round(b.b)]), clip: run.clip ? run.clip.getBoundingClientRect().left : null, hidden: stFrame.hidden }; },
     axScrubTo(k, p) { ax.drag = {}; if (!axBegin(k)) return false; axScrub(k, p); axEnd(k); ax.drag = null; return true; }, axIndexAt, rrSentencesOf(t) { const p = document.createElement("p"); p.innerHTML = t.split(" ").map(w => '<span class="rw">' + w + "</span>").join(" "); return rrSentences([...p.querySelectorAll(".rw")]).map(([a, b]) => t.split(" ").slice(a, b).join(" ")); }, azYear(y) { return azYear({ year: y }); }, ROW, rowPlace,
-    SYMBI, setSymbi, symbiSwap, syCancel, BOOKSHELF, bksOpen, bksClose, bksBooks, openWork, ENTER, setEnter, enterNext, enterSettings, enterPick: enPick, get enter() { const p = enter.page; return { on: enter.on, page: p ? p.def.name : null, done: !!(p && p.done), pending: !!enPeek(p), written: p ? p.n : 0, live: enter.anims.length, finale: enter.finale ? enter.finale.name : null, finales: enter.finales, last: enter.lastFinale, veiled: enter.hl ? enter.hl.size : 0, kept: enter.done.length, words: enter.words, pen: !!enter.pen, sparks: enter.sparks.length, pick: !!(enter.pick && !enter.pick.hidden) }; }, ECHO, echoOpen, echoClose, echoSay, echoIndex, echoMock, echoSettings, echoMem, echoSheet, echoGo, echoCore, echoReason, mindWake, mindAsk, get echo() { return { open: echo.open, sheet: echo.sheet, busy: echo.busy, index: echo.ix ? { passages: echo.ix.H.nP, questions: echo.ix.H.nQ, works: echo.ix.H.works.length } : null, mind: { have: mindHave(), ready: echo.mind.ready, id: echo.mind.id, loading: echo.mind.loading, speed: echo.mind.speed, err: echo.mind.err }, starts: echo.starts || [] }; }, MOREBOOKS, DOORS, NSTUCK, starTuck, get doors() { return { on: bksCarvedOn(), hit: bks.hit || 0, miss: bks.miss || 0, n: Object.keys(DOORS.BOX).length }; }, get bookshelf() { return { open: bks.open, tab: bks.tab, chip: bks.chip, shown: bks.el ? bksList().length : 0 }; }, ALOUD, alStart, alStop, SCRUB, rdToPara, scrubSync, get scrub() { return { from: scrub.from, width: scrub.line ? scrub.line.style.width : "" }; }, get aloud() { return { on: al.on, hello: al.hello, ready: al.ready, voice: al.voice, speed: al.speed, voices: al.voices.length, info: al.info, map: al.map && al.map.kind }; }, WRITE, wrOpen, wrClose, wrDo, wrHere, wrSource, wrCheck, wrCheckText, wrCheckLine, get write() { return { thaws: wr.thaws, fulls: wr.fulls, rep: wr.rep, open: wr.open, ready: wr.ready, failed: wr.failed, queue: wr.queue.length, doc: wr.doc, docs: wr.docs }; }, BAR, barShow, barHide, barSide, placeGo, get bar() { return { on: bar.on, side: bar.side, made: !!bar.el, places: placeList() }; }, RAIN, setRain, setThunder, setRainPlace, rainRender, rainThunder, get rain() { return { on: rain.on, thunder: rain.thunder, place: rain.place, playing: !!rain.bed, booms: rain.booms }; }, RMARK, setRmark, rrSentence, get rmark() { return { on: rm.on, two: rmTwoOn(), dna: rm.dna, ready: rm.ready, staffs: rm.staffs.size, leaving: rm.leaving.length, act: rm.act ? { key: rm.act.key, head: rm.act.head, W: rm.act.W, x0: rm.act.L.x0 } : null, start: rm.start, sk: rm.sk || null, u: rm.met ? rm.met.u : 0 }; }, rmFreshOn, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, get lava() { return { lamps: lava.lamps.size, running: !!lava.raf, res: lava.res, fills: [...lava.lamps].map(([k, L]) => [k, +L.f.toFixed(3)]) }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
+    SYMBI, setSymbi, symbiSwap, syCancel, BOOKSHELF, bksOpen, bksClose, bksBooks, openWork, ENTER, setEnter, enterNext, enterSettings, enterPick: enPick, get enter() { const p = enter.page; return { on: enter.on, page: p ? p.def.name : null, done: !!(p && p.done), pending: !!enPeek(p), written: p ? p.n : 0, live: enter.anims.length, finale: enter.finale ? enter.finale.name : null, finales: enter.finales, last: enter.lastFinale, veiled: enter.hl ? enter.hl.size : 0, kept: enter.done.length, words: enter.words, pen: !!enter.pen, sparks: enter.sparks.length, pick: !!(enter.pick && !enter.pick.hidden) }; }, ECHO, echoOpen, echoClose, echoSay, echoIndex, echoMock, echoSettings, echoMem, echoSheet, echoGo, echoCore, echoReason, mindWake, mindAsk, get echo() { return { open: echo.open, sheet: echo.sheet, busy: echo.busy, index: echo.ix ? { passages: echo.ix.H.nP, questions: echo.ix.H.nQ, works: echo.ix.H.works.length } : null, mind: { have: mindHave(), ready: echo.mind.ready, id: echo.mind.id, loading: echo.mind.loading, speed: echo.mind.speed, err: echo.mind.err }, starts: echo.starts || [] }; }, MOREBOOKS, DOORS, NSTUCK, starTuck, get doors() { return { on: bksCarvedOn(), hit: bks.hit || 0, miss: bks.miss || 0, n: Object.keys(DOORS.BOX).length }; }, get bookshelf() { return { open: bks.open, tab: bks.tab, chip: bks.chip, shown: bks.el ? bksList().length : 0 }; }, ALOUD, alStart, alStop, SCRUB, rdToPara, scrubSync, get scrub() { return { from: scrub.from, width: scrub.line ? scrub.line.style.width : "" }; }, get aloud() { return { on: al.on, hello: al.hello, ready: al.ready, voice: al.voice, speed: al.speed, voices: al.voices.length, info: al.info, map: al.map && al.map.kind }; }, WRITE, wrOpen, wrClose, wrDo, wrHere, wrSource, wrCheck, wrCheckText, wrCheckLine, wrWeave, get write() { return { weave: Object.assign({}, wr.weave), thaws: wr.thaws, fulls: wr.fulls, rep: wr.rep, open: wr.open, ready: wr.ready, failed: wr.failed, queue: wr.queue.length, doc: wr.doc, docs: wr.docs }; }, BAR, barShow, barHide, barSide, placeGo, get bar() { return { on: bar.on, side: bar.side, made: !!bar.el, places: placeList() }; }, RAIN, setRain, setThunder, setRainPlace, rainRender, rainThunder, get rain() { return { on: rain.on, thunder: rain.thunder, place: rain.place, playing: !!rain.bed, booms: rain.booms }; }, RMARK, setRmark, rrSentence, get rmark() { return { on: rm.on, two: rmTwoOn(), dna: rm.dna, ready: rm.ready, staffs: rm.staffs.size, leaving: rm.leaving.length, act: rm.act ? { key: rm.act.key, head: rm.act.head, W: rm.act.W, x0: rm.act.L.x0 } : null, start: rm.start, sk: rm.sk || null, u: rm.met ? rm.met.u : 0 }; }, rmFreshOn, ONE, setOne, get one() { return { on: one.on, active: oneOn(), sent: one.sent.textContent, prev: one.prev.textContent, next: one.next.textContent, p: rr.p, w: rr.w, cap: one.cap.textContent }; }, LEVERS, slotNext, VOL, setVolume, get volume() { return { v: vol.v, level: volLevel(), music: (document.getElementById("leeriana-bg-music") || {}).volume, heart: heart.out ? heart.out.gain.value : null }; }, SLOT, get slot() { return { runs: slot.runs, active: slot.active, stops: slot.stops, reels: document.querySelectorAll("#slot-reels > div").length }; }, RECALL, rcStart, rcFinish, setRecallTop, get recall() { return { on: rc.on, open: !!rc.cur, cur: rc.cur && { id: rc.cur.id, mode: rc.cur.mode }, last: rc.last || null, runs: rc.runs, bursts: rc.bursts, note: !!rc.note, fw: !!rc.fw }; }, LINE, setLine, lnStop, get line() { return { on: ln.on, active: ln.active, runs: ln.runs, measured: !!ln.B, armed: lnArmed() }; }, get symbi() { const A = sy.A, bb = k => { if (!A) return null; let a = 1e9, b = -1e9; for (let i = 0; i < sy.n; i++) { a = Math.min(a, A[k][i]); b = Math.max(b, A[k][i]); } return [Math.round(a), Math.round(b)]; }; return { on: sy.on, armed: syArmed(), active: sy.active, phase: sy.phase, setting: sy.setting, n: sy.n, mode: sy.mode, swaps: sy.swaps, flights: sy.flights, sets: sy.sets, waiting: sy.wait.length, tm: sy.tm, rgb: sy.rgb.slice(), rgb1: sy.rgb1.slice(), x: bb("x"), y: bb("y"), tx: bb("tx"), ty: bb("ty"), box: sy.box, maxD: sy.maxD }; }, sqTimeSet, sqTimeOf, sqExpire, sqClockStep, get places() { return JSON.parse(JSON.stringify(places)); }, TEXTSIZE, setReadSize, get readSize() { return rdSize; }, MID, midStrips, rrStep, rdJump, rdSetCorners, setStill, get rr() { return { p: rr.p, w: rr.w, n: rr.n, corners: rd.corners, lever: rr.lever }; }, get lava() { return { lamps: lava.lamps.size, running: !!lava.raf, res: lava.res, fills: [...lava.lamps].map(([k, L]) => [k, +L.f.toFixed(3)]) }; }, WHOLE, wholeWords, setGhost, READ, SCROLIO, openReader, closeReader, get reader() { return { open: !rd.el.hidden, key: rd.key, uid: rd.uid, lo: rd.lo, hi: rd.hi, paras: rd.paras ? rd.paras.length : 0 }; }, PROVTAP, get ghost() { return ghost; }, doorRun, PROVTAP, srcPlaceUrl, provPlace, FOCUS, fxBooks, fxSet, fxClear, fxOpen, fxClose, fxWiden, fxHold, fxData, fxCount, fxSourceNest, setFocusTap,
     get fx() { return { keys: [...fx.keys], who: whoNames(), ladder: fx.ladder ? { keys: fx.ladder.keys.slice(), at: fx.ladder.at } : null, pick: [...fx.pick], open: !!fx.open, tap: fx.tap, label: fxLabel(), sig: fxSig() }; }, get hist() { return { list: hist.list.map(x => x.id), pos: hist.pos, buttons: hist.buttons }; }, get order() { return ORDER.SEED; }, doorAtStart, get door() { return { on: door.on, a: door.a, x: door.x, busy: door.busy, done: door.done, y: door.y }; }, R22, setR22, DEFS, setDefs, defStep, PROV, setProv, get prov() { return { on: prov.on, id: prov.id }; }, ORDER, orderKey, setStripSize, get stripSize() { return stSize(); }, get defs() { return { on: defs.on, i: defs.i, id: defs.id }; },
     MENU, MEMO, setMemo, memoScore, openRecall, menuOpenAll, get memo() { return { on: memo.on, log: memo.log, cur: memo.cur || null }; }, get pulse() { return heart.pulse || null; },
     genreIn, genrePath, TOUR, DUP, SOUND, openTour, closeTour, tourPool, findDuplicate, dupKey, setMusic, genreOf, get tour() { return tour ? JSON.parse(JSON.stringify(tour, (k, v) => v instanceof Set ? [...v] : v)) : null; }, get tourLog() { return tourLog; }, get sound() { return { music: sound.music, heart: heart.on, paused: musicEl ? musicEl.paused : null, muted: musicEl ? musicEl.muted : null }; },
@@ -16536,7 +16553,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       else { const c = list.length ? list[current] : 0, e = c < 0 ? entryOf(c) : null; if (e) ref = { uid: e.uid || "", author: e.author || "", work: e.work || "", year: e.year ? String(e.year) : "" }; }
       return { text: h.text, ref };
     }
-    function weaveOpen() { const seed = weaveSeed(); try { alStop(); } catch (err) { /* nothing reading aloud */ } window.ReadfeedWeaver.open(seed ? { seed, history: false } : { history: false }); }   /* no history step: Readfeed's own back (the reader's) must not fire with it */
+    function weaveOpen() { if (wr.weave.on) { wr.weave.on = false; wrPost({ type: "weaver-closed" }); }   /* round 147: from the bar the Weaver is the whole-screen one, no longer the writing page's */
+      const seed = weaveSeed(); try { alStop(); } catch (err) { /* nothing reading aloud */ } window.ReadfeedWeaver.open(seed ? { seed, history: false } : { history: false }); }   /* no history step: Readfeed's own back (the reader's) must not fire with it */
     addEventListener("weaver:insert", e => {                  // a woven sentence goes onto the Write page
       if (!WEAVE.TO_WRITE) return; const d = e.detail || {}, text = typeof d === "string" ? d : d.text || d.sentence || d.line || "";
       if (!String(text).trim()) return; const r = d.ref || {};
@@ -16830,8 +16848,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (where === "feed") { const r = waFeed(d); try { buzz(WEAVEASK.HAPTIC); } catch (err) { /* no haptics */ } waDone(r ? "✦ " + r.msg : "✦ ✕"); if (r) popup(r.msg, (r.e && r.e.glow) || WEAVE.GEM); }
     else wa.el.hidden = true;
   }
+  function waType(d) {                                       // round 147: typed at the cursor of the writing page; a line from a book keeps where it came from, your own weaving stays plain
+    const text = waText(d); if (!text) return false; const r = (d && d.ref) || {}, P = waParts(d), book = P.some(p => p.title || p.key) || !!(r.uid || r.author || r.work);
+    const item = book ? { text, uid: r.uid || (d && d.id) || "", src: waSrc(d), at: "" } : { text };
+    try { wrDo([{ op: "type", item }], true); } catch (err) { return false; }
+    try { buzz(WEAVEASK.HAPTIC); } catch (err) { /* no haptics */ } if (!window.ReadfeedWeaver.docked()) popup(WRITE.T.typed, WEAVE.GEM);   // the Weaver over the whole screen hides the page: said instead of seen
+    return true;
+  }
   function waAsk(d) {
     const text = waText(d); if (!text) return;
+    if (wr.weave.on && wr.open && window.ReadfeedWeaver.isOpen()) { waType(d); return; }   // round 147: the Weaver was asked for by the writing page's keys
     const how = WEAVEASK.ON ? WEAVEASK.ASK : (WEAVE.TO_WRITE ? "write" : "none");
     if (how === "write" || how === "feed") { wa.s = d; waGo(how); return; }
     if (how !== "ask") return;
@@ -16843,7 +16869,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   addEventListener("weaver:insert", e => waAsk(e.detail || {}));
   addEventListener("weaver:close", () => { if (wa.el && !wa.el.hidden && wa.s) { /* the card stays until chosen */ } });
   const back142 = window.__scrollioBack; window.__scrollioBack = function () { if (wa.el && !wa.el.hidden && wa.s) { waGo("x"); return true; } return back142 ? back142.apply(this, arguments) : false; };
-  Object.assign(window.__lexicon, { UNITS, WEAVEASK, unQuery, unCatOut, unResort, unParse, waAsk, waFeed, waWrite, un });
+  Object.assign(window.__lexicon, { UNITS, WEAVEASK, unQuery, unCatOut, unResort, unParse, waAsk, waFeed, waWrite, waType, un });
   // ================= end of round 142 =================
 
 
@@ -111685,11 +111711,30 @@ cHggMnB4IDNweH1cbi5sci1ub3Rle2ZvbnQ6aXRhbGljIDQwMCAxM3B4IFwiSW93YW4gT2xkIFN0eWxl
    The library (0.14): window.ReadfeedWeaverUnits = function (q) { return Promise of { items, cursor, done, total } } answers Sentence Seeker,
    Clause Claimer, Phrase Foundry and Word Weaver (q.kind s, c, p, w); window.ReadfeedWeaverUnitsCat() gives the counts and the book list;
    window.ReadfeedWeaverResort(unitId, code) keeps a re-sort by hand.
-   Readfeed hears:  window 'weaver:insert' (detail = the tagged sentence; .t its text, .parts what it was made from), 'weaver:close', 'weaver:open'.            */
+   Readfeed hears:  window 'weaver:insert' (detail = the tagged sentence; .t its text, .parts what it was made from), 'weaver:close', 'weaver:open'.
+   Docked (Readfeed 122): ReadfeedWeaver.open({ dock: px, mode: 'words' | 'phrases' | 'clauses' | 'sentences' }) brings the Weaver up over the lower px of the
+   screen, on that mode (set through the Weaver's own switch); without dock it fills the screen as before. Two docked heights: the rows from the books stretch
+   to any height, so they get the whole dock (the Weaver's own page folds away under them: the page being written on is the one above); the Weaver's other
+   views are made for a whole tall screen, so for those the dock is DOCK.SHORT high, where the Weaver's own layout for the Flip's cover (any height under 500)
+   fits everything, unless the dock is tall enough for them (DOCK.TALL_FITS). ReadfeedWeaver.docked() gives the height now (0: the whole screen); window
+   'weaver:dock' (detail.h) says when that height changes.   */
 (function () {
   'use strict';
   if (window.ReadfeedWeaver) return;
-  var wrap = null, fr = null, ready = false, queue = [], opts = {}, isOpen = false, html = null, wantExport = [], pushed = false;
+  var wrap = null, fr = null, ready = false, queue = [], opts = {}, isOpen = false, html = null, wantExport = [], pushed = false, dockH = 0, wantMode = null, modeT = 0;
+  var DOCK = { MIN: 240, SHORT: 499, TALL_FITS: 640, MODE_TRIES: 30, MODE_MS: 140, EDGE: 'border-top:1px solid rgba(230,198,107,.5);box-shadow:0 -14px 34px rgba(0,0,0,.45)',
+    CSS: 'html.rf-docked body.lr-on #page{flex:0 0 0!important;height:0!important;min-height:0!important;padding:0!important;border:0!important;overflow:hidden!important}' +
+      'html.rf-docked #lrows{flex:1 1 auto!important;max-height:none!important}html.rf-docked #lrows .lr-win{flex:1 1 auto}' };
+  function dress() { try { var d = fr.contentDocument; if (!d || !d.head) return; d.documentElement.classList.toggle('rf-docked', !!dockH); if (d.getElementById('rf-dock')) return; var st = d.createElement('style'); st.id = 'rf-dock'; st.textContent = DOCK.CSS; d.head.appendChild(st); } catch (e) {} }
+  function libNow() {                                         /* are the rows from the books showing? (before the Weaver is up: the two modes that open on them) */
+    try { var b = fr.contentDocument.body; if (ready && b) return b.classList.contains('lr-on'); } catch (e) {} return wantMode === 'phrases' || wantMode === 'clauses'; }
+  function place() { var h = Math.round(+opts.dock || 0), was = dockH; h = h >= DOCK.MIN && h < innerHeight ? h : 0;   /* docked over the lower part of the screen, or the whole screen */
+    dockH = !h || libNow() || h < 500 || h >= DOCK.TALL_FITS ? h : Math.min(h, DOCK.SHORT);
+    wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#150821;display:block;' + (dockH ? 'height:' + dockH + 'px;' + DOCK.EDGE : 'top:0'); dress(); return dockH !== was; }
+  function watchView() { try { var b = fr.contentDocument.body; if (!b || b.__rfDock) return; b.__rfDock = 1; new MutationObserver(function () { if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); }).observe(b, { attributes: true, attributeFilter: ['class'] }); } catch (e) {} }
+  function setMode(m, tries) {                                /* through the Weaver's own switch; asked again until the switch shows it (its library part wakes a moment after the rest) */
+    var on = false; try { var d = fr && fr.contentDocument, b = d && d.querySelector('.sw-modes [data-mode="' + m + '"]'); if (b) { on = b.classList.contains('on'); if (!on && d.getElementById('lk-panel')) b.click(); } } catch (e) {}   /* not before the Weaver's own keys are built: its modes lean on them */
+    clearTimeout(modeT); if (!on && (tries = tries == null ? DOCK.MODE_TRIES : tries) > 0) modeT = setTimeout(function () { if (isOpen && wantMode === m) setMode(m, tries - 1); }, DOCK.MODE_MS); }
   function weaverHtml() {
     if (html) return html; var el = document.getElementById('weaver-src'); if (!el) throw new Error('weaver-src missing');
     var b = atob(el.textContent.replace(/\s+/g, '')), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -111708,7 +111753,7 @@ cHggMnB4IDNweH1cbi5sci1ub3Rle2ZvbnQ6aXRhbGljIDQwMCAxM3B4IFwiSW93YW4gT2xkIFN0eWxl
   }
   addEventListener('message', function (e) {
     if (!fr || e.source !== fr.contentWindow) return; var d = e.data; if (!d || d.source !== 'weaver') return;
-    if (d.type === 'ready') { ready = true; var q = quotes(); if (q) post({ source: 'readfeed', type: 'quotes', version: q.version || null, map: q.map || {} }); var Q = queue; queue = []; Q.forEach(post); fire('ready', d); }
+    if (d.type === 'ready') { ready = true; var q = quotes(); if (q) post({ source: 'readfeed', type: 'quotes', version: q.version || null, map: q.map || {} }); var Q = queue; queue = []; Q.forEach(post); dress(); watchView(); if (wantMode) setMode(wantMode); if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); fire('ready', d); }
     else if (d.type === 'insert') fire('insert', d.sentence);
     else if (d.type === 'close') close();
     else if (d.type === 'count') hostCount(d);
@@ -111771,19 +111816,21 @@ cHggMnB4IDNweH1cbi5sci1ub3Rle2ZvbnQ6aXRhbGljIDQwMCAxM3B4IFwiSW93YW4gT2xkIFN0eWxl
   /* the phone's back button closes the Weaver first (one history step while it is open) */
   addEventListener('popstate', function () { if (isOpen && pushed) { pushed = false; close(true); } });
   function open(o) {
-    opts = o || {}; if (!wrap) build(); wrap.style.display = 'block'; isOpen = true;
+    opts = o || {}; if (!wrap) build(); wantMode = opts.mode || null; isOpen = true; place();
     if (opts.history !== false) try { history.pushState({ weaver: 1 }, ''); pushed = true; } catch (e) {}
-    send('wake'); if (opts.seed && opts.seed.text) send('seed', { text: opts.seed.text, ref: opts.seed.ref || null });
+    send('wake'); if (ready) { watchView(); if (wantMode) setMode(wantMode); place(); }
+    if (opts.seed && opts.seed.text) send('seed', { text: opts.seed.text, ref: opts.seed.ref || null });
     try { fr.focus(); } catch (e) {} fire('open', null);
   }
   function close(fromBack) {
-    if (!wrap || !isOpen) return; wrap.style.display = 'none'; isOpen = false; send('sleep');
+    if (!wrap || !isOpen) return; try { if (document.activeElement === fr) fr.blur(); } catch (e) {}   /* its focus given up now, not a frame later (what comes up from under the Weaver can take the focus at once) */
+    wrap.style.display = 'none'; isOpen = false; clearTimeout(modeT); wantMode = null; send('sleep');
     if (pushed && !fromBack) { pushed = false; try { history.back(); } catch (e) {} }
     fire('close', null);
   }
   function unload() { if (isOpen) close(); if (wrap) wrap.remove(); wrap = fr = null; ready = false; queue = []; }
   function exportNow(cb) { if (!fr) build(); wantExport.push(cb); send('export'); }
-  window.ReadfeedWeaver = { open: open, close: function () { close(); }, unload: unload, isOpen: function () { return isOpen; }, exportNow: exportNow, send: send, version: '0.16' };
+  window.ReadfeedWeaver = { open: open, close: function () { close(); }, unload: unload, isOpen: function () { return isOpen; }, exportNow: exportNow, send: send, mode: setMode, docked: function () { return isOpen ? dockH : 0; }, DOCK: DOCK, version: '0.16' };
 })();
 </script>
 <!-- ===== /Weaver drop-in ===== -->
