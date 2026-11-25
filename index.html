@@ -15958,7 +15958,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // SHARPEN: while the serpent is on, the words of a whole work rest at BASE opacity (0.8); a word the serpent's head has slid past
   // (or that sits over a finished staff) rises to LIT (1) over FADE_MS, so the words grow clearest where the reading has reached.
   // When the marks start fresh (a new sentence) the words left behind settle back to BASE with them.
-  var SHARPEN = { ON: true, BASE: 0.8, LIT: 1, FADE_MS: 240, REACH: 2 };
+  // round 149 (Jordan, asked whether a held serpent or Beam should keep the unread words at 80%: "Yes"): HELD_STOPS true = a mark held by a tap on
+  // its head (round 118) lights the words only as far as the head had come; the rest of the held line stays at BASE until the mark is let go and
+  // travels on. HELD_STOPS false = as before round 149 (a held mark cleared its whole line).
+  var SHARPEN = { ON: true, BASE: 0.8, LIT: 1, FADE_MS: 240, REACH: 2, HELD_STOPS: true };
   const sh = { lit: new Set(), raf: 0, idle: 0, lineOf: new Map() };
   { const st = document.createElement("style"); st.textContent =
     "body.rm-sharpen #reader .rd-col .rw, body.rm-sharpen #rd-one .o-sent .ow { opacity: " + SHARPEN.BASE + "; transition: opacity " + SHARPEN.FADE_MS + "ms ease-out; }" +
@@ -15975,7 +15978,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!on) { sh.lit.forEach(w => w.classList.remove("rm-lit")); sh.lit.clear(); return false; }
     const inOne = typeof oneOn === "function" && oneOn(), o = rm.layer.getBoundingClientRect(), M = rmMetrics(), lines = [];
     rm.staffs.forEach((el, k) => { const L = sh.lineOf.get(k); if (L && el.isConnected) lines.push({ top: o.top + L.top, xmax: Infinity }); });
-    const serp = S => { if (!S || !S.L || !S.el || !S.el.isConnected) return; lines.push({ top: o.top + S.L.top, xmax: S.done || S.morph ? Infinity : o.left + S.L.x0 + (S.head + 1.7) * S.u + SHARPEN.REACH }); };
+    const serp = S => { if (!S || !S.L || !S.el || !S.el.isConnected) return;
+      const held = SHARPEN.HELD_STOPS && !!S.paused;           // round 149: held (S.pw = where the head stopped); it stays held until rmWake has turned the staff back into the mark
+      lines.push({ top: o.top + S.L.top, xmax: S.done || (S.morph && !held) ? Infinity : o.left + S.L.x0 + ((held && S.pw != null ? S.pw : S.head) + 1.7) * S.u + SHARPEN.REACH }); };
     serp(rm.act); rm.leaving.forEach(serp);
     const now = new Set(), tol = (M.fs || 19) * 0.55;
     if (lines.length) shWords(inOne).forEach(w => { const r = w.getBoundingClientRect(); if (lines.some(l => Math.abs(r.top - l.top) < tol && r.right <= l.xmax)) now.add(w); });
@@ -15986,6 +15991,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function shKick() { sh.idle = 20; if (!sh.raf) sh.raf = requestAnimationFrame(shLoop); }
   const rmSync131 = rmSync; rmSync = function () { const r = rmSync131.apply(this, arguments); shKick(); return r; };
   const rmWipe131 = rmWipe; rmWipe = function () { const r = rmWipe131.apply(this, arguments); shKick(); return r; };
+  // round 149: the words keep growing clear for as long as the mark moves. The loop that lights the words (shLoop) was woken only when the mark was
+  // given a new place (rmSync, rmWipe) and went to sleep once the mark stood still; a mark that was held for two seconds or more and then let go, or
+  // that rose again from the eyes' rest, travelled on with that loop asleep, and the words it passed stayed at BASE until the next sentence. Now every
+  // frame of the mark's own loop (rmTick) that leaves the mark still moving wakes the lighting loop if it sleeps.
+  rmTick = (tick => function () { const r = tick.apply(this, arguments); if (SHARPEN.ON && rm.raf && !sh.raf) shKick(); return r; })(rmTick);
   Object.assign(window.__lexicon, { SHARPEN });
   Object.defineProperties(window.__lexicon, { sharpen: { configurable: true, get() { return { on: document.body.classList.contains("rm-sharpen"), lit: sh.lit.size }; } } });
   // ================= end of round 131 =================
