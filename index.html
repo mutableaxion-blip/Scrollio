@@ -16302,7 +16302,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const rate = dt / (target > sk.amt ? K.IN_MS : K.OUT_MS); sk.amt = target > sk.amt ? Math.min(target, sk.amt + rate) : Math.max(target, sk.amt - rate);
     const was = sk.target; sk.target = target;
     if (target > 0 && !was && !rm.act) { try { rmSync(true); } catch (err) { /* no marks */ } }   // a looker comes up where the reading stopped
-    const S = rm.act; if (!S || S.dna) { return; }
+    const S = rm.act; if (!S || S.dna || S.beam) { return; }   /* round 148: a beam has no head to lift */
     if (S.key === eye.peekKey) { S.peek = true; if (sk.amt > 0.02) eyePeekShow(false); }
     if (sk.amt <= 0.0005) { if (S.peek) { eyePeekShow(true); rmDrop(S.el); rm.act = null; eye.peekKey = ""; eye.peekOver = ""; setTimeout(() => { try { rmSync(true); } catch (err) { /* closed */ } }, 0); return; }
       if (S.seekRest != null) { S.head = S.seekRest; S.seekRest = null; S.lift = null; S.seekAmt = 0; S.dirty = true; if (!rm.raf) rm.raf = requestAnimationFrame(rmTick); setTimeout(() => { try { rmSync(); } catch (err) { /* closed */ } }, 0); } return; }
@@ -16522,6 +16522,126 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { BUBBLE, setBubble, bbPaint });
   Object.defineProperties(window.__lexicon, { bubble: { configurable: true, get() { return { on: bb.on, lit: bb.lit.size, filled: rd.el.querySelectorAll(".bb-on, .bb-fill").length, done: rd.el.querySelectorAll(".bb-done").length }; } } });
   // ================= end of round 140 =================
+  // ================= round 148 (Jordan): the Beam, a thin beam of light, an alternative to the serpent underline =================
+  // Jordan: "Instead of the serpent underline, make an alternative thin beam of light." Then, after the pictures: "Each line shall gain a Beam
+  // on the per sentence viewer; Beams start under the first word and travel at syllables per minute in a straight line. Just like the serpent".
+  // BEAM: one more turn on the serpent's own switch in the roll button's hold menu: off, serpent, two heads, beam (then off). Where the serpent
+  // slithers, a thin beam of light is drawn under the line being read: the beam starts under the line's first word (under the sentence's first
+  // word on the line where the sentence begins) and travels in a straight line at the reading pace, in syllables a minute, its tip the
+  // brightest part, so the eye finds the place. Every line of the sentence gains its beam in turn; when a line is finished, one sheen runs
+  // along its beam (SETTLE_MS) and the beam stays under the line, at rest (REST), where the serpent would leave its gold staff.
+  // Just like the serpent: only the drawing is new. The pace (a hold on the switch, or a swirl begun on the tip), a tap on the tip to hold the
+  // beam and a tap again to let it go on (HOLD), the taps that move the reading, the held →, the finger under the text, marks that start
+  // fresh on every swipe, the words growing clear as the mark passes, the one-sentence view and the full page: all work as with the serpent,
+  // through the serpent's own code. With the DNA switched on, the DNA shows, as it does over the serpent. Left out: a second beam above the
+  // line (the serpent's second head), and a looker for the eyes mode.
+  // LOOKS: the beam's looks, by name (the three shown to Jordan in pictures); BEAM.LOOK picks one, and each look only overrides the amounts
+  // named in it.
+  var BEAM = { ON: true, DEFAULT: false, KEY: "readfeed-beam", LOOK: "A",
+    CORE: 1.3,                                  // the bright thread itself, px
+    HALO: [[3.6, 0.5], [8.5, 0.2]],             // the light round the thread: [how wide in px, how strong 0..1], the nearest first
+    EDGE: [2.6, 0.5],                           // a warm edge just round the thread (px wide, how strong), so a pale thread shows on a pale page
+    COL: { core: "#fffdf2", halo: "#ffc23d", edge: "#e2930f" },
+    GAP: 2.4,                                   // px between the lowest letters (g, j, p, q, y) and the thread
+    LEAD: 0.5, RISE: 110,                       // while a line is being read: how strong the beam's far end is (0..1), and over how many px the beam brightens toward its tip
+    TIP: { R: 6, FLARE: 15, A: 1, PULSE: 0.4 }, // the tip: its glow's reach (px), the flare's reach along the beam (px), its strength; how much it swells as it arrives at a word
+    ENDS: 8,                                    // px over which a beam fades in at its beginning (and out at its end, at rest)
+    REST: 0.74,                                 // a finished line's beam: how strong it stays (0..1)
+    SETTLE_MS: 620, SHEEN: { W: 54, A: 0.95 },  // a line is done: one sheen (W px long) runs along the beam, the tip's glow goes, and the beam rests
+    HOLD: { MS: 320, WAKE_MS: 240, TIP: 0.5 },  // held by a tap on its tip: the beam calms to its rest over MS, its tip staying as a bead (TIP of its strength); let go, the beam wakes over WAKE_MS
+    LOOKS: {
+      A: {},                                                                                             // warm: a white-gold thread in golden light
+      B: { CORE: 1, HALO: [[2.4, 0.45], [5, 0.16]], EDGE: [2, 0.6], TIP: { R: 4.5, FLARE: 11, A: 1, PULSE: 0.4 }, REST: 0.8, LEAD: 0.62 },   // finer: a hairline, less light round it
+      C: { CORE: 1.5, COL: { core: "#ffffff", halo: "#ffb52e", edge: "#dd8a0a" }, HALO: [[4.8, 0.62], [12, 0.27]], EDGE: [3, 0.55], TIP: { R: 8, FLARE: 24, A: 1, PULSE: 0.45 }, LEAD: 0.55, REST: 0.8 } },   // more light: a wider glow, a longer flare at the tip
+    LABEL: "beam on", SWIRL_MSG: w => "beam · " + w + " spm" };
+  const bst = { on: BEAM.DEFAULT, c: null };
+  try { const v = localStorage.getItem(BEAM.KEY); if (v === "0" || v === "1") bst.on = v === "1"; } catch (err) { /* nothing saved */ }
+  function beamOn() { return BEAM.ON && bst.on && rm.on && !dnaOn(); }
+  function beamCfg() { const L = BEAM.LOOKS[BEAM.LOOK] || {}; return Object.assign({}, BEAM, L, { COL: Object.assign({}, BEAM.COL, L.COL), TIP: Object.assign({}, BEAM.TIP, L.TIP), SHEEN: Object.assign({}, BEAM.SHEEN, L.SHEEN), HOLD: Object.assign({}, BEAM.HOLD, L.HOLD) }); }
+  function beamRgba(hex, a) { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")"; }
+  function beamDrop(M, B) {                                  // from the line the letters stand on, down to the thread's middle
+    const cs = getComputedStyle(rm.src || rdCol), c = bst.c || (bst.c = document.createElement("canvas").getContext("2d")); c.font = cs.fontStyle + " " + cs.fontWeight + " " + M.fs + "px " + cs.fontFamily;
+    return (c.measureText("gjpqy").actualBoundingBoxDescent || M.fs * 0.22) + B.GAP + B.CORE / 2;
+  }
+  function beamSerp(key, L, head) {                          // one line's beam: its own canvas, laid under the line (the living beam, or the whole beam at rest)
+    const M = rmMetrics(), B = beamCfg(), dpr = Math.min(window.devicePixelRatio || 1, RMARK.DPR_MAX), far = B.HALO.reduce((m, h) => Math.max(m, h[0]), B.CORE) / 2;
+    const padY = Math.ceil(Math.max(B.TIP.R * (1 + B.TIP.PULSE), far) + 2), padX = Math.ceil(B.TIP.FLARE * (1 + B.TIP.PULSE) + 3), y = L.yc - M.mid + beamDrop(M, B);
+    const el = document.createElement("canvas"), ox = L.x0 - padX, oy = y - padY;   /* the canvas's own corner in the layer (not named cl: the serpent's "closed line") */ el.className = "rm-beam"; el.setAttribute("aria-hidden", "true");
+    el.width = Math.ceil((L.x1 - L.x0 + 2 * padX) * dpr); el.height = Math.ceil(2 * padY * dpr);
+    el.style.cssText = "left:" + ox.toFixed(2) + "px;top:" + oy.toFixed(2) + "px;width:" + (el.width / dpr) + "px;height:" + (el.height / dpr) + "px"; rm.layer.appendChild(el);
+    const W = Math.max(1, (L.x1 - L.x0) / M.u - 1.7);       // as long as its line, to the px (the serpent keeps a least length for its body)
+    head = head <= RMARK.MIN_HEAD ? -1.7 : Math.min(head, W);  // a beam begins under the first word itself (the serpent needs room for its head)
+    return { beam: B, key, L, el, ctx: el.getContext("2d"), u: M.u, dpr, W, ox, oy, y, head, from: head, to: head, t0: 0, dur: 0, flick: 0, morph: 0, then: null, dirty: true, done: false };
+  }
+  function beamPaint(S, upto, rest, now, held) {             // upto: the tip's place in the layer's px (null: the whole line); rest: -1 = being read, 0..1 = settling into its rest (held: calming where it stands)
+    const c = S.ctx, d = S.dpr, B = S.beam, x0 = S.L.x0, x1 = upto == null ? S.L.x1 : Math.max(x0, Math.min(S.L.x1 + 1, upto)), y = S.y, len = x1 - x0;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, S.el.width, S.el.height); if (len < 0.5) return;
+    c.setTransform(d, 0, 0, d, -S.ox * d, -S.oy * d); c.lineCap = "butt";
+    const live = rest < 0, t = live ? 0 : rest, e = t * t * (3 - 2 * t), far = B.LEAD + (B.REST - B.LEAD) * e, near = 1 + (B.REST - 1) * e;   // the beam's strength at its far end and at its tip
+    const along = (col, a) => { const g = c.createLinearGradient(x0, 0, x1, 0), k = v => Math.max(0, Math.min(1, v / len)), rise = k(len - B.RISE), ends = k(Math.min(B.ENDS, len / 2));
+      g.addColorStop(0, beamRgba(col, 0)); g.addColorStop(ends, beamRgba(col, a * far));
+      if (rise > ends) g.addColorStop(rise, beamRgba(col, a * far));
+      const out = held ? 0 : e; g.addColorStop(Math.max(ends, 1 - ends * out), beamRgba(col, a * near)); g.addColorStop(1, beamRgba(col, a * near * (1 - out)));   // at rest the end fades out as the beginning fades in
+      return g; };
+    const line = (w, style) => { c.strokeStyle = style; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); };
+    for (let i = B.HALO.length - 1; i >= 0; i--) line(B.HALO[i][0], along(B.COL.halo, B.HALO[i][1]));
+    if (B.EDGE) line(B.EDGE[0], along(B.COL.edge, B.EDGE[1]));
+    line(B.CORE, along(B.COL.core, 1));
+    if (!live && !held && t < 1) {                           // the sheen, once along the beam
+      const cx = x0 + len * t, w = B.SHEEN.W / 2, a = B.SHEEN.A * Math.sin(Math.PI * t); c.save(); c.beginPath(); c.rect(x0, y - 20, len, 40); c.clip();
+      const g = c.createLinearGradient(cx - w, 0, cx + w, 0); g.addColorStop(0, beamRgba(B.COL.core, 0)); g.addColorStop(0.5, beamRgba(B.COL.core, a)); g.addColorStop(1, beamRgba(B.COL.core, 0));
+      c.strokeStyle = g; c.lineWidth = B.CORE + 1.6; c.beginPath(); c.moveTo(cx - w, y); c.lineTo(cx + w, y); c.stroke();
+      const h = c.createLinearGradient(cx - w, 0, cx + w, 0); h.addColorStop(0, beamRgba(B.COL.halo, 0)); h.addColorStop(0.5, beamRgba(B.COL.halo, a * 0.5)); h.addColorStop(1, beamRgba(B.COL.halo, 0));
+      c.strokeStyle = h; c.lineWidth = B.HALO[0][0] + 2.5; c.beginPath(); c.moveTo(cx - w, y); c.lineTo(cx + w, y); c.stroke(); c.restore(); }
+    const tipA = B.TIP.A * (held ? 1 - (1 - B.HOLD.TIP) * e : 1 - e); if (tipA > 0.01) {   // the tip: a small round glow, and a flare lying along the beam
+      const p = S.flick && now ? 1 + B.TIP.PULSE * Math.max(0, 1 - (now - S.flick) / RMARK.FLICK_MS) : 1, R = B.TIP.R * p, F = B.TIP.FLARE * p;
+      c.save(); c.globalAlpha = tipA;
+      let g = c.createRadialGradient(x1, y, 0, x1, y, R); g.addColorStop(0, beamRgba(B.COL.core, 1)); g.addColorStop(0.3, beamRgba(B.COL.halo, 0.75)); g.addColorStop(1, beamRgba(B.COL.halo, 0)); c.fillStyle = g; c.fillRect(x1 - R, y - R, 2 * R, 2 * R);
+      c.translate(x1, y); c.scale(F / R, 0.3); g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, beamRgba(B.COL.core, 1)); g.addColorStop(0.45, beamRgba(B.COL.halo, 0.55)); g.addColorStop(1, beamRgba(B.COL.halo, 0)); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R);
+      c.restore(); }
+  }
+  function beamTip(S) { return S.L.x0 + ((S.paused && S.pw != null ? S.pw : S.head) + 1.7) * S.u; }   // the tip's place in the layer's px
+  function beamDraw(S, now) {
+    const B = S.beam;
+    if (S.paused || S.unmorph) {                             // held by a tap on its tip: the beam calms where it stands, its tip a bead; let go, the beam wakes and goes on
+      S.heldK = S.unmorph ? Math.max(0, (S.unK == null ? 1 : S.unK) * (1 - (now - S.unmorph) / Math.max(1, B.HOLD.WAKE_MS))) : Math.min(1, (now - S.morph) / Math.max(1, B.HOLD.MS));
+      beamPaint(S, beamTip(S), S.heldK, now, true); return; }
+    if (S.morph) { const t = Math.min(1, (now - S.morph) / Math.max(1, B.SETTLE_MS)); beamPaint(S, null, t, now); if (t >= 1) S.done = true; return; }
+    beamPaint(S, beamTip(S), -1, now);
+  }
+  { const st = document.createElement("style"); st.textContent = ".rm-beam.in { animation: rm-in .35s ease both; }"; document.head.appendChild(st); }
+  rmSerp = (f => function (key, L, head) { return beamOn() ? beamSerp(key, L, head) : f.apply(this, arguments); })(rmSerp);
+  rmStaff = (f => function (key, L, fade) {                  // a finished line: its whole beam, at rest
+    if (!beamOn()) return f.apply(this, arguments);
+    sh.lineOf.set(key, L); const S = beamSerp(key, L, L.W); if (fade) S.el.classList.add("in"); beamPaint(S, null, 1, 0); rm.staffs.set(key, S.el); return S.el; })(rmStaff);
+  rmDraw = (f => function (S, now) { if (S.beam) { beamDraw(S, now); return; } return f.apply(this, arguments); })(rmDraw);
+  rmHeads = (f => function () {                              // a beam's tip is its head: a tap there holds the beam, a swirl begun there sets the pace
+    if (!beamOn()) return f.apply(this, arguments);
+    const out = [], add = S => { if (!S || !S.beam || !S.el || !S.el.isConnected || (S.morph && !S.paused)) return; const r = S.el.getBoundingClientRect(); if (!r.width) return;
+      out.push({ S, x: r.left + beamTip(S) - S.ox, y: r.top + S.y - S.oy }); };
+    add(rm.act); rm.leaving.forEach(add); return out; })(rmHeads);
+  rmLetGo = (f => function (S, now) { const r = f.apply(this, arguments); if (r && S.beam) { S.unK = S.heldK == null ? 1 : S.heldK; S.unFrom = S.beam.HOLD.WAKE_MS / RMARK.MORPH_MS; } return r; })(rmLetGo);   // a beam wakes at once (a staff takes its time turning back into a serpent)
+  RMTAP.SWIRL.MSG = (f => w => beamOn() ? BEAM.SWIRL_MSG(w) : f(w))(RMTAP.SWIRL.MSG);
+  eyePeek = (f => function (end, Ls, b, act) { return beamOn() ? act : f.apply(this, arguments); })(eyePeek);   // no looker
+  // the switch: the serpent's own, with one more turn
+  setRmark = (f => function (on, two, kind) {                // with no word, the next in turn: off, one head, two heads, beam of light (then off); kind "beam" asks for the beam by name
+    const was = beamOn(), put = v => { bst.on = v; try { localStorage.setItem(BEAM.KEY, v ? "1" : "0"); } catch (err) { /* private mode */ } };
+    let r;
+    if (on === undefined) {
+      if (!rm.on) { put(false); r = f.call(this, true, false); }
+      else if (bst.on && BEAM.ON) { put(false); r = f.call(this, false); }
+      else if (RMARK.TWO && !rm.two) r = f.call(this, true, true);
+      else if (BEAM.ON) { put(true); r = f.call(this, true, false); }
+      else r = f.call(this, false);
+    } else { put(!!on && kind === "beam" && BEAM.ON); r = bst.on ? f.call(this, true, false) : f.call(this, on, two); }
+    if (was !== beamOn()) { rmWipe(); rm.met = null; rm.lines.clear(); rmSync(true); }   // another kind of mark: drawn afresh
+    rmLabel(); return r; })(setRmark);
+  function setBeam(on, look) { if (look && BEAM.LOOKS[look]) BEAM.LOOK = look; const r = setRmark(on === undefined ? !beamOn() : !!on, false, "beam"); if (look) { rmWipe(); rmSync(true); } return r && beamOn(); }
+  RMARK.LABEL = (f => (on, two, v) => on && bst.on && BEAM.ON ? BEAM.LABEL + " · " + v + " spm" : f(on, two, v))(RMARK.LABEL);
+  requestAnimationFrame(() => { const rp = document.getElementById("run-pick"), b = rp && rp.querySelector("[data-rmark]"); if (b) b.setAttribute("aria-label", "The reading mark in the whole work: off, the serpent with one head, the serpent with two heads, or the beam, a thin beam of light; hold for its reading pace"); try { rmLabel(); } catch (err) { /* the menu is not made yet */ } });
+  Object.assign(window.__lexicon, { BEAM, setBeam, setRmark });
+  Object.defineProperties(window.__lexicon, { beam: { configurable: true, get() { return { on: beamOn(), chosen: bst.on, look: BEAM.LOOK, living: [rm.act].concat(rm.leaving).filter(S => S && S.beam).length, marks: [rm.act].concat(rm.leaving).filter(Boolean).map(S => ({ key: S.key, beam: !!S.beam, act: S === rm.act, head: +S.head.toFixed(1), to: +S.to.toFixed(1), W: +S.W.toFixed(1), dur: Math.round(S.dur), morph: !!S.morph, paused: !!S.paused, x0: S.L.x0, x1: S.L.x1, tip: S.beam ? +beamTip(S).toFixed(1) : null, y: S.y == null ? null : +S.y.toFixed(1) })), resting: [...rm.staffs.values()].filter(el => el.classList && el.classList.contains("rm-beam")).length }; } } });
+  // ================= end of round 148 =================
   // ================= round 141 (Jordan): the Weaver 0.13, dropped into Readfeed =================
   // WEAVE: the Weaver (working name; Jordan's sentence-weaving instrument, carried whole in #weaver-src and opened in its own sealed
   // frame by the drop-in's ReadfeedWeaver) gets an orb on the carved bar, beside Write. A tap opens the Weaver with the sentence at hand
