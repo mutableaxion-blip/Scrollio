@@ -2007,7 +2007,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   const CRUMPLE = {
     HOLD_OPENS_SHEET: false,                   // true = letting go of a shorter long-press opens the menu, as it used to
     SHAPE: "scroll",                          // what a held slide becomes: "scroll" (an upright rolled scroll), "rods" (a two-rod scroll) or "ball" (crumpled paper). Menu > Roll-up
-    TRIGGER: "pinch", HOLD_MS: 1000,          // what rolls a slide up: "pinch" (round 152: two fingers drawn together), "taps" (TAPS.N quick taps in one spot), "hold" (press HOLD_MS long, as before round 152) or "doubletap"
+    TRIGGER: "fold", HOLD_MS: 1000,           // what rolls a slide up: "fold" (round 154: a hold on the dash under the slide), "pinch" (round 152: two fingers drawn together), "taps" (TAPS.N quick taps in one spot), "hold" (press HOLD_MS long, as before round 152) or "doubletap"
+    FOLD: { HOLD_MS: 500, MOVE: 14, HAPTIC: 0 },   // round 154: how long the dash is held, how far the finger may drift (see "a hold on the dash" near the end)
     PINCH: { IN: 0.72, PX: 44, HAPTIC: 0,     // round 152: the fingers end at IN of the distance they began at, or less, and at least PX px closer (see "a pinch" near the end)
              SKIP: "button, a, input, textarea, select, [contenteditable], .fx-panel" },
     TAPS: { N: 3, GAP_MS: 280, GAP_PX: 44, TAP_MS: 300, MOVE: 12, UNDO_ROLLS: true, HAPTIC: 0,   // round 152: for TRIGGER "taps" (see "three taps" near the end)
@@ -3965,7 +3966,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     }).filter(Boolean).join(" · ");
     const hide = Object.values(CRUMPLE.ACTIONS).find(a => a.hides);
     note.textContent = "Press the pill under the text to lock in on its word: every definition, then each quote and sentence with it. Press it again to release. A tap in empty space starts roll reading. " +
-      (CRUMPLE.TRIGGER === "hold" ? "Hold a slide for " + Math.round(CRUMPLE.HOLD_MS / 1000) + " seconds" : CRUMPLE.TRIGGER === "pinch" ? "Pinch a slide with two fingers" : CRUMPLE.TRIGGER === "taps" ? "Tap a slide " + CRUMPLE.TAPS.N + " times quickly" : "Double-tap") + " to crumple it, then flick the ball: " + ways +
+      (CRUMPLE.TRIGGER === "hold" ? "Hold a slide for " + Math.round(CRUMPLE.HOLD_MS / 1000) + " seconds" : CRUMPLE.TRIGGER === "fold" ? "Hold the dash (−) under a slide" : CRUMPLE.TRIGGER === "pinch" ? "Pinch a slide with two fingers" : CRUMPLE.TRIGGER === "taps" ? "Tap a slide " + CRUMPLE.TAPS.N + " times quickly" : "Double-tap") + " to crumple it, then flick the ball: " + ways +
       ". Double-tap the ball to unravel it. The corner button at the bottom left turns on roll reading: " +
       "tap or swipe up to roll forward a word, swipe down to roll back; crumple rests while it is on. " +
       "The button beside it is poke: tap a word (again for its clause, again for its sentence) to anchor a new swipe region on it. " +
@@ -5768,14 +5769,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // the touches: caught first, so a tap on the "−" never rolls or locks
   document.addEventListener("pointerdown", e => {
     const b = e.target && e.target.closest ? e.target.closest(".slide > .fold") : null; if (!b) return;
-    e.stopImmediatePropagation(); e.stopPropagation(); fold.g = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    e.stopImmediatePropagation(); e.stopPropagation(); if (fold.g) clearTimeout(fold.g.t); fold.g = { x: e.clientX, y: e.clientY, id: e.pointerId, t: 0, held: false };
+    foldHold(fold.g);                                        // round 154: held, the dash rolls the quote up
   }, true);
   document.addEventListener("pointerup", e => {
     const g = fold.g; if (!g || e.pointerId !== g.id) return;
-    e.stopImmediatePropagation(); e.stopPropagation(); fold.g = null;
+    e.stopImmediatePropagation(); e.stopPropagation(); fold.g = null; clearTimeout(g.t);
+    if (g.held) return;                                      // round 154: that hold rolled the quote up; the fold stays as it was
     if (Math.hypot(e.clientX - g.x, e.clientY - g.y) <= FOLD.MOVE) setFold();
   }, true);
-  document.addEventListener("pointercancel", () => { fold.g = null; }, true);
+  document.addEventListener("pointercancel", () => { if (fold.g) clearTimeout(fold.g.t); fold.g = null; }, true);
   document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest(".slide > .fold")) { e.stopImmediatePropagation(); e.stopPropagation(); } }, true);
   // round 81 (Jordan): the reader's quote highlights. LOOK "gold" = covered in gold and framed; "underline" = the glow-coloured underline as before
   const RDQ = { LOOK: "gold", GOLD: "#e9b949", LINE: "#c9a227", FILL: "30%", FILL_HERE: "46%", FRAME: "1px" };
@@ -16670,7 +16673,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // Jordan: "Swap holding down on the apk to mean roll up the quote to three taps does that inatead and make holding down enlarge the semantic
   // unit being rolled on". Then, the same night: "Actually instead of the taps add something else because it might mess up read rolling".
   // 1 · THE ROLL-UP (CRUMPLE.TRIGGER, near the top, beside the trigger's own settings): the hold no longer rolls a quote up.
-  //     "pinch" (the default): two fingers set on the slide and drawn together roll the quote up, the way a sheet is rolled between the
+  //     "pinch" (the default in Readfeed 127; a setting since round 154, where the pinch became the font size): two fingers set on the slide and drawn together roll the quote up, the way a sheet is rolled between the
   //     fingers. CRUMPLE.PINCH: the fingers must end at IN of the distance they began at (or less) and at least PX px closer; SKIP: places
   //     whose touches are their own. One finger alone can never do it, so no rolling tap, hold or swipe is ever taken for it; a two-finger
   //     tap (fingers that do not close) still opens the menu. The c key still rolls a quote up (a laptop has no pinch on the slide).
@@ -16990,6 +16993,61 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { setRmark, markSet, setBeam2: on => { setRmark(on === undefined ? markNow() !== "beam2" : !!on, false, "beam2"); return markNow() === "beam2"; } });
   Object.defineProperty(window.__lexicon, "mark", { configurable: true, get() { return { kind: markNow(), on: rm.on, two: rm.two, beam: bst.on, beam2: bst.two, shade: beamShade(beamCfg()), threads: [rm.act].concat(rm.leaving).filter(S => S && S.beam).map(S => ({ y: S.y, y2: S.y2, h: S.el.height / S.dpr })) }; } });
   // ================= end of round 153 =================
+  // ================= round 154 (Readfeed 128; Jordan): the pinch is the font size; a hold on the dash rolls the quote up =================
+  // Asked whether "enlarge" meant larger letters or a larger run, and whether the pinch suited the hand, Jordan: "1 letters / 2 two finger
+  // pinch was supposed to change the font size."
+  // 1 · The hold enlarges the letters of the unit being rolled on, as built in round 152: nothing changed.
+  // 2 · PINCH.FEED: on the feed a two-finger pinch sets the font size, as it does inside a whole work (round 126): fingers drawn apart make
+  //     the text larger, fingers drawn together make the text smaller, by the same measures (PINCH.START px before a pinch begins, SNAP, a
+  //     tick every HAPTIC_EVERY, the same "text N%" word as the hold-and-drag). The size is the strips' own size (menu > Look > Size, the
+  //     hold-and-drag of round 47), so the pinch works where that size works: on Strips. The Feed and Portal looks have no font size of
+  //     their own (their text fits the screen by itself), so there a pinch changes nothing. A two-finger tap still opens the menu; a pinch
+  //     that has begun never does. PINCH.FEED.ON false, or CRUMPLE.TRIGGER "pinch", turns the feed's size pinch off.
+  // 3 · THE ROLL-UP, again: the pinch could not keep it. CRUMPLE.TRIGGER "fold" (the default now): a hold on the dash under the slide (the
+  //     fold's "−", CRUMPLE.FOLD.HOLD_MS; a finger that moves more than MOVE px lets go) rolls the quote up. A tap on the dash still opens
+  //     and shuts the fold. The dash is the slide's own handle: no rolling tap, hold or pinch on the slide itself can be taken for the
+  //     roll-up, and one thumb reaches the dash. "pinch", "taps", "hold" and "doubletap" stay as settings; the c key still rolls a quote up.
+  PINCH.FEED = { ON: true, SKIP: "button, a, input, textarea, select, [contenteditable], .fx-panel" };
+  const fpz = { on: false, live: false, d0: 0, v0: 1, v: 1, buzzAt: 1, raf: 0, pinches: 0 };
+  feed.addEventListener("touchstart", e => {
+    fpz.on = false;
+    if (!PINCH.ON || !PINCH.FEED.ON || CRUMPLE.TRIGGER === "pinch" || e.touches.length !== 2 || !strip.on || ball || !sheetRoot.hidden || !rd.el.hidden) return;
+    if (![e.touches[0], e.touches[1]].every(t => t && t.target && t.target.closest && feed.contains(t.target) && !t.target.closest(PINCH.FEED.SKIP))) return;
+    fpz.on = true; fpz.live = false; fpz.d0 = pinDist(e.touches); fpz.v0 = fpz.v = fpz.buzzAt = stSize();
+    [() => enlClose(true), () => clearHold(), () => cancelLp()].forEach(f => { try { f(); } catch (err) { /* nothing held */ } });   // two fingers: no hold, no enlarged unit
+  }, { capture: true, passive: true });
+  feed.addEventListener("touchmove", e => {
+    if (!fpz.on) return;
+    if (e.touches.length !== 2) { if (fpz.live && e.cancelable) e.preventDefault(); return; }   // one finger left after the pinch: the feed holds still until both are up
+    if (e.cancelable) e.preventDefault();                    // a pinch, not a scroll
+    const d = pinDist(e.touches), C = stSizeCfg();
+    if (!fpz.live) { if (Math.abs(d - fpz.d0) < PINCH.START) return; fpz.live = true; fpz.d0 = d; fpz.pinches++; twoFinger = false; feedDown = null; feedTap = null; }   // a pinch: not a two-finger tap (the menu stays shut), not a rolling tap
+    const v = Math.max(C.MIN, Math.min(C.MAX, Math.round(fpz.v0 * d / Math.max(1, fpz.d0) / PINCH.SNAP) * PINCH.SNAP));
+    if (Math.abs(v - fpz.v) < PINCH.SNAP / 2) return;
+    fpz.v = Math.round(v * 100) / 100;
+    if (!fpz.raf) fpz.raf = requestAnimationFrame(() => { fpz.raf = 0; if (stSize() !== fpz.v) setStripSize(fpz.v); });
+    if (Math.abs(fpz.v - fpz.buzzAt) >= PINCH.HAPTIC_EVERY - 1e-6 || fpz.v === C.MIN || fpz.v === C.MAX) {
+      if (fpz.v !== fpz.buzzAt) { fpz.buzzAt = fpz.v; try { buzz(PINCH.HAPTIC_STEP); } catch (err) { /* no buzz */ } }
+      popup(TEXTSIZE.MSG(fpz.v), null);
+    }
+  }, { capture: true, passive: false });
+  ["touchend", "touchcancel"].forEach(t => feed.addEventListener(t, e => { if (e.touches.length === 0) fpz.on = false; }, { capture: true, passive: true }));
+  // ---- a hold on the dash under the slide: the quote rolls up ----
+  function foldHold(g) {                                     // called as a finger comes down on the dash (the fold's own touch code, above)
+    if (CRUMPLE.TRIGGER !== "fold" || ball || !sheetRoot.hidden || !rd.el.hidden) return;
+    g.t = setTimeout(() => {
+      g.t = 0; if (fold.g !== g || ball) return;
+      g.held = true; try { enlClose(true); } catch (err) { /* nothing lifted */ }
+      if (crumple() && CRUMPLE.FOLD.HAPTIC) { try { buzz(CRUMPLE.FOLD.HAPTIC); } catch (err) { /* no buzz */ } }
+    }, CRUMPLE.FOLD.HOLD_MS);
+  }
+  document.addEventListener("pointermove", e => {
+    const g = fold.g; if (!g || !g.t || e.pointerId !== g.id) return;
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > CRUMPLE.FOLD.MOVE) { clearTimeout(g.t); g.t = 0; }
+  }, true);
+  Object.defineProperty(window.__lexicon, "feedPinch", { configurable: true, get() { return { on: fpz.on, live: fpz.live, v: fpz.v, pinches: fpz.pinches }; } });
+  crumpleNote();
+  // ================= end of round 154 =================
   // ================= round 141 (Jordan): the Weaver 0.13, dropped into Readfeed =================
   // WEAVE: the Weaver (working name; Jordan's sentence-weaving instrument, carried whole in #weaver-src and opened in its own sealed
   // frame by the drop-in's ReadfeedWeaver) gets an orb on the carved bar, beside Write. A tap opens the Weaver with the sentence at hand
