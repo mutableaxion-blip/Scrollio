@@ -38,3 +38,20 @@ catalog and the word list but left out of the words' act leanings.
 marks). `library-words` carries them with an `x` in a ninth column and Readfeed keeps them out of the word rows and list (UNITS.HOLD);
 the dictionary entries for them are left out of `rf-wordnet`. The books' own sentences, clauses and phrases are never changed.
 
+
+## Commands that begin a sentence, and the same sentence in many places (Readfeed 126)
+
+`rescue()` in `sort_units.py` is one more rule for sentences and clauses that open with a command the first reading missed, because the
+tagger read the capitalised first word as a name or a noun ("Close the door.", "Wait here.", "Stop!"). The rule reads the line a second
+time with its first word in lower case, then asks for a command's shape: a verb of the rule's own list followed by an object's first word,
+or a particle in a line of three words at most, or the one word alone with "!" or ".". Guards keep labels ("NOTE 4."), addresses
+("Believe me, …"), nouns that only look like verbs, subjunctives ("Be that as it may") and helping "have" out. A rescued line is sorted
+A2.4 with two gems (three with "!" and a common verb): a rule's guess, never a full reading.
+
+- `rescue_units.py <units dir> <works dir> acts.json [--dry report.json]` applies the same rule to a library that is already sorted,
+  re-reading only the lines the rule can touch; `rf-…` works are left alone. Running it twice changes nothing the second time.
+  Rebuild the catalog and the word list afterwards with `merge_units.py`.
+- `repeat_units.py <works dir> <dest dir>` writes `library-repeats.units.gzt`: every sentence whose words (white space aside), act,
+  gems and form stand in more than one place, as one group per line (`book.start,+step;book.start…`, base 36). Readfeed shows one
+  piece for a group, with its count, and opens every place from that piece (UNITS.GROUPS). Sentences only: clauses and phrases are
+  not grouped. Build it again whenever the units change.

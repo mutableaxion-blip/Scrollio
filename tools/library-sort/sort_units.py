@@ -123,6 +123,83 @@ def utterance(raw, tags):
     n = QSPAN.sub(" ", raw); nw = set(re.findall(r"[A-Za-z']+", n))
     return n, [(w, t) for w, t in tags if w in nw]
 IMP_COMMON = set("come go let take look tell give stop wait listen hear see say do get keep leave bring make put send show try remember forgive think consider behold hark mark fear hold stay sit stand rise speak answer call fetch follow help hush hasten run read write believe trust pray beware observe imagine suppose judge turn open shut".split())
+
+# Readfeed 126 · a second reading for first-word commands. The tagger reads a capital first word as a name ("Shut the door." → Shut/NNP,
+# "Sit down." → Sit/NNP), so the bare-verb rule never sees such a command and the line is filed as a description or a fragment. When the
+# first word is one of the verbs below and the tagger did not read it as a base verb, the line is tagged once more with that word in small
+# letters (RETAG: the caller's tagger). A base verb there, with nothing after it that makes the word a name or a subject, is a command after
+# all, one gem lower than the tagger's own finds because the two readings disagreed. Where even the second reading sees no verb ("Close the
+# door.", "Wait here."), the shape of the line decides: one of the verbs, then what a command's verb is followed by (OBJ_START: the, my, me…;
+# or, in a line of three words at most, a PARTICLE: down, here, away…). Verbs whose past looks like their base (PAST_SAME: "Read till
+# dinner." in a diary) are left to the tagger. One-word commands need no tagger: ONE_BANG with "!" ("Stop!"), ONE_STOP with a full stop too
+# ("Listen."). The verbs were chosen by reading what the second reading finds across the whole library (17,322 lines, 1,874 first words):
+# the verbs that are commands there, without the names, numerals and connectives it also finds.
+RETAG = None                                     # set by the caller: tagger.tag (a list of words → [(word, tag)])
+IMP_MORE = set("""be have know ask add find save kill kiss spare lay compare fill drink set break describe allow cheer buy draw cut shake forget mind hide sell bid
+ remove feel carry study choose pull throw hang lie explain seize regard receive bear beat lend blow fix stick fly shew understand inform build burn
+ use accept seek destroy bend knock pluck lock cast learn replace restore move bow eat multiply rouse touch teach win finish assume suffer introduce
+ summon examine kneel begin convert swear employ warn grasp grow serve wash wipe illustrate calculate play shove avoid strengthen catch pay rest apply
+ cease declare obtain settle stir deliver discuss enjoy prove dry raise start lead honour honor forbid drive reflect satisfy cover resolve imitate
+ strip release weigh dip insert hit kindle rid reserve strike rub ride deny bind condemn cancel commend loose lift heave calm watch renew withdraw pass
+ empty dismiss advise search prepare produce quicken invite treat breathe divide mix resume select guide indulge seal wear chide witness hearken
+ express gather hire improve repeat roll interrupt defend permit preserve sink identify surrender indicate mount saddle recite fasten distrust
+ interpret acquire worship haul compose stab bestow close light love hurry awake arise depart march advance attend forbear desist repent rejoice sing
+ sleep push jump dance obey confess continue proceed halt note notice pick drop wake step walk climb lower shoot pour clean dress pack hand""".split())
+RESCUE = (IMP_COMMON | IMP_MORE) - {"suppose"}
+ONE_BANG = set("""come go look listen stop wait hush hark run speak stay stand rise sit leave halt begone hurry behold proceed continue hold fly awake
+ arise advance depart march attend forbear desist surrender repent rejoice think try remember forgive read write answer sing play drink eat sleep
+ rest breathe push pull jump dance kneel obey confess repeat begin cease move turn follow watch see hear fetch""".split())
+ONE_STOP = set("come go look listen stop wait hush run speak stay stand rise sit leave proceed continue begin hold think remember forgive".split())
+FINITE = set("""is are was were am has had hath doth does did will would shall should can could may might must cannot can't won't wouldn't isn't wasn't
+ aren't weren't hasn't hadn't doesn't didn't couldn't shouldn't shan't art wilt shalt canst dost hast""".split())
+SUBJ_PRON = set("i you we they he she it thou ye".split())
+OBJ_START = set("the a an this that these those my your his her our their thy thine its me him us them it thee not no all some another each every both yourself yourselves thyself".split())
+PARTICLE = set("down up away back here there still quiet off out".split())
+PAST_SAME = set("read set put cut let shut hit cast beat bid rid lay".split())
+# a verb that is as often a noun or a name at the head of a line ("Love indeed first united provinces", "Mount Jerome", "Witness: …") is a command
+# only with a command's shape after it, whatever the tagger says
+NOUNISH = set("""love light close hand note notice step walk dress pack pick drop wake rest play sleep dance jump push pour clean lower use study cover strip
+ pass empty calm dry loose bow bear blow burn cast catch cheer drink drive fill fix fly grasp guide hang haul heave hide hire honour honor kiss knock lead
+ lie lift lock march mix mount move pay pluck pull raise reserve ride roll rouse rub saddle seal search shake shove sink stab start stick stir strike
+ touch treat watch wash wear weigh win wipe witness worship set break cut spare regard swear seize sell buy serve settle feel bid""".split())
+ATTEND = set("behold remember believe mark look see hark mind note know observe understand".split())   # alone before a comma they call for attention; the line's act is what follows
+KNOW_NEXT = set("that thou ye then this therefore now first also thyself too further o".split())
+SAVE_NEXT = set("me us him her them thy thine my your our his their the yourself yourselves thyself it this these those a an all".split())
+SUBJUNCT = re.compile(r"^(be (it|that|they|he|she|we|this) |come what |suffice it )", re.I)
+def rescue(tags, first, end, low, nwords):               # → (code, conf, form) for a first-word command the first reading missed, else None
+    w0 = first[0]; lw0 = w0.lower()
+    if RETAG is None or lw0 not in RESCUE or not w0[:1].isupper() or (len(w0) > 1 and w0.isupper()): return None   # "NOTE 4.", "LOVE STEPS IN": a label, a heading
+    words = [w for w, t in tags]
+    try: i0 = next(i for i, (w, t) in enumerate(tags) if w is w0 or (w == w0 and re.match(r"[A-Za-z]", w)))
+    except StopIteration: return None
+    t2 = RETAG(words[:i0] + [lw0] + words[i0 + 1:])
+    rest = [(w, t) for w, t in t2[i0 + 1:] if re.match(r"[A-Za-z]", w)]
+    after = t2[i0 + 1][0] if i0 + 1 < len(t2) else ""                                        # the very next token, a mark or a word
+    if after in (":", ".") or after.startswith("."): return None                             # "Note.--This…", "Witness: …": a label
+    if after == "," and lw0 in ATTEND: return None                                           # "Behold, the day cometh": the act is in what follows
+    shaped = bool(rest) and after == rest[0][0] and (rest[0][0].lower() in OBJ_START or rest[0][0].lower() in PARTICLE)
+    if t2[i0][1] != "VB":                                                                    # no verb seen either time: the line's shape decides
+        if lw0 in PAST_SAME or not rest or after != rest[0][0]: return None
+        n1 = rest[0][0].lower()
+        if not (n1 in OBJ_START or (n1 in PARTICLE and nwords <= 3)): return None
+    elif lw0 in NOUNISH and not shaped: return None
+    if rest:
+        nx, nt = rest[0]; nl = nx.lower()
+        if nt in ("VBD", "VBZ", "MD") or nl in FINITE: return None                          # "Love is…", "Help came…": the word is a subject
+        if len(rest) > 1 and nt in ("NN", "NNS", "NNP", "NNPS") and (rest[1][1] in ("VBD", "VBZ", "MD") or rest[1][0].lower() in FINITE): return None   # "Mark Antony came…", "Light winds blew…"
+        if lw0 in ("do", "have") and nl in SUBJ_PRON: return None                            # "Do you hear…!", "Have you seen…!": asked, not told
+        if lw0 == "have" and (nt in ("VBN", "VBD") or nl == "with"): return None             # "Have excused much…": a helping verb; "Have with you": I'll go with you
+        if lw0 == "know" and nl not in KNOW_NEXT: return None                                # "Know them all, sir": I know them
+        if lw0 == "save" and nl not in SAVE_NEXT: return None                                # "Save where some column mourns": except
+        if nl == "myself": return None                                                       # "Find myself pretty well": I find myself
+        if lw0 == "march" and re.search(r"\d", low): return None                             # "March the 22nd."
+        if lw0 == "believe" and nl == "me": return None                                      # "Believe me, you will look back…": the act is in what follows
+        if lw0 == "serve" and len(rest) > 1 and rest[1][0].lower() == "right": return None   # "Serve him right!"
+        if lw0 in ("mark", "bear") and nx[:1].isupper() and nl != "i": return None           # a name: Mark Antony, Bear Creek
+        if lw0 in ("see", "compare") and (nx[:1].isupper() or re.search(r"\d", low)): return None   # a reference: "See Jowett, vol. ii."
+        if lw0 == "ask" and "pardon" in low[:40]: return None                                # "Ask your pardon, sir": I ask
+    common = lw0 in IMP_COMMON
+    return ("A2.4", 3 if end == "!" and common else 2, "i")
 def classify(raw, tags):                 # → (code, conf, form)
     raw, tags = utterance(raw, tags)
     s = LEADQ.sub("", raw); s = TAILQ.sub("", s) if not s.rstrip().endswith(("?", "!", ".")) else s
@@ -161,9 +238,16 @@ def classify(raw, tags):                 # → (code, conf, form)
         if re.match(r"[A-Za-z]", w):
             if w.lower() in ("o", "oh", "ah", "now", "well", "then", "so", "nay", "yes", "no", "come", "pray", "sir", "madam") and w is toks[0]: continue
             first = (w, t); break
-    if first and first[1] == "VB" and not IMP_SUBJ.match(lw) and nwords >= 2:
+    if first and first[1] == "VB" and not IMP_SUBJ.match(lw) and nwords >= 2 and not SUBJUNCT.match(lw):   # Readfeed 126: "Be that as it may", "Come what may" tell no one to do anything
         common = first[0].lower() in IMP_COMMON
         return ("A2.4", 4 if end == "!" and common else 3 if (end == "!" or common) else 2, "i")
+    if first and first[1] != "VB" and not IMP_SUBJ.match(lw) and nwords >= 2 and not SUBJUNCT.match(lw):   # Readfeed 126: the second reading
+        r = rescue(tags, first, end, low, nwords)
+        if r: return r
+    if first and nwords == 1 and first[0][:1].isupper() and not first[0].isupper():          # Readfeed 126: a one-word command ("Stop!", "Listen.")
+        w1 = first[0].lower()
+        if end == "!" and w1 in ONE_BANG: return ("A2.4", 3, "i")
+        if end == "." and w1 in ONE_STOP: return ("A2.4", 2, "i")
     for rx, c, k in ASR:
         if rx.search(low): return (c, k, "e" if end == "!" else "d")
     if end == "!": return ("A4", 1, "e")
@@ -298,6 +382,7 @@ def main():
     os.environ.setdefault("NLTK_DATA", "/home/claude/nltk_data")
     from nltk.tag.perceptron import PerceptronTagger
     tagger = PerceptronTagger(lang="eng")
+    global RETAG; RETAG = tagger.tag                 # Readfeed 126: the second reading for first-word commands
     if not keys: keys = sorted(f[:-8] for f in os.listdir(works) if f.endswith(".txt.gzt"))
     os.makedirs(out, exist_ok=True); cat = {}; vocab = Counter(); vocab_books = defaultdict(list)
     t0 = time.time()
