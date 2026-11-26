@@ -9489,6 +9489,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (roll.on && list.length && roll.key !== currentId + "#" + current) applyRoll();   // swiped to another slide while rolling: catch its first words
     document.body.classList.toggle("strips", strip.on);
     paperPass();                                             // the strip paper, if one is chosen
+    if (FEEDSIZE_READY) fdPass(false);                       // round 155: the Feed look's own size, fitted to each slide (cleared on Strips)
     if (!strip.on) {
       document.querySelectorAll(".slide .st-one, .slide [style*='max-height']").forEach(el => { el.classList.remove("st-one"); el.style.fontSize = ""; el.style.maxHeight = ""; });
       placePins(); placeFrame();
@@ -17011,27 +17012,27 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   const fpz = { on: false, live: false, d0: 0, v0: 1, v: 1, buzzAt: 1, raf: 0, pinches: 0 };
   feed.addEventListener("touchstart", e => {
     fpz.on = false;
-    if (!PINCH.ON || !PINCH.FEED.ON || CRUMPLE.TRIGGER === "pinch" || e.touches.length !== 2 || !strip.on || ball || !sheetRoot.hidden || !rd.el.hidden) return;
+    if (!PINCH.ON || !PINCH.FEED.ON || CRUMPLE.TRIGGER === "pinch" || e.touches.length !== 2 || !(strip.on || fdOn()) || ball || !sheetRoot.hidden || !rd.el.hidden) return;   /* round 155: the Feed look has a size too */
     if (![e.touches[0], e.touches[1]].every(t => t && t.target && t.target.closest && feed.contains(t.target) && !t.target.closest(PINCH.FEED.SKIP))) return;
-    fpz.on = true; fpz.live = false; fpz.d0 = pinDist(e.touches); fpz.v0 = fpz.v = fpz.buzzAt = stSize();
+    fpz.on = true; fpz.live = false; fpz.d0 = pinDist(e.touches); fpz.feed = !strip.on; fpz.v0 = fpz.v = fpz.buzzAt = fpz.feed ? feedSize() : stSize();
     [() => enlClose(true), () => clearHold(), () => cancelLp()].forEach(f => { try { f(); } catch (err) { /* nothing held */ } });   // two fingers: no hold, no enlarged unit
   }, { capture: true, passive: true });
   feed.addEventListener("touchmove", e => {
     if (!fpz.on) return;
     if (e.touches.length !== 2) { if (fpz.live && e.cancelable) e.preventDefault(); return; }   // one finger left after the pinch: the feed holds still until both are up
     if (e.cancelable) e.preventDefault();                    // a pinch, not a scroll
-    const d = pinDist(e.touches), C = stSizeCfg();
+    const d = pinDist(e.touches), C = fpz.feed ? FEEDSIZE : stSizeCfg();
     if (!fpz.live) { if (Math.abs(d - fpz.d0) < PINCH.START) return; fpz.live = true; fpz.d0 = d; fpz.pinches++; twoFinger = false; feedDown = null; feedTap = null; }   // a pinch: not a two-finger tap (the menu stays shut), not a rolling tap
     const v = Math.max(C.MIN, Math.min(C.MAX, Math.round(fpz.v0 * d / Math.max(1, fpz.d0) / PINCH.SNAP) * PINCH.SNAP));
     if (Math.abs(v - fpz.v) < PINCH.SNAP / 2) return;
     fpz.v = Math.round(v * 100) / 100;
-    if (!fpz.raf) fpz.raf = requestAnimationFrame(() => { fpz.raf = 0; if (stSize() !== fpz.v) setStripSize(fpz.v); });
+    if (!fpz.raf) fpz.raf = requestAnimationFrame(() => { fpz.raf = 0; if (fpz.feed) { if (feedSize() !== fpz.v) setFeedSize(fpz.v, true); if (fpz.say) { fpz.say = false; popup(FEEDSIZE.MSG(feedSize(), fdFitNow()), null); } } else if (stSize() !== fpz.v) setStripSize(fpz.v); });
     if (Math.abs(fpz.v - fpz.buzzAt) >= PINCH.HAPTIC_EVERY - 1e-6 || fpz.v === C.MIN || fpz.v === C.MAX) {
       if (fpz.v !== fpz.buzzAt) { fpz.buzzAt = fpz.v; try { buzz(PINCH.HAPTIC_STEP); } catch (err) { /* no buzz */ } }
-      popup(TEXTSIZE.MSG(fpz.v), null);
+      if (fpz.feed) fpz.say = true; else popup(TEXTSIZE.MSG(fpz.v), null);   // round 155: the Feed look says its size once the size is on the page (with what fits)
     }
   }, { capture: true, passive: false });
-  ["touchend", "touchcancel"].forEach(t => feed.addEventListener(t, e => { if (e.touches.length === 0) fpz.on = false; }, { capture: true, passive: true }));
+  ["touchend", "touchcancel"].forEach(t => feed.addEventListener(t, e => { if (e.touches.length === 0) { if (fpz.on && fpz.live && fpz.feed) fdSoon(); fpz.on = false; } }, { capture: true, passive: true }));
   // ---- a hold on the dash under the slide: the quote rolls up ----
   function foldHold(g) {                                     // called as a finger comes down on the dash (the fold's own touch code, above)
     if (CRUMPLE.TRIGGER !== "fold" || ball || !sheetRoot.hidden || !rd.el.hidden) return;
@@ -17048,6 +17049,105 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.defineProperty(window.__lexicon, "feedPinch", { configurable: true, get() { return { on: fpz.on, live: fpz.live, v: fpz.v, pinches: fpz.pinches }; } });
   crumpleNote();
   // ================= end of round 154 =================
+  // ================= round 155 (Readfeed 129; Jordan): the Feed look gains a font size of its own =================
+  // Asked "Should the Feed look gain a font size, so the pinch works on the Feed look too?", Jordan: "Yes" (and of the hold on the dash:
+  // "Its ok for now").
+  // FEEDSIZE: the Feed look's own size, a number that multiplies the sizes the look already gives its text (1 = exactly as before).
+  //   What is sized: the parts of a slide that are read (the word, its definitions, the sentence: PARTS). The look's own font-size rules
+  //   for those parts are read from the stylesheet once and each gets a twin that multiplies its size, so a rule changed later is followed
+  //   (SKIP: rules that belong to Strips, the whole work or the menu). The twins only apply while the size is not 1.
+  //   MIN..MAX: how far the pinch reaches. KEY: where the size is kept. The choices in menu > Look > Size are the row's own (the strips'
+  //   SIZES): the row sets the size of the look in use, the strips' size on Strips and this size on the Feed look.
+  // FIT: growing never pushes a letter out of view. Above 1, a slide takes the size asked for or, where that size would cut the slide's
+  //   text or leave the levers no room (ROOM "levers"; "screen" = only the screen's own edge counts, EDGE px clear), the largest size
+  //   that fits (FIT_STEPS halvings), never below 1: a long quote grows less than a short one. At 1 and under nothing is fitted: the look
+  //   is as it always was. MSG: what the pinch says, with the size that fits where the slide in view could not take the whole of it.
+  // THE PINCH (PINCH.FEED, round 154): on the Feed look two fingers drawn apart or together set this size; on Strips, the strips' size as
+  //   before. The Portal look keeps no size.
+  var FEEDSIZE_READY = false;                                 // the layout pass (applyStrip) asks before this round's own names exist
+  var FEEDSIZE = { ON: true, KEY: "readfeed-feed-size", DEFAULT: 1, MIN: 0.7, MAX: 2.2, FIT: true, FIT_STEPS: 7, ROOM: "levers", EDGE: 6,
+    PARTS: /\.sentence(?![\w-])|\.word(?![\w-])|\.def(?![\w-])/, SKIP: /strips|st-ticker|#reader|#sheet|#enl-box/,
+    MSG: (v, fit) => "text " + Math.round(v * 100) + "%" + (fit < v - 0.005 ? " · " + Math.round(fit * 100) + "% fits here" : "") };
+  const fds = { v: undefined, sig: new WeakMap(), raf: 0, look: "", rules: 0 };
+  { const out = [], walk = (rules, media) => { for (const r of rules) {
+        if (r.cssRules && r.media) walk(r.cssRules, r.media.mediaText);
+        else if (r.cssRules && !r.selectorText) walk(r.cssRules, media);
+        else if (r.style && r.style.fontSize && FEEDSIZE.PARTS.test(r.selectorText) && !FEEDSIZE.SKIP.test(r.selectorText)) {
+          const rule = r.selectorText.split(",").map(s => "body.fd-sized:not(.strips):not(.portal) #feed " + s.trim()).join(", ") +
+            " { font-size: calc(" + r.style.fontSize + " * var(--fd-fit, var(--fd-size, 1)))" + (r.style.getPropertyPriority("font-size") ? " !important" : "") + "; }";
+          out.push(media ? "@media " + media + " { " + rule + " }" : rule); } } };
+    for (const sh of document.styleSheets) { try { walk(sh.cssRules, ""); } catch (err) { /* a sheet from elsewhere */ } }
+    const st = document.createElement("style"); st.id = "fd-size-css"; st.textContent = out.join("\n"); document.head.appendChild(st); fds.rules = out.length; }
+  function feedSize() {
+    if (fds.v === undefined) { let v = NaN; try { v = parseFloat(localStorage.getItem(FEEDSIZE.KEY)); } catch (err) { /* private mode */ } fds.v = v >= FEEDSIZE.MIN && v <= FEEDSIZE.MAX ? v : FEEDSIZE.DEFAULT; }
+    return fds.v;
+  }
+  function fdOn() { return FEEDSIZE.ON && !strip.on && !strip.portal; }
+  function fdRoom() {                                        // the band a slide's pieces may fill: [top, bottom], px down the screen
+    const H = innerHeight, E = FEEDSIZE.EDGE; let top = E, bot = H - E;
+    if (FEEDSIZE.ROOM === "levers" && door.on && dhs.some(h => !h.hidden && !h.classList.contains("dh-tucked"))) {
+      top = Math.max(top, midLeverRoom());
+      bot = Math.min(bot, Math.min(H * DOOR.MAX_Y, !ROW.FLOOR ? 1e9 : rowTop() - ROW.CLEAR - 14 - (DOOR.LEVER_TOP + DOOR.H - DOOR.PIVOT[1]) * DOOR.K) - DOOR.BELOW_GAP);
+    }
+    return [top, bot];
+  }
+  const fdParts = slot => slot.querySelectorAll(":scope > .sentence, :scope > h1.word, :scope .def");
+  function fdFits(slot, room) {                              // the slide's pieces inside their band, no word wider than the slide (the slide's own scroll size is no measure: its glow reaches past its edges)
+    const sr = slot.getBoundingClientRect(), a = doorAbove(slot), b = doorBelow(slot), E = FEEDSIZE.EDGE;
+    if ((a !== null && a - sr.top < room[0] - 0.5) || (b !== null && b - sr.top > room[1] + 0.5)) return false;
+    for (const el of fdParts(slot)) { if (el.offsetParent === null) continue; const r = el.getBoundingClientRect(); if (el.scrollWidth > el.clientWidth + 1 || r.left - sr.left < E - 0.5 || r.right - sr.left > sr.width - E + 0.5) return false; }
+    return true;
+  }
+  function fdPass(now, only) {                               // each slide in the window: the size asked for, or the largest that fits
+    if (!FEEDSIZE.ON) return;
+    const v = feedSize(), look = lookNow(), room = fdOn() && FEEDSIZE.FIT && v > 1 ? fdRoom() : null;
+    if (look !== fds.look) {                                 // the look changed: the row shows this look's size, and a font size a strip left on a slide's text is taken off (it would hold this look's own size down)
+      fds.look = look; try { syncSize(); } catch (err) { /* the row is not made */ }
+      if (look === "feed") slots.forEach(slot => { if (slot) fdParts(slot).forEach(el => { if (el.style.fontSize && !el.style.maxHeight) el.style.fontSize = ""; }); });
+    }
+    slots.forEach(slot => {
+      if (!slot || slot.hidden || (only && slot !== only)) return;
+      if (!room) { if (slot.style.getPropertyValue("--fd-fit")) slot.style.removeProperty("--fd-fit"); delete slot.dataset.fdFit; fds.sig.delete(slot); return; }
+      const t = slot.textContent || "", B = document.body.classList;
+      const sig = [v, innerWidth, innerHeight, room[0] | 0, room[1] | 0, slot.childElementCount, t.length, t.slice(0, 24), B.contains("rolling"), B.contains("fold-shut"), slot.dataset.more || ""].join("|");
+      if (!now && fds.sig.get(slot) === sig) return;
+      slot.style.removeProperty("--fd-fit");
+      let fit = v;
+      if (!fdFits(slot, room)) {
+        let lo = 1, hi = v;
+        for (let k = 0; k < FEEDSIZE.FIT_STEPS; k++) { const mid = (lo + hi) / 2; slot.style.setProperty("--fd-fit", mid.toFixed(3)); if (fdFits(slot, room)) lo = mid; else hi = mid; }
+        fit = Math.max(1, Math.floor(lo * 100) / 100); slot.style.setProperty("--fd-fit", String(fit));
+      }
+      fds.sig.set(slot, sig); slot.dataset.fdFit = String(fit);
+    });
+  }
+  const fdSoon = () => { if (!fds.raf) fds.raf = requestAnimationFrame(() => { fds.raf = 0; fdPass(false); if (fdOn() && feedSize() > 1) placeFrame(); }); };
+  function fdFitNow() { const slot = list.length ? slots[current - winStart] : null, f = slot ? parseFloat(slot.dataset.fdFit) : NaN; return f > 0 ? f : feedSize(); }
+  function setFeedSize(v, live) {
+    v = Math.round(v * 100) / 100; if (!(v >= FEEDSIZE.MIN && v <= FEEDSIZE.MAX)) return feedSize();
+    fds.v = v; try { localStorage.setItem(FEEDSIZE.KEY, String(v)); } catch (err) { /* private mode */ }
+    document.documentElement.style.setProperty("--fd-size", String(v)); document.body.classList.toggle("fd-sized", FEEDSIZE.ON && v !== 1);
+    fdPass(true, live ? slots[current - winStart] : null); if (live) fdSoon();   // while the fingers move, the slide in view first; the others on the next frame
+    try { syncSize(); } catch (err) { /* the row is not made */ }
+    if (fdOn()) { placePins(); placeFrame(); }
+    return v;
+  }
+  document.documentElement.style.setProperty("--fd-size", String(feedSize())); document.body.classList.toggle("fd-sized", FEEDSIZE.ON && feedSize() !== 1);
+  new MutationObserver(fdSoon).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // roll reading on or off, the fold open or shut: the room changes
+  addEventListener("resize", fdSoon);
+  // menu > Look > Size: one row, the look in use
+  syncSize = (f => function () {
+    if (!fdOn() || !sizeBox) return f.apply(this, arguments);
+    const v = feedSize(); sizeBox.querySelectorAll("[data-size]").forEach(b => { const on = +b.dataset.size === v ? "true" : "false"; b.setAttribute("aria-checked", on); b.setAttribute("aria-pressed", on); });
+  })(syncSize);
+  if (sizeBox) sizeBox.addEventListener("click", e => {
+    if (!fdOn()) return; const b = e.target.closest("[data-size]"); if (!b) return;
+    e.stopPropagation(); setFeedSize(+b.dataset.size); popup(FEEDSIZE.MSG(feedSize(), fdFitNow()), null);
+  }, true);
+  FEEDSIZE_READY = true; fdSoon();
+  Object.assign(window.__lexicon, { FEEDSIZE, setFeedSize, fdPass });
+  Object.defineProperty(window.__lexicon, "feedSize", { configurable: true, get() { const slot = list.length ? slots[current - winStart] : null; return { v: feedSize(), fit: fdFitNow(), on: fdOn(), sized: document.body.classList.contains("fd-sized"), rules: fds.rules, room: fdOn() ? fdRoom() : null, capped: !!(slot && slot.style.getPropertyValue("--fd-fit")) }; } });
+  // ================= end of round 155 =================
   // ================= round 141 (Jordan): the Weaver 0.13, dropped into Readfeed =================
   // WEAVE: the Weaver (working name; Jordan's sentence-weaving instrument, carried whole in #weaver-src and opened in its own sealed
   // frame by the drop-in's ReadfeedWeaver) gets an orb on the carved bar, beside Write. A tap opens the Weaver with the sentence at hand
