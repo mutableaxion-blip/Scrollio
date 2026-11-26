@@ -2007,7 +2007,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   const CRUMPLE = {
     HOLD_OPENS_SHEET: false,                   // true = letting go of a shorter long-press opens the menu, as it used to
     SHAPE: "scroll",                          // what a held slide becomes: "scroll" (an upright rolled scroll), "rods" (a two-rod scroll) or "ball" (crumpled paper). Menu > Roll-up
-    TRIGGER: "hold", HOLD_MS: 1000,           // what balls a slide up: "hold" (press this long) or "doubletap"
+    TRIGGER: "pinch", HOLD_MS: 1000,          // what rolls a slide up: "pinch" (round 152: two fingers drawn together), "taps" (TAPS.N quick taps in one spot), "hold" (press HOLD_MS long, as before round 152) or "doubletap"
+    PINCH: { IN: 0.72, PX: 44, HAPTIC: 0,     // round 152: the fingers end at IN of the distance they began at, or less, and at least PX px closer (see "a pinch" near the end)
+             SKIP: "button, a, input, textarea, select, [contenteditable], .fx-panel" },
+    TAPS: { N: 3, GAP_MS: 280, GAP_PX: 44, TAP_MS: 300, MOVE: 12, UNDO_ROLLS: true, HAPTIC: 0,   // round 152: for TRIGGER "taps" (see "three taps" near the end)
+            SKIP: "button, a, input, textarea, select, [contenteditable], .tag, .who, .opens, .source, .srcline, .src, .fold, .fx-strip, .fx-panel, .ax, .facetline, .ndel" },
     DOUBLE_TAP_MS: 320, TAP_MS: 280, TAP_MOVE: 14, TAP_GAP: 48,   // what counts as a double tap
     BALL: 104,                                                     // ball diameter, px
     CRUMPLE_MS: 560, UNRAVEL_MS: 460, THROW_MS: 360, RETURN_MS: 240,
@@ -3961,12 +3965,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     }).filter(Boolean).join(" · ");
     const hide = Object.values(CRUMPLE.ACTIONS).find(a => a.hides);
     note.textContent = "Press the pill under the text to lock in on its word: every definition, then each quote and sentence with it. Press it again to release. A tap in empty space starts roll reading. " +
-      (CRUMPLE.TRIGGER === "hold" ? "Hold a slide for " + Math.round(CRUMPLE.HOLD_MS / 1000) + " seconds" : "Double-tap") + " to crumple it, then flick the ball: " + ways +
+      (CRUMPLE.TRIGGER === "hold" ? "Hold a slide for " + Math.round(CRUMPLE.HOLD_MS / 1000) + " seconds" : CRUMPLE.TRIGGER === "pinch" ? "Pinch a slide with two fingers" : CRUMPLE.TRIGGER === "taps" ? "Tap a slide " + CRUMPLE.TAPS.N + " times quickly" : "Double-tap") + " to crumple it, then flick the ball: " + ways +
       ". Double-tap the ball to unravel it. The corner button at the bottom left turns on roll reading: " +
       "tap or swipe up to roll forward a word, swipe down to roll back; crumple rests while it is on. " +
       "The button beside it is poke: tap a word (again for its clause, again for its sentence) to anchor a new swipe region on it. " +
       "The pencil edits: save a version of a slide (swipe sideways through versions) or a sentence of your own." +
-      (hide ? " “" + hide.label + "” hides a slide; open its shelf here and flick it the same way to bring it back." : "");
+      (hide ? " “" + hide.label + "” hides a slide; open its shelf here and flick it the same way to bring it back." : "") +
+      (ENLARGE && ENLARGE.ON && CRUMPLE.TRIGGER !== "hold" ? " While roll reading is on, hold a finger down to enlarge the words in the corners." : "");   // round 152
   }
   crumpleNote();
 
@@ -6308,7 +6313,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   { const h = document.getElementById("hint"); if (h && TOP.TUCK) h.textContent = "menu: tap the arrow at the top"; }   // round 48
   // round 47 (Jordan): TEXTSIZE: hold one finger still (HOLD_MS: the same tick as the hold that rolls a scroll up), then drag up to grow
   // the text, down to shrink it (UP_GROWS false: the other way). Every PX px dragged is one STEP, from MIN to MAX. The strips and the
-  // whole-work reader keep their own sizes. Holding on without moving still rolls the scroll up; a plain swipe is still a swipe.
+  // whole-work reader keep their own sizes. Holding on without moving enlarges the unit being rolled on (round 152; before it, the hold rolled the scroll up); a plain swipe is still a swipe.
   // round 126: a two-finger pinch inside a whole work sets the same reader size (PINCH, beside WRAP, near the end).
   const TEXTSIZE = { ON: true, HOLD_MS: LP_MS, STILL: LP_MOVE, START: 12, PX: 14, STEP: 0.05, MIN: 0.6, MAX: 2.5, UP_GROWS: true, HAPTIC_STEP: 4,
                      READ_KEY: "lexicon-feed-read-size", MSG: v => "text " + Math.round(v * 100) + "%" };
@@ -16553,8 +16558,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   var BEAM = { ON: true, DEFAULT: false, KEY: "readfeed-beam", LOOK: "A",
     CORE: 1.3,                                  // the bright thread itself, px
     HALO: [[3.6, 0.5], [8.5, 0.2]],             // the light round the thread: [how wide in px, how strong 0..1], the nearest first
-    EDGE: [2.6, 0.5],                           // a warm edge just round the thread (px wide, how strong), so a pale thread shows on a pale page
-    COL: { core: "#fffdf2", halo: "#ffc23d", edge: "#e2930f" },
+    EDGE: [2.6, 0.5],                           // an edge just round the thread (px wide, how strong): since round 153 it is white like the light, and widens the bright thread (before: a warm edge)
+    COL: { core: "#ffffff", halo: "#ffffff", edge: "#ffffff" },   // round 153 (Jordan): "change the beam to white light"
+    COL_GOLD: { core: "#fffdf2", halo: "#ffc23d", edge: "#e2930f" },   // the warm white-gold light of round 148: Object.assign(BEAM.COL, BEAM.COL_GOLD) brings it back
+    SHADE: { W: 4.4, A: 0.2, FROM: 0.45, FULL: 0.92, DARK: 0.5 },   // round 153: a soft shade under the thread so white light shows on a pale page: W px wide, the page's colour darkened to DARK of itself; none on a page darker than FROM (luminance 0..1), its full strength A on one as pale as FULL
+    TWO: true, TWO_DEFAULT: false, KEY_TWO: "readfeed-beam-two", RISE_GAP: 2.4,   // round 153: the double beam: a second thread over the line, RISE_GAP px above its tallest letters
     GAP: 2.4,                                   // px between the lowest letters (g, j, p, q, y) and the thread
     LEAD: 0.5, RISE: 110,                       // while a line is being read: how strong the beam's far end is (0..1), and over how many px the beam brightens toward its tip
     TIP: { R: 6, FLARE: 15, A: 1, PULSE: 0.4 }, // the tip: its glow's reach (px), the flare's reach along the beam (px), its strength; how much it swells as it arrives at a word
@@ -16563,9 +16571,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     SETTLE_MS: 620, SHEEN: { W: 54, A: 0.95 },  // a line is done: one sheen (W px long) runs along the beam, the tip's glow goes, and the beam rests
     HOLD: { MS: 320, WAKE_MS: 240, TIP: 0.5 },  // held by a tap on its tip: the beam calms to its rest over MS, its tip staying as a bead (TIP of its strength); let go, the beam wakes over WAKE_MS
     LOOKS: {
-      A: {},                                                                                             // warm: a white-gold thread in golden light
+      A: {},                                                                                             // the thread and its light as set above (white light since round 153)
       B: { CORE: 1, HALO: [[2.4, 0.45], [5, 0.16]], EDGE: [2, 0.6], TIP: { R: 4.5, FLARE: 11, A: 1, PULSE: 0.4 }, REST: 0.8, LEAD: 0.62 },   // finer: a hairline, less light round it
-      C: { CORE: 1.5, COL: { core: "#ffffff", halo: "#ffb52e", edge: "#dd8a0a" }, HALO: [[4.8, 0.62], [12, 0.27]], EDGE: [3, 0.55], TIP: { R: 8, FLARE: 24, A: 1, PULSE: 0.45 }, LEAD: 0.55, REST: 0.8 } },   // more light: a wider glow, a longer flare at the tip
+      C: { CORE: 1.5, HALO: [[4.8, 0.62], [12, 0.27]], EDGE: [3, 0.55], TIP: { R: 8, FLARE: 24, A: 1, PULSE: 0.45 }, LEAD: 0.55, REST: 0.8 } },   // more light: a wider glow, a longer flare at the tip
     LABEL: "beam on", SWIRL_MSG: w => "beam · " + w + " spm" };
   const bst = { on: BEAM.DEFAULT, c: null };
   try { const v = localStorage.getItem(BEAM.KEY); if (v === "0" || v === "1") bst.on = v === "1"; } catch (err) { /* nothing saved */ }
@@ -16578,16 +16586,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function beamSerp(key, L, head) {                          // one line's beam: its own canvas, laid under the line (the living beam, or the whole beam at rest)
     const M = rmMetrics(), B = beamCfg(), dpr = Math.min(window.devicePixelRatio || 1, RMARK.DPR_MAX), far = B.HALO.reduce((m, h) => Math.max(m, h[0]), B.CORE) / 2;
-    const padY = Math.ceil(Math.max(B.TIP.R * (1 + B.TIP.PULSE), far) + 2), padX = Math.ceil(B.TIP.FLARE * (1 + B.TIP.PULSE) + 3), y = L.yc - M.mid + beamDrop(M, B);
-    const el = document.createElement("canvas"), ox = L.x0 - padX, oy = y - padY;   /* the canvas's own corner in the layer (not named cl: the serpent's "closed line") */ el.className = "rm-beam"; el.setAttribute("aria-hidden", "true");
-    el.width = Math.ceil((L.x1 - L.x0 + 2 * padX) * dpr); el.height = Math.ceil(2 * padY * dpr);
+    const padY = Math.ceil(Math.max(B.TIP.R * (1 + B.TIP.PULSE), far) + 2), padX = Math.ceil(B.TIP.FLARE * (1 + B.TIP.PULSE) + 3), y = L.yc - M.mid + beamDrop(M, B), y2 = beamTwo() ? L.yc - M.mid - beamRise(M, B) : null, top = y2 == null ? y : y2;   /* round 153: y2 = the double beam's second thread, over the line */
+    const el = document.createElement("canvas"), ox = L.x0 - padX, oy = top - padY;   /* the canvas's own corner in the layer (not named cl: the serpent's "closed line") */ el.className = "rm-beam"; el.setAttribute("aria-hidden", "true");
+    el.width = Math.ceil((L.x1 - L.x0 + 2 * padX) * dpr); el.height = Math.ceil((y - top + 2 * padY) * dpr);
     el.style.cssText = "left:" + ox.toFixed(2) + "px;top:" + oy.toFixed(2) + "px;width:" + (el.width / dpr) + "px;height:" + (el.height / dpr) + "px"; rm.layer.appendChild(el);
     const W = Math.max(1, (L.x1 - L.x0) / M.u - 1.7);       // as long as its line, to the px (the serpent keeps a least length for its body)
     head = head <= RMARK.MIN_HEAD ? -1.7 : Math.min(head, W);  // a beam begins under the first word itself (the serpent needs room for its head)
-    return { beam: B, key, L, el, ctx: el.getContext("2d"), u: M.u, dpr, W, ox, oy, y, head, from: head, to: head, t0: 0, dur: 0, flick: 0, morph: 0, then: null, dirty: true, done: false };
+    return { beam: B, key, L, el, ctx: el.getContext("2d"), u: M.u, dpr, W, ox, oy, y, y2, shade: beamShade(B), head, from: head, to: head, t0: 0, dur: 0, flick: 0, morph: 0, then: null, dirty: true, done: false };
   }
   function beamPaint(S, upto, rest, now, held) {             // upto: the tip's place in the layer's px (null: the whole line); rest: -1 = being read, 0..1 = settling into its rest (held: calming where it stands)
-    const c = S.ctx, d = S.dpr, B = S.beam, x0 = S.L.x0, x1 = upto == null ? S.L.x1 : Math.max(x0, Math.min(S.L.x1 + 1, upto)), y = S.y, len = x1 - x0;
+    const c = S.ctx, d = S.dpr, B = S.beam, x0 = S.L.x0, x1 = upto == null ? S.L.x1 : Math.max(x0, Math.min(S.L.x1 + 1, upto)), len = x1 - x0; let y = S.y;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, S.el.width, S.el.height); if (len < 0.5) return;
     c.setTransform(d, 0, 0, d, -S.ox * d, -S.oy * d); c.lineCap = "butt";
     const live = rest < 0, t = live ? 0 : rest, e = t * t * (3 - 2 * t), far = B.LEAD + (B.REST - B.LEAD) * e, near = 1 + (B.REST - 1) * e;   // the beam's strength at its far end and at its tip
@@ -16597,6 +16605,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       const out = held ? 0 : e; g.addColorStop(Math.max(ends, 1 - ends * out), beamRgba(col, a * near)); g.addColorStop(1, beamRgba(col, a * near * (1 - out)));   // at rest the end fades out as the beginning fades in
       return g; };
     const line = (w, style) => { c.strokeStyle = style; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); };
+    for (const yy of (S.y2 == null ? [S.y] : [S.y, S.y2])) { y = yy;   // round 153: a double beam is drawn twice, under the line and over it
+    if (S.shade) line(S.shade.w, along(S.shade.col, S.shade.a));          // round 153: the shade white light stands against on a pale page
     for (let i = B.HALO.length - 1; i >= 0; i--) line(B.HALO[i][0], along(B.COL.halo, B.HALO[i][1]));
     if (B.EDGE) line(B.EDGE[0], along(B.COL.edge, B.EDGE[1]));
     line(B.CORE, along(B.COL.core, 1));
@@ -16612,6 +16622,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       let g = c.createRadialGradient(x1, y, 0, x1, y, R); g.addColorStop(0, beamRgba(B.COL.core, 1)); g.addColorStop(0.3, beamRgba(B.COL.halo, 0.75)); g.addColorStop(1, beamRgba(B.COL.halo, 0)); c.fillStyle = g; c.fillRect(x1 - R, y - R, 2 * R, 2 * R);
       c.translate(x1, y); c.scale(F / R, 0.3); g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, beamRgba(B.COL.core, 1)); g.addColorStop(0.45, beamRgba(B.COL.halo, 0.55)); g.addColorStop(1, beamRgba(B.COL.halo, 0)); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R);
       c.restore(); }
+    }
   }
   function beamTip(S) { return S.L.x0 + ((S.paused && S.pw != null ? S.pw : S.head) + 1.7) * S.u; }   // the tip's place in the layer's px
   function beamDraw(S, now) {
@@ -16655,6 +16666,330 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { BEAM, setBeam, setRmark });
   Object.defineProperties(window.__lexicon, { beam: { configurable: true, get() { return { on: beamOn(), chosen: bst.on, look: BEAM.LOOK, living: [rm.act].concat(rm.leaving).filter(S => S && S.beam).length, marks: [rm.act].concat(rm.leaving).filter(Boolean).map(S => ({ key: S.key, beam: !!S.beam, act: S === rm.act, head: +S.head.toFixed(1), to: +S.to.toFixed(1), W: +S.W.toFixed(1), dur: Math.round(S.dur), morph: !!S.morph, paused: !!S.paused, x0: S.L.x0, x1: S.L.x1, tip: S.beam ? +beamTip(S).toFixed(1) : null, y: S.y == null ? null : +S.y.toFixed(1) })), resting: [...rm.staffs.values()].filter(el => el.classList && el.classList.contains("rm-beam")).length }; } } });
   // ================= end of round 148 =================
+  // ================= round 152 (Readfeed 127; Jordan): a pinch rolls the quote up; a hold enlarges the unit being rolled on =================
+  // Jordan: "Swap holding down on the apk to mean roll up the quote to three taps does that inatead and make holding down enlarge the semantic
+  // unit being rolled on". Then, the same night: "Actually instead of the taps add something else because it might mess up read rolling".
+  // 1 · THE ROLL-UP (CRUMPLE.TRIGGER, near the top, beside the trigger's own settings): the hold no longer rolls a quote up.
+  //     "pinch" (the default): two fingers set on the slide and drawn together roll the quote up, the way a sheet is rolled between the
+  //     fingers. CRUMPLE.PINCH: the fingers must end at IN of the distance they began at (or less) and at least PX px closer; SKIP: places
+  //     whose touches are their own. One finger alone can never do it, so no rolling tap, hold or swipe is ever taken for it; a two-finger
+  //     tap (fingers that do not close) still opens the menu. The c key still rolls a quote up (a laptop has no pinch on the slide).
+  //     "taps": CRUMPLE.TAPS.N quick taps in one spot (each within GAP_MS and GAP_PX of the tap before; a press longer than TAP_MS or one
+  //     that moves more than MOVE px is no tap). With roll reading on the first taps still roll; UNDO_ROLLS returns the place to where it
+  //     stood before the first of them. Built first, as asked, and set aside for the reason Jordan gave: quick rolling taps can be taken
+  //     for it. "hold": as before round 152 (and no enlarging). "doubletap": as it was. The scroll in hand is unchanged: taps add
+  //     emphasis, a hold unrolls it, a flick tosses it.
+  // 2 · ENLARGE: while roll reading is on, a finger (or the mouse button) held still on the slide for HOLD_MS (the same tick as the hold
+  //     that sets the text size) lifts the unit in the capture corners (the run being rolled on: a word, the words on screen, a clause, a
+  //     sentence) and enlarges it SCALE times (1 = the plain size of the text) for as long as the hold lasts. Letting go sets it down again
+  //     (IN_MS, OUT_MS, EASE). The unit grows as one piece about its own middle and never leaves the view: a unit that fits on one line at
+  //     ONE_LINE times or more stays on one line, as large as fits; a longer one wraps onto more lines (EDGE px clear at each side, balanced);
+  //     one too tall for MAX_H of the screen's height grows by less. FRAME: the capture corners are drawn round the enlarged unit by the same
+  //     hand that draws them round every run. DIM: how far the slide's other words stand back meanwhile (1 = not at all); CLEAR: the words
+  //     the lifted unit would lie upon (within CLEAR px of it) step out of sight under it, so no letter shows through another, and so do
+  //     the levers and stars it would cover (UNDER; ART: the drawn part of a lever, which is measured in place of the lever's whole track). FOLLOW: when the run changes under a hold (auto roll, a held →), the enlarged unit changes with it.
+  //     A finger that drifts more than MOVE_ON px lets go; on Strips a drag up or down after the hold is still the text size (TEXTSIZE),
+  //     and the enlarged unit steps aside as that drag begins. With roll reading off no unit is being rolled on: a hold does nothing.
+  //     In a whole book a hold on a sentence still keeps it as a strip (BOOKSTRIP): untouched. ENLARGE.ON false, or CRUMPLE.TRIGGER "hold"
+  //     (the hold rolls the quote up, as before round 152), turns the enlarging off.
+  var ENLARGE = { ON: true, HOLD_MS: LP_MS, MOVE: LP_MOVE, MOVE_ON: 26, SCALE: 1.6, ONE_LINE: 1.3, MAX_H: 0.6, EDGE: 16, IN_MS: 190, OUT_MS: 150, EASE: "cubic-bezier(.2,.8,.2,1)",
+    DIM: 0.26, CLEAR: 12, UNDER: "#door-handle, #door-handle-r, #door-handle-t, #door-handle-tr, #north-star, #north-star-top", ART: ".dh-lever", FRAME: true, FOLLOW: true, Z: 10, HAPTIC: 8,
+    SKIP: "button, a, input, textarea, select, [contenteditable], .tag, .who, .opens, .source, .srcline, .src, .fold, .fx-strip, .fx-panel, .ax, .facetline, .ndel",
+    PART: ".sentence, h1.word, .def, .nt",                    // the text a run lives in: its font, its spacing between words, its line height
+    UNIT: ["font-family", "font-size", "font-weight", "font-style", "font-stretch", "font-variant", "font-feature-settings", "font-kerning", "letter-spacing", "word-spacing", "line-height", "text-transform", "color", "direction"],
+    WORD: ["display", "font-family", "font-size", "font-weight", "font-style", "font-stretch", "font-variant", "letter-spacing", "line-height", "text-transform", "color", "text-shadow",
+      "background-image", "background-color", "background-size", "background-position", "background-repeat", "background-clip", "-webkit-background-clip", "border-radius",
+      "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left", "vertical-align",
+      "-webkit-text-stroke-width", "-webkit-text-stroke-color", "-webkit-text-fill-color", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "filter"] };
+  { const st = document.createElement("style"); st.textContent =
+      "#enl-box { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }" +
+      "#enl-box .enl-unit { position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: max-content; text-align: center; white-space: normal; text-wrap: balance; transform-origin: 50% 50%; pointer-events: none; }" +
+      "#enl-box .enl-unit, #enl-box .enl-unit * { transition: none !important; animation: none !important; }" +
+      "#enl-box .enl-w { white-space: nowrap; }" +
+      ".slide .enl-q0::before, .slide .enl-q1::after { opacity: 0 !important; }";   // a quote mark the lifted unit lies upon
+    document.head.appendChild(st); }
+  const enl = { down: null, t: 0, on: false, u: null, slot: null, run: null, raf: 0, until: 0, z0: "", out: null };
+  let enlBoxEl = null;
+  function enlBox() { if (!enlBoxEl) { enlBoxEl = document.createElement("div"); enlBoxEl.id = "enl-box"; enlBoxEl.setAttribute("aria-hidden", "true"); document.body.appendChild(enlBoxEl); } enlBoxEl.style.zIndex = String(ENLARGE.Z); return enlBoxEl; }
+  function enlCan(t) {
+    return ENLARGE.ON && CRUMPLE.TRIGGER !== "hold" && roll.on && !ball && sheetRoot.hidden && rd.el.hidden && !stRefill.on && !!t && !!t.closest && feed.contains(t) && !t.closest(ENLARGE.SKIP);
+  }
+  function enlCopy(src, top) {                               // a word as it looks now, free of the slide: its own letters, light and colours
+    const c = document.createElement("span"), cs = getComputedStyle(src);
+    if (top) c.className = "enl-w";
+    ENLARGE.WORD.forEach(p => { const v = cs.getPropertyValue(p); if (v) c.style.setProperty(p, v); });
+    src.childNodes.forEach(n => { if (n.nodeType === 3) c.appendChild(document.createTextNode(n.nodeValue)); else if (n.nodeType === 1) c.appendChild(enlCopy(n, false)); });
+    return c;
+  }
+  function enlBuild(slot) {                                  // the unit being rolled on, gathered into one piece
+    const on = [...slot.querySelectorAll(".rw.on")]; if (!on.length) return null;
+    const part = on[0].closest(ENLARGE.PART) || slot, seq = [...part.querySelectorAll(".rw, .rx")], a = seq.indexOf(on[0]), z = seq.indexOf(on[on.length - 1]);
+    const els = a >= 0 && z >= a ? seq.slice(a, z + 1) : on;  // the marks between its words belong to it
+    let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    els.forEach(w => { const r = w.getBoundingClientRect(); if (r.width < 0.5) return; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); });
+    if (!(R > L)) return null;
+    const pcs = getComputedStyle(part), unit = document.createElement("div"), rg = document.createRange(), words = [];
+    unit.className = "enl-unit";
+    ENLARGE.UNIT.forEach(p => { const v = pcs.getPropertyValue(p); if (v) unit.style.setProperty(p, v); });
+    els.forEach((w, k) => {
+      if (k) { let gap = true; try { rg.setStartAfter(els[k - 1]); rg.setEndBefore(w); gap = /\s/.test(rg.toString()); } catch (err) { /* keep the space */ } if (gap) unit.appendChild(document.createTextNode(" ")); }
+      const c = enlCopy(w, true); words.push(c); unit.appendChild(c);
+    });
+    return { els, on, part, unit, words, cx: (L + R) / 2, cy: (T + B) / 2, fs: parseFloat(pcs.fontSize) || STRIP.FONT, k0: strip.heldBig !== false ? HELD.SCALE : 1, s: 1, dx: 0, dy: 0 };
+  }
+  function enlFit(u) {                                       // how large, and how wide a measure: SCALE where the unit still stands inside the view
+    const E = ENLARGE, W = Math.max(60, innerWidth - 2 * E.EDGE), H = Math.max(60, innerHeight * E.MAX_H), el = u.unit;
+    const at = s => { el.style.maxWidth = s ? (W / s).toFixed(1) + "px" : "none"; return { w: el.offsetWidth || 1, h: el.offsetHeight || 1 }; };
+    const one = at(0);                                       // on one line
+    let s = Math.max(1, E.SCALE), m;
+    if (E.ONE_LINE && W / one.w >= Math.min(E.ONE_LINE, s)) { s = Math.min(s, W / one.w); m = one; }
+    else {
+      m = at(s);
+      if (m.w * s > W + 0.5) { s = Math.max(1, W / m.w); m = at(s); }                // a word that cannot wrap: as large as the screen is wide
+      if (m.h * s > H) { let lo = 1, hi = s; for (let k = 0; k < 7; k++) { const mid = (lo + hi) / 2; if (at(mid).h * mid <= H) lo = mid; else hi = mid; } s = lo; m = at(s); }
+    }
+    const hw = m.w * s / 2, hh = m.h * s / 2, mid = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
+    u.s = s; u.w = m.w; u.h = m.h;
+    u.dx = mid(u.cx, E.EDGE + hw, innerWidth - E.EDGE - hw) - u.cx; u.dy = mid(u.cy, E.EDGE + hh, innerHeight - E.EDGE - hh) - u.cy;
+    el.style.left = (u.cx - m.w / 2).toFixed(2) + "px"; el.style.top = (u.cy - m.h / 2).toFixed(2) + "px";
+    return u;
+  }
+  const enlAt = u => "translate(" + u.dx.toFixed(2) + "px, " + u.dy.toFixed(2) + "px) scale(" + u.s.toFixed(4) + ")";
+  function enlFrame(u) {                                     // the capture corners round the unit as it stands this moment
+    if (!ENLARGE.FRAME || !stFrame || stFrame.hidden || !u || !u.words.length || !u.unit.isConnected) return false;
+    let k = u.s; try { const m = new DOMMatrixReadOnly(getComputedStyle(u.unit).transform); if (m.a > 0) k = m.a; } catch (err) { /* its full size */ }
+    const run = { first: u.words[0], last: u.words[u.words.length - 1], all: u.words, text: "\u0000enlarged", fs: u.fs * k };
+    enl.run = run; stCur.run = run; stDraw(run, stCur.glow || NEUTRAL_GLOW);
+    return true;
+  }
+  function enlShow(slot, grow) {                             // lift the unit: its copy above the slide, its own words out of sight under it
+    const u = enlBuild(slot); if (!u) return null;
+    enlBox().appendChild(u.unit); enlFit(u);
+    u.els.forEach(w => { w.style.opacity = "0"; });
+    u.under = [];
+    if (ENLARGE.CLEAR >= 0) {                                // the words it will lie upon
+      const c = ENLARGE.CLEAR, x = u.cx + u.dx, y = u.cy + u.dy, hw = u.w * u.s / 2 + c, hh = u.h * u.s / 2 + c * 0.5, mine = new Set(u.els);
+      const hit = r => r.width > 0.5 && r.right > x - hw && r.left < x + hw && r.bottom > y - hh && r.top < y + hh;
+      slot.querySelectorAll(".rw, .rx").forEach(w => { if (!mine.has(w) && hit(w.getBoundingClientRect())) { u.under.push(w); w.style.opacity = "0"; } });
+      u.was = new Map();                                     // a lever or a star it would cover: out of sight too, and back as it was
+      const out = el => { const art = ENLARGE.ART && el.querySelector(ENLARGE.ART) || el; if (el.getClientRects().length && hit(art.getBoundingClientRect())) { u.was.set(el, [el.style.opacity, el.style.transition]); u.under.push(el); el.style.transition = "opacity .16s ease"; el.style.opacity = "0"; } };
+      if (ENLARGE.UNDER) document.querySelectorAll(ENLARGE.UNDER).forEach(out);
+      [...slot.children].forEach(el => { if (!el.contains(u.part) && el !== u.part) out(el); });   // what else of the slide lies under it: the fold's dash, the pill, the source line
+      const all = u.part.querySelectorAll(".rw, .rx"), gone = w => !!w && (mine.has(w) || u.under.indexOf(w) >= 0);   // the part's own quote marks stand beside its first and last word
+      u.part.classList.toggle("enl-q0", gone(all[0])); u.part.classList.toggle("enl-q1", gone(all[all.length - 1]));
+    }
+    u.unit.style.transform = enlAt(u);
+    if (grow && !noMotion()) { try { u.unit.animate([{ transform: "translate(0px, 0px) scale(" + u.k0 + ")" }, { transform: enlAt(u) }], { duration: ENLARGE.IN_MS, easing: ENLARGE.EASE }); } catch (err) { /* it stands at its size at once */ } }
+    enl.until = performance.now() + (grow ? ENLARGE.IN_MS : 0) + 90;
+    return u;
+  }
+  function enlBack(u) {                                      // every word, lever and star the unit hid: back as it was
+    u.els.concat(u.under).forEach(w => { const o = u.was && u.was.get(w); w.style.opacity = o ? o[0] : ""; if (o) setTimeout(() => { if (w.style.opacity === o[0]) w.style.transition = o[1]; }, 200); });
+    u.part.classList.remove("enl-q0", "enl-q1");
+  }
+  function enlOpen() {
+    const slot = rollSlot(); if (enl.on || !slot) return false;
+    if (enl.out) enl.out();                                  // a unit still on its way down: it is down
+    const u = enlShow(slot, true); if (!u) return false;
+    enl.on = true; enl.u = u; enl.slot = slot;
+    slot.style.setProperty("--roll-dim", String(ENLARGE.DIM)); document.body.classList.add("enl-on");
+    if (ENLARGE.FRAME && stFrame) { enl.z0 = stFrame.style.zIndex || ""; stFrame.style.zIndex = String(ENLARGE.Z + 1); }
+    try { buzz(ENLARGE.HAPTIC); } catch (err) { /* no buzz */ }
+    enlFrame(u); cancelAnimationFrame(enl.raf); enl.raf = requestAnimationFrame(enlTick);
+    return true;
+  }
+  function enlTick() {                                       // while it is held: follow the run, and keep the corners round it
+    enl.raf = 0; if (!enl.on) return;
+    const slot = rollSlot();
+    if (!slot || slot !== enl.slot || !roll.on || ball || !sheetRoot.hidden || !rd.el.hidden) { enlClose(true); return; }
+    const on = slot.querySelectorAll(".rw.on");
+    if (!on.length) { enlClose(true); return; }
+    if (on[0] !== enl.u.on[0] || on.length !== enl.u.on.length) {
+      if (!ENLARGE.FOLLOW) { enlClose(); return; }
+      const old = enl.u; enlBack(old); old.unit.remove();
+      const u = enlShow(slot, false); if (!u) { enl.u = old; enlClose(true); return; }
+      enl.u = u;
+    }
+    if (performance.now() < enl.until || stCur.run !== enl.run) enlFrame(enl.u);
+    enl.raf = requestAnimationFrame(enlTick);
+  }
+  function enlClose(now) {                                   // set the unit down again
+    clearTimeout(enl.t); enl.t = 0; enl.down = null;
+    if (!enl.on) return false;
+    enl.on = false; cancelAnimationFrame(enl.raf); enl.raf = 0;
+    const u = enl.u, slot = enl.slot; enl.u = null; enl.slot = null;
+    enlBack(u);
+    if (slot) slot.style.removeProperty("--roll-dim");
+    document.body.classList.remove("enl-on");
+    let done = false, raf = 0;
+    const end = () => {
+      if (done) return; done = true; cancelAnimationFrame(raf); if (enl.out === end) enl.out = null;
+      const mine = stCur.run === enl.run; u.unit.remove();
+      if (stFrame && !enl.on) stFrame.style.zIndex = enl.z0;
+      if (mine) { stCur.run = null; try { placeFrame(); } catch (err) { /* the next roll places it */ } }
+    };
+    if (now || noMotion()) { end(); return true; }
+    enl.out = end;
+    try {
+      const from = getComputedStyle(u.unit).transform;
+      u.unit.animate([{ transform: from, opacity: 1 }, { transform: "translate(0px, 0px) scale(" + u.k0 + ")", opacity: 0.2 }], { duration: ENLARGE.OUT_MS, easing: "ease-in", fill: "forwards" }).onfinish = end;
+      const step = () => { if (done) return; if (stCur.run === enl.run) enlFrame(u); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step);
+      setTimeout(end, ENLARGE.OUT_MS + 120);
+    } catch (err) { end(); }
+    return true;
+  }
+  document.addEventListener("pointerdown", e => {
+    clearTimeout(enl.t); enl.t = 0; enl.down = null;
+    if (enl.on) enlClose(true);                              // another finger came down: the hold is over
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || !enlCan(e.target)) return;
+    const t = e.target; enl.down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    enl.t = setTimeout(() => { enl.t = 0; if (enl.down && enlCan(t)) enlOpen(); }, ENLARGE.HOLD_MS);
+  }, true);
+  document.addEventListener("pointermove", e => {
+    const d = enl.down; if (!d || e.pointerId !== d.id) return;
+    const lim = enl.on ? (strip.on && TEXTSIZE.ON ? Math.min(ENLARGE.MOVE_ON, TEXTSIZE.START) : ENLARGE.MOVE_ON) : ENLARGE.MOVE;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > lim) enlClose();
+  }, true);
+  ["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, e => { if (enl.down && e.pointerId === enl.down.id) enlClose(); }, true));
+  addEventListener("blur", () => enlClose(true));
+
+  // ---- a pinch: the quote rolls up ----
+  const pz = { on: false, done: false, d0: 0 };
+  const pzDist = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+  function pzCan(e) {
+    return CRUMPLE.TRIGGER === "pinch" && !ball && sheetRoot.hidden && rd.el.hidden && list.length > 0 &&
+      [e.touches[0], e.touches[1]].every(t => t && t.target && t.target.closest && feed.contains(t.target) && !t.target.closest(CRUMPLE.PINCH.SKIP));
+  }
+  feed.addEventListener("touchstart", e => {
+    pz.on = false; if (e.touches.length !== 2 || !pzCan(e)) return;
+    pz.on = true; pz.done = false; pz.d0 = pzDist(e.touches); enlClose(true);
+  }, { capture: true, passive: true });
+  feed.addEventListener("touchmove", e => {
+    if (!pz.on) return;
+    if (e.touches.length !== 2) { pz.on = false; return; }
+    if (e.cancelable) e.preventDefault();                    // two fingers closing: a pinch, not a scroll
+    if (pz.done) return;
+    const P = CRUMPLE.PINCH, d = pzDist(e.touches);
+    if (pz.d0 - d < P.PX || d > pz.d0 * P.IN) return;
+    pz.done = true; twoFinger = false;                       // not a two-finger tap: the menu stays shut
+    enlClose(true);
+    if (crumple() && P.HAPTIC) { try { buzz(P.HAPTIC); } catch (err) { /* no buzz */ } }
+  }, { capture: true, passive: false });
+  ["touchend", "touchcancel"].forEach(t => feed.addEventListener(t, e => { if (e.touches.length < 2) pz.on = false; }, { capture: true, passive: true }));
+
+  // ---- three taps (CRUMPLE.TRIGGER "taps"): the quote rolls up ----
+  const t3 = { n: 0, x: 0, y: 0, t: 0, snap: null, down: null };
+  function t3Can(t) {
+    return CRUMPLE.TRIGGER === "taps" && !ball && sheetRoot.hidden && rd.el.hidden && !poke.on && list.length > 0 && !!t && !!t.closest && feed.contains(t) &&
+      !t.closest(CRUMPLE.TAPS.SKIP) && !(!roll.on && t.closest("em.use"));   // a tinted word pressed directly may lock in on it: that tap is its own
+  }
+  function t3Snap() { const el = stripOf(rollSlot()); return { id: currentId, cur: current, on: roll.on, key: roll.key, i: roll.i, reads: reads[currentId] || 0, el, left: el ? el.scrollLeft : 0 }; }
+  function t3Back(s) {                                       // the place as it stood before the first of the taps
+    if (!s || s.id !== currentId || s.cur !== current || s.on !== roll.on || (reads[currentId] || 0) !== s.reads) return false;
+    if (roll.on) {
+      if (roll.key !== s.key || roll.i === s.i) return false;
+      roll.i = s.i; applyRoll(); if (strip.on) applyStrip(); else placeFrame(); placeNoteRoll();
+      return true;
+    }
+    if (s.el && s.el.isConnected && Math.abs(s.el.scrollLeft - s.left) > 1) { s.el.scrollTo({ left: s.left, behavior: "instant" }); return true; }
+    return false;
+  }
+  document.addEventListener("pointerdown", e => {
+    const T = CRUMPLE.TAPS, now = performance.now();
+    t3.down = e.isPrimary && !(e.pointerType === "mouse" && e.button !== 0) && t3Can(e.target) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: now } : null;
+    if (!t3.down) { t3.n = 0; t3.snap = null; return; }
+    if (!(t3.n > 0 && now - t3.t <= T.GAP_MS && Math.hypot(e.clientX - t3.x, e.clientY - t3.y) <= T.GAP_PX)) { t3.n = 0; t3.snap = t3Snap(); }   // a first tap: the place before the tap does anything
+  }, true);
+  document.addEventListener("pointerup", e => {
+    const d = t3.down, T = CRUMPLE.TAPS; t3.down = null;
+    if (!d || e.pointerId !== d.id) return;
+    const now = performance.now();
+    if (now - d.t > T.TAP_MS || Math.hypot(e.clientX - d.x, e.clientY - d.y) > T.MOVE || !t3Can(e.target)) { t3.n = 0; t3.snap = null; return; }
+    t3.n++; t3.x = e.clientX; t3.y = e.clientY; t3.t = now;
+    if (t3.n < T.N) return;
+    const snap = t3.snap; t3.n = 0; t3.snap = null;
+    setTimeout(() => {                                       // once this tap has done what a tap does
+      if (ball || !sheetRoot.hidden || !rd.el.hidden) return;
+      let back = false; if (T.UNDO_ROLLS) { try { back = t3Back(snap); } catch (err) { /* the place stays where the taps left it */ } }
+      enlClose(true);
+      if (crumple() && T.HAPTIC) { try { buzz(T.HAPTIC); } catch (err) { /* no buzz */ } }
+      t3.last = { at: performance.now(), back };
+    }, 0);
+  }, true);
+  document.addEventListener("pointercancel", () => { t3.down = null; t3.n = 0; t3.snap = null; }, true);
+  Object.assign(window.__lexicon, { ENLARGE, enlOpen, enlClose });
+  Object.defineProperty(window.__lexicon, "enlarge", { configurable: true, get() { const u = enl.u; return { on: enl.on, scale: u ? u.s : 0, words: u ? u.words.map(w => w.textContent) : [], lines: u ? new Set(u.words.map(w => Math.round(w.getBoundingClientRect().top))).size : 0, box: u ? (r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10))(u.unit.getBoundingClientRect()) : null, hidden: u ? u.els.every(w => w.style.opacity === "0") : false, under: u ? u.under.length : 0, levers: u && u.was ? u.was.size : 0, armed: !!enl.t }; } });
+  Object.defineProperty(window.__lexicon, "taps", { configurable: true, get() { return { n: t3.n, last: t3.last || null }; } });
+  Object.defineProperty(window.__lexicon, "pinch", { configurable: true, get() { return { on: pz.on, done: pz.done, d0: Math.round(pz.d0) }; } });
+  crumpleNote();
+  // ================= end of round 152 =================
+  // ================= round 153 (Readfeed 127; Jordan): the Beam in white light, a double Beam, the Beam the default, its switch in settings =================
+  // Jordan: "And change the beam to white light the underline and add double beam and make beam the default switchable in settings".
+  // WHITE LIGHT: BEAM.COL is white (the thread, the light round it and its edge); BEAM.COL_GOLD keeps the warm white-gold light of round 148.
+  //   BEAM.SHADE: white light on a pale page needs something to stand against, so a soft shade lies under the thread, made of the page's
+  //   own colour darkened: none on a dark page, its full strength on a page near white (the page's colour is read each time a beam is made).
+  // DOUBLE BEAM (BEAM.TWO): a second thread of the same light over the line, RISE_GAP px above its tallest letters, as the serpent's second
+  //   head draws an overline. Both threads are one mark: they travel together at the reading pace, settle with one sheen each and rest
+  //   together; a tap on the lower tip holds both. Each line's two threads share one canvas (beamSerp, beamPaint above).
+  // THE DEFAULT (BEAM.MARK_V): the Beam is the mark a reader meets first. A mark chosen before this round is set to the Beam once (KEY_V
+  //   remembers that the new default was given); every choice made after it stays.
+  // IN SETTINGS (BEAM.SETTING): menu > Look > Reading mark: Off · Serpent · Two heads · Beam · Double beam. The switch in the roll button's
+  //   hold menu stays and takes one more turn: off, serpent, two heads, beam, double beam (then off).
+  Object.assign(BEAM, { DEFAULT: true, MARK_V: 153, KEY_V: "readfeed-mark-v", LABEL_TWO: "double beam",
+    SETTING: { ON: true, CAT: "Look", LABEL: "Reading mark", NOTE: "The mark that travels with the reading in a whole book. The roll button’s hold menu switches it too, and sets its pace.",
+      CHIPS: [["off", "Off"], ["serpent", "Serpent"], ["two", "Two heads"], ["beam", "Beam"], ["beam2", "Double beam"]] } });
+  RMARK.DEFAULT = true;
+  bst.two = BEAM.TWO_DEFAULT;
+  try { const v = localStorage.getItem(BEAM.KEY_TWO); if (v === "0" || v === "1") bst.two = v === "1"; } catch (err) { /* nothing saved */ }
+  { let seen = null; try { seen = localStorage.getItem(BEAM.KEY_V); } catch (err) { /* private mode */ }
+    if (seen !== String(BEAM.MARK_V)) {                      // the new default, given once
+      rm.on = true; rm.two = false; bst.on = true; bst.two = false;
+      try { localStorage.setItem(RMARK.KEY, "1"); localStorage.setItem(RMARK.KEY_TWO, "0"); localStorage.setItem(BEAM.KEY, "1"); localStorage.setItem(BEAM.KEY_TWO, "0"); localStorage.setItem(BEAM.KEY_V, String(BEAM.MARK_V)); } catch (err) { /* private mode */ }
+    } }
+  function beamTwo() { return !!(BEAM.TWO && bst.two); }
+  function beamRise(M, B) {                                  // from the line the letters stand on, up to the second thread's middle
+    const cs = getComputedStyle(rm.src || rdCol), c = bst.c || (bst.c = document.createElement("canvas").getContext("2d")); c.font = cs.fontStyle + " " + cs.fontWeight + " " + M.fs + "px " + cs.fontFamily;
+    return (c.measureText("bdfhklT").actualBoundingBoxAscent || M.fs * 0.74) + (BEAM.RISE_GAP == null ? B.GAP : BEAM.RISE_GAP) + B.CORE / 2;
+  }
+  function beamShade(B) {                                    // the shade white light needs on a pale page: { w, a, col }, or null on a dark one
+    const H = B.SHADE; if (!H || !(H.A > 0)) return null;
+    let m = null; try { m = getComputedStyle(rd.el).backgroundColor.match(/[\d.]+/g); } catch (err) { /* no page colour */ }
+    if (!m || m.length < 3) return null;
+    const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, lum = 0.2126 * lin(+m[0]) + 0.7152 * lin(+m[1]) + 0.0722 * lin(+m[2]);
+    const k = Math.max(0, Math.min(1, (lum - H.FROM) / Math.max(0.01, H.FULL - H.FROM))); if (k < 0.02) return null;
+    return { w: H.W, a: H.A * k, lum: +lum.toFixed(3), col: "#" + [m[0], m[1], m[2]].map(v => Math.max(0, Math.min(255, Math.round(+v * H.DARK))).toString(16).padStart(2, "0")).join("") };
+  }
+  function markNow() { return !rm.on ? "off" : bst.on && BEAM.ON ? (beamTwo() ? "beam2" : "beam") : rm.two ? "two" : "serpent"; }
+  function markSet(k) {
+    if (k === "off") setRmark(false); else if (k === "serpent") setRmark(true, false); else if (k === "two") setRmark(true, true);
+    else if (k === "beam") setRmark(true, false, "beam"); else if (k === "beam2") setRmark(true, false, "beam2");
+    return markNow();
+  }
+  let markSync = () => {};
+  setRmark = (f => function (on, two, kind) {                // one more turn after the beam: the double beam; kind "beam2" asks for it by name
+    const was = markNow(), put2 = v => { bst.two = !!v; try { localStorage.setItem(BEAM.KEY_TWO, v ? "1" : "0"); } catch (err) { /* private mode */ } };
+    let r;
+    if (on === undefined && BEAM.TWO && was === "beam") { put2(true); r = rm.on; }
+    else if (on === undefined) { r = f.call(this); put2(false); }
+    else { put2(!!on && kind === "beam2" && BEAM.TWO && BEAM.ON); r = f.call(this, on, two, kind === "beam2" ? "beam" : kind); }
+    const now = markNow();
+    if (was !== now && (was === "beam2" || now === "beam2") && (was === "beam" || now === "beam")) { rmWipe(); rm.met = null; rm.lines.clear(); rmSync(true); }   // one thread to two, or back: drawn afresh
+    rmLabel(); markSync(); return r; })(setRmark);
+  RMARK.LABEL = (f => (on, two, v) => on && bst.on && BEAM.ON && beamTwo() ? BEAM.LABEL_TWO + " · " + v + " spm" : f(on, two, v))(RMARK.LABEL);
+  requestAnimationFrame(() => { const rp = document.getElementById("run-pick"), b = rp && rp.querySelector("[data-rmark]"); if (b) b.setAttribute("aria-label", "The reading mark in the whole work: off, the serpent with one head, the serpent with two heads, the beam of white light, or the double beam; hold for its reading pace"); try { rmLabel(); } catch (err) { /* the menu is not made yet */ } });
+  if (BEAM.SETTING.ON) {                                     // its place in settings: menu > Look > Reading mark
+    const S = BEAM.SETTING, cat = sheet.querySelector('details.cat[data-cat="' + S.CAT + '"]') || sheet;
+    const lab = Object.assign(document.createElement("p"), { className: "sheet-label", textContent: S.LABEL }), box = document.createElement("div"), note = Object.assign(document.createElement("p"), { className: "sheet-note", textContent: S.NOTE });
+    box.className = "looks mark-box"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", S.LABEL);
+    S.CHIPS.forEach(c => { const b = document.createElement("button"); b.type = "button"; b.dataset.mark = c[0]; b.textContent = c[1]; b.setAttribute("role", "radio"); box.appendChild(b); });
+    cat.appendChild(lab); cat.appendChild(box); cat.appendChild(note);
+    markSync = () => { const k = markNow(); box.querySelectorAll("[data-mark]").forEach(b => { const on = b.dataset.mark === k; b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-checked", on ? "true" : "false"); }); };
+    box.addEventListener("click", e => { const b = e.target.closest("[data-mark]"); if (!b) return; markSet(b.dataset.mark); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } });
+    markSync();
+  }
+  Object.assign(window.__lexicon, { setRmark, markSet, setBeam2: on => { setRmark(on === undefined ? markNow() !== "beam2" : !!on, false, "beam2"); return markNow() === "beam2"; } });
+  Object.defineProperty(window.__lexicon, "mark", { configurable: true, get() { return { kind: markNow(), on: rm.on, two: rm.two, beam: bst.on, beam2: bst.two, shade: beamShade(beamCfg()), threads: [rm.act].concat(rm.leaving).filter(S => S && S.beam).map(S => ({ y: S.y, y2: S.y2, h: S.el.height / S.dpr })) }; } });
+  // ================= end of round 153 =================
   // ================= round 141 (Jordan): the Weaver 0.13, dropped into Readfeed =================
   // WEAVE: the Weaver (working name; Jordan's sentence-weaving instrument, carried whole in #weaver-src and opened in its own sealed
   // frame by the drop-in's ReadfeedWeaver) gets an orb on the carved bar, beside Write. A tap opens the Weaver with the sentence at hand
