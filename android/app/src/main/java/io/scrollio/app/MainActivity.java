@@ -1,6 +1,7 @@
 package io.scrollio.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -8,7 +9,10 @@ import android.content.pm.PackageManager;
 import android.Manifest;
 import android.webkit.PermissionRequest;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -125,6 +129,20 @@ public class MainActivity extends Activity {
 
     /** Scrolio's library: the whole text of a quoted work, from the APK's assets (works/<key>.txt.gz), for the reading layer. */
     public class Library {
+        /** round 160 (Readfeed 134): a hard click for a key press (Lil ol Ax: "Make a hard haptic click everytime a key is pressed").
+         *  kind: "heavy" (the default), "click" or "tick": the phone's own predefined clicks (Android 10+); older phones get a short full-strength pulse. */
+        @JavascriptInterface
+        public void haptic(String kind) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    int e = "tick".equals(kind) ? VibrationEffect.EFFECT_TICK : "click".equals(kind) ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_HEAVY_CLICK;
+                    v.vibrate(VibrationEffect.createPredefined(e));
+                } else if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot("tick".equals(kind) ? 10 : 24, 255));
+                else v.vibrate("tick".equals(kind) ? 10 : 24);
+            } catch (Exception ex) { /* no click on this phone */ }
+        }
         /** round 121: how the screen turns ("turn", "phone", "upright"); null or "" only asks. */
         @JavascriptInterface
         public String orientation(String mode) {
