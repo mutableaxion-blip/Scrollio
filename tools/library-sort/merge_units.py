@@ -10,6 +10,7 @@
 import sys, os, re, gzip, json, glob, math
 from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from closed import closed_ok                                    # Readfeed 138: the closed word classes
 from held import held                                            # Readfeed 120: words never offered on their own (a ninth column, "x")
 
 out, works, actsp, dest = sys.argv[1:5]
@@ -117,6 +118,12 @@ for k, (n, nb, top) in vocab.items():
             if s < 40 and lc > 2: lc = 2
     rows.append((w, t, n, nb, ",".join(b + ":" + str(m) for b, m in top), lean, lc, NAMED.get(w, ""), "x" if held(w) else ""))
 rows.sort(key=lambda r: (-r[2], r[0]))
+# Readfeed 138: the closed classes keep only their own members (closed.py): the tagger's guesses from a word's last letters
+# ("forgive" as a number, "smooth" as a conjunction) leave the word list here, as Readfeed leaves them out when it reads an older list.
+TOT, TOP = {}, {}
+for r in rows: TOT[r[0]] = TOT.get(r[0], 0) + r[2]; TOP.setdefault(r[0], r[1])
+_before = len(rows); rows = [r for r in rows if closed_ok(r[0], r[1], r[2], TOT[r[0]], TOP[r[0]])]
+print("closed classes: rows left out", _before - len(rows))
 os.makedirs(dest, exist_ok=True)
 with gzip.open(os.path.join(dest, "library-words.units.gzt"), "wt", encoding="utf-8", compresslevel=9) as f:
     f.write(json.dumps({"v": 1, "n": len(rows), "fmt": "word\tpos\tcount\tbooks\ttop key:n,...\tlean act\tlean 0-4\tnames act\theld (x: never offered on its own)"}) + "\n")

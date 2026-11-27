@@ -55,3 +55,18 @@ A2.4 with two gems (three with "!" and a common verb): a rule's guess, never a f
   gems and form stand in more than one place, as one group per line (`book.start,+step;book.start…`, base 36). Readfeed shows one
   piece for a group, with its count, and opens every place from that piece (UNITS.GROUPS). Sentences only: clauses and phrases are
   not grouped. Build it again whenever the units change.
+
+
+## The closed word classes (Readfeed 138)
+
+NLTK's perceptron tagger guesses a word it barely knows from the word's last letters, so a word can take the tag of a short word it ends like:
+"forgive" (like "five") was tagged a number in 93 books, "honour" (like "four") and "alone" (like "one") too; "smooth" and "mother" (like "both",
+"neither") a conjunction; "nightfall" (like "all") a determiner. Rare in one book, the guesses add up across the library into rows of their own in
+`library-words`. `closed.py` keeps the closed classes (numbers, conjunctions, interjections, determiners, pronouns, prepositions) to their own
+members: a number must be a number word or a figure; another closed class keeps its list, plus a word whose own most used tag is that class
+(at least SHARE of its uses, MIN times). `merge_units.py` now leaves the other rows out of `library-words`; Readfeed applies the same lists when it
+reads an older word list (UNITS.CLOSED), so the app is right without a new sort.
+
+Still carried by the units: a phrase's type comes from the same tags, so a phrase can stand under a type because of one such guess. The next full sort
+can apply `closed_ok` to each tagged token in `sort_units.py` (a number or closed-class tag outside the lists goes back to the tagger's open-class reading)
+before the phrases are cut.
