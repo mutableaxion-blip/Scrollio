@@ -4040,7 +4040,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   try { const x = parseFloat(localStorage.getItem(VOL.KEY)); if (x >= 0 && x <= 100) vol.v = x; } catch (err) { /* nothing saved */ }
   function volLevel() { return Math.pow(vol.v / 100, VOL.CURVE); }
   function volApply() {
-    const lv = volLevel(), m = document.getElementById("leeriana-bg-music"); if (m) m.volume = Math.min(1, lv);
+    const lv = volLevel(), m = document.getElementById("leeriana-bg-music"); if (m) m.volume = Math.min(1, lv * (window.__rfAudLv ? window.__rfAudLv("music") : 1));   /* round 161: the music's own level */
     if (heart.out) heart.out.gain.value = lv;
     const b = document.getElementById("vol-btn"), r = document.getElementById("vol-range"), nm = document.getElementById("vol-num");
     if (b) b.dataset.lv = vol.v === 0 ? "0" : vol.v < 50 ? "1" : "2"; if (r) { r.value = String(Math.round(vol.v)); r.style.setProperty("--vol", vol.v + "%"); } if (nm) nm.textContent = String(Math.round(vol.v));
@@ -4051,7 +4051,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.addEventListener("click", e => { e.stopPropagation(); pop.hidden = !pop.hidden; b.setAttribute("aria-expanded", pop.hidden ? "false" : "true"); });
       r.addEventListener("input", () => setVolume(r.value));
       ["pointerdown", "pointerup", "touchstart", "touchend", "touchmove", "click"].forEach(ev => pop.addEventListener(ev, x => x.stopPropagation(), { passive: true }));
-      document.addEventListener("pointerdown", e => { if (!pop.hidden && !e.target.closest("#vol-pop, #vol-btn")) { pop.hidden = true; b.setAttribute("aria-expanded", "false"); } }, true);
+      document.addEventListener("pointerdown", e => { if (!pop.hidden && !e.target.closest("#vol-pop, #vol-btn, .rd-vol, #vol-pieces")) { pop.hidden = true; b.setAttribute("aria-expanded", "false"); } }, true);
     }
     volApply(); document.addEventListener("DOMContentLoaded", volApply); addEventListener("load", volApply); }
   // ---- heartbeat ----
@@ -4066,14 +4066,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     heart.sTimer = 0;
     if (!heart.steady || document.hidden) return;
     const S = HEART.STEADY, period = 60000 / S.BPM, c = heart.ctx;
-    if (c && c.state === "running" && performance.now() >= (heart.raceUntil || 0)) { const at = c.currentTime + 0.02; heartThump(at, HEART.LUB, S.VOLUME); heartThump(at + Math.min(HEART.DUB.MAX_GAP_MS, period * HEART.DUB.AT) / 1000, HEART.DUB, S.VOLUME); }
+    if (c && c.state === "running" && performance.now() >= (heart.raceUntil || 0)) { const at = c.currentTime + 0.02; const sv = S.VOLUME * (window.__rfAudLv ? window.__rfAudLv("steady") : 1); heartThump(at, HEART.LUB, sv); heartThump(at + Math.min(HEART.DUB.MAX_GAP_MS, period * HEART.DUB.AT) / 1000, HEART.DUB, sv); }   /* round 161: the steady beat's own level */
     heart.sTimer = setTimeout(steadyBeat, period);
   }
   function heartRace() {                                     // round 54: the finish race, scheduled on the audio clock so it keeps time
     const F = HEART.FINISH; if (!F || !F.ON || !(heart.on || heart.steady) || document.hidden) return false;
     const c = heartAudio(); if (!c || c.state !== "running") return false;
     const beats = Math.max(1, Math.round(F.FOR_MS / F.EVERY_MS)), gap = Math.min(HEART.DUB.MAX_GAP_MS, F.EVERY_MS * HEART.DUB.AT) / 1000, t0 = c.currentTime + 0.03;
-    for (let k = 0; k < beats; k++) { const at = t0 + k * F.EVERY_MS / 1000; heartThump(at, HEART.LUB, F.VOLUME); heartThump(at + gap, HEART.DUB, F.VOLUME); }
+    for (let k = 0; k < beats; k++) { const at = t0 + k * F.EVERY_MS / 1000; const fv = F.VOLUME * (window.__rfAudLv ? window.__rfAudLv("heart") : 1); heartThump(at, HEART.LUB, fv); heartThump(at + gap, HEART.DUB, fv); }   /* round 161: the heartbeat's own level */
     heart.raceUntil = performance.now() + F.FOR_MS; heart.races = (heart.races || 0) + 1; return true;
   }
   function finishBuzz() {                                    // round 56: 0.40 s of buzz each second, for 3 seconds
@@ -4122,7 +4122,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (idle) { heart.fade *= HEART.FADE; heart.momentum *= HEART.MOMENTUM_IDLE; heart.streak = Math.round(heart.momentum * HEART.MOMENTUM_STEPS); }
     else heart.fade = Math.min(1, heart.fade + 0.34);
     if (idle && heart.fade < 0.04) { heart.fade = 0; heart.bpm = 0; heart.pace = 0; return; }   // faded out: rest until the next roll
-    const period = 60000 / heart.bpm, vol = HEART.VOLUME * (HEART.BASE + (1 - HEART.BASE) * heart.momentum) * heart.fade;
+    const period = 60000 / heart.bpm, vol = HEART.VOLUME * (HEART.BASE + (1 - HEART.BASE) * heart.momentum) * heart.fade * (window.__rfAudLv ? window.__rfAudLv("heart") : 1);   /* round 161: the heartbeat's own level */
     const c = heart.ctx;
     if (c && c.state === "running") { const at = c.currentTime + 0.02; heartThump(at, HEART.LUB, vol); heartThump(at + Math.min(HEART.DUB.MAX_GAP_MS, period * HEART.DUB.AT) / 1000, HEART.DUB, vol); }
     heart.beats++; heartPulse(period);
@@ -6733,7 +6733,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   var al = { on: false, frame: null, hello: false, ready: false, gen: 0, sid: 0, wait: null, map: null, last: null, voice: ALOUD.VOICE, speed: ALOUD.SPEED, voices: [], info: null, held: false, helloT: 0, pct: -1, out: [], btn: null };
   try { const s = JSON.parse(localStorage.getItem(ALOUD.KEY) || "null"); if (s && typeof s === "object") { if (typeof s.voice === "string") al.voice = s.voice; if (typeof s.speed === "number") al.speed = s.speed; if (Array.isArray(s.voices)) al.voices = s.voices; } } catch (err) { /* nothing saved */ }
   function alKeep() { try { localStorage.setItem(ALOUD.KEY, JSON.stringify({ voice: al.voice, speed: al.speed, voices: al.voices })); } catch (err) { /* private mode */ } }
-  function alSync() { [al.btn, al.btn2].forEach(b => { if (b) b.setAttribute("aria-pressed", al.on ? "true" : "false"); }); }
+  function alSync() { [al.btn, al.btn2].forEach(b => { if (b) b.setAttribute("aria-pressed", al.on ? "true" : "false"); }); document.body.classList.toggle("aloud-on", !!al.on); if (!al.on && window.__rfVoiceEnd) window.__rfVoiceEnd(); if (window.__rfAudPaint) window.__rfAudPaint(); }   /* round 161: the body knows the voice is on; the marks take back their own pace */
   function alPost(m) { m.rf = 2; if (!al.hello) { al.out.push(m); return; } try { al.frame.contentWindow.postMessage(m, "*"); } catch (err) { /* gone */ } }
   function alFrame() {                                       // the voice's own small page, made the first time it is wanted
     if (al.frame) return; const f = al.frame = document.createElement("iframe"); f.id = "aloud-frame"; f.title = "The read-aloud voice"; f.setAttribute("allow", "autoplay"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
@@ -6752,7 +6752,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (m.type === "error") { if (al.on) popup(ALOUD.T.failed(m.message), null); }
     else if (m.type === "end") { const w = al.wait; if (w && w.id === m.id) { al.wait = null; w.res({ stopped: !!m.stopped }); } }
   });
-  function alSpeak(text) { return new Promise(res => { if (al.wait) al.wait.res({ stopped: true }); const id = ++al.sid; al.wait = { id, res }; alPost({ type: "speak", id, text, voice: al.voice, speed: al.speed, volume: ALOUD.VOLUME, engine: ALOUD.ENGINE }); }); }
+  function alSpeak(text) { return new Promise(res => { if (al.wait) al.wait.res({ stopped: true }); const id = ++al.sid; al.wait = { id, res }; alPost({ type: "speak", id, text, voice: al.voice, speed: al.speed, volume: ALOUD.VOLUME * (window.__rfAudLv ? window.__rfAudLv("voice") : 1) * (typeof volLevel === "function" ? volLevel() : 1), engine: ALOUD.ENGINE });   /* round 161: the voice's own level, under the whole's */ }); }
   function alText(ws, a, tail, z) { let text = ""; const starts = []; for (let j = a; j < Math.min(ws.length, z == null ? ws.length : z); j++) { starts.push(text.length); text += ws[j].textContent.replace(/\s+/g, " ").trim() + tail(ws[j]) + " "; } return { text: text.trimEnd(), starts }; }
   function alAt(starts, pos) { let lo = 0, hi = starts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= pos) lo = mid; else hi = mid - 1; } return lo; }
   function alTail(w) { let t = "", n = w.nextSibling; while (n) { const s = n.nodeType === 3 ? n.nodeValue : (n.classList && n.classList.contains("rx") ? n.textContent : null); if (s === null) break; const m = /^\S*/.exec(s)[0]; t += m; if (m.length < s.length) break; n = n.nextSibling; } return t; }
@@ -6794,7 +6794,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const M = al.map; if (!M) return; if (wr.open) { alStop(); return; }
     if (M.kind === "work") { if (rd.el.hidden) return;
       if (al.last && (rr.p !== al.last.p || rr.w !== al.last.w)) { alFollow(); return; }   // you stepped somewhere else: the voice follows
-      rr.p = M.p; rr.w = M.a + alAt(M.starts, m.start); rr.lever = !roll.on; rrShow(true, 1);   /* lever: a run lit while roll reading is off is kept lit */ al.last = { p: rr.p, w: rr.w }; }
+      rr.p = M.p; rr.w = M.a + alAt(M.starts, m.start); rr.lever = !roll.on; if (window.__rfVoiceWord) { try { window.__rfVoiceWord(rrWords(rrPara(rr.p))[rr.w]); } catch (err) { /* fine */ } } rrShow(true, 1);   /* round 161: the voice's pace first, so the mark traces at it */   /* lever: a run lit while roll reading is off is kept lit */ al.last = { p: rr.p, w: rr.w }; }
     else { if (currentId !== M.id || !rd.el.hidden) return;
       if (M.words && roll.on && roll.key === M.key) { const j = alAt(M.starts, m.start); roll.i = j; M.words.forEach((w, k) => w.classList.toggle("on", k === j)); if (strip.on) applyStrip(); else placeFrame(); } }
   }
@@ -7962,7 +7962,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     [[P.NEAR, true], [P.FAR, false]].forEach(([per, near]) => { if (!(per > 0)) return; for (let t = t0 - Math.log(1 - Math.random()) / per; t < t1; t += -Math.log(1 - Math.random()) / per) rainOne(ctx, bus, t, near, P); });
   }
   function rainBoom(ctx, dest, B, t, near) {                  // thunder: near (1) cracks and booms, far (0) only rolls
-    const T = RAIN.THUNDER, r = Math.random, len = (T.LEN_S[0] + (T.LEN_S[1] - T.LEN_S[0]) * r()) * (0.75 + 0.5 * near), pk = T.GAIN * (0.4 + 0.6 * near);
+    const T = RAIN.THUNDER, r = Math.random, len = (T.LEN_S[0] + (T.LEN_S[1] - T.LEN_S[0]) * r()) * (0.75 + 0.5 * near), pk = T.GAIN * (0.4 + 0.6 * near) * (window.__rfAudLv ? window.__rfAudLv("thunder") : 1);   /* round 161: the thunder's own level */
     const s = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = B.brown; s.loop = true; lp.type = "lowpass"; lp.Q.value = 0.6;
     lp.frequency.setValueAtTime(T.LP[0] + (T.LP[1] - T.LP[0]) * near, t); lp.frequency.exponentialRampToValueAtTime(70, t + len);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + 0.03 + 0.14 * (1 - near));
@@ -7978,7 +7978,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function rainReady() { const ctx = typeof heartAudio === "function" ? heartAudio() : null; if (!ctx || !heart.out) return null; if (!rain.out || rain.ctx !== ctx) { rain.ctx = ctx; rain.out = rainOut(ctx, heart.out); rain.bufs = rainBufs(ctx); } return ctx; }
   function rainStart() {
     if (rain.bed || !RAIN.ON || !rain.on) return; const ctx = rainReady(); if (!ctx) return;
-    const t = ctx.currentTime, all = ctx.createGain(), lvl = ctx.createGain(), drops = ctx.createGain(); all.gain.value = +rainPlace().LEVEL || 1; all.connect(rain.out); lvl.gain.value = rainPlace().BED; lvl.connect(all);
+    const t = ctx.currentTime, all = ctx.createGain(), lvl = ctx.createGain(), drops = ctx.createGain(); all.gain.value = (+rainPlace().LEVEL || 1) * (window.__rfAudLv ? window.__rfAudLv("rain") : 1); all.connect(rain.out);   /* round 161: the rain's own level */ lvl.gain.value = rainPlace().BED; lvl.connect(all);
     drops.gain.setValueAtTime(0.0001, t); drops.gain.exponentialRampToValueAtTime(1, t + RAIN.FADE_IN); drops.connect(all);
     rain.bed = rainBed(ctx, lvl, rain.bufs, t + 0.02); rain.bed.all = all; rain.bed.lvl = lvl; rain.bed.bus = rainBus(ctx, drops, rain.bufs).set(rainPlace()); let upto = t + 0.05;
     rain.timer = setInterval(() => { const now = ctx.currentTime, to = now + 0.25; if (to > upto && rain.bed) { rainSprinkle(ctx, rain.bed.bus, Math.max(upto, now + 0.01), to, rainPlace()); upto = to; } }, 90);
@@ -8002,7 +8002,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (n) { n.dataset.on = rain.on ? "1" : "0"; n.querySelectorAll("[data-place]").forEach(x => x.setAttribute("aria-pressed", x.dataset.place === rain.place ? "true" : "false")); } }
   function setRainPlace(p) {                                 // the place the rain falls in: kept, and heard at once if the rain is on
     if (!RAIN.PLACES[p]) return rain.place; rain.place = p; try { localStorage.setItem(RAIN.KEY_P, p); } catch (err) { /* private mode */ }
-    if (rain.bed && rain.ctx) { const P = rainPlace(), t = rain.ctx.currentTime; try { rain.bed.lvl.gain.setTargetAtTime(P.BED, t, 0.25); rain.bed.all.gain.setTargetAtTime(+P.LEVEL || 1, t, 0.25); rain.bed.bus.set(P, t); } catch (err) { /* fine */ } }
+    if (rain.bed && rain.ctx) { const P = rainPlace(), t = rain.ctx.currentTime; try { rain.bed.lvl.gain.setTargetAtTime(P.BED, t, 0.25); rain.bed.all.gain.setTargetAtTime((+P.LEVEL || 1) * (window.__rfAudLv ? window.__rfAudLv("rain") : 1), t, 0.25); rain.bed.bus.set(P, t); } catch (err) { /* fine */ } }
     rainSync(); return rain.place;
   }
   function setRain(on) { rain.on = on === undefined ? !rain.on : !!on; try { localStorage.setItem(RAIN.KEY, rain.on ? "1" : "0"); } catch (err) { /* private mode */ } if (rain.on) rainStart(); else rainStop(); rainSync(); return rain.on; }
@@ -13055,6 +13055,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function autoTick() {
     if (!stAuto.on) return;
     if (!roll.on || ball || !sheetRoot.hidden || (nestWrite && !nestWrite.hidden)) { autoStop(true); return; }
+    if (document.body.classList.contains("aloud-on")) { autoWait(); return; }   // round 161: while the voice reads, the voice moves the words; auto play waits
     if (roll.key !== currentId + "#" + current) { stDoneEnd(); applyRoll(); applyStrip(); autoWait(); return; }   // swiped to another slide: play on from its top
     const slot = rollSlot(), words = slot ? rollWords(slot) : [];
     if (!words.length) { autoStop(true); return; }
@@ -15857,6 +15858,72 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (!BEATS.MENU_ROW) { soundBox.hidden = true; soundBox.style.display = "none"; const lab = soundBox.previousElementSibling; if (lab && lab.classList.contains("sheet-label") && /^Sound$/.test(lab.textContent.trim())) { lab.hidden = true; lab.style.display = "none"; } } } }
   Object.assign(window.__lexicon, { BEATS });
   // ================= end of round 127 =================
+  // ================= round 161 (Readfeed 135; Jordan, 2026-11-26 22:11, 22:28): each piece of sound its own switch and slider; the volume button in a work =================
+  // A hold on the volume button opens one row for each piece of sound: the read-aloud voice, the music, the heartbeat, the steady beat, the rain and the thunder.
+  // Each row has its own switch (the same switch as its chip in the popover, or the read-aloud button for the voice) and its own slider; the volume button's own
+  // slider stays the whole's, over all of them (the voice too, now). A tap on the volume button still opens its popover. Inside a whole work the volume button
+  // stands in the top row beside read aloud, with the same tap and hold (IN_BOOK). Everything in AUDIO; the levels are kept under AUDIO.KEY.
+  var AUDIO = { ON: true, KEY: "readfeed-audio-pieces", HOLD_MS: 450, CURVE: 2, IN_BOOK: true,
+    PIECES: [["voice", "voice", "The read-aloud voice"], ["music", "music", "Music"], ["heart", "heartbeat", "Heartbeat"], ["steady", "steady beat", "Steady beat"], ["rain", "rain", "Rain"], ["thunder", "thunder", "Thunder"]],
+    T: { head: "Each sound", hint: "tap a name: on or off · slide: how loud" } };
+  const aud = { lv: {}, pop: null, held: false };
+  AUDIO.PIECES.forEach(p => { aud.lv[p[0]] = 100; });
+  try { const sv = JSON.parse(localStorage.getItem(AUDIO.KEY) || "null"); if (sv && typeof sv === "object") Object.keys(aud.lv).forEach(k => { if (+sv[k] >= 0 && +sv[k] <= 100) aud.lv[k] = +sv[k]; }); } catch (err) { /* nothing saved */ }
+  window.__rfAudLv = k => AUDIO.ON && aud.lv[k] != null ? Math.pow(aud.lv[k] / 100, AUDIO.CURVE) : 1;
+  function audOn(k) { try { if (k === "voice") return !!al.on; if (k === "music") return !!sound.music; if (k === "heart") return !!heart.on; if (k === "steady") return !!heart.steady; if (k === "rain") return !!rain.on; if (k === "thunder") return !!rain.thunder; } catch (err) { /* not made yet */ } return false; }
+  function audToggle(k) {
+    try { if (k === "voice") { if (al.on) alStop(); else alStart(); }
+      else if (k === "music") setMusic(!sound.music);
+      else if (k === "heart" || k === "steady") { const old = soundBox && soundBox.querySelector('[data-sound="' + k + '"]'); if (old) old.click(); }
+      else if (k === "rain") setRain();
+      else if (k === "thunder") { if (setThunder()) rainThunder(0.5); } } catch (err) { /* fine */ }
+    setTimeout(audPaint, 80);
+  }
+  function audLive(k) {
+    try { if (k === "music") volApply();
+      else if (k === "rain" && rain.bed && rain.bed.all && rain.ctx) rain.bed.all.gain.setTargetAtTime((+rainPlace().LEVEL || 1) * window.__rfAudLv("rain"), rain.ctx.currentTime, 0.08);
+      else if (k === "voice" && al.hello) alPost({ type: "set", volume: ALOUD.VOLUME * window.__rfAudLv("voice") * volLevel() }); } catch (err) { /* fine */ }
+  }
+  { const st = document.createElement("style");
+    st.textContent = "#vol-pieces { position: fixed; z-index: 2147483100; right: 12px; top: 64px; width: min(300px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 12px 8px; border-radius: 14px; background: rgba(12,12,14,.8); border: 1px solid rgba(245,245,247,.16); color: rgba(245,245,247,.86); font: 500 12px/1.2 system-ui, -apple-system, Roboto, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.28); }" +
+      "#vol-pieces[hidden] { display: none; } #vol-pieces h4 { margin: 0 0 4px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }" +
+      "#vol-pieces .vpx-row { display: grid; grid-template-columns: 96px 1fr 26px; align-items: center; gap: 8px; height: 34px; }" +
+      "#vol-pieces .vp-chip { appearance: none; -webkit-appearance: none; justify-self: start; background: none; color: inherit; font: inherit; letter-spacing: .04em; padding: 4px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); cursor: pointer; opacity: .78; white-space: nowrap; }" +
+      "#vol-pieces .vp-chip[aria-pressed=\"true\"] { border-color: #e9b949; color: #f3d27a; opacity: 1; } #vol-pieces input[type=range] { width: 100%; margin: 0; accent-color: #c9a227; } #vol-pieces output { text-align: right; font-variant-numeric: tabular-nums; opacity: .8; font-size: 11px; }" +
+      "#vol-pieces .vpx-row.off input, #vol-pieces .vpx-row.off output { opacity: .38; } #vol-pieces p { margin: 4px 0 0; font-size: 10px; opacity: .6; }" +
+      "body.strips #vol-pieces, body.reading #vol-pieces { background: color-mix(in srgb, var(--st-page, #f6ecd6) 96%, transparent); border-color: color-mix(in srgb, var(--st-ink, #2a1a12) 28%, transparent); color: color-mix(in srgb, var(--st-ink, #2a1a12) 82%, transparent); }" +
+      "body.strips #vol-pieces .vp-chip[aria-pressed=\"true\"], body.reading #vol-pieces .vp-chip[aria-pressed=\"true\"] { border-color: #c9a227; color: #8a6510; }" +
+      "body.reading #vol-pop { z-index: 2147483000; } body.top-tuck #vol-pop.from-book:not([hidden]) { display: flex; } #reader .rd-h .rd-vol svg { width: 16px; height: 16px; display: block; } #reader .rd-h .rd-vol { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }" +
+      "#reader .rd-h .rd-vol .vx { display: none; } #reader .rd-h .rd-vol[data-lv=\"0\"] .v1, #reader .rd-h .rd-vol[data-lv=\"0\"] .v2 { display: none; } #reader .rd-h .rd-vol[data-lv=\"0\"] .vx { display: inline; } #reader .rd-h .rd-vol[data-lv=\"1\"] .v2 { display: none; }";
+    document.head.appendChild(st); }
+  function audPanel() {
+    if (aud.pop) return aud.pop; const P = aud.pop = document.createElement("div"); P.id = "vol-pieces"; P.hidden = true; P.setAttribute("role", "dialog"); P.setAttribute("aria-label", AUDIO.T.head);
+    P.innerHTML = "<h4>" + AUDIO.T.head + "</h4>" + AUDIO.PIECES.map(([k, label, aria]) => '<div class="vpx-row" data-k="' + k + '"><button type="button" class="vp-chip" data-k="' + k + '" aria-label="' + aria + ': on or off" aria-pressed="false">' + label + '</button><input type="range" min="0" max="100" step="1" aria-label="' + aria + ': how loud"><output></output></div>').join("") + "<p>" + AUDIO.T.hint + "</p>";
+    document.body.appendChild(P);
+    P.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) audToggle(b.dataset.k); });
+    P.addEventListener("input", e => { if (e.target.tagName !== "INPUT") return; const r = e.target.closest(".vpx-row"), k = r.dataset.k; aud.lv[k] = Math.max(0, Math.min(100, +e.target.value || 0)); r.querySelector("output").textContent = String(aud.lv[k]);
+      try { localStorage.setItem(AUDIO.KEY, JSON.stringify(aud.lv)); } catch (err) { /* private mode */ } audLive(k); });
+    ["pointerdown", "pointerup", "touchstart", "touchend", "touchmove", "click"].forEach(ev => P.addEventListener(ev, x => x.stopPropagation(), { passive: true }));
+    document.addEventListener("pointerdown", e => { if (!P.hidden && !e.target.closest("#vol-pieces, #vol-btn, .rd-vol")) P.hidden = true; }, true);
+    return P;
+  }
+  function audPaint() { const P = aud.pop; if (!P || P.hidden) return; P.querySelectorAll(".vpx-row").forEach(r => { const k = r.dataset.k, on = audOn(k); r.classList.toggle("off", !on); r.querySelector("button").setAttribute("aria-pressed", on ? "true" : "false"); const i = r.querySelector("input"); if (document.activeElement !== i) i.value = String(aud.lv[k]); r.querySelector("output").textContent = String(aud.lv[k]); }); }
+  window.__rfAudPaint = audPaint;
+  function audOpen(from) { const P = audPanel(), pop = document.getElementById("vol-pop"); if (pop && !pop.hidden) { pop.hidden = true; const vb = document.getElementById("vol-btn"); if (vb) vb.setAttribute("aria-expanded", "false"); }
+    const r = from.getBoundingClientRect(); P.style.top = Math.round(r.bottom + 8) + "px"; P.style.right = "auto"; P.hidden = false; const w = P.offsetWidth; P.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.right - w))) + "px"; audPaint();   /* under the button, kept on the screen */ try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } }
+  function audHold(x) { let t = 0; const stop = () => { clearTimeout(t); t = 0; };
+    x.addEventListener("pointerdown", () => { aud.held = false; stop(); t = setTimeout(() => { aud.held = true; audOpen(x); }, AUDIO.HOLD_MS); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => x.addEventListener(ev, stop)); x.addEventListener("contextmenu", e => e.preventDefault()); }
+  document.addEventListener("click", e => { if (aud.held && e.target.closest && e.target.closest("#vol-btn, .rd-vol")) { aud.held = false; e.stopPropagation(); e.preventDefault(); } }, true);   // the hold opened the rows: no tap after it
+  if (AUDIO.ON) setTimeout(() => { try { audBoot(); } catch (err) { /* the sound rows wait */ } }, 0);   /* after the whole script: the reader and the voice are made by then */
+  function audBoot() { const vb = document.getElementById("vol-btn"); if (vb) { audHold(vb); vb.addEventListener("click", e => { if (e.isTrusted) { const pop = document.getElementById("vol-pop"); if (pop) { pop.style.top = ""; pop.style.right = ""; pop.classList.remove("from-book"); } } }, true); }
+    if (AUDIO.IN_BOOK && vb && rd && rd.el) { const h = rd.el.querySelector(".rd-h"), at = h && (h.querySelector(".rd-aloud") || h.querySelector(".rd-out"));
+      if (h) { const b2 = document.createElement("button"); b2.type = "button"; b2.className = "rd-vol"; b2.setAttribute("aria-label", "Volume (hold: each sound)"); b2.title = "Volume"; b2.innerHTML = vb.innerHTML; h.insertBefore(b2, at || null); audHold(b2);
+        const lvSync = () => { b2.dataset.lv = vb.dataset.lv || "2"; }; lvSync(); try { new MutationObserver(lvSync).observe(vb, { attributes: true, attributeFilter: ["data-lv"] }); } catch (err) { /* fine */ }
+        b2.addEventListener("click", () => { vb.click(); const pop = document.getElementById("vol-pop"); if (pop) pop.classList.add("from-book"); if (pop && !pop.hidden) { const r = b2.getBoundingClientRect(); pop.style.top = Math.round(r.bottom + 8) + "px"; let rt = Math.max(12, Math.round(innerWidth - r.right)); const w = pop.offsetWidth; if (innerWidth - rt - w < 12) rt = Math.max(12, innerWidth - w - 12); pop.style.right = rt + "px"; } }); } } }
+  Object.assign(window.__lexicon, { AUDIO, audOpen: () => { const vb = document.getElementById("vol-btn"); if (vb) audOpen(vb); } });
+  Object.defineProperty(window.__lexicon, "audio", { configurable: true, get: () => ({ lv: Object.assign({}, aud.lv), open: !!(aud.pop && !aud.pop.hidden), on: AUDIO.PIECES.map(p => p[0]).filter(audOn) }) });
+  // ================= end of round 161 =================
   // ================= round 128 (Jordan): the header names the chapter, the rods sit on clear paper, the word-card hint retires =================
   // HEAD: the header's second line inside a whole work never shows the book's inner code (such as "W:1342"). Inside a book the
   // line names the chapter being read, found from the book's own chapter lines (RE, at most MAX_LEN letters); a textbook keeps
@@ -16081,6 +16148,20 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rmLabel(); return w;
   };
   RMARK.LABEL = (on, two, v) => !on ? "serpent off" : (two ? "serpent: two heads" : "serpent on") + " · " + v + " spm";
+  // round 161 (Readfeed 135; Jordan, 2026-11-26 22:13: "Sync the underline and the colour fill to the audios voice when its playing"): while the voice reads a work, the
+  // serpent, the beam and their fill go at the voice's own pace: its syllables a minute, measured word by word as it speaks (VSYNC.ALPHA smooths it; a pause longer
+  // than GAP_MS starts afresh), in place of SPM. The reader's own pace is not changed and comes back when the voice stops.
+  var VSYNC = { ON: true, ALPHA: 0.3, MIN: 80, MAX: 1400, GAP_MS: 1500 };
+  const vsy = { v: 0, t: 0, w: null };
+  const rmWpm135 = rmWpm; rmWpm = function () { return VSYNC.ON && vsy.v && document.body.classList.contains("aloud-on") ? vsy.v : rmWpm135(); };
+  function vsRetime(old, w) { if (!old || !w || old === w) return; const now = performance.now(); [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t); S.from = S.from + (S.to - S.from) * t; S.head = S.from; S.t0 = now; S.dur = Math.max(1, left * old / w); }); }
+  window.__rfVoiceWord = function (el) {                     // a word the voice has just begun: the pace from the word before it
+    if (!VSYNC.ON || !el) return; const now = performance.now(), old = rmWpm();
+    if (vsy.w && now - vsy.t < VSYNC.GAP_MS) { const inst = syllables(vsy.w.textContent) * 60000 / Math.max(60, now - vsy.t); vsy.v = Math.round(Math.max(VSYNC.MIN, Math.min(VSYNC.MAX, vsy.v ? vsy.v * (1 - VSYNC.ALPHA) + inst * VSYNC.ALPHA : inst))); }
+    vsy.w = el; vsy.t = now; vsRetime(old, rmWpm());
+  };
+  window.__rfVoiceEnd = function () { const old = rmWpm(); vsy.v = 0; vsy.w = null; vsy.t = 0; vsRetime(old, rmWpm()); };
+  window.__rfVoicePace = () => ({ voice: vsy.v, mark: rmWpm(), own: rmWpm135() });
   RMTAP.SWIRL.MSG = v => "serpent · " + v + " syllables a minute";
   try { rmLabel(); } catch (err) { /* the menu is not made yet */ }
   // the held →
@@ -16089,6 +16170,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function hrRunMs() { const q = rrPara(rr.p), ws = q ? rrWords(q).slice(rr.w, rr.w + Math.max(1, rr.n)) : []; return Math.max(HOLDRIGHT.MIN_MS, sylOf(ws) * 60000 / spm.v); }
   function hrTick() {
     if (!hr.on || rd.el.hidden || !roll.on) { hrStop(); return; }
+    if (document.body.classList.contains("aloud-on")) { hr.t = setTimeout(hrTick, HOLDRIGHT.MIN_MS * 4); return; }   // round 161: the voice moves the words
     tm.at = performance.now(); const moved = rrStep(1); hr.steps++;
     if (moved === false) { hrStop(); return; }
     hr.t = setTimeout(hrTick, hrRunMs());
