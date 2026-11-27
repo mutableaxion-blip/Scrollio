@@ -70,3 +70,15 @@ reads an older word list (UNITS.CLOSED), so the app is right without a new sort.
 Still carried by the units: a phrase's type comes from the same tags, so a phrase can stand under a type because of one such guess. The next full sort
 can apply `closed_ok` to each tagged token in `sort_units.py` (a number or closed-class tag outside the lists goes back to the tagger's open-class reading)
 before the phrases are cut.
+
+
+## The meaning layer (Readfeed 141)
+
+`senses.py` reads `library-words` and WordNet 3.0 (NLTK's copy; run it with `NLTK_DATA` pointing at a private copy) and writes
+`works/library-senses.units.gzt`: for each word, under the tag the books give it most, its commonest sense (by WordNet's usage counts), that sense's
+domain under a plain name (feeling, thought, the body, places, time, movement, speech and writing …) and its chain of broader senses
+(grief › sorrow › sadness › feeling). An adjective or adverb speaks through its noun (brave → courage). Readfeed's `unArrange` reads the layer to order
+a pool of units by meaning and to name each unit's meaning. A near guess: a word's commonest sense is not always the sense a sentence uses.
+WordNet 3.0 Copyright 2006 by Princeton University; its license is kept in the file's head.
+
+    NLTK_DATA=/path/to/private/nltk_data python3 -I senses.py /path/to/private/nltk_data ../../android/app/src/main/assets/works/library-words.units.gzt ../../android/app/src/main/assets/works/library-senses.units.gzt
