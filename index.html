@@ -18520,6 +18520,36 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { CLMARKS, setStackMarks });
   Object.defineProperty(window.__lexicon, "stackMarks", { configurable: true, get: () => ({ mode: cmMode, clauses: one.sent ? [...one.sent.querySelectorAll(".oc")].map(l => l.dataset.k) : [], phrases: one.sent ? [...one.sent.querySelectorAll(".op")].map(p => p.dataset.k + ":" + p.textContent.trim()) : [] }) });
   // ================= end of round 182 =================
+  // ================= round 183 (Readfeed 155; Jordan, 2026-11-28): the bar at the top while writing =================
+  // "move the b rail in writing mode to the very top of the screen when hidden and opened" / "This is the b rail hidden silver tab the springs out"
+  // BARTOP (Menu): on the writing page the bar's silver tab hangs from the very top edge of the screen (TAB: where along it, as a share of the width), and the bar
+  // springs down from the top instead of sliding in at the foot; the bar's plaque opens under it. A slide along the edge does not move the tab while it hangs there.
+  // "bottom" keeps the bar where it was. Everywhere else (the feed, a work) the bar is as before.
+  var BARTOP = { ON: true, KEY: "readfeed-bar-writing", DEFAULT: "top", TAB: 0.5, TAB_W: 56, TAB_H: 22, LINE: [36, 3], GAP: 6,
+    LABEL: "The bar while writing", CHOICES: [["top", "at the top of the screen"], ["bottom", "at the foot, as before"]],
+    MSG: m => m === "top" ? "while writing, the bar hangs from the top" : "while writing, the bar stays at the foot" };
+  let btMode = BARTOP.DEFAULT; try { const v = localStorage.getItem(BARTOP.KEY); if (v === "top" || v === "bottom") btMode = v; } catch (err) { /* nothing saved */ }
+  { const st = document.createElement("style"), T = "body.writing.bar-top-w"; st.textContent =
+    T + " #bar-tab { top: env(safe-area-inset-top, 0px) !important; bottom: auto !important; left: calc(" + (BARTOP.TAB * 100) + "% - " + (BARTOP.TAB_W / 2) + "px) !important; right: auto !important; width: " + BARTOP.TAB_W + "px !important; height: " + BARTOP.TAB_H + "px !important; }" +
+    T + " #bar-tab::before { left: calc(50% - " + (BARTOP.LINE[0] / 2) + "px) !important; right: auto !important; top: 0 !important; width: " + BARTOP.LINE[0] + "px !important; height: " + BARTOP.LINE[1] + "px !important; border-radius: 0 0 3px 3px !important; background: linear-gradient(90deg, #98a3ae, #dfe5ea 40%, #ffffff 50%, #dfe5ea 60%, #98a3ae) !important; }" +
+    T + " #bar { top: 0; bottom: auto; height: calc(" + BAR.H + "px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); transform: translateY(-110%); }" +
+    T + " #bar.on { transform: none; } " + T + " #bar::before { bottom: auto; top: 100%; background: linear-gradient(to bottom, var(--st-page, #f9dfc8) 35%, transparent); }" +
+    T + " #bar .b-scroll { inset: env(safe-area-inset-top, 0px) 0 0 0; }" +
+    T + " #bar-plaque { top: calc(" + (BAR.H + BARTOP.GAP) + "px + env(safe-area-inset-top, 0px)); bottom: auto; }";
+    document.head.appendChild(st); }
+  function btSync() { document.body.classList.toggle("bar-top-w", BARTOP.ON && btMode === "top"); }
+  btSync();
+  function setBarWriting(m) { btMode = m === "bottom" ? "bottom" : "top"; try { localStorage.setItem(BARTOP.KEY, btMode); } catch (err) { /* private mode */ } btSync();
+    document.querySelectorAll("[data-barwriting]").forEach(b => { const on = b.dataset.barwriting === btMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    popup(BARTOP.MSG(btMode), null); return btMode; }
+  if (sheet && BARTOP.ON) {
+    const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = BARTOP.LABEL;
+    const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", BARTOP.LABEL);
+    BARTOP.CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.barwriting = k; b.textContent = t; const on = k === btMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); box.appendChild(b); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-barwriting]"); if (b) setBarWriting(b.dataset.barwriting); });
+    sheet.appendChild(lab); sheet.appendChild(box); }
+  Object.assign(window.__lexicon, { BARTOP, setBarWriting });
+  // ================= end of round 183 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
