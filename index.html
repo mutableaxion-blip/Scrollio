@@ -6875,7 +6875,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (SCRUB.ON) { const el = scrub.el = document.createElement("div"); el.id = "rd-scrub"; el.setAttribute("role", "slider"); el.setAttribute("aria-label", SCRUB.LABEL); el.setAttribute("aria-valuemin", "1");
       el.innerHTML = '<i class="s-line"></i><i class="s-tick" hidden></i><div class="s-tip" hidden><b></b><span></span></div>'; rd.el.appendChild(el); scrub.line = el.querySelector(".s-line"); scrub.tick = el.querySelector(".s-tick"); scrub.tip = el.querySelector(".s-tip");
       const show = (f, x, back) => { const n = rd.paras.length, p = back ? scrub.from.p : Math.round(f * (n - 1)), a = rd.paras[p], snip = back ? SCRUB.BACK : (rd.text || "").slice(a[0], Math.min(a[1], a[0] + SCRUB.SNIP * 2)).replace(/\s+/g, " ").trim().slice(0, SCRUB.SNIP);
-        scrub.line.style.width = (100 * (p + 1) / n).toFixed(2) + "%"; scrub.tip.firstChild.textContent = SCRUB.CAP(p, n); scrub.tip.lastChild.textContent = snip; scrub.tip.hidden = false;
+        scrub.line.style.width = (100 * (p + 1) / n).toFixed(2) + "%"; scrub.tip.firstChild.textContent = SCRUB.CAP(p, n) + rnPart(a[0]);   /* round 172: and the part */ scrub.tip.lastChild.textContent = snip; scrub.tip.hidden = false;
         const W = el.clientWidth, tw = scrub.tip.offsetWidth; scrub.tip.style.left = Math.max(10, Math.min(W - tw - 10, x - tw / 2)) + "px"; return p; };
       const frac = e => { const r = el.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))), n = rd.paras.length;
         if (scrub.from && Math.abs(f - (scrub.from.p + 1) / n) < SCRUB.SNAP) return { f, back: true }; return { f, back: false }; };
@@ -17993,7 +17993,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       total++; places += M.length || 1; bins[Math.min(F.BINS - 1, Math.floor(j / U.n * F.BINS))]++; const c = chOf(j); chs.set(c, (chs.get(c) || 0) + 1);
       if (hits.length < F.MAX) { const flat = s.replace(/\s/g, " "); let from = 0, to = flat.length; if (to > F.SNIP * 2 + 40) { const f0 = M.length ? M[0][0] : 0; from = Math.max(0, f0 - F.SNIP); to = Math.min(flat.length, f0 + F.SNIP); while (from > 0 && /\S/.test(flat[from - 1])) from--; while (to < flat.length && /\S/.test(flat[to])) to++; }
         const sn = flat.slice(from, to), mm = M.filter(x => x[0] >= from && x[1] <= to).map(x => [x[0] - from, x[1] - from]), lead = from > 0 ? 1 : 0;
-        hits.push({ i: j, c, pct: Math.round(a / T.length * 1000) / 10, text: (lead ? "… " : "") + sn.replace(/ {2,}/g, " ") + (to < flat.length ? " …" : ""), m: bnShift(sn, mm, lead ? 2 : 0) }); } }
+        hits.push({ i: j, a, c, pct: Math.round(a / T.length * 1000) / 10, text: (lead ? "… " : "") + sn.replace(/ {2,}/g, " ") + (to < flat.length ? " …" : ""), m: bnShift(sn, mm, lead ? 2 : 0) }); } }
     const out = { q, words: toks, left: negs, total, places, hits, alone, bins, chapters: [...chs].sort((x, y) => x[0] - y[0]).map(([c, k]) => ({ c, label: c >= 0 && toc[c] ? toc[c].label : "", n: k })), res: marks.map(r => r.source) };
     if (!total) { const V = unVocabOf(key, T), near = []; toks.filter(t => /^[\p{L}'’]+$/u.test(t)).forEach(t => { const w = t.toLowerCase(); if ((alone.find(x => x.w === t) || {}).sents) return; const lim = w.length >= 7 ? 2 : 1, got = [];
         V.forEach((c, v) => { if (v === w || Math.abs(v.length - w.length) > 3) return; if ((w.length >= 5 && (v.startsWith(w.slice(0, Math.max(4, w.length - 2))) || w.startsWith(v.slice(0, Math.max(4, v.length - 1))) && v.length >= 4)) || bnEdit(w, v, lim) <= lim) got.push([v, c]); });
@@ -18004,6 +18004,161 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const map = []; let o = 0; for (let x = 0; x < sn.length; x++) { map[x] = o; if (!(sn[x] === " " && sn[x - 1] === " ")) o++; } map[sn.length] = o;
     return mm.map(([a, b]) => [map[a] + k, map[b] + k]); }
   window.ReadfeedWeaverFind = unBookFind;
+  // round 172 (Readfeed 146; Jordan, 2026-11-27 18:57, "Yes" to: Readfeed's own full-screen book reader gets the same contents and search):
+  // the place line under the work's title (☰ Chapter …) opens the work's panel: Contents | Search, as in the Weaver's mini reader, from unToc and unBookFind.
+  // The gold line under the title (the scrub) is the rod: dragged, it names the part as well as the paragraph; it carries the parts as faint ticks,
+  // and while a search is on, where the places fall. A found place opens with its sentence lit and its words marked; ‹ k/n › steps between them.
+  const RDNAV = { ON: true, Z: 32, DEBOUNCE: 350, RECENT: 6, BOOKS_KEPT: 40, KEY: "readfeed-book-searches", TICKS: 160,
+    KINDS: { contents: ["☰", "The book’s own contents"], index: ["⌕", "The book’s index"], table: ["▦", "A table"], list: ["≡", "A list"] },
+    HELP: [["walk", "walk, walks, walked, walking: a word finds its forms"], ['"kind words"', "those words together, in that order"], ["=walk", "only walk itself, no other form"], ["-war", "leaves out the sentences with war"],
+      ["love|hope", "either word"], ["fore*", "any word that begins with fore"], ["king ~5 crown", "the two words within five words of each other"]],
+    MG: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" style="vertical-align:-1px"><circle cx="6.5" cy="6.5" r="4.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 10l4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    T: { toc: "Contents", find: "Search", close: "✕", front: "The opening pages", loading: "Reading the book’s contents…", none: "This work’s contents are not on this device.",
+      from: { both: "From the book’s own contents and its chapter headings", contents: "From the book’s own contents", headings: "From the headings in the book", tenths: "This book marks no chapters, so here it is in tenths" },
+      parts: n => n + (n === 1 ? " part" : " parts"), time: s => s < 60 ? Math.max(1, Math.round(s)) + " s" : s < 3600 ? Math.round(s / 60) + " min" : (Math.round(s / 360) / 10) + " h",
+      whole: (t, v) => "≈ " + t + " at " + v + " syl/min", ph: t => "Search " + (t ? (t.length > 26 ? t.slice(0, 25) + "…" : t) : "this book"), looking: q => "Looking for " + q + "…",
+      howH: "How to search this book", howN: "Every sentence of the book is read; capitals do not matter. Tap a line to add it to the box.", recent: "Searched here before", near: "Close words in this book", notIn: "not in this book",
+      nothing: q => "No sentence in this book holds " + q + ".", apart: "Each word is in the book, but never in the same sentence:", sents: n => n + (n === 1 ? " sentence" : " sentences"),
+      count: (s, p, c) => "<b>" + s + (s === 1 ? " sentence" : " sentences") + "</b> · " + p + (p === 1 ? " place" : " places") + " · in " + c + (c === 1 ? " part" : " parts"),
+      left: w => "leaving out the sentences with " + w.join(", "), capped: (a, b) => "The first " + a + " of " + b + " are listed: add a word to narrow.",
+      bad: { only: "Add a word to find: a word with - before it only leaves sentences out.", form: "That search cannot be read: check the quotes and the *." }, failed: "The search could not run.",
+      lines: n => n + (n === 1 ? " line" : " lines"), clear: "Clear the search", prev: "The place before", next: "The next place", open: "The book’s contents and search" } };
+  const rn = { el: null, tab: "toc", toc: null, tocKey: "", find: null, deb: 0, hlT: 0, tocP: null };
+  function rnEsc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+  function rnTime(syl) { return RDNAV.T.time(syl / Math.max(1, spm.v) * 60); }
+  function rnTocLoad() { const key = rd.key; if (!key) return Promise.resolve(null); if (rn.tocKey === key && rn.toc) return Promise.resolve(rn.toc); if (rn.tocP && rn.tocP.key === key) return rn.tocP.p;
+    const p = unToc({ key }).then(r => { if (rd.key !== key) return null; rn.tocKey = key; rn.toc = r && !r.error ? r : null; rnTicks(); return rn.toc; }, () => null); rn.tocP = { key, p }; return p; }
+  function rnTocAt(a) { const T = rn.toc && rn.tocKey === rd.key ? rn.toc.toc : null; if (!T || !T.length) return -1; let lo = 0, hi = T.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m].a <= a) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+  function rnName(e) { return e ? (e.front ? RDNAV.T.front : e.label) : ""; }
+  function rnHere() { if (!rd.paras) return 0; const p = Math.max(0, Math.min(rd.paras.length - 1, scrubAt())); return rd.paras[p][0]; }
+  function rnGo(a) { if (!rd.paras || a == null) return; const p = rdFind(a), w = (rd.text.slice(rd.paras[p][0], a).match(/\S+/g) || []).length; scrub.from = { p: scrubAt(), w: rr.p >= 0 ? rr.w : 0 }; rdToPara(p, w); scrubSync(); rnMark(); }
+  function rnTicks() {                                       // the parts as faint ticks on the gold line; while a search is on, where the places fall
+    if (!scrub.el || !rd.text) return; let box = scrub.el.querySelector(".s-parts"); if (!box) { box = document.createElement("div"); box.className = "s-parts"; scrub.el.insertBefore(box, scrub.el.firstChild); }
+    const len = Math.max(1, rd.text.length), F = rn.find && rn.find.key === rd.key && rn.find.r && rn.find.r.hits; let h = "";
+    if (F && F.length) F.forEach(x => { h += '<i class="s-hit" style="left:' + (x.a / len * 100).toFixed(2) + '%"></i>'; });
+    else if (rn.toc && rn.tocKey === rd.key) { const E = rn.toc.toc.filter(e => !e.front), top = E.filter(e => !e.depth), show = E.length <= RDNAV.TICKS ? E : top.length <= RDNAV.TICKS ? top : []; show.forEach(e => { h += '<i class="s-part" style="left:' + (e.a / len * 100).toFixed(2) + '%"></i>'; }); }
+    box.innerHTML = h;
+  }
+  function rnOpen(tab) {
+    if (!RDNAV.ON || rd.el.hidden || !rd.key) return; rn.tab = tab || rn.tab || "toc";
+    if (!rn.el) { rn.el = document.createElement("div"); rn.el.id = "rd-bp"; rn.el.setAttribute("role", "dialog"); rn.el.setAttribute("aria-label", RDNAV.T.open); rd.el.appendChild(rn.el); rnWire(); }
+    if (rn.find && rn.find.key !== rd.key) rn.find = null; rn.el.style.top = (rd.el.querySelector(".rd-h").offsetHeight + SCRUB.HIT / 2) + "px"; rn.el.hidden = false; rd.el.classList.add("rd-booking"); document.body.classList.add("rd-booking-on");
+    try { if (roll.on && typeof setRoll === "function") setRoll(false); } catch (err) { /* rolling stays as it was */ }
+    rnPaint(); rnTocLoad().then(() => { if (rn.el && !rn.el.hidden) rnPaint(); });
+    if (rn.tab === "find") setTimeout(() => { const q = rn.el.querySelector(".bp-in"); if (q && !q.value) q.focus(); }, 60);
+  }
+  function rnClose() { if (!rn.el || rn.el.hidden) return; rn.el.hidden = true; rd.el.classList.remove("rd-booking"); document.body.classList.remove("rd-booking-on"); }
+  function rnPaint() {
+    const P = rn.el, T = RDNAV.T; if (!P || P.hidden) return; const keep = P.querySelector(".bp-in"), qv = keep ? keep.value : (rn.find && rn.find.key === rd.key ? rn.find.q : ""), sc = P.querySelector(".bp-body"), top = sc ? sc.scrollTop : 0, was = P.dataset.tab;
+    P.dataset.tab = rn.tab; const toc = rn.toc && rn.tocKey === rd.key ? rn.toc : null;
+    let h = '<div class="bp-top"><div class="bp-tabs">' + [["toc", T.toc], ["find", T.find]].map(t => '<button type="button" class="bp-tab' + (rn.tab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '">' + t[1] + "</button>").join("") + "</div>" +
+      '<span class="bp-whole">' + (toc ? T.whole(rnTime(toc.syl), spm.v) : "") + '</span><button type="button" class="bp-x" data-do="close" aria-label="Close">' + T.close + "</button></div><div class=\"bp-body\"></div>";
+    P.innerHTML = h; const body = P.querySelector(".bp-body"); if (rn.tab === "toc") rnToc(body, toc); else rnFindPaint(body, qv);
+    if (was === rn.tab) body.scrollTop = top; else if (rn.tab === "toc") { const on = body.querySelector(".bp-row.on"); if (on) body.scrollTop = Math.max(0, on.offsetTop - body.clientHeight * 0.35); }
+  }
+  function rnToc(body, toc) {
+    const T = RDNAV.T; if (!toc) { body.innerHTML = '<p class="bp-say">' + (rn.tocKey === rd.key ? T.none : T.loading) + "</p>"; return; }
+    const E = toc.toc, here = rnHere(), cur = rnTocAt(here), len = Math.max(1, rd.text.length); let h = '<p class="bp-say">' + T.from[toc.from] + " · " + T.parts(E.filter(e => !e.front).length) + '</p><div class="bp-rows">';
+    const rows = E.map((e, k) => ({ e, k, a: e.a })).concat((toc.lists || []).map(l => ({ l, a: Math.round(l.pct / 100 * len) }))).sort((x, y) => x.a - y.a || (x.l ? 1 : -1));
+    rows.forEach(r => { if (r.l) { const K = RDNAV.KINDS[r.l.kind] || RDNAV.KINDS.list; h += '<button type="button" class="bp-row bp-lst" data-a="' + r.a + '"><span class="bp-lab">' + K[0] + " " + K[1] + '</span><span class="bp-min">' + T.lines(r.l.n) + "</span></button>"; return; }
+      const e = r.e, k = r.k, nx = E[k + 1] ? E[k + 1].a : len, pr = k === cur ? Math.round(Math.max(0, Math.min(1, (here - e.a) / Math.max(1, nx - e.a))) * 100) : 0;
+      h += '<button type="button" class="bp-row d' + Math.min(3, e.depth || 0) + (k === cur ? " on" : k < cur ? " past" : "") + '" data-a="' + e.a + '"><span class="bp-lab">' + rnEsc(rnName(e)) + '</span><span class="bp-min">' + rnTime(e.syl || 0) + "</span>" + (k === cur ? '<i class="bp-prog" style="width:' + pr + '%"></i>' : "") + "</button>"; });
+    body.innerHTML = h + "</div>";
+  }
+  function rnMarks(t, M) { let o = "", at = 0; (M || []).forEach(m => { if (m[0] < at) return; o += rnEsc(t.slice(at, m[0])) + "<mark>" + rnEsc(t.slice(m[0], m[1])) + "</mark>"; at = m[1]; }); return o + rnEsc(t.slice(at)); }
+  function rnRecent() { try { return JSON.parse(localStorage.getItem(RDNAV.KEY) || "{}") || {}; } catch (err) { return {}; } }
+  function rnFindPaint(body, qv) {
+    const T = RDNAV.T, F = rn.find && rn.find.key === rd.key ? rn.find : null, W = (SCROLIO.works[rd.key] || [])[1] || "";
+    let h = '<div class="bp-q"><input class="bp-in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + rnEsc(T.ph(W)) + '" value="' + rnEsc(qv || "") + '"><button type="button" class="bp-qx" data-do="clear" aria-label="' + T.clear + '"' + (qv ? "" : " hidden") + ">✕</button></div>";
+    if (F && F.busy) { body.innerHTML = h + '<div class="bp-say">' + rnEsc(T.looking(F.q)) + "</div>"; return; }
+    if (!F || !F.r || !String(qv || "").trim()) { const rec = rnRecent()[rd.key] || [];
+      if (rec.length) h += '<div class="bp-rec"><span class="bp-sub">' + T.recent + "</span>" + rec.map(q => '<button type="button" class="bp-chip" data-q="' + rnEsc(q) + '">' + rnEsc(q) + "</button>").join("") + "</div>";
+      h += '<div class="bp-help"><p class="bp-sub">' + T.howH + "</p>" + RDNAV.HELP.map(x => '<button type="button" class="bp-hrow" data-ins="' + rnEsc(x[0]) + '"><code>' + rnEsc(x[0]) + "</code><span>" + rnEsc(x[1]) + "</span></button>").join("") + '<p class="bp-note">' + T.howN + "</p></div>";
+      body.innerHTML = h; return; }
+    const r = F.r; if (r.error) { body.innerHTML = h + '<div class="bp-say">' + rnEsc(r.error) + "</div>"; return; } if (r.bad) { body.innerHTML = h + '<div class="bp-say">' + (T.bad[r.bad] || T.bad.form) + "</div>"; return; }
+    const forms = () => (r.alone || []).map(a => "<b>" + rnEsc(a.w) + "</b> " + (a.forms && a.forms.length ? a.forms.map(x => rnEsc(x[0]) + " <small>" + x[1] + "</small>").join(" · ") : "<small>" + T.notIn + "</small>")).join("<br>");
+    if (!r.total) { h += '<div class="bp-say"><p class="bp-none">' + T.nothing(rnEsc(F.q)) + "</p>" + (r.apart ? "<p>" + T.apart + '</p><p class="bp-forms">' + (r.alone || []).map(a => "<b>" + rnEsc(a.w) + "</b> " + T.sents(a.sents)).join(" · ") + "</p>" : r.alone && r.alone.length ? '<p class="bp-forms">' + forms() + "</p>" : "") + "</div>";
+      if (r.near && r.near.length) h += '<div class="bp-rec"><span class="bp-sub">' + T.near + "</span>" + r.near.map(x => '<button type="button" class="bp-chip" data-q="' + rnEsc(F.q.replace(new RegExp("(^|\\s)" + x.of.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)"), "$1" + x.w)) + '">' + rnEsc(x.w) + " <small>" + x.n + "</small></button>").join("") + "</div>";
+      body.innerHTML = h; return; }
+    h += '<div class="bp-say"><p class="bp-count">' + T.count(r.total, r.places, r.chapters.length) + (r.left && r.left.length ? " · " + rnEsc(T.left(r.left)) : "") + '</p><p class="bp-forms">' + forms() + "</p>" + (r.hits.length < r.total ? '<p class="bp-note">' + T.capped(r.hits.length, r.total) + "</p>" : "") + '</div><div class="bp-res">';
+    let lastC = null; r.hits.forEach((x, n) => { if (x.c !== lastC) { lastC = x.c; const ch = r.chapters.find(c => c.c === x.c) || {}; h += '<div class="bp-ch"><span>' + rnEsc(ch.label || T.front) + "</span><small>" + (ch.n || "") + "</small></div>"; }
+      h += '<button type="button" class="bp-hit' + (F.k === n ? " on" : "") + '" data-k="' + n + '"><span class="bp-ht">' + rnMarks(x.text, x.m) + "</span><small>" + x.pct + "%</small></button>"; });
+    body.innerHTML = h + "</div>";
+  }
+  function rnRun(q) {
+    q = String(q || "").trim(); const key = rd.key; if (!q) { rn.find = null; rnPill(); rnMark(); rnTicks(); rnPaint(); return; }
+    const F = rn.find = { key, q, busy: true, k: -1, gen: (rn.find && rn.find.gen || 0) + 1 }, g = F.gen; rnPaint();
+    unBookFind({ key, q }).then(r => { if (rn.find !== F || F.gen !== g) return; F.busy = false; F.r = r || { error: RDNAV.T.failed }; F.re = (r && r.res || []).map(s => { try { return new RegExp(s, "giu"); } catch (err) { return null; } }).filter(Boolean);
+      if (r && r.total) { const R = rnRecent(), L = (R[key] || []).filter(x => x !== q); L.unshift(q); R[key] = L.slice(0, RDNAV.RECENT); const ks = Object.keys(R); if (ks.length > RDNAV.BOOKS_KEPT) delete R[ks[0]]; try { localStorage.setItem(RDNAV.KEY, JSON.stringify(R)); } catch (err) { /* private mode */ } }
+      rnPaint(); rnPill(); rnTicks(); rnMark(); }, () => { if (rn.find === F) { F.busy = false; F.r = { error: RDNAV.T.failed }; rnPaint(); } });
+  }
+  function rnStep(k) { const F = rn.find; if (!F || !F.r || !F.r.hits || !F.r.hits.length) return; const n = F.r.hits.length; F.k = ((k % n) + n) % n; rnClose(); rnGo(F.r.hits[F.k].a); rnPill(); buzz(HISTORY.HAPTIC_STEP); }
+  function rnPill() {                                        // ‹ k/n › while a search is on: the count reopens the search; ✕ ends it
+    let p = document.getElementById("rd-fp"); const F = rn.find && rn.find.key === rd.key && rn.find.r && rn.find.r.hits && rn.find.r.hits.length ? rn.find : null;
+    if (!F) { if (p) p.hidden = true; return; }
+    if (!p) { p = document.createElement("div"); p.id = "rd-fp"; rd.el.appendChild(p); p.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); buzz(4); const f = rn.find; if (!f) return;
+        if (b.dataset.fp === "prev") rnStep(f.k - 1 < 0 ? f.r.hits.length - 1 : f.k - 1); else if (b.dataset.fp === "next") rnStep(f.k + 1); else if (b.dataset.fp === "x") { rn.find = null; rnPill(); rnMark(); rnTicks(); } else rnOpen("find"); });
+      ["pointerdown", "pointerup", "touchstart", "touchend"].forEach(t => p.addEventListener(t, e => e.stopPropagation(), { passive: true })); }
+    p.style.top = (rd.el.querySelector(".rd-h").offsetHeight + SCRUB.HIT / 2 + 6) + "px"; p.hidden = false;
+    p.innerHTML = '<button type="button" data-fp="prev" aria-label="' + RDNAV.T.prev + '">‹</button><button type="button" data-fp="list">' + RDNAV.MG + " " + rnEsc(F.q.length > 16 ? F.q.slice(0, 15) + "…" : F.q) + " · " + (F.k < 0 ? F.r.hits.length : (F.k + 1) + "/" + F.r.hits.length) + '</button><button type="button" data-fp="next" aria-label="' + RDNAV.T.next + '">›</button><button type="button" data-fp="x" aria-label="' + RDNAV.T.clear + '">✕</button>';
+  }
+  function rnMark() {                                        // the found words, marked where they stand (the page's own text is not touched)
+    if (!window.CSS || !CSS.highlights || typeof Highlight === "undefined") return; CSS.highlights.delete("rd-find"); const F = rn.find; if (!F || F.key !== rd.key || !F.re || !F.re.length || rd.el.hidden) return; const ranges = [];
+    rd.el.querySelectorAll(".rd-col p[data-i], #rd-one .o-sent").forEach(t => { const tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), nodes = []; let all = "", nd; while ((nd = tw.nextNode())) { nodes.push([nd, all.length]); all += nd.data; } if (!all) return;
+      const at = o => { for (let j = nodes.length - 1; j >= 0; j--) if (nodes[j][1] <= o) return [nodes[j][0], o - nodes[j][1]]; return [nodes[0][0], 0]; };
+      F.re.forEach(re => { re.lastIndex = 0; let m; while ((m = re.exec(all))) { if (!m[0].length) { re.lastIndex++; continue; } try { const a = at(m.index), b = at(m.index + m[0].length), rg = document.createRange(); rg.setStart(a[0], a[1]); rg.setEnd(b[0], b[1]); ranges.push(rg); } catch (err) { /* moved */ } } }); });
+    if (ranges.length) CSS.highlights.set("rd-find", new Highlight(...ranges));
+  }
+  function rnWire() {
+    const P = rn.el; ["pointerdown", "pointerup", "touchstart", "touchend", "touchmove", "wheel"].forEach(t => P.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    P.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; buzz(4);
+      if (b.dataset.tab) { rn.tab = b.dataset.tab; rnPaint(); if (rn.tab === "find") setTimeout(() => { const q = P.querySelector(".bp-in"); if (q && !q.value) q.focus(); }, 60); return; }
+      if (b.dataset.do === "close") { rnClose(); return; }
+      if (b.dataset.do === "clear") { rn.find = null; rnPill(); rnMark(); rnTicks(); rnPaint(); const q = P.querySelector(".bp-in"); if (q) q.focus(); return; }
+      if (b.dataset.q != null) { const q = P.querySelector(".bp-in"); if (q) q.value = b.dataset.q; rnRun(b.dataset.q); return; }
+      if (b.dataset.ins != null) { const q = P.querySelector(".bp-in"); if (!q) return; q.value = (q.value.trim() ? q.value.trim() + " " : "") + b.dataset.ins; q.focus(); q.setSelectionRange(q.value.length, q.value.length); return; }
+      if (b.dataset.k != null) { rnStep(+b.dataset.k); return; }
+      if (b.dataset.a != null) { rnClose(); rnGo(+b.dataset.a); } });
+    P.addEventListener("input", e => { if (!e.target.classList.contains("bp-in")) return; const v = e.target.value, x = P.querySelector(".bp-qx"); if (x) x.hidden = !v; clearTimeout(rn.deb); rn.deb = setTimeout(() => { if (!rn.find || rn.find.q !== v.trim() || rn.find.key !== rd.key) rnRun(v); }, RDNAV.DEBOUNCE); });
+    P.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter" && e.target.classList.contains("bp-in")) { e.preventDefault(); clearTimeout(rn.deb); const v = e.target.value; e.target.blur(); if (!rn.find || rn.find.q !== v.trim() || !rn.find.r || rn.find.key !== rd.key) rnRun(v); } });
+  }
+  if (RDNAV.ON) {
+    const st = document.createElement("style"); st.textContent =
+      "#reader .rd-t span::before { content: '☰ '; opacity: .8; } #reader .rd-t span { cursor: pointer; }" +
+      "#rd-scrub .s-parts { position: absolute; inset: 0; pointer-events: none; } #rd-scrub .s-part { position: absolute; top: calc(50% - 3px); width: 1px; height: 6px; background: currentColor; opacity: .28; } #rd-scrub .s-hit { position: absolute; top: calc(50% - 4px); width: 2px; height: 8px; margin-left: -1px; background: #c9902a; border-radius: 1px; opacity: .9; }" +
+      "#rd-bp { position: absolute; left: 0; right: 0; bottom: 0; z-index: " + RDNAV.Z + "; display: flex; flex-direction: column; background: var(--rd-page, #f9dfc8); color: var(--rd-ink, #2a1a12); border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }" +
+      "#rd-bp[hidden] { display: none; } #reader.rd-booking .rd-body, #reader.rd-booking #rd-one { visibility: hidden; } body.rd-booking-on [id^=north-star], body.rd-booking-on .dh-arm, body.rd-booking-on .dh-lever { visibility: hidden !important; }" +
+      "#rd-bp .bp-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px 4px; } #rd-bp .bp-tabs { flex: none; display: flex; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px; overflow: hidden; }" +
+      "#rd-bp .bp-tab { border: 0; background: none; color: inherit; padding: 5px 13px; font: 600 12px/1.2 system-ui, sans-serif; opacity: .75; } #rd-bp .bp-tab.on { background: var(--rd-ink, #2a1a12); color: var(--rd-page, #f9dfc8); opacity: 1; }" +
+      "#rd-bp .bp-whole { flex: 1; min-width: 0; text-align: right; font: 500 11px/1.2 system-ui, sans-serif; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rd-bp .bp-x { flex: none; border: 0; background: none; color: inherit; font: 600 15px/1 system-ui, sans-serif; padding: 4px 6px; opacity: .7; }" +
+      "#rd-bp .bp-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0 calc(20px + env(safe-area-inset-bottom)); }" +
+      "#rd-bp .bp-say { margin: 0; padding: 6px 14px 8px; font: 400 12px/1.45 system-ui, sans-serif; opacity: .82; } #rd-bp .bp-say p { margin: 0 0 4px; } #rd-bp .bp-none { font-weight: 600; }" +
+      "#rd-bp .bp-forms small, #rd-bp .bp-chip small { opacity: .7; font-size: 10px; } #rd-bp .bp-rows { display: flex; flex-direction: column; }" +
+      "#rd-bp .bp-row { position: relative; display: flex; align-items: baseline; gap: 10px; width: 100%; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); background: none; color: inherit; text-align: left; padding: 9px 14px; font: 400 14px/1.32 var(--rd-font, Georgia), serif; }" +
+      "#rd-bp .bp-row.d0 { font-weight: 600; } #rd-bp .bp-row.d1 { padding-left: 28px; font-size: 13.5px; } #rd-bp .bp-row.d2 { padding-left: 42px; font-size: 13px; } #rd-bp .bp-row.d3 { padding-left: 56px; font-size: 13px; }" +
+      "#rd-bp .bp-row.past { opacity: .6; } #rd-bp .bp-row.on { background: color-mix(in srgb, #c9902a 16%, transparent); } #rd-bp .bp-lab { flex: 1; min-width: 0; } #rd-bp .bp-min { flex: none; font: 500 11px/1 system-ui, sans-serif; opacity: .6; font-variant-numeric: tabular-nums; }" +
+      "#rd-bp .bp-prog { position: absolute; left: 0; bottom: 0; height: 2px; background: #c9902a; } #rd-bp .bp-lst { font: italic 400 12.5px/1.3 system-ui, sans-serif; opacity: .75; }" +
+      "#rd-bp .bp-q { position: relative; display: flex; margin: 6px 12px 2px; } #rd-bp .bp-in { flex: 1; min-width: 0; height: 38px; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; padding: 0 34px 0 12px; background: color-mix(in srgb, #fff 55%, transparent); color: inherit; font: 400 16px/1 system-ui, sans-serif; -webkit-appearance: none; appearance: none; }" +
+      "#rd-bp .bp-in::-webkit-search-cancel-button { display: none; } #rd-bp .bp-in:focus { outline: 1px solid #c9902a; } #rd-bp .bp-qx { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 34px; border: 0; background: none; color: inherit; opacity: .65; font-size: 14px; } #rd-bp .bp-qx[hidden] { display: none; }" +
+      "#rd-bp .bp-rec { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 14px 10px; } #rd-bp .bp-sub { display: block; width: 100%; margin: 0 0 4px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }" +
+      "#rd-bp .bp-chip { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px; background: none; color: inherit; padding: 4px 9px; font: 500 12px/1.2 system-ui, sans-serif; max-width: 100%; }" +
+      "#rd-bp .bp-help { padding: 4px 14px 8px; } #rd-bp .bp-hrow { display: flex; gap: 12px; align-items: baseline; width: 100%; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); background: none; color: inherit; padding: 7px 0; text-align: left; font: 400 12.5px/1.35 system-ui, sans-serif; }" +
+      "#rd-bp .bp-hrow code { flex: none; min-width: 104px; font: 600 13px/1.2 ui-monospace, Menlo, monospace; color: #8a5a10; } #rd-bp .bp-note { margin: 8px 0 0; font: italic 400 11.5px/1.4 system-ui, sans-serif; opacity: .7; }" +
+      "#rd-bp .bp-ch { display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px 4px; font: 700 10.5px/1.2 system-ui, sans-serif; letter-spacing: .03em; opacity: .7; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); } #rd-bp .bp-ch span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" +
+      "#rd-bp .bp-hit { display: flex; gap: 10px; align-items: baseline; width: 100%; border: 0; background: none; color: inherit; text-align: left; padding: 6px 14px; font: 400 14px/1.45 var(--rd-font, Georgia), serif; } #rd-bp .bp-hit.on { background: color-mix(in srgb, #c9902a 16%, transparent); } #rd-bp .bp-ht { flex: 1; min-width: 0; }" +
+      "#rd-bp mark { background: color-mix(in srgb, #e0a83c 50%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; } #rd-bp .bp-hit small { flex: none; font: 500 11px/1 system-ui, sans-serif; opacity: .6; }" +
+      "::highlight(rd-find) { background-color: rgba(224, 168, 60, .5); color: inherit; }" +
+      "#rd-fp { position: absolute; right: 10px; z-index: " + (RDNAV.Z - 1) + "; display: flex; align-items: stretch; border: 1px solid color-mix(in srgb, var(--rd-ink, #2a1a12) 28%, transparent); border-radius: 15px; background: var(--rd-page, #f9dfc8); color: var(--rd-ink, #2a1a12); box-shadow: 0 2px 8px rgba(40, 20, 5, .16); overflow: hidden; }" +
+      "#rd-fp[hidden] { display: none; } #rd-fp button { border: 0; background: none; color: inherit; padding: 5px 9px; font: 500 12px/1.2 system-ui, sans-serif; white-space: nowrap; } #rd-fp button + button { border-left: 1px solid color-mix(in srgb, currentColor 15%, transparent); } #rd-fp [data-fp=prev], #rd-fp [data-fp=next] { font-size: 15px; padding: 3px 10px; } #rd-fp [data-fp=x] { opacity: .6; }";
+    document.head.appendChild(st);
+    const span = rd.el.querySelector(".rd-t span");   // the place line: ☰ the contents (the title above it keeps its own tap)
+    if (span) { span.setAttribute("role", "button"); span.setAttribute("aria-label", RDNAV.T.open); span.addEventListener("click", e => { e.stopPropagation(); buzz(4); if (rn.el && !rn.el.hidden) rnClose(); else rnOpen("toc"); }); }
+    { const mo = new MutationObserver(() => { clearTimeout(rn.hlT); rn.hlT = setTimeout(rnMark, 60); }); mo.observe(rdCol, { childList: true }); const o1 = document.getElementById("rd-one"); if (o1) mo.observe(o1, { childList: true, subtree: true }); }   // the one-sentence view too
+    new MutationObserver(() => { if (rd.el.hidden) { rnClose(); const p = document.getElementById("rd-fp"); if (p) p.hidden = true; try { CSS.highlights.delete("rd-find"); } catch (err) { /* none */ } }
+      else setTimeout(() => { if (rn.find && rn.find.key !== rd.key) rn.find = null; rnPill(); rnTocLoad(); rnTicks(); }, 400); }).observe(rd.el, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  window.ReadfeedBookNav = { open: rnOpen, close: rnClose, run: rnRun, step: rnStep, state: rn };
+  function rnPart(pos) { if (!RDNAV.ON) return ""; if (rn.tocKey !== rd.key) { rnTocLoad(); return ""; } const k = rnTocAt(pos); return k >= 0 && rn.toc.toc[k].label ? " · " + rn.toc.toc[k].label : ""; }   // the scrub's tip names the part too
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
