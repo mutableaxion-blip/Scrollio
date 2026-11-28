@@ -18456,6 +18456,70 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { CLSTACK, setStack, csStack });
   Object.defineProperty(window.__lexicon, "stack", { configurable: true, get: () => ({ mode: csMode, on: !!(one.sent && one.sent.classList.contains("o-stack")), lines: one.sent ? [...one.sent.querySelectorAll(".oc")].map(l => l.textContent) : [], stop: one.sent ? one.sent.dataset.stop : null }) });
   // ================= end of round 181 =================
+  // ================= round 182 (Readfeed 154; Jordan, 2026-11-28 03:20): brackets and arches in the clause stack =================
+  // "Add clause brackets and phrase arches to the sentence when enabled aswell"
+  // CLMARKS (Menu): in the clause stack each clause line wears the glyph grammar's brackets for its kind, in its kind's ink: [ ] main · [+ ] coordinate (it begins
+  // with and, but, or …) · ( ) subordinate (because, if, when …) · ⟨ ⟩ relative (which, who, that …) · “ ” quoted (it opens a quotation); and each phrase an arch
+  // over it in its kind's ink: noun phrase · verb phrase · prepositional · adjective · adverb phrase, the head's word shape at the arch's left foot
+  // (■ ▶ ○ ◆ ●). Both by rule, a near guess. The Menu: brackets and arches · brackets · arches · none.
+  var CLMARKS = { ON: true, KEY: "readfeed-stack-marks", DEFAULT: "both", LABEL: "Marks in the clause stack",
+    CHOICES: [["both", "clause brackets and phrase arches"], ["brackets", "clause brackets"], ["arches", "phrase arches"], ["none", "none"]],
+    INK: { main: "#3d6fb0", coord: "#2a9a8a", sub: "#a85bb5", rel: "#c0782e", quot: "#6b7a3a", np: "#c9962e", vp: "#c8673e", pp: "#6a7fc0", ap: "#c0648a", rp: "#2bb39a" },
+    BR: { main: ["[", "]"], coord: ["[+", "]"], sub: ["(", ")"], rel: ["⟨", "⟩"], quot: ["“", "”"] },
+    HEAD: { np: "■", vp: "▶", pp: "○", ap: "◆", rp: "●" },
+    SUB: "because although though if unless until when whenever while whereas since lest whether once as".split(" "), REL: "which who whom whose where wherever".split(" "),
+    COORD: "and but or nor yet so".split(" "),
+    PREP: "in on at by for from with through into onto upon over under between among about against toward towards without within across along around behind beyond during of to after before near beside beneath below above past unto".split(" "),
+    DET: "the a an this that these those my your his her its our their thy every each some any no another such".split(" "),
+    AUX: "is am are was were be been being has have had do does did will would shall should can could may might must hath doth art cannot can't won't don't didn't isn't wasn't couldn't wouldn't shouldn't".split(" "),
+    PRON: "i you he she it we they me him us them thou ye".split(" "),
+    PAST: "kept spoke said went came took made saw knew thought told gave found felt left heard stood held ran sat began brought wrote rose fell grew drew broke chose cried replied answered returned asked".split(" "),
+    MSG: m => ({ both: "the clause stack wears brackets and arches", brackets: "the clause stack wears clause brackets", arches: "the clause stack wears phrase arches", none: "the clause stack wears no marks" })[m] };
+  let cmMode = CLMARKS.DEFAULT; try { const v = localStorage.getItem(CLMARKS.KEY); if (CLMARKS.CHOICES.some(c => c[0] === v)) cmMode = v; } catch (err) { /* nothing saved */ }
+  const cmSet = k => new Set(CLMARKS[k]), cmS = { SUB: cmSet("SUB"), REL: cmSet("REL"), COORD: cmSet("COORD"), PREP: cmSet("PREP"), DET: cmSet("DET"), AUX: cmSet("AUX"), PRON: cmSet("PRON"), PAST: cmSet("PAST") };
+  { const st = document.createElement("style"), I = CLMARKS.INK; st.textContent =
+    "#rd-one .o-sent.o-stack.cm-br .oc::before, #rd-one .o-sent.o-stack.cm-br .oc::after { color: var(--ck); font-weight: 500; opacity: .9; }" +
+    "#rd-one .o-sent.o-stack.cm-br .oc::before { content: var(--cb0); margin-right: .22em; } #rd-one .o-sent.o-stack.cm-br .oc::after { content: var(--cb1); margin-left: .22em; }" +
+    "#rd-one .o-sent.o-stack.cm-ar .op { position: relative; display: inline-block; line-height: 1.12; border-top: 1.6px solid var(--pk); border-radius: 50% 50% 0 0 / .34em .34em 0 0; padding: .1em .06em 0; vertical-align: baseline; }" +
+    "#rd-one .o-sent.o-stack.cm-ar .op::before { content: attr(data-h); position: absolute; left: -.18em; top: -.36em; font: 700 .34em/1 system-ui, sans-serif; color: var(--pk); }" +
+    "#rd-one .o-sent.o-stack.cm-ar .oc + .oc { margin-top: .3em; }" +
+    Object.keys(CLMARKS.BR).map(k => "#rd-one .oc[data-k='" + k + "'] { --ck: " + I[k] + "; --cb0: '" + CLMARKS.BR[k][0] + "'; --cb1: '" + CLMARKS.BR[k][1] + "'; }").join("") +
+    Object.keys(CLMARKS.HEAD).map(k => "#rd-one .op[data-k='" + k + "'] { --pk: " + I[k] + "; }").join("");
+    document.head.appendChild(st); }
+  const cmLw = el => (el ? el.textContent : "").toLowerCase().replace(/[’]/g, "'").replace(/[^a-z']/g, "");
+  function cmKind(w) { if (!w) return ""; if (cmS.PREP.has(w)) return "prep"; if (cmS.DET.has(w)) return "det"; if (cmS.AUX.has(w)) return "aux"; if (cmS.PRON.has(w)) return "pron"; if (cmS.COORD.has(w)) return "coord";
+    if (cmS.SUB.has(w) || cmS.REL.has(w)) return "join"; if (cmS.PAST.has(w) || (/(ed|ing)$/.test(w) && w.length > 4)) return "verb"; if (/ly$/.test(w) && w.length > 4) return "adv"; return "word"; }
+  function cmClauseKind(line) { const t = line.textContent.trim(), ws = [...line.querySelectorAll(".ow")], f = cmLw(ws[0]);
+    if (/^["“'‘]/.test(t)) return "quot"; if (cmS.COORD.has(f)) return "coord"; if (cmS.SUB.has(f)) return "sub"; if (cmS.REL.has(f) || f === "that") return "rel"; return "main"; }
+  function cmPhrases(line) {                                     // the phrases of a clause line, by rule: a new phrase before a preposition, a determiner, a joining word, and where a noun meets its verb
+    const ws = [...line.querySelectorAll(":scope > .ow")]; if (ws.length < 2) return [ws];
+    const out = [[ws[0]]]; for (let i = 1; i < ws.length; i++) { const k = cmKind(cmLw(ws[i])), p = cmKind(cmLw(ws[i - 1])), punct = /[,;:—–]["'’”)]*$/.test(ws[i - 1].textContent);
+      const cut = punct || k === "join" || k === "coord" || (k === "prep" && p !== "prep") || (k === "det" && p !== "prep" && p !== "det") || ((k === "aux" || k === "verb") && (p === "word" || p === "pron")) || (k === "verb" && p === "verb");
+      if (cut) out.push([ws[i]]); else out[out.length - 1].push(ws[i]); }
+    return out; }
+  function cmPhraseKind(g) { const k = cmKind(cmLw(g[0])); if (k === "prep") return "pp"; if (k === "aux" || k === "verb") return "vp"; if (k === "adv") return "rp"; if (k === "coord" || k === "join") { const k2 = g[1] ? cmKind(cmLw(g[1])) : "word"; return k2 === "aux" || k2 === "verb" ? "vp" : "np"; } return "np"; }
+  function cmDecorate() {
+    const el = one.sent; if (!el) return; el.classList.toggle("cm-br", el.classList.contains("o-stack") && (cmMode === "both" || cmMode === "brackets")); el.classList.toggle("cm-ar", el.classList.contains("o-stack") && (cmMode === "both" || cmMode === "arches"));
+    if (!el.classList.contains("o-stack")) return;
+    el.querySelectorAll(".oc").forEach(line => { line.dataset.k = cmClauseKind(line);
+      if (line.querySelector(".op")) return;
+      cmPhrases(line).forEach(g => { if (!g.length) return; const op = document.createElement("span"); op.className = "op"; const pk = cmPhraseKind(g); op.dataset.k = pk; op.dataset.h = CLMARKS.HEAD[pk];
+        line.insertBefore(op, g[0]); let n = g[0]; const last = g[g.length - 1]; while (n) { const nx = n.nextSibling; op.appendChild(n); if (n === last) break; n = nx; }
+        /* the punctuation glued to the last word stays inside; the space after a phrase stays outside */ }); });
+    try { csFit(); } catch (err) { /* not stacked */ } }
+  csStack = (f => function () { const r = f.apply(this, arguments); cmDecorate(); return r; })(csStack);
+  function setStackMarks(m) { cmMode = CLMARKS.CHOICES.some(c => c[0] === m) ? m : "both"; try { localStorage.setItem(CLMARKS.KEY, cmMode); } catch (err) { /* private mode */ }
+    document.querySelectorAll("[data-stackmarks]").forEach(b => { const on = b.dataset.stackmarks === cmMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    cmDecorate(); popup(CLMARKS.MSG(cmMode), null); return cmMode; }
+  if (sheet && CLMARKS.ON) {
+    const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = CLMARKS.LABEL;
+    const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", CLMARKS.LABEL);
+    CLMARKS.CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.stackmarks = k; b.textContent = t; const on = k === cmMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); box.appendChild(b); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-stackmarks]"); if (b) setStackMarks(b.dataset.stackmarks); });
+    sheet.appendChild(lab); sheet.appendChild(box); }
+  Object.assign(window.__lexicon, { CLMARKS, setStackMarks });
+  Object.defineProperty(window.__lexicon, "stackMarks", { configurable: true, get: () => ({ mode: cmMode, clauses: one.sent ? [...one.sent.querySelectorAll(".oc")].map(l => l.dataset.k) : [], phrases: one.sent ? [...one.sent.querySelectorAll(".op")].map(p => p.dataset.k + ":" + p.textContent.trim()) : [] }) });
+  // ================= end of round 182 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
