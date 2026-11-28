@@ -8697,7 +8697,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function bkClear(keep) { if (!bk) return; clearTimeout(bk.t); cancelAnimationFrame(bk.raf); if (!keep) bk.S.words.forEach(w => { w.classList.remove("bk-hold"); w.style.removeProperty("--bk-p"); }); bk = null; }
   rdCol.addEventListener("pointerdown", e => {
-    bkClear(); if (!BOOKSTRIP.ON || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".rd-fx, .fx-panel, .rd-more")) return;
+    bkClear(); if (typeof ra !== "undefined" && ra && ra.mode === "both" && RDAUTO.ON) return;   /* round 176: the page's hold is auto roll's */
+    if (!BOOKSTRIP.ON || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".rd-fx, .fx-panel, .rd-more")) return;
     const S = bkSentence(e.clientX, e.clientY); if (!S) return;
     const glow = getComputedStyle(rd.el).getPropertyValue("--rd-glow").trim() || "#ffd76a", t0 = performance.now();
     bk = { S, x: e.clientX, y: e.clientY, id: e.pointerId, t0 };
@@ -18235,20 +18236,21 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   var autoTimes = AUTOGO.DEFAULT;
   try { const v = localStorage.getItem(AUTOGO.KEY); if (v !== null && /^\d+$/.test(v)) autoTimes = +v; } catch (err) { /* nothing saved */ }
   var RDAUTO = { ON: true, KEY: "readfeed-hold-auto", HOLD_MS: 420, STILL: 12, PX: 3, STEP: 10, MIN_MS: 140, STOP_MS: 300, COMMA_MS: 140, CORNERS: false,
-    LABEL: "Hold a sentence in a whole work", CHOICES: [["auto", "auto roll · draw right faster, left slower"], ["off", "nothing"]],
+    LABEL: "Hold a sentence in a whole work", CHOICES: [["one", "one sentence at a time: auto roll · draw right faster, left slower"], ["both", "the page too (a hold there no longer keeps the sentence)"], ["off", "nothing"]],   /* round 176: + the page */
     MSG_ON: v => "auto roll · " + v + " syllables a minute", MSG_OFF: "auto roll off", MSG_PACE: v => v + " syllables a minute" };
-  var ra = { on: false, t: 0, plays: 0, at: "", enabled: true, swallow: 0 };
-  try { const v = localStorage.getItem(RDAUTO.KEY); if (v === "off" || v === "auto") ra.enabled = v === "auto"; } catch (err) { /* nothing saved */ }
+  var ra = { on: false, t: 0, plays: 0, at: "", enabled: true, mode: "one", where: "one", swallow: 0 };
+  try { const v = localStorage.getItem(RDAUTO.KEY); if (v === "auto") ra.mode = "one"; else if (v === "one" || v === "both" || v === "off") ra.mode = v; ra.enabled = ra.mode !== "off"; } catch (err) { /* nothing saved */ }   // round 176: one | both | off
   function setAutoTimes(n) { autoTimes = Math.max(0, n | 0); try { localStorage.setItem(AUTOGO.KEY, String(autoTimes)); } catch (err) { /* private mode */ } autoGoSync(); popup(AUTOGO.MSG(autoTimes), null); return autoTimes; }
-  function setHoldAuto(on) { ra.enabled = !!on; try { localStorage.setItem(RDAUTO.KEY, ra.enabled ? "auto" : "off"); } catch (err) { /* private mode */ } autoGoSync(); if (!ra.enabled) raStop(true); return ra.enabled; }
+  function setHoldAuto(on) { ra.mode = on === true ? "one" : on === false ? "off" : ["one", "both", "off"].indexOf(on) >= 0 ? on : "one"; ra.enabled = ra.mode !== "off";
+    try { localStorage.setItem(RDAUTO.KEY, ra.mode); } catch (err) { /* private mode */ } autoGoSync(); if (!ra.enabled) raStop(true); return ra.mode; }
   function autoGoSync() { document.querySelectorAll("[data-autotimes]").forEach(b => { const on = +b.dataset.autotimes === autoTimes; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-    document.querySelectorAll("[data-holdauto]").forEach(b => { const on = (b.dataset.holdauto === "auto") === ra.enabled; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
+    document.querySelectorAll("[data-holdauto]").forEach(b => { const on = b.dataset.holdauto === ra.mode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
   function raWords() { const pEl = rrPara(rr.p); if (!pEl) return []; return rrWords(pEl).slice(rr.w, rr.w + Math.max(1, rr.n)); }
   function raDelay() { const ws = raWords(), tx = ws.map(w => w.textContent).join(" "); let ms = (ws.length ? sylOf(ws) : 1) * 60000 / Math.max(1, spm.v);
     if (/[.!?;:]["'’”)\]]*$/.test(tx)) ms += RDAUTO.STOP_MS; else if (/[,—–]["'’”)\]]*$/.test(tx)) ms += RDAUTO.COMMA_MS; return Math.max(RDAUTO.MIN_MS, ms); }
   function raSentence() { const pEl = rrPara(rr.p); if (!pEl) return null; const ws = rrWords(pEl), ss = rrSentences(ws), s = ss.find(x => rr.w >= x[0] && rr.w < x[1]); return s ? { s, end: rr.w + Math.max(1, rr.n) >= s[1] } : null; }
   function raTick() {
-    if (!ra.on) return; if (rd.el.hidden || !oneOn()) { raStop(true); return; }
+    if (!ra.on) return; if (rd.el.hidden || (ra.where === "one" ? !oneOn() : oneOn())) { raStop(true); return; }   // round 176: the view it began in
     const se = raSentence();
     if (se && se.end) {                                      // a sentence read through: again (so many times), then on
       const key = rr.p + ":" + se.s[0]; if (ra.at !== key) { ra.at = key; ra.plays = 0; } ra.plays++;
@@ -18258,7 +18260,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!rrStep(1)) { raStop(); return; }
     ra.t = setTimeout(raTick, raDelay());
   }
-  function raStart() { if (ra.on || !RDAUTO.ON) return; if (!roll.on) setRoll(true, true); ra.on = true; ra.plays = 0; ra.at = ""; document.body.classList.add("rd-auto");
+  function raStart() { if (ra.on || !RDAUTO.ON) return; ra.where = oneOn() ? "one" : "page"; if (!roll.on) setRoll(true, true); ra.on = true; ra.plays = 0; ra.at = ""; document.body.classList.add("rd-auto");
     if (rr.p < 0) rrSentence(1); else rrShow(); popup(RDAUTO.MSG_ON(spm.v), null); buzz(ROLL.HAPTIC_ON); rrFrame(); ra.t = setTimeout(raTick, raDelay()); }
   function raStop(quiet) { if (!ra.on) return; ra.on = false; clearTimeout(ra.t); document.body.classList.remove("rd-auto"); if (!quiet) { popup(RDAUTO.MSG_OFF, null); buzz(ROLL.HAPTIC_OFF); } rrFrame(); }
   if (RDAUTO.ON && one.el) {                                 // the hold on the one sentence
@@ -18276,17 +18278,33 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (ra.on && !ev.target.closest(".o-prev, .o-next")) { ev.stopImmediatePropagation(); raStop(); } }, true);   // a tap stops auto roll
     const st = document.createElement("style"); st.textContent = "#reader.rd-one-on #rd-one { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }"; document.head.appendChild(st);
   }
+  if (RDAUTO.ON) {                                           // round 176: the page's hold, when the Menu gives it to auto roll
+    let g = null;
+    rdBody.addEventListener("pointerdown", e => { if (ra.mode !== "both" || oneOn() || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".rd-fx, .fx-panel, .rd-more, a, button")) return;
+      const x = e.clientX, y = e.clientY; g = { x, y, id: e.pointerId, held: false, pace: false, last: spm.v, t: setTimeout(() => { if (g) { g.held = true; g.v0 = spm.v; buzz(8); } }, RDAUTO.HOLD_MS) }; });
+    rdBody.addEventListener("pointermove", e => { if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.held) { if (Math.hypot(dx, dy) > RDAUTO.STILL) { clearTimeout(g.t); g = null; } return; }
+      if (!g.pace) { if (Math.abs(dy) > RDAUTO.STILL && Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // up or down: the text's size (its own gesture)
+        if (Math.abs(dx) < RDAUTO.STILL) return; g.pace = true; g.x = e.clientX; if (!ra.on) raStart(); }
+      const v = Math.round((g.v0 + (e.clientX - g.x) * RDAUTO.PX) / RDAUTO.STEP) * RDAUTO.STEP, w = typeof rmSetWpm === "function" ? rmSetWpm(v) : spmSet(v);
+      if (w !== g.last) { g.last = w; popup(RDAUTO.MSG_PACE(w), null); if (w % 50 === 0) buzz(4); } });
+    const up = () => { if (!g) return; clearTimeout(g.t); if (g.held) { ra.swallow = performance.now(); if (!g.pace && !ra.on) raStart(); else if (!g.pace && ra.on) popup(RDAUTO.MSG_PACE(spm.v), null); } g = null; };
+    rdBody.addEventListener("pointerup", up); rdBody.addEventListener("pointercancel", () => { if (g) clearTimeout(g.t); g = null; });
+    rdBody.addEventListener("click", ev => { if (ra.mode !== "both" || oneOn()) return; if (performance.now() - ra.swallow < 600) { ev.stopImmediatePropagation(); ev.preventDefault(); return; }
+      if (ra.on && ra.where === "page") { ev.stopImmediatePropagation(); raStop(); } }, true);   // a tap on the page stops it
+    rdBody.addEventListener("contextmenu", e => { if (ra.mode === "both" && !oneOn()) e.preventDefault(); });
+  }
   if (sheet) {                                               // Menu: how many times auto roll reads; what a hold on the sentence does
     const mk = (label, attr, choices) => { const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = label;
       const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", label);
       choices.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset[attr] = String(k); b.textContent = t; box.appendChild(b); });
       sheet.appendChild(lab); sheet.appendChild(box); return box; };
     mk(AUTOGO.LABEL, "autotimes", AUTOGO.CHOICES).addEventListener("click", e => { const b = e.target.closest("[data-autotimes]"); if (b) setAutoTimes(+b.dataset.autotimes); });
-    mk(RDAUTO.LABEL, "holdauto", RDAUTO.CHOICES).addEventListener("click", e => { const b = e.target.closest("[data-holdauto]"); if (b) setHoldAuto(b.dataset.holdauto === "auto"); });
+    mk(RDAUTO.LABEL, "holdauto", RDAUTO.CHOICES).addEventListener("click", e => { const b = e.target.closest("[data-holdauto]"); if (b) setHoldAuto(b.dataset.holdauto); });
     autoGoSync();
   }
   Object.assign(window.__lexicon, { AUTOGO, RDAUTO, setAutoTimes, setHoldAuto, raStart, raStop });
-  Object.defineProperty(window.__lexicon, "ra", { configurable: true, get: () => ({ on: ra.on, enabled: ra.enabled, plays: ra.plays }) });   // read live (Object.assign would copy a getter's value once)
+  Object.defineProperty(window.__lexicon, "ra", { configurable: true, get: () => ({ on: ra.on, enabled: ra.enabled, plays: ra.plays, mode: ra.mode, where: ra.where }) });   // read live (Object.assign would copy a getter's value once)
   Object.defineProperty(window.__lexicon, "autoTimes", { configurable: true, get: () => autoTimes });
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
