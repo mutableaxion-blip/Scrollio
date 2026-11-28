@@ -90,3 +90,19 @@ Who speaks each sentence, for the Weaver's speaker filter (a book, or a series a
 - scripture (verses "11:4 …"): "X said unto them, …" gives the rest of the verse to X and the speech runs on until a verse turns to telling;
 - prose: the words in quotation marks, named by the paragraph's own "said X" / "X said" outside them; unnamed speech stays unnamed.
 A sentence goes to a speaker when the speech is most of it (or ends it); name forms merge ("Holmes" into "Sherlock Holmes"). 703 books: 641 prose, 59 plays, 3 scripture; 5,200 speakers.
+
+### Readfeed 148: the prose speakers in sieves, scored
+Prose is now read in sieves, after Muzny, Fang, Chang & Jurafsky (2017), "A Two-stage Sieve Approach for Quote Attribution":
+1. the paragraph's own words of saying ("said Marilla", "Marilla said", "said he", "said I" for the narrator);
+2. he/she: the subject of the telling just before, else the one of that gender speaking two turns back, else in the conversation;
+3. a vocative ("Anne, …") answered in the next paragraph; 4. the turns of a conversation (two back, someone else between);
+5. the subject of the paragraph's telling; 6. the one character named there.
+Characters are gathered from the names said to speak and from titled names; "Mr. Darcy"/"Darcy", "Elizabeth"/"Elizabeth Bennet" join, "Miss Bennet"/"Elizabeth Bennet" do not;
+gender comes from any title among a character's names, else from the pronouns after the names.
+Scored with `eval_pdnc.py` against the Project Dialogism Novel Corpus (Vishnubhotla, Hammond & Hirst 2022, CC BY 4.0; 28 novels, 37,131 hand-marked quotations; not shipped):
+| | quotations given a speaker | of those, right | right of all |
+|---|---|---|---|
+| Readfeed 147 (one rule) | 24.1% | 93.0% | 22.4% |
+| Readfeed 148 (sieves, narrator counted) | 71.2% | 77.8% | 55.4% |
+| · the book's own "said X" alone (✓ Named lines) | 25.0% | 94.4% | 23.6% |
+The fourth column of library-speakers holds the sentences named by sieve 1 (and every play line, and scripture's own attributions): the Weaver's ✓ Named lines.
