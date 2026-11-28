@@ -18602,6 +18602,34 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     document.head.appendChild(st); }
   Object.assign(window.__lexicon, { COPYBOOK, cbCopy, cbParas });
   // ================= end of round 185 =================
+  // ================= round 186 (Readfeed 157; Jordan, 2026-11-28 04:29): phrases wear a straight bracket =================
+  // "change the phrase arches to straight lines above the word or words with ends coming down at the beginning and end of the phrase like a bracket for the top of the phrase"
+  // PHMARK (Menu): in the clause stack each phrase wears a straight line laid over its words, its ends coming down at the phrase's first and last word
+  // (TICK: how far the ends come down, in em; LINE: the line's weight in px). "arch" brings back the arch of Readfeed 154. The head glyph sits at the left foot.
+  var PHMARK = { ON: true, KEY: "readfeed-phrase-mark", DEFAULT: "bracket", TICK: 0.3, LINE: 1.6, LABEL: "Phrases in the clause stack wear",
+    CHOICES: [["bracket", "a straight bracket ⊓"], ["arch", "an arch ⌒"]],
+    MSG: m => m === "arch" ? "phrases wear an arch" : "phrases wear a straight bracket" };
+  let phMode = PHMARK.DEFAULT; try { const v = localStorage.getItem(PHMARK.KEY); if (PHMARK.CHOICES.some(c => c[0] === v)) phMode = v; } catch (err) { /* nothing saved */ }
+  { const st = document.createElement("style"), L = PHMARK.LINE + "px", T = PHMARK.TICK + "em", X = "body.ph-br #rd-one .o-sent.o-stack.cm-ar .op";
+    st.textContent = X + " { border-top: 0; border-radius: 0; padding-top: .14em;" +
+      " background: linear-gradient(var(--pk), var(--pk)) left top / 100% " + L + " no-repeat, linear-gradient(var(--pk), var(--pk)) left top / " + L + " " + T + " no-repeat, linear-gradient(var(--pk), var(--pk)) right top / " + L + " " + T + " no-repeat; }" +
+      X + "::before { top: auto; bottom: calc(100% - " + T + " - .5em); left: -.42em; }";
+    document.head.appendChild(st); }
+  function phApply() { document.body.classList.toggle("ph-br", PHMARK.ON && phMode === "bracket"); }
+  phApply();
+  function setPhraseMark(m) { phMode = PHMARK.CHOICES.some(c => c[0] === m) ? m : PHMARK.DEFAULT; try { localStorage.setItem(PHMARK.KEY, phMode); } catch (err) { /* private mode */ }
+    phApply(); if (sheet) sheet.querySelectorAll("[data-phmark]").forEach(b => b.setAttribute("aria-checked", b.dataset.phmark === phMode ? "true" : "false"));
+    popup(PHMARK.MSG(phMode), null); return phMode; }
+  if (sheet && PHMARK.ON) {
+    const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = PHMARK.LABEL;
+    const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", PHMARK.LABEL);
+    PHMARK.CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.phmark = k; b.textContent = t; b.setAttribute("aria-checked", k === phMode ? "true" : "false"); box.appendChild(b); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-phmark]"); if (b) setPhraseMark(b.dataset.phmark); });
+    const after = sheet.querySelector("[data-stackmarks]"); const at = after ? after.closest(".looks") : null;
+    if (at && at.nextSibling) { sheet.insertBefore(box, at.nextSibling); sheet.insertBefore(lab, box); } else { sheet.appendChild(lab); sheet.appendChild(box); } }
+  Object.assign(window.__lexicon, { PHMARK, setPhraseMark });
+  Object.defineProperty(window.__lexicon, "phraseMark", { configurable: true, get: () => phMode });
+  // ================= end of round 186 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
