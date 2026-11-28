@@ -18760,6 +18760,26 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     try { csFit(); } catch (err) { /* not stacked */ } }
   Object.assign(window.__lexicon, { RAILS2, railShow });
   // ================= end of round 188 =================
+  // ================= round 189 (Readfeed 160; Jordan, 2026-11-28 05:49): straight to the Chop Shop =================
+  // "Make a button from Readfeed straight to chopshop"
+  // CHOPGO: an orb on the Make rail (first on it, in the feed and in a book) opens the writing page and its Chop Shop in one tap. The writing page
+  // is asked for its Chop Shop (window.LeerianaWeaveLayer.open) once it is ready, every TRY_MS for up to WAIT_MS.
+  var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 30000, LABEL: "The Chop Shop", T: { wait: "opening the Chop Shop", fail: "the Chop Shop did not open: the writing page is still loading" } };
+  function chopGo() {
+    if (!wrOpen()) return false; let t0 = Date.now(); try { popup(CHOPGO.T.wait, null); } catch (err) { /* no popup */ }
+    const tick = () => { let L = null; try { L = wr.frame && wr.frame.contentWindow && wr.frame.contentWindow.LeerianaWeaveLayer; } catch (err) { L = null; }
+      if (L && wr.ready) { try { L.open(); if (!L.state || L.state().open) return; } catch (err) { /* not yet */ } }
+      if (Date.now() - t0 > CHOPGO.WAIT_MS) { try { popup(CHOPGO.T.fail, null); } catch (err) { /* no popup */ } return; }
+      setTimeout(tick, CHOPGO.TRY_MS); };
+    tick(); return true; }
+  if (CHOPGO.ON && typeof RAILS !== "undefined") {
+    const b = document.createElement("button"); b.id = "rr-chop"; b.type = "button"; b.setAttribute("aria-label", CHOPGO.LABEL); b.title = CHOPGO.LABEL; b.style.display = "none";
+    b.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5V3h2M13.5 4.5V3h-2M2.5 11.5V13h2M13.5 11.5V13h-2"/><path d="M5 6.2V5h6v1.2"/><rect x="5" y="9" width="2" height="2" fill="currentColor" stroke="none"/><path d="M9 11l2-2"/></svg>';
+    b.addEventListener("click", chopGo); document.body.appendChild(b);
+    const R = RAILS.LIST.find(r => r.id === CHOPGO.RAIL); if (R && !R.tools.includes("rr-chop")) { if (CHOPGO.FIRST) R.tools.unshift("rr-chop"); else R.tools.push("rr-chop"); }
+    try { railSync(); } catch (err) { /* rails later */ } }
+  Object.assign(window.__lexicon, { CHOPGO, chopGo });
+  // ================= end of round 189 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
