@@ -18630,6 +18630,36 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { PHMARK, setPhraseMark });
   Object.defineProperty(window.__lexicon, "phraseMark", { configurable: true, get: () => phMode });
   // ================= end of round 186 =================
+  // ================= round 187 (Readfeed 158; Jordan, 2026-11-28 05:02): glyph marks off and on from the rail; rails edge to edge =================
+  // "Enable to turn off semantic unit glyph marks or tags as I called them while reading a book in readfeed put it on the rail in the image attached
+  //  and maks the rail go end to end"
+  // GLYPHS: an orb on RAIL (rail 1, the rail of Pronoun seek and Bubble letters) hides the glyph marks while reading: the clause stack's brackets,
+  // the phrases' brackets (or arches), their tags, and — when FRAME — the sentence frame and its stop. A second tap brings them back. The Menu's
+  // "Marks in the clause stack" choice is kept underneath, untouched. Lit orb = marks showing.
+  // RAILFULL: a rail comes out across the whole width of the screen, edge to edge (FULL false: as long as its orbs, as before).
+  var GLYPHS = { ON: true, KEY: "readfeed-glyphs-off", RAIL: "rail-1", FRAME: true, LABEL: "Glyph marks", MSG: on => on ? "glyph marks showing" : "glyph marks hidden" };
+  var RAILFULL = { ON: true, FULL: true };
+  { const st = document.createElement("style"), X = "body.gl-off #rd-one .o-sent.o-stack";
+    st.textContent = X + " .oc::before, " + X + " .oc::after, " + X + " .op::before { content: none !important; }" +
+      X + " .op { border-top-color: transparent !important; background: none !important; }" +
+      (GLYPHS.FRAME ? X + " { border-color: transparent !important; background: none !important; box-shadow: none !important; } " + X + "::after { display: none !important; }" : "");
+    document.head.appendChild(st); }
+  function glyphsOn() { return !document.body.classList.contains("gl-off"); }
+  function setGlyphs(on) { if (on === undefined) on = !glyphsOn(); document.body.classList.toggle("gl-off", !on);
+    try { localStorage.setItem(GLYPHS.KEY, on ? "0" : "1"); } catch (err) { /* private mode */ }
+    const b = document.getElementById("glyph-btn"); if (b) b.setAttribute("aria-pressed", on ? "true" : "false"); return on; }
+  if (GLYPHS.ON) {
+    const b = document.createElement("button"); b.id = "glyph-btn"; b.type = "button"; b.setAttribute("aria-label", GLYPHS.LABEL); b.title = GLYPHS.LABEL; b.style.display = "none";
+    b.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 4.5H1.8v8h1.4M12.8 4.5h1.4v8h-1.4"/><path d="M4.8 7V5.2h6.4V7"/><rect x="4.2" y="9.6" width="2" height="2" fill="currentColor" stroke="none"/></svg>';
+    document.body.appendChild(b); b.addEventListener("click", () => { const on = setGlyphs(); try { popup(GLYPHS.MSG(on), null); } catch (err) { /* no popup */ } });
+    let off = false; try { off = localStorage.getItem(GLYPHS.KEY) === "1"; } catch (err) { /* nothing saved */ } setGlyphs(!off);
+    const R = RAILS.LIST.find(r => r.id === GLYPHS.RAIL) || RAILS.LIST[0]; if (R && !R.tools.includes("glyph-btn")) R.tools.push("glyph-btn");
+    try { railSync(); } catch (err) { /* rails later */ } }
+  if (RAILFULL.ON) { const railShow158 = railShow;
+    railShow = function (id) { const r = railShow158.apply(this, arguments); const el = rails.els.get(id); if (el && rails.open === id && RAILFULL.FULL) el.style.width = innerWidth + "px"; return r; }; }
+  Object.assign(window.__lexicon, { GLYPHS, setGlyphs, RAILFULL, railShow });
+  Object.defineProperty(window.__lexicon, "glyphs", { configurable: true, get: () => glyphsOn() });
+  // ================= end of round 187 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
