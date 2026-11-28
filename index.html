@@ -18306,6 +18306,91 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { AUTOGO, RDAUTO, setAutoTimes, setHoldAuto, raStart, raStop });
   Object.defineProperty(window.__lexicon, "ra", { configurable: true, get: () => ({ on: ra.on, enabled: ra.enabled, plays: ra.plays, mode: ra.mode, where: ra.where }) });   // read live (Object.assign would copy a getter's value once)
   Object.defineProperty(window.__lexicon, "autoTimes", { configurable: true, get: () => autoTimes });
+  // ================= round 177 (Readfeed 151; Jordan, 2026-11-28 00:26, by voice): beats and breath =================
+  // "could we add beats to Readfeed? Count stress syllables rather than all syllables?" / "Second, breath. The reader chunks text into breath groups
+  // at commas, clause edges, at sentence ends, and pause longer at strong breaks. The way a performer does? Could we represent that as well?"
+  //  · PACE (Menu): the reading pace counts BEATS, the stressed syllables, or every SYLLABLE, as before. A beat is estimated by rule, not looked up
+  //    in a pronouncing dictionary: a content word carries one beat, a long word one more for each three syllables past the first, and the small
+  //    words of the grammar (FUNC: the, of, and, is, it, …) carry none, as they are said unstressed in running speech. Each unit keeps its own
+  //    pace (KEY); the first time beats are chosen, the pace starts at the syllables pace × PER_SYL, so the speed stays the same. The Weaver's
+  //    mini reader still counts syllables: it is handed the pace as syllables a minute (beats ÷ PER_SYL). The voice's pace is measured in the unit chosen.
+  //  · BREATH (Menu): a pause after each break, as a performer breathes: a comma; a clause edge (; : — or, after CLAUSE_RUN words with no break,
+  //    a joining word such as "and", "which", "because"); a sentence's end, longest. LIGHT halves the pauses; the pauses shorten as the pace
+  //    quickens (× the unit's usual pace ÷ the pace, within SCALE). Auto roll and the held → stop at each break; the serpent spreads a line's
+  //    pauses over its line. While the voice reads, it breathes for itself: no pauses are added.
+  var PACE = { UNIT: "beats", KEY: "readfeed-pace-unit", PER_SYL: 0.42, LABEL: "Reading pace counts",
+    CHOICES: [["beats", "beats: the stressed syllables"], ["syllables", "every syllable"]],
+    NAMES: { beats: ["bpm", "beats a minute", "beats/min"], syllables: ["spm", "syllables a minute", "syl/min"] },
+    BEATS: { V: 140, STEPS: [85, 140, 200, 285], MIN: 30, MAX: 600, KEY: "readfeed-serpent-bpm", PX: 1.25, STEP: 5 },
+    MSG: u => u === "beats" ? "the pace counts beats: stressed syllables" : "the pace counts every syllable",
+    FUNC: ("a an the and or but nor of to in on at by for from with as if so than that is am are was were be been being has have had do does did " +
+      "shall will would should can could may might must i me my you your he him his she her it its we us our they them their there who whom which " +
+      "whose o oh into onto upon unto thee thou thy thine ye").split(" ") };
+  var BREATH = { MODE: "full", KEY: "readfeed-breath", LABEL: "Breath: a pause at each break",
+    CHOICES: [["full", "full: commas, clause edges, sentence ends"], ["light", "light: half the pauses"], ["off", "off: as before, no breath pauses"]],
+    MS: { comma: 240, clause: 380, join: 150, sentence: 600 }, LIGHT: 0.5, CLAUSE_RUN: 5, SCALE: [0.5, 1.6],
+    JOIN: "and but or yet so because which who whom whose where when while although though since unless until whereas".split(" "),
+    MSG: m => m === "off" ? "breath off: paced as before" : m === "light" ? "breath: light pauses at the breaks" : "breath: a pause at each break" };
+  const pcSyl = { V: SPM.V, STEPS: SPM.STEPS.slice(), MIN: SPM.MIN, MAX: SPM.MAX, KEY: SPM.KEY, PX: RDAUTO.PX, STEP: RDAUTO.STEP, VMIN: VSYNC.MIN, VMAX: VSYNC.MAX };
+  const pcBeat = Object.assign({}, PACE.BEATS, { STEPS: PACE.BEATS.STEPS.slice(), VMIN: Math.round(VSYNC.MIN * PACE.PER_SYL), VMAX: Math.round(VSYNC.MAX * PACE.PER_SYL) });
+  const pc = { unit: "syllables", breath: BREATH.MODE, sylV: spm.v }, pcFunc = new Set(PACE.FUNC), pcJoin = new Set(BREATH.JOIN), syl0 = syllables, sylOf176 = sylOf, raDelay176 = raDelay, rnTime176 = rnTime;
+  function beats(word) {                                     // the stressed syllables of a word, by rule
+    const raw = String(word || "").toLowerCase().replace(/’/g, "'"); if (raw.indexOf("-") > 0) return raw.split("-").reduce((n, p) => n + beats(p), 0);
+    const w = raw.replace(/[^a-z']/g, ""); if (!w.replace(/'/g, "")) return /\d/.test(raw) ? 1 : 0;
+    if (!/n't$/.test(w) && pcFunc.has(w.replace(/'.*$/, ""))) return 0;
+    return 1 + Math.floor((syl0(w.replace(/'/g, "")) - 1) / 3);
+  }
+  syllables = function (word) { return pc.unit === "beats" ? beats(word) : syl0(word); };   // the unit the pace counts (the voice's measure too)
+  function brAfter(t) { const x = String(t || "").replace(/["'’”)\]»]+$/, ""); return /[.!?…]$/.test(x) ? "sentence" : /[;:—–]$/.test(x) ? "clause" : /,$/.test(x) ? "comma" : ""; }
+  function brMs(ms) { const f = Math.max(BREATH.SCALE[0], Math.min(BREATH.SCALE[1], SPM.V / Math.max(1, spm.v))); return ms * f * (pc.breath === "light" ? BREATH.LIGHT : 1); }
+  function brOn() { return pc.breath !== "off" && !document.body.classList.contains("aloud-on"); }
+  function brPause(ws) {                                     // the breath taken through a run of words, in ms
+    if (!brOn()) return 0; let ms = 0, run = 0;
+    ws.forEach((w, i) => { const t = w.textContent || "";
+      if (i > 0 && run >= BREATH.CLAUSE_RUN && pcJoin.has(t.toLowerCase().replace(/[^a-z]/g, ""))) { ms += BREATH.MS.join; run = 0; }
+      run++; const k = brAfter(t); if (k) { ms += BREATH.MS[k]; run = 0; } });
+    return ms ? brMs(ms) : 0;
+  }
+  sylOf = function (ws) { const n = sylOf176(ws), p = brPause(ws); return p ? n + p * Math.max(1, spm.v) / 60000 : n; };   // a pause, as so many beats at the pace
+  raDelay = function () { if (!brOn()) return raDelay176(); const ws = raWords(); return Math.max(RDAUTO.MIN_MS, (ws.length ? sylOf(ws) : 1) * 60000 / Math.max(1, spm.v)); };
+  rnTime = function (syl) { return rnTime176(pc.unit === "beats" ? syl * PACE.PER_SYL : syl); };
+  function paceUnit(u, quiet) {
+    u = u === "syllables" ? "syllables" : "beats"; const P = u === "beats" ? pcBeat : pcSyl;
+    if (pc.unit === "syllables") pc.sylV = spm.v;
+    Object.assign(SPM, { V: P.V, STEPS: P.STEPS.slice(), MIN: P.MIN, MAX: P.MAX, KEY: P.KEY }); RDAUTO.PX = P.PX; RDAUTO.STEP = P.STEP; VSYNC.MIN = P.VMIN; VSYNC.MAX = P.VMAX;
+    let v = NaN; try { const t = localStorage.getItem(P.KEY); if (t !== null) v = +t; } catch (err) { /* nothing saved */ }
+    if (!(v >= P.MIN && v <= P.MAX)) v = u === "beats" ? Math.round(pc.sylV * PACE.PER_SYL) : P.V;
+    pc.unit = u; spm.v = Math.round(Math.max(P.MIN, Math.min(P.MAX, v))); vsy.v = 0; vsy.w = null;
+    try { localStorage.setItem(PACE.KEY, u); } catch (err) { /* private mode */ }
+    paceSync(); try { rmLabel(); } catch (err) { /* the menu is not made yet */ } if (!quiet) popup(PACE.MSG(u) + " · " + spm.v + " " + PACE.NAMES[u][1], null); return u;
+  }
+  function setBreath(m) { pc.breath = ["full", "light", "off"].indexOf(m) >= 0 ? m : "full"; try { localStorage.setItem(BREATH.KEY, pc.breath); } catch (err) { /* private mode */ }
+    paceSync(); popup(BREATH.MSG(pc.breath), null); return pc.breath; }
+  function paceSync() { [["paceunit", pc.unit], ["breath", pc.breath]].forEach(([a, v]) => document.querySelectorAll("[data-" + a + "]").forEach(b => { const on = b.dataset[a] === v;
+    b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); })); }
+  { const rfSpm = window.ReadfeedSpm;                        // the Weaver's mini reader counts syllables: it is given (and gives) syllables a minute
+    let wv = null;                                           // the Weaver's own number, kept while the pace is the one it set (no rounding drift)
+    window.ReadfeedSpm = d => { if (pc.unit !== "beats") return rfSpm(d); if (d && +d.v > 0) { spmSet(+d.v * PACE.PER_SYL); wv = { v: Math.round(+d.v), b: spm.v }; }
+      return { v: wv && wv.b === spm.v ? wv.v : Math.round(spm.v / PACE.PER_SYL), min: pcSyl.MIN, max: pcSyl.MAX, unit: "syllables", beats: spm.v }; }; }
+  const pcName = x => String(x).replace(/syllables a minute/g, PACE.NAMES[pc.unit][1]).replace(/ spm\b/g, " " + PACE.NAMES[pc.unit][0]).replace(/syl\/min/g, PACE.NAMES[pc.unit][2]);
+  RMARK.LABEL = (f => (on, two, v) => pcName(f(on, two, v)))(RMARK.LABEL);
+  RMTAP.SWIRL.MSG = (f => v => pcName(f(v)))(RMTAP.SWIRL.MSG);
+  RDAUTO.MSG_ON = (f => v => pcName(f(v)))(RDAUTO.MSG_ON); RDAUTO.MSG_PACE = (f => v => pcName(f(v)))(RDAUTO.MSG_PACE);
+  if (RDNAV && RDNAV.T && RDNAV.T.whole) RDNAV.T.whole = (f => (t, v) => pcName(f(t, v)))(RDNAV.T.whole);
+  { let u = PACE.UNIT, b = BREATH.MODE; try { const x = localStorage.getItem(PACE.KEY), y = localStorage.getItem(BREATH.KEY); if (x === "beats" || x === "syllables") u = x; if (y === "full" || y === "light" || y === "off") b = y; } catch (err) { /* nothing saved */ }
+    pc.breath = b; if (u === "beats") paceUnit("beats", true); }
+  if (sheet) {                                               // Menu: what the pace counts; the breath at the breaks
+    const mk = (label, attr, choices) => { const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = label;
+      const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", label);
+      choices.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset[attr] = String(k); b.textContent = t; box.appendChild(b); });
+      sheet.appendChild(lab); sheet.appendChild(box); return box; };
+    mk(PACE.LABEL, "paceunit", PACE.CHOICES).addEventListener("click", e => { const b = e.target.closest("[data-paceunit]"); if (b) paceUnit(b.dataset.paceunit); });
+    mk(BREATH.LABEL, "breath", BREATH.CHOICES).addEventListener("click", e => { const b = e.target.closest("[data-breath]"); if (b) setBreath(b.dataset.breath); });
+    paceSync();
+  }
+  Object.assign(window.__lexicon, { PACE, BREATH, beats, paceUnit, setBreath, brPause, raDelayNow: () => raDelay() });
+  Object.defineProperty(window.__lexicon, "pace", { configurable: true, get: () => ({ unit: pc.unit, breath: pc.breath, v: spm.v, name: PACE.NAMES[pc.unit][1] }) });
+  // ================= end of round 177 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
