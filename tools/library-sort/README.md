@@ -82,3 +82,11 @@ a pool of units by meaning and to name each unit's meaning. A near guess: a word
 WordNet 3.0 Copyright 2006 by Princeton University; its license is kept in the file's head.
 
     NLTK_DATA=/path/to/private/nltk_data python3 -I senses.py /path/to/private/nltk_data ../../android/app/src/main/assets/works/library-words.units.gzt ../../android/app/src/main/assets/works/library-senses.units.gzt
+
+## speakers.py (Readfeed 147)
+Who speaks each sentence, for the Weaver's speaker filter (a book, or a series across books):
+`python3 -I speakers.py <works dir> <books.json> <works dir>/library-speakers.units.gzt`
+- plays: a paragraph opening with a name and a stop is that name's speech (short names, "Ham.", are given the book's longest name they begin);
+- scripture (verses "11:4 …"): "X said unto them, …" gives the rest of the verse to X and the speech runs on until a verse turns to telling;
+- prose: the words in quotation marks, named by the paragraph's own "said X" / "X said" outside them; unnamed speech stays unnamed.
+A sentence goes to a speaker when the speech is most of it (or ends it); name forms merge ("Holmes" into "Sherlock Holmes"). 703 books: 641 prose, 59 plays, 3 scripture; 5,200 speakers.
