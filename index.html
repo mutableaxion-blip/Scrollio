@@ -18391,6 +18391,71 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { PACE, BREATH, beats, paceUnit, setBreath, brPause, raDelayNow: () => raDelay() });
   Object.defineProperty(window.__lexicon, "pace", { configurable: true, get: () => ({ unit: pc.unit, breath: pc.breath, v: spm.v, name: PACE.NAMES[pc.unit][1] }) });
   // ================= end of round 177 =================
+  // ================= round 181 (Readfeed 153; Jordan, 2026-11-28 03:14): clause stacks =================
+  // "I really like how clauses look stacked together like that i wish for that to be a new way to read wrapped in a sentence symbol grammar box with punctuation
+  // a new way to view sentences on Readfeed but make sure those clauses are dead center"
+  // CLSTACK (Menu): in a whole work's one-sentence view the sentence stands as a stack of its clauses, one clause to a line, every line dead center, inside the
+  // glyph grammar's sentence frame (a closed box; the bottom-right corner is the stop: a dot for a statement, ? for a question, ! for an exclamation; a fragment,
+  // with no stop, keeps its frame open). A clause too wide for the line shrinks to fit (down to MIN of the size), and only past that wraps; a stack too tall for
+  // the view grows smaller as a whole (down to TALL_MIN). Clauses are found by rule, a near guess: a break after , ; : — and before a joining word (because,
+  // which, although …) or a relative "that". The words are the same words (rolling, the serpent and the beam light them as before). FLOW: the sentence as before.
+  var CLSTACK = { ON: true, KEY: "readfeed-one-stack", DEFAULT: "stack", MIN: 0.6, TALL: 0.66, TALL_MIN: 0.6, PAD: [14, 24],
+    LABEL: "A sentence in a whole work", CHOICES: [["stack", "clause stack: one clause a line, centred, in its frame"], ["flow", "flowing, as before"]],
+    MSG: m => m === "stack" ? "sentences stand as clause stacks" : "sentences flow as before",
+    JOIN: "because although though if unless until when whenever while whereas since which who whom whose where wherever whether lest".split(" "),
+    SMALL: "the a an this that these those my your his her its our their of to in on at by for from with and but or".split(" "),
+    AFTER_THAT: "is am are was were be been has have had do does did will would shall should can could may might must i you he she it we they there the a an this his her their my our".split(" ") };
+  const csJoin = new Set(CLSTACK.JOIN), csSmall = new Set(CLSTACK.SMALL), csAfter = new Set(CLSTACK.AFTER_THAT);
+  let csMode = CLSTACK.DEFAULT; try { const v = localStorage.getItem(CLSTACK.KEY); if (v === "stack" || v === "flow") csMode = v; } catch (err) { /* nothing saved */ }
+  { const st = document.createElement("style"); st.textContent =
+    "#rd-one .o-sent.o-stack { width: fit-content; max-width: calc(100% - 28px); box-sizing: border-box; position: relative; padding: " + CLSTACK.PAD[0] + "px " + CLSTACK.PAD[1] + "px; border: 1.5px solid color-mix(in srgb, var(--rd-ink, #2a1a12) 50%, transparent); border-radius: 4px; }" +
+    "#rd-one .o-sent.o-stack .oc { display: block; text-align: center; white-space: nowrap; }" +
+    "#rd-one .o-sent.o-stack .oc + .oc { margin-top: .12em; }" +
+    "#rd-one .o-sent.o-stack::after { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; font: 800 11px/1 system-ui, sans-serif; color: var(--rd-page, #f9dfc8); background: color-mix(in srgb, var(--rd-ink, #2a1a12) 78%, transparent); border-radius: 50%; }" +
+    "#rd-one .o-sent.o-stack[data-stop='.']::after { content: ''; width: 9px; height: 9px; right: -5px; bottom: -5px; }" +
+    "#rd-one .o-sent.o-stack[data-stop='?']::after { content: '?'; width: 17px; height: 17px; right: -9px; bottom: -9px; }" +
+    "#rd-one .o-sent.o-stack[data-stop='!']::after { content: '!'; width: 17px; height: 17px; right: -9px; bottom: -9px; }" +
+    "#rd-one .o-sent.o-stack[data-stop=''] { border-right-style: dashed; border-bottom-style: dashed; }";
+    document.head.appendChild(st); }
+  function csBreak(prev, w, next) {                              // does a clause begin at the word w?
+    if (!prev) return false; const pt = prev.textContent, lw = w.textContent.toLowerCase().replace(/[^a-z']/g, "");
+    if (/[,;:—–]["'’”)\]]*\s*$/.test(pt + rrTail(prev))) return true;
+    if (csJoin.has(lw)) return true;
+    if (lw === "that" && next) { const pl = pt.toLowerCase().replace(/[^a-z']/g, ""), nl = next.textContent.toLowerCase().replace(/[^a-z']/g, ""); return !csSmall.has(pl) && csAfter.has(nl); }
+    return false; }
+  function csStop(txt) { const t = txt.replace(/["'’”)\]»\s]+$/, ""); return /\?$/.test(t) ? "?" : /!$/.test(t) ? "!" : /[.…]$/.test(t) ? "." : ""; }
+  function csStack() {
+    const el = one.sent; if (!el) return; el.style.fontSize = "";
+    if (csMode !== "stack" || !CLSTACK.ON || !el.querySelector(".ow")) { el.classList.remove("o-stack"); return; }
+    const nodes = [...el.childNodes], ws = nodes.filter(n => n.nodeType === 1 && n.classList.contains("ow")), groups = [[]]; let wi = 0;
+    nodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains("ow")) { if (wi > 0 && csBreak(ws[wi - 1], n, ws[wi + 1]) && groups[groups.length - 1].length) groups.push([]); wi++; } groups[groups.length - 1].push(n); });
+    el.textContent = ""; el.classList.add("o-stack"); el.dataset.stop = csStop(groups.map(g => g.map(n => n.textContent).join("")).join(""));
+    groups.forEach(g => { while (g.length && g[0].nodeType === 3 && !g[0].textContent.trim()) g.shift(); const l = document.createElement("span"); l.className = "oc"; g.forEach(n => l.appendChild(n));
+      if (l.lastChild && l.lastChild.nodeType === 3) l.lastChild.textContent = l.lastChild.textContent.replace(/\s+$/, ""); el.appendChild(l); });
+    csFit();
+  }
+  function csFit() {                                             // each clause on its own line: shrink a wide one to fit; a stack too tall shrinks as a whole
+    const el = one.sent; if (!el || !el.classList.contains("o-stack")) return; const host = one.el.clientWidth, maxw = Math.min(640, host - 28) - 2 * CLSTACK.PAD[1] - 12;
+    const fit = () => el.querySelectorAll(".oc").forEach(l => { l.style.fontSize = ""; l.style.whiteSpace = ""; const w = l.scrollWidth; if (w <= maxw) return; const f = maxw / w;
+      if (f >= CLSTACK.MIN) l.style.fontSize = (f * 100).toFixed(1) + "%"; else { l.style.fontSize = (CLSTACK.MIN * 100) + "%"; l.style.whiteSpace = "normal"; } });
+    fit(); let k = 1; const room = one.el.clientHeight * CLSTACK.TALL;
+    while (el.offsetHeight > room && k > CLSTACK.TALL_MIN) { k -= 0.06; el.style.fontSize = (k * 100).toFixed(0) + "%"; fit(); }
+  }
+  oneRender = (f => function () { const k0 = one.key; const r = f.apply(this, arguments); if (one.key !== k0 || (csMode === "stack") !== one.sent.classList.contains("o-stack")) csStack(); return r; })(oneRender);
+  addEventListener("resize", () => { if (oneOn()) csFit(); });
+  { let was = document.body.classList.contains("rolling"), t = 0; new MutationObserver(() => { const r = document.body.classList.contains("rolling"); if (r === was) return; was = r; clearTimeout(t); t = setTimeout(() => { if (oneOn()) csFit(); }, 30); }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }   /* rolling widens the gaps between words: fit again */
+  function setStack(m) { csMode = m === "flow" ? "flow" : "stack"; try { localStorage.setItem(CLSTACK.KEY, csMode); } catch (err) { /* private mode */ }
+    document.querySelectorAll("[data-onestack]").forEach(b => { const on = b.dataset.onestack === csMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    if (one.sent) { one.key = ""; try { oneRender(); } catch (err) { /* not in a work */ } } popup(CLSTACK.MSG(csMode), null); return csMode; }
+  if (sheet && CLSTACK.ON) {
+    const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = CLSTACK.LABEL;
+    const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", CLSTACK.LABEL);
+    CLSTACK.CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.onestack = k; b.textContent = t; const on = k === csMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); box.appendChild(b); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-onestack]"); if (b) setStack(b.dataset.onestack); });
+    sheet.appendChild(lab); sheet.appendChild(box); }
+  Object.assign(window.__lexicon, { CLSTACK, setStack, csStack });
+  Object.defineProperty(window.__lexicon, "stack", { configurable: true, get: () => ({ mode: csMode, on: !!(one.sent && one.sent.classList.contains("o-stack")), lines: one.sent ? [...one.sent.querySelectorAll(".oc")].map(l => l.textContent) : [], stop: one.sent ? one.sent.dataset.stop : null }) });
+  // ================= end of round 181 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
