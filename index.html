@@ -18660,6 +18660,106 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { GLYPHS, setGlyphs, RAILFULL, railShow });
   Object.defineProperty(window.__lexicon, "glyphs", { configurable: true, get: () => glyphsOn() });
   // ================= end of round 187 =================
+  // ================= round 188 (Readfeed 159; Jordan, 2026-11-28 05:02 / 05:11): rails along both sides, by job =================
+  // "make duplicate rails and fill up the whole sides of the screen with existing rail buttons organized by function make the roll button its own rail
+  //  and unpack it a bit" / "The rails must be identical to the orignals in style and varry in the buttons they hold"
+  // RAILS2: more rails, each the same rail as rail 1 (the same metal, sliver, carving and orbs); only the buttons differ. Each line in LIST is a rail:
+  // its edge, its first place on the edge, its buttons. The Roll rail unpacks the roll button: back a sentence, back a run, roll, on a run, on a
+  // sentence, slower, faster. A button on these rails is a copy: it stays where it was too (MOVE: the Menu's "Buttons on the rails" can move them off
+  // the bars instead). While reading a book, a rail holds only the buttons that work in a book (READ_NOT); in the feed, only those that work there
+  // (FEED_NOT); a rail with none hides its sliver.
+  var RAILS2 = { ON: true, KEY: "readfeed-rails-move", MOVE: false,
+    LIST: [
+      { id: "rail-roll", name: "Roll", side: "l", at: 0.13, tools: ["rr-sent-back", "rr-run-back", "roll-btn", "rr-run-fwd", "rr-sent-fwd", "rr-slower", "rr-faster"] },
+      { id: "rail-lens", name: "Lenses", side: "l", at: 0.62, tools: ["inspect-btn", "tense-btn", "mood-btn", "facet-btn", "grammar-btn"] },
+      { id: "rail-find", name: "Find and go", side: "r", at: 0.13, tools: ["rr-toc", "search-btn", "qnav-btn", "nest-btn"] },
+      { id: "rail-listen", name: "Listen", side: "r", at: 0.33, tools: ["rr-aloud", "rr-vol", "aloud-btn"] },
+      { id: "rail-make", name: "Make", side: "r", at: 0.53, tools: ["rr-write", "poke-btn", "edit-btn"] }],
+    READ_NOT: ["poke-btn", "edit-btn", "nest-btn", "search-btn", "qnav-btn", "tense-btn", "mood-btn", "facet-btn", "grammar-btn", "aloud-btn", "view-btn"],
+    FEED_NOT: ["rr-sent-back", "rr-run-back", "rr-run-fwd", "rr-sent-fwd", "rr-toc", "rr-aloud", "rr-vol", "rr-write"],
+    MOVE_LABEL: "Buttons on the rails", MOVE_CHOICES: [["copy", "copies: they stay where they were too"], ["move", "moved: only on the rails"]],
+    T: { needBook: "open a book to step through it", pace: w => "pace · " + w + " wpm" } };
+  if (RAILS.ON && RAILS2.ON) {
+    const ic = d => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+    const inBook = () => !rd.el.hidden;
+    const paceStep = dir => { let S = [140, 220, 320, 450]; try { S = AUTO.SPEEDS; } catch (err) { /* defaults */ }
+      let cur = 220; try { cur = autoWpm; } catch (err) { /* default */ }
+      const next = dir > 0 ? (S.find(v => v > cur) || S[S.length - 1]) : ([...S].reverse().find(v => v < cur) || S[0]);
+      try { setAutoSpeed(next); } catch (err) { /* no auto */ } try { rmLabel(); } catch (err) { /* no mark */ } try { popup(RAILS2.T.pace(next), null); } catch (err) { /* no popup */ } return next; };
+    const step = (fn, dir) => () => { if (!inBook()) { try { popup(RAILS2.T.needBook, null); } catch (err) { /* no popup */ } return; } fn(dir); };
+    const head = sel => () => rd.el.querySelector(".rd-h " + sel);
+    const P = {                                              // the proxies: hidden buttons the rails' orbs press (label, icon, what a tap does)
+      "rr-sent-back": ["Back a sentence", ic('<path d="M3.5 3v10M12.5 3.5L6 8l6.5 4.5z"/>'), step(d => rrSentence(d), -1)],
+      "rr-run-back": ["Back a run", ic('<path d="M10.5 3.5L5 8l5.5 4.5z"/>'), step(d => rrStep(d), -1)],
+      "rr-run-fwd": ["On a run", ic('<path d="M5.5 3.5L11 8l-5.5 4.5z"/>'), step(d => rrStep(d), 1)],
+      "rr-sent-fwd": ["On a sentence", ic('<path d="M12.5 3v10M3.5 3.5L10 8l-6.5 4.5z"/>'), step(d => rrSentence(d), 1)],
+      "rr-slower": ["Slower", ic('<path d="M3.5 8h9"/>'), () => paceStep(-1)],
+      "rr-faster": ["Faster", ic('<path d="M3.5 8h9M8 3.5v9"/>'), () => paceStep(1)],
+      "rr-toc": ["Contents", ic('<path d="M3 4h10M3 8h10M3 12h10"/>'), () => { const t = rd.el.querySelector(".rd-h .rd-t"); if (t) t.click(); }, null],
+      "rr-aloud": ["Read the book aloud", null, () => { const b = head(".rd-aloud")(); if (b) b.click(); }, ".rd-aloud"],
+      "rr-vol": ["Volume", null, () => { const b = head(".rd-vol")(); if (b) b.click(); }, ".rd-vol"],
+      "rr-write": ["Entrance (the quill)", null, () => { const b = head(".rd-enter")(); if (b) b.click(); }, ".rd-enter"] };
+    Object.keys(P).forEach(id => { if (document.getElementById(id)) return; const [lab, icon, fn, from] = P[id];
+      const b = document.createElement("button"); b.id = id; b.type = "button"; b.setAttribute("aria-label", lab); b.title = lab; b.style.display = "none";
+      b.innerHTML = icon || ic('<circle cx="8" cy="8" r="4"/>'); if (from) { b.dataset.from = from; b.hidden = true; }
+      b.addEventListener("click", fn); document.body.appendChild(b); });
+    const heads = () => document.querySelectorAll("button[data-from]").forEach(b => {   // the book's own header buttons, made when the book opens: copy each one's face
+      const src = rd.el.querySelector(".rd-h " + b.dataset.from); b.hidden = !src; if (!src) return; b.innerHTML = src.innerHTML;
+      const p = src.getAttribute("aria-pressed"); if (p) b.setAttribute("aria-pressed", p); else b.removeAttribute("aria-pressed");
+      if (!src._rr) { src._rr = 1; new MutationObserver(() => heads()).observe(src, { attributes: true, attributeFilter: ["aria-pressed"] }); } });
+    heads();
+    const metal = (RAILS.LIST[0] && RAILS.LIST[0].metal) || ["#ffe6cf", "#e2a06e", "#94532a"];
+    const railTools159 = railTools;                          // what a rail holds just now: the feed's or the book's buttons
+    railTools = function (r) { const book = inBook(); return railTools159(r).filter(o => r.id === "rail-1" || !(book ? RAILS2.READ_NOT : RAILS2.FEED_NOT).includes(o.id)); };
+    RAILS2.LIST.forEach(d => {                               // a new rail: made exactly as round 117 makes rail 1
+      if (RAILS.LIST.some(r => r.id === d.id)) return; const r = { id: d.id, side: d.side, tools: d.tools.slice(), metal: metal.slice(), at: d.at, name: d.name }; RAILS.LIST.push(r);
+      const t = document.createElement("button"); t.type = "button"; t.className = "rail-tab"; t.dataset.rail = r.id; t.dataset.side = r.side === "r" ? "r" : "l"; t.setAttribute("aria-expanded", "false");
+      t.style.setProperty("--m0", r.metal[0]); t.style.setProperty("--m1", r.metal[1]); t.style.setProperty("--m2", r.metal[2]);
+      const el = document.createElement("div"); el.className = "rail"; el.dataset.rail = r.id; el.dataset.side = t.dataset.side;
+      el.innerHTML = '<div class="b-scroll"><div class="b-in"><div class="b-rail"><i class="e"></i><i class="m"></i><i class="e r"></i></div></div></div>';
+      document.body.append(t, el); rails.tabs.set(r.id, t); rails.els.set(r.id, el);
+      t.addEventListener("click", () => { if (EDGE_READY && edgeSwallow(t)) return; railToggle(r.id); });
+      if (EDGE_READY) edgeBind(t);
+      el.addEventListener("pointerdown", e => { railIdle(); const it = e.target.closest(".b-it"); if (!it) return; const o = document.getElementById(it.dataset.for); if (o) o.dispatchEvent(new PointerEvent("pointerdown", { bubbles: false })); });
+      ["pointerup", "pointercancel"].forEach(ty => el.addEventListener(ty, e => { const it = e.target.closest && e.target.closest(".b-it"), o = it && document.getElementById(it.dataset.for); if (o) o.dispatchEvent(new PointerEvent(ty, { bubbles: false })); }));
+      el.addEventListener("click", e => { const it = e.target.closest(".b-it"); if (!it) return; const o = document.getElementById(it.dataset.for); if (o) o.click();
+        it.classList.toggle("lit", !!o && o.getAttribute("aria-pressed") === "true");
+        const keep = r.id === "rail-roll";                     // the Roll rail stays out while you step and change the pace
+        if (RAILS.HIDE_AFTER && !keep) setTimeout(() => railHide(), RAILS.HIDE_MS); else railIdle(); });
+      el.addEventListener("contextmenu", e => e.preventDefault()); });
+    // moving instead of copying: the buttons leave the bar and the book's header
+    { const st = document.createElement("style"), ids = []; RAILS2.LIST.forEach(d => d.tools.forEach(id => { if (!/^rr-/.test(id)) ids.push(id); }));
+      const hd = [".rd-aloud", ".rd-vol", ".rd-enter"];
+      st.textContent = ids.map(id => "body.rails-move #" + id + ", body.rails-move #bar .b-tool[data-for=\"" + id + "\"]").join(", ") + ", " + hd.map(c => "body.rails-move #reader .rd-h " + c).join(", ") + " { display: none !important; }";
+      document.head.appendChild(st); }
+    let mv = RAILS2.MOVE; try { const v = localStorage.getItem(RAILS2.KEY); if (v) mv = v === "move"; } catch (err) { /* nothing saved */ }
+    document.body.classList.toggle("rails-move", mv);
+    window.__lexicon.setRailsMove = m => { mv = m === "move" || m === true; document.body.classList.toggle("rails-move", mv); try { localStorage.setItem(RAILS2.KEY, mv ? "move" : "copy"); } catch (err) { /* private mode */ }
+      if (sheet) sheet.querySelectorAll("[data-railmove]").forEach(b => b.setAttribute("aria-checked", (b.dataset.railmove === "move") === mv ? "true" : "false")); return mv; };
+    if (sheet) { const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = RAILS2.MOVE_LABEL;
+      const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", RAILS2.MOVE_LABEL);
+      RAILS2.MOVE_CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.railmove = k; b.textContent = t; b.setAttribute("aria-checked", (k === "move") === mv ? "true" : "false"); box.appendChild(b); });
+      box.addEventListener("click", e => { const b = e.target.closest("[data-railmove]"); if (b) window.__lexicon.setRailsMove(b.dataset.railmove); });
+      sheet.appendChild(lab); sheet.appendChild(box); }
+    // into a book and out again: each rail shows what it holds there
+    new MutationObserver(() => { if (rails.open) railHide(true); heads(); railSync(); }).observe(rd.el, { attributes: true, attributeFilter: ["hidden"] });
+    const railShow159 = railShow; railShow = function (id) { heads(); return railShow159.apply(this, arguments); };
+    railSync(); }
+  // ONELINE (Jordan, 04:54: "a single clause never be split between two or more lines instead let it scoll and scrub off screen on one line only"):
+  // in the clause stack a clause too wide even at CLSTACK.MIN stays on its one line at MIN and scrolls under a finger (it used to wrap).
+  var ONELINE = { ON: true };
+  if (ONELINE.ON) {
+    const st = document.createElement("style"); st.textContent = "#rd-one .o-sent.o-stack .oc.o-scrub { white-space: nowrap !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; } #rd-one .o-sent.o-stack .oc.o-scrub::-webkit-scrollbar { display: none; }";
+    document.head.appendChild(st);
+    csFit = function () {
+      const el = one.sent; if (!el || !el.classList.contains("o-stack")) return; const host = one.el.clientWidth, maxw = Math.min(640, host - 28) - 2 * CLSTACK.PAD[1] - 12;
+      const fit = () => el.querySelectorAll(".oc").forEach(l => { l.style.fontSize = ""; l.style.whiteSpace = ""; l.classList.remove("o-scrub"); l.style.maxWidth = ""; const w = l.scrollWidth; if (w <= maxw) return; const f = maxw / w;
+        if (f >= CLSTACK.MIN) l.style.fontSize = (f * 100).toFixed(1) + "%"; else { l.style.fontSize = (CLSTACK.MIN * 100) + "%"; l.classList.add("o-scrub"); l.style.maxWidth = maxw + "px"; } });
+      fit(); let k = 1; const room = one.el.clientHeight * CLSTACK.TALL;
+      while (el.offsetHeight > room && k > CLSTACK.TALL_MIN) { k -= 0.06; el.style.fontSize = (k * 100).toFixed(0) + "%"; fit(); } };
+    try { csFit(); } catch (err) { /* not stacked */ } }
+  Object.assign(window.__lexicon, { RAILS2, railShow });
+  // ================= end of round 188 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
