@@ -6635,7 +6635,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!wr.frame || e.source !== wr.frame.contentWindow) return; const m = e.data; if (!m || m.rf !== 1) return;
     if (Array.isArray(m.docs)) wr.docs = m.docs; if (m.doc !== undefined) wr.doc = m.doc;
     if (m.type === "ready") { wr.ready = true; wr.failed = false; clearTimeout(wr.readyT); wr.load.hidden = true; wrFlush(); }
-    else if (m.type === "done") { wr.queue.splice(0, wr.sent); wr.sent = 0; if (wr.queue.length) wrFlush(); }
+    else if (m.type === "done") { if (typeof m.token === "string" && m.token.indexOf("bulk") === 0) { cbDone(m); return; } wr.queue.splice(0, wr.sent); wr.sent = 0; if (wr.queue.length) wrFlush(); }   /* round 185: a copy sent in chunks answers for itself */
     else if (m.type === "source") wrChip(m);
     else if (m.type === "thaw") { wr.thaws++; if (wr.open && wr.ready && m.why !== "ready" && m.why !== "start") popup(WRITE.T.woke, null); }   // round 146: the page's own watch has woken it (said only once the page was up: a thaw while it loads is part of loading)
     else if (m.type === "full") { wr.fulls++; if (m.space) wr.rep = Object.assign(wr.rep || {}, { save: m.space }); if (wr.open) popup(WRITE.T.full, null); }
@@ -18550,6 +18550,58 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sheet.appendChild(lab); sheet.appendChild(box); }
   Object.assign(window.__lexicon, { BARTOP, setBarWriting });
   // ================= end of round 183 =================
+  // ================= round 185 (Readfeed 156; Jordan, 2026-11-28 03:53): whole sections and whole books to a writing page =================
+  // "Enable to copy whole sections and entire books from Readfeed into a single writing page document … with a click of some buttons"
+  // COPYBOOK: in a work's ☰ contents, ✎ at the end of every part copies that part (from its heading to the next part of the same rank or higher), and
+  // "✎ whole book" at the head copies the whole work. The writing page opens on a new document named after the book (and the part) and the text is set
+  // down in it paragraph by paragraph (verse keeps its lines), each paragraph marked with its book and place, as a sentence sent from Readfeed is.
+  // The text goes in CHUNK paragraphs at a time, each chunk waiting for the page's answer, the count shown as it goes. Very long books fill the writing
+  // page's save space faster: past WARN characters the copy says so before it starts (the page check on the quill's plaque shows the space).
+  var COPYBOOK = { ON: true, CHUNK: 120, WAIT_MS: 25000, READY_MS: 30000, WARN: 1500000, VERSE: 52,
+    T: { part: "Copy this part into a new writing page", whole: "✎ whole book to a new page", wholeAria: "Copy the whole book into a new writing page",
+      going: (t, p) => "copying “" + t + "” · " + p + "%", done: (n, t) => n + (n === 1 ? " paragraph" : " paragraphs") + " copied into the new page “" + t + "”",
+      big: n => "a long book (" + Math.round(n / 1000) + "k letters): it fills much of the writing page's save space", failed: "the copy stopped: the writing page did not answer", busy: "a copy is already on its way", none: "nothing to copy here" } };
+  const cb = { on: false, wait: null, n: 0 };
+  function cbDone(m) { const w = cb.wait; cb.wait = null; if (w) w(m); }
+  function cbParas(T, off) {                                 // a stretch of the book as paragraphs: blank lines part them; short lines (verse) keep their breaks
+    const out = [], re = /\S[\s\S]*?(?=\n\s*\n|$)/g; let m;
+    while ((m = re.exec(T))) { let raw = m[0].replace(/\s+$/, ""), base = m.index, lines = raw.split(/\n/);
+      if (lines.length > 1 && lines[0].trim().length < 60 && !/[.!?,;:"”’]$/.test(lines[0].trim())) { out.push({ text: lines[0].trim(), at: off + base }); base += lines[0].length + 1; raw = lines.slice(1).join("\n"); lines = lines.slice(1); }   /* a heading on its own line stays its own */
+      const avg = raw.length / Math.max(1, lines.length);
+      if (lines.length > 1 && avg < COPYBOOK.VERSE) lines.forEach(l => { const t = l.trim(); if (t) out.push({ text: t, at: off + base + raw.indexOf(l) }); });
+      else if (raw.trim()) out.push({ text: raw.replace(/\s*\n\s*/g, " ").trim(), at: off + base }); }
+    return out; }
+  function cbReady() { return new Promise(res => { const t0 = performance.now(); (function tick() { if (wr.ready && !wr.sent && !wr.queue.length) return res(true); if (performance.now() - t0 > COPYBOOK.READY_MS) return res(false); setTimeout(tick, 150); })(); }); }
+  function cbSend(ops) { return new Promise(res => { const tk = "bulk" + (++cb.n), t = setTimeout(() => { cb.wait = null; res(null); }, COPYBOOK.WAIT_MS); cb.wait = m => { clearTimeout(t); res(m); }; if (!wrPost({ type: "ops", ops, token: tk })) { clearTimeout(t); cb.wait = null; res(null); } }); }
+  async function cbCopy(a, b, title) {
+    if (cb.on) { popup(COPYBOOK.T.busy, null); return false; } const key = rd.key, T = rd.text || ""; if (!key || !T) { popup(COPYBOOK.T.none, null); return false; }
+    const P = cbParas(T.slice(a, b), a); if (!P.length) { popup(COPYBOOK.T.none, null); return false; }
+    const M = SCROLIO.works[key] || [], src = [M[2], M[1]].filter(Boolean).join(" · ") || title, chars = b - a; cb.on = true;
+    try { if (chars > COPYBOOK.WARN) popup(COPYBOOK.T.big(chars), null);
+      try { rnClose(); } catch (err) { /* no contents open */ }
+      if (!wr.open) wrOpen(); if (!(await cbReady())) { popup(COPYBOOK.T.failed, null); return false; }
+      let done = 0;
+      for (let i = 0; i < P.length; i += COPYBOOK.CHUNK) {
+        const ops = (i ? [] : [{ op: "new", title }]).concat(P.slice(i, i + COPYBOOK.CHUNK).map(p => ({ op: "add", item: { text: p.text, uid: "", src, at: "@" + key + ":" + p.at } })));
+        const r = await cbSend(ops); if (!r) { popup(COPYBOOK.T.failed, null); return false; } done += r.added || 0;
+        if (P.length > COPYBOOK.CHUNK) popup(COPYBOOK.T.going(title, Math.round(100 * Math.min(P.length, i + COPYBOOK.CHUNK) / P.length)), null); }
+      popup(COPYBOOK.T.done(done, title), null); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } return done;
+    } finally { cb.on = false; } }
+  function cbEnd(E, k, len) { const d = E[k].depth || 0; for (let j = k + 1; j < E.length; j++) if ((E[j].depth || 0) <= d) return E[j].a; return len; }
+  rnToc = (f => function (body, toc) { f.apply(this, arguments); if (!COPYBOOK.ON || !toc || !body) return;
+    const E = toc.toc, len = (rd.text || "").length, rows = body.querySelectorAll(".bp-row:not(.bp-lst)");
+    rows.forEach(row => { const a = +row.dataset.a, k = E.findIndex(e => e.a === a); if (k < 0 || row.querySelector(".bp-copy")) return;
+      const c = document.createElement("span"); c.className = "bp-copy"; c.setAttribute("role", "button"); c.setAttribute("aria-label", COPYBOOK.T.part); c.title = COPYBOOK.T.part; c.dataset.copy = k; c.textContent = "✎"; row.appendChild(c); });
+    const say = body.querySelector(".bp-say"); if (say && !body.querySelector(".bp-copyall")) { const w = document.createElement("button"); w.type = "button"; w.className = "bp-copyall"; w.setAttribute("aria-label", COPYBOOK.T.wholeAria); w.textContent = COPYBOOK.T.whole; say.after(w); }
+    if (rn.el && !rn.el.__cb) { rn.el.__cb = 1; rn.el.addEventListener("click", ev => { const c = ev.target.closest(".bp-copy"), w = ev.target.closest(".bp-copyall"); if (!c && !w) return; ev.stopImmediatePropagation(); ev.preventDefault();
+      const tc = rn.toc && rn.tocKey === rd.key ? rn.toc : null, M = SCROLIO.works[rd.key] || [], book = M[1] || (tc && tc.title) || rd.key, L = (rd.text || "").length;
+      if (w) { cbCopy(0, L, book); return; } if (!tc) return; const k = +c.dataset.copy, e = tc.toc[k]; if (!e) return; cbCopy(e.a, cbEnd(tc.toc, k, L), book + " · " + rnName(e)); }, true); } })(rnToc);
+  { const st = document.createElement("style"); st.textContent =
+    "#rd-bp .bp-row { position: relative; } #rd-bp .bp-copy { flex: none; margin-left: 8px; width: 26px; height: 22px; display: inline-grid; place-items: center; border-radius: 7px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); font: 600 12px/1 system-ui, sans-serif; opacity: .75; }" +
+    "#rd-bp .bp-copyall { display: block; margin: 2px 0 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); background: none; color: inherit; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }";
+    document.head.appendChild(st); }
+  Object.assign(window.__lexicon, { COPYBOOK, cbCopy, cbParas });
+  // ================= end of round 185 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
