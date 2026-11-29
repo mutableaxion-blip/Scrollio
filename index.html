@@ -18780,6 +18780,82 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     try { railSync(); } catch (err) { /* rails later */ } }
   Object.assign(window.__lexicon, { CHOPGO, chopGo });
   // ================= end of round 189 =================
+  // ================= round 190 (Readfeed 161; Jordan, 2026-11-29 11:31): a deep, resonant Om =================
+  // "may you add a deep and resonant ohmmmm that is mutable in audio settings"
+  // OM: a chanted Om made here, no sound file: a few detuned voices at HZ (deep by default) and a sub an octave below, shaped through the vocal
+  // formants of A → O → U → M over one breath (SHAPE: the parts of a breath), then a room (ROOM: how much echo). It is one more piece in the sound
+  // settings ("Each sound": its switch and how loud) and in the Menu's Sound row; pitch, breath and room have type-in fields under that row.
+  var OM = { ON: true, KEY: "readfeed-om", LEVEL: 0.8, HZ: 68, HZ_MIN: 30, HZ_MAX: 260, BREATH: 12, BREATH_MIN: 6, BREATH_MAX: 40, ROOM: 45,
+    SHAPE: { rest: 0.10, a: 0.07, o: 0.33, m: 0.50 }, ATTACK: 0.45, RELEASE: 1.4,
+    VOW: { a: [730, 1090, 2440], o: [450, 800, 2830], u: [325, 700, 2530], m: [250, 950, 2200] }, Q: [6, 9, 14], FGAIN: [1, 0.55, 0.22],
+    VOICES: 3, DETUNE: 7, VIBRATO_HZ: 4.6, VIBRATO: 0.004, SUB: 0.18, SUB_M: 0.3, LIP_OPEN: 5000, LIP_SHUT: 380, IR_S: 3.2,
+    LABEL: "Om", T: { pitch: "Om pitch (Hz)", breath: "Om breath (s)", room: "Om room (%)", on: "Om on", off: "Om off" } };
+  const om = { on: false, hz: OM.HZ, breath: OM.BREATH, room: OM.ROOM, ctx: null, g: null, timer: 0, next: 0 };
+  try { const v = JSON.parse(localStorage.getItem(OM.KEY) || "null"); if (v) { ["hz", "breath", "room"].forEach(k => { if (isFinite(+v[k])) om[k] = +v[k]; }); om.on = !!v.on && false; } } catch (err) { /* nothing saved */ }
+  function omSave() { try { localStorage.setItem(OM.KEY, JSON.stringify({ hz: om.hz, breath: om.breath, room: om.room })); } catch (err) { /* private mode */ } }
+  function omLevel() { let l = OM.LEVEL; try { l *= window.__rfAudLv("om"); } catch (err) { /* no levels */ } try { l *= volLevel(); } catch (err) { /* no whole volume */ } return l; }
+  function omGraph(ctx, dest, level) {                        // the voice: sources → formants → lips → breath envelope → dry + room → out
+    const g = {}, hz = om.hz;
+    g.out = ctx.createGain(); g.out.gain.value = level; g.out.connect(dest);
+    g.dry = ctx.createGain(); g.dry.gain.value = 1 - om.room / 200; g.dry.connect(g.out);
+    g.wet = ctx.createGain(); g.wet.gain.value = om.room / 100 * 0.9; g.wet.connect(g.out);
+    g.room = ctx.createConvolver(); { const n = Math.round(ctx.sampleRate * OM.IR_S), b = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); } g.room.buffer = b; }
+    g.room.connect(g.wet);
+    g.env = ctx.createGain(); g.env.gain.value = 0; g.env.connect(g.dry); g.env.connect(g.room);
+    g.lip = ctx.createBiquadFilter(); g.lip.type = "lowpass"; g.lip.frequency.value = OM.LIP_OPEN; g.lip.Q.value = 0.7; g.lip.connect(g.env);
+    g.sum = ctx.createGain(); g.sum.gain.value = 0.9; g.sum.connect(g.lip);
+    g.src = ctx.createGain(); g.src.gain.value = 0.32 / OM.VOICES;
+    g.f = OM.Q.map((q, i) => { const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q; f.frequency.value = OM.VOW.a[i]; const k = ctx.createGain(); k.gain.value = OM.FGAIN[i] * 3; g.src.connect(f); f.connect(k); k.connect(g.sum); return f; });
+    g.vib = ctx.createOscillator(); g.vib.frequency.value = OM.VIBRATO_HZ; g.vibAmt = ctx.createGain(); g.vibAmt.gain.value = hz * OM.VIBRATO; g.vib.connect(g.vibAmt);
+    g.osc = []; for (let i = 0; i < OM.VOICES; i++) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz; o.detune.value = (i - (OM.VOICES - 1) / 2) * OM.DETUNE; g.vibAmt.connect(o.frequency); o.connect(g.src); g.osc.push(o); }
+    g.sub = ctx.createOscillator(); g.sub.type = "sine"; g.sub.frequency.value = hz / 2; g.subG = ctx.createGain(); g.subG.gain.value = OM.SUB; g.sub.connect(g.subG); g.subG.connect(g.env);
+    [g.vib, g.sub].concat(g.osc).forEach(o => o.start());
+    return g; }
+  function omBreath(g, t0) {                                  // one breath of A → O → U → M from t0
+    const B = om.breath, S = OM.SHAPE, tA = t0 + B * S.rest, tO = tA + B * S.a, tM = tO + B * S.o, tE = t0 + B - 0.05;
+    const e = g.env.gain; e.cancelScheduledValues(t0); e.setValueAtTime(0, t0); e.setValueAtTime(0, tA); e.linearRampToValueAtTime(1, tA + OM.ATTACK);
+    e.setValueAtTime(1, tM); e.linearRampToValueAtTime(0.85, tM + 0.6); e.setValueAtTime(0.85, Math.max(tM + 0.6, tE - OM.RELEASE)); e.linearRampToValueAtTime(0, tE);
+    g.f.forEach((f, i) => { const p = f.frequency; p.cancelScheduledValues(t0); p.setValueAtTime(OM.VOW.a[i], tA); p.linearRampToValueAtTime(OM.VOW.o[i], tO + 0.25); p.setValueAtTime(OM.VOW.o[i], tO + (tM - tO) * 0.55); p.linearRampToValueAtTime(OM.VOW.u[i], tM); p.linearRampToValueAtTime(OM.VOW.m[i], tM + 0.3); });
+    const l = g.lip.frequency; l.cancelScheduledValues(t0); l.setValueAtTime(OM.LIP_OPEN, tA); l.setValueAtTime(OM.LIP_OPEN, tM); l.exponentialRampToValueAtTime(OM.LIP_SHUT, tM + 0.35);
+    const sg = g.subG.gain; sg.cancelScheduledValues(t0); sg.setValueAtTime(OM.SUB, tA); sg.setValueAtTime(OM.SUB, tM); sg.linearRampToValueAtTime(OM.SUB_M, tM + 0.4);
+    return t0 + B; }
+  function omLoop() { if (!om.on || !om.ctx || !om.g) return; const now = om.ctx.currentTime; while (om.next < now + 1.5) om.next = omBreath(om.g, Math.max(om.next, now + 0.05)); om.timer = setTimeout(omLoop, 500); }
+  function omStart() { if (om.ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    om.ctx = new AC(); try { om.ctx.resume(); } catch (err) { /* resumes on touch */ } om.g = omGraph(om.ctx, om.ctx.destination, omLevel()); om.next = om.ctx.currentTime + 0.1; omLoop(); }
+  function omStop() { clearTimeout(om.timer); const c = om.ctx, g = om.g; om.ctx = null; om.g = null; if (!c) return;
+    try { g.out.gain.setTargetAtTime(0, c.currentTime, 0.25); } catch (err) { /* fine */ } setTimeout(() => { try { c.close(); } catch (err) { /* closed */ } }, 1400); }
+  function setOm(on) { if (on === undefined) on = !om.on; om.on = !!on; if (om.on) omStart(); else omStop(); omPaint(); return om.on; }
+  function omRestart() { if (om.on) { omStop(); setTimeout(() => { if (om.on) omStart(); }, 60); } }
+  window.__rfOmRender = async (secs, rate) => {               // for listening off-line (tests): render the Om into samples
+    secs = secs || om.breath * 2; rate = rate || 22050; const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; const ctx = new C(1, Math.round(secs * rate), rate);
+    const g = omGraph(ctx, ctx.destination, OM.LEVEL); let t = 0.05; while (t < secs) t = omBreath(g, t); const buf = await ctx.startRendering(); return Array.from(buf.getChannelData(0)); };
+  // one more piece in "Each sound" (its switch and how loud), in the writing page's sound menu too
+  if (OM.ON && typeof AUDIO !== "undefined") {
+    if (!AUDIO.PIECES.some(p => p[0] === "om")) AUDIO.PIECES.push(["om", "om", "Om chant"]);
+    aud.lv.om = 100; try { const sv = JSON.parse(localStorage.getItem(AUDIO.KEY) || "null"); if (sv && +sv.om >= 0 && +sv.om <= 100) aud.lv.om = +sv.om; } catch (err) { /* nothing saved */ }
+    if (aud.pop) { aud.pop.remove(); aud.pop = null; }      // made before this round: made again with the Om row
+    const audOn190 = audOn; audOn = function (k) { return k === "om" ? om.on : audOn190.apply(this, arguments); };
+    const audToggle190 = audToggle; audToggle = function (k) { if (k === "om") { setOm(); setTimeout(audPaint, 80); return; } return audToggle190.apply(this, arguments); };
+    const audLive190 = audLive; audLive = function (k) { if (k === "om") { try { if (om.g) om.g.out.gain.setTargetAtTime(omLevel(), om.ctx.currentTime, 0.1); } catch (err) { /* fine */ } return; } return audLive190.apply(this, arguments); };
+    if (typeof volApply === "function") { const volApply190 = volApply; volApply = function () { const r = volApply190.apply(this, arguments); audLive("om"); return r; }; } }
+  // the Menu's Sound row: an Om switch, and pitch, breath and room under it
+  let omChip = null, omRow = null;
+  function omPaint() { if (omChip) omChip.setAttribute("aria-pressed", om.on ? "true" : "false"); try { audPaint(); } catch (err) { /* panel shut */ } }
+  if (OM.ON && soundBox) {
+    omChip = document.createElement("button"); omChip.type = "button"; omChip.dataset.om = "1"; omChip.textContent = OM.LABEL; omChip.setAttribute("aria-pressed", "false");
+    omChip.addEventListener("click", e => { e.stopPropagation(); setOm(); }); soundBox.appendChild(omChip);
+    const st = document.createElement("style"); st.textContent = ".om-set { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 2px; font: 500 12px/1.2 system-ui, sans-serif; opacity: .85; } .om-set label { display: inline-flex; align-items: center; gap: 6px; } .om-set input { width: 58px; font: 600 13px system-ui, sans-serif; padding: 4px 6px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; }";
+    document.head.appendChild(st);
+    omRow = document.createElement("div"); omRow.className = "om-set";
+    const F = [["hz", OM.T.pitch, OM.HZ_MIN, OM.HZ_MAX, 1], ["breath", OM.T.breath, OM.BREATH_MIN, OM.BREATH_MAX, 0.5], ["room", OM.T.room, 0, 100, 1]];
+    omRow.innerHTML = F.map(([k, lab, lo, hi, stp]) => '<label>' + lab + ' <input type="number" inputmode="decimal" data-omk="' + k + '" min="' + lo + '" max="' + hi + '" step="' + stp + '" value="' + om[k] + '"></label>').join("");
+    omRow.addEventListener("change", e => { const i = e.target.closest("[data-omk]"); if (!i) return; const f = F.find(x => x[0] === i.dataset.omk); let v = +i.value;
+      if (!isFinite(v)) { i.value = om[f[0]]; return; } v = Math.max(f[2], Math.min(f[3], v)); i.value = v; om[f[0]] = v; omSave(); omRestart(); });
+    soundBox.insertAdjacentElement("afterend", omRow); }
+  Object.assign(window.__lexicon, { OM, setOm });
+  Object.defineProperty(window.__lexicon, "om", { configurable: true, get: () => ({ on: om.on, hz: om.hz, breath: om.breath, room: om.room, level: omLevel(), running: !!(om.ctx && om.ctx.state) }) });
+  // ================= end of round 190 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
