@@ -14214,7 +14214,80 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (f.form === "3sg" || /^(is|has|does|was|hath|doth)$/.test(f.lw)) return "3s";
       return "p";
     }
-    function boxes(T, A, si, gs, segs) {                    /* Inspect: the sentence as subject, verb and what follows */
+    /* round 198 (Jordan, 2026-11-29 14:40: "Fix all of them and check your work"; the stack read Genesis 1:30 as "ADVERB And · SUBJECT to every beast …
+       wherein there · VERB is · COMPLEMENT life, I have given …"). BOXES: the stack's sentence parts, read again.
+       · The sentence's own verb: not one that hangs from a word opening a dependent clause ("wherein", "which", "when", "if", a "that" after a noun …) in its own
+         stretch (back to the last , ; : or the verb group before it), not an infinitive ("to be made"), not a second verb of the same subject ("…, and be").
+       · Before it: a leading "And" / "But" / "Yet" is a conjunction (an adverb stays an adverb); a stretch set off by a comma that opens with a preposition,
+         a clause word or a verb is an opening ("to every beast …, wherein there is life"), and a clause word names it ("when-clause"); the subject is the words
+         just before the verb, or all of them when the verb follows a comma ("he that curseth his father, or his mother, shall be put to death").
+       · After it: ", and …" and now also "; and …" and ": and …" is a clause of its own ("and it was so").
+       When this reading finds no subject it can stand behind, the stack is read as before (boxes0), with "And" called a conjunction. Off: BOXES.ON = false. */
+    var BOXES = { ON: true, PUNCT: /^[,;:—–()]$/, CUT: /^[;:—–]$/, HEAD: /^(n|pron|name|num)$/, PEEL: /^(cc|r|intj|neg)$/,
+      SUB: /^(wherein|whereof|whereby|whereon|whereupon|wherewith|whereunto|whereinto|where|whereas|wherever|when|whence|whenever|while|whilst|whither|if|because|though|although|unless|until|till|since|lest|who|whom|whose|which|albeit)$/,
+      PEEL_LABEL: ws => ws.every(x => x.p === "cc") ? "conjunction" : ws.every(x => x.p === "intj") ? "interjection" : ws.some(x => x.p === "cc") ? "conjunction · adverb" : "adverb" };
+    function boxes(T, A, si, gs, segs) {
+      if (!BOXES.ON) return boxes0(T, A, si, gs, segs);
+      const ts = T.filter(x => x.si === si && x.w); if (!ts.length) return [];
+      const a0 = ts[0].i, b0 = ts[ts.length - 1].i;
+      const sp = (a, b) => { while (a <= b && !T[a].w) a++; while (b >= a && !T[b].w) b--; return a <= b ? span(T, a, b, segs) : ""; };
+      const words = (a, b) => { const o = []; for (let k = a; k <= b; k++) if (T[k] && T[k].w) o.push(T[k]); return o; };
+      const prevW = k => { k--; while (k >= a0 && !T[k].w) k--; return k >= a0 ? T[k] : null; }, prevTok = k => k - 1 >= a0 ? T[k - 1] : null;
+      const clStart = cl => { for (let k = a0; k <= b0; k++) if (T[k].w && T[k].cl === cl) return T[k]; return null; };
+      const mainCl = q => { const f = clStart(q.cl); return !f || !(f.p === "cs" || /^(who|whom|whose|which)$/.test(f.lw) || f.lw === "that" && f.use === "rel"); };
+      const isPunct = k => T[k] && !T[k].w && BOXES.PUNCT.test(T[k].t);
+      const segStart = q => { const p0 = q.parts[0]; let lim = a0; gs.forEach(o => { if (o !== q && o.b < p0 && o.b + 1 > lim) lim = o.b + 1; }); let k = p0 - 1; while (k >= lim && !isPunct(k)) k--; return k + 1; };
+      const ask = T.some(x => x.si === si && !x.w && x.t === "?");
+      const relThat = k => { const x = T[k]; if (x.lw !== "that") return false; if (x.use === "rel") return true; const pt = prevTok(k); return !!(pt && pt.w && (pt.p === "n" || pt.p === "name" || pt.p === "pron")); };
+      const backOver = (q, s0) => { for (;;) { if (s0 - 1 <= a0 || !isPunct(s0 - 1)) return s0; let k = s0 - 2; while (k >= a0 && !isPunct(k) && !gs.some(o => o !== q && o.b === k)) k--;   /* "When, however, they had come": a stretch of only such small words counts with the stretch after it */
+          const ws = words(k + 1, s0 - 2); if (!ws.length || !ws.every(x => BOXES.PEEL.test(x.p) || x.p === "cs" || BOXES.SUB.test(x.lw))) return s0; s0 = k + 1; } };
+      const subOf = q => { const s0 = backOver(q, segStart(q)); for (let k = s0; k < q.parts[0]; k++) { const x = T[k]; if (!x.w || ask && k === a0) continue; if (x.p === "cs" || BOXES.SUB.test(x.lw) || relThat(k)) return true; } return false; };
+      const infin = q => { const p = prevW(q.parts[0]); return !!(p && p.lw === "to"); };
+      const contin = q => { const s0 = segStart(q), ws = words(s0, q.parts[0] - 1); return s0 > a0 && ws.length > 0 && ws[0].p === "cc" && ws.every(x => BOXES.PEEL.test(x.p)); };
+      const clIdx = cl => { const f = clStart(cl); return f ? f.i : a0; };
+      const semiBefore = q => { const s0 = segStart(q); for (let k = a0 + 1; k < s0; k++) if (T[k] && !T[k].w && BOXES.CUT.test(T[k].t) && gs.some(o => o !== q && o.b < k)) return true; return false; };   /* a verb after "…; and" when a whole clause stands before it */
+      const cand = q => !subOf(q) && !infin(q) && !contin(q) && !semiBefore(q) && !(T[a0].p === "cs" && T[a0].cl === q.cl && segStart(q) === a0) && (mainCl(q) || ask && clIdx(q.cl) === a0 || segStart(q) > clIdx(q.cl));
+      const g = gs.find(cand);
+      const lead = g ? before(g) : null;
+      if (!lead) return boxes0(T, A, si, gs, segs).map(o => o.label === "adverb" || o.label === "opening" ? (ws => ws.length && ws.every(x => x.p === "cc") ? Object.assign({}, o, { label: "conjunction" }) : o)(o.text.split(/\s+/).map(w => ({ p: /^(and|but|or|nor|yet)$/i.test(w) ? "cc" : "x" }))) : o);
+      return lead.concat(after(g));
+      function before(g) {                                     /* the boxes before the verb, or null when no subject stands out */
+        const p0 = g.parts[0], out = []; let k = a0;
+        while (k < p0 && (!T[k].w || BOXES.PEEL.test(T[k].p))) k++;
+        let there = false; if (k === p0 && k > a0) { const pw = prevW(p0); if (pw && pw.lw === "there") { there = true; k = pw.i; } }   /* "And there was …": "there" stands where the subject does */
+        const peeled = words(a0, k - 1); if (peeled.length) out.push({ role: "complement", label: BOXES.PEEL_LABEL(peeled), text: sp(a0, k - 1) });
+        if (there) { out.push({ role: "subject", label: "subject", text: sp(k, p0 - 1) }); return out; }
+        let s0 = Math.max(k, segStart(g)), s1 = s0; while (s1 < p0 && (!T[s1].w || T[s1].p === "cc" || T[s1].p === "neg" || T[s1].p === "r" && T[s1].lw !== "there")) s1++;
+        let subjA = s1, openB = s0 - 1, whole = false;
+        if (s1 >= p0 || s0 <= k || !isPunct(s0 - 1)) whole = true;   /* the verb right after a comma, or no comma to set an opening off: the subject is all of it */
+        else { const f = words(k, s0 - 1)[0], hasVerb = gs.some(o => o !== g && o.parts[0] >= k && o.parts[0] < s0);
+          const opens = !!f && (f.p === "prep" || f.p === "cs" || f.p === "r" || f.p === "intj" || f.p === "cc" || f.p === "v" || BOXES.SUB.test(f.lw) || hasVerb);
+          if (!opens) whole = true; }
+        if (whole) { subjA = k; openB = k - 1; }
+        const sw = words(subjA, p0 - 1);
+        if (!sw.length || sw[0].p === "prep" || sw[0].lw === "to" || !sw.some(x => BOXES.HEAD.test(x.p) || x.p === "det" && sw.length === 1)) return null;
+        if (whole && sw.length > 1 && (sw[0].p === "cs" || sw[0].p === "v" || sw[0].p === "aux" || BOXES.SUB.test(sw[0].lw))) return null;
+        if (sw[sw.length - 1].p === "cc") return null;   /* "… some things and improves": a subject does not end on "and" */   /* a dependent clause or a verb is not the subject's head: read as before */
+        if (openB >= k) { const ow = words(k, openB), f = ow[0]; if (ow.every(x => x.p === "aux" || x.p === "neg")) return null;   /* "Yet did not the butler remember": a verb split in two, read as before */
+          const ov = gs.some(o => o !== g && o.parts[0] >= k && o.parts[0] <= openB);   /* "Once more, dear doctor": "once" opens no clause here */
+          out.push({ role: "complement", label: BOXES.SUB.test(f.lw) || f.p === "cs" && ov ? f.lw.toLowerCase() + "-clause" : f.p === "prep" ? "opening phrase" : "opening", text: sp(k, openB) });
+          const pw = words(s0, s1 - 1); if (pw.length) out.push({ role: "complement", label: BOXES.PEEL_LABEL(pw), text: sp(s0, s1 - 1) }); }   /* ", then she shall …": "then" on its own */
+        out.push({ role: "subject", label: "subject", text: sp(subjA, p0 - 1) });
+        return out;
+      }
+      function after(g) {                                      /* the verb and what follows it (as boxes0 has it, with "; and" and ": and" too) */
+        const out = [{ role: "spine", label: g.voice === "passive" ? "verb · passive" : "verb", text: sp(g.parts[0], g.b) }]; const rest = g.b + 1;
+        if (rest <= b0) {
+          let cut = -1;
+          for (let k = rest; k <= b0; k++) { if (T[k].w && T[k].p === "cc" && T[k].cl !== g.cl && T[k - 1] && !T[k - 1].w && (T[k - 1].t === "," || BOXES.CUT.test(T[k - 1].t))) { cut = k; break; } }
+          const firstW = (() => { let k = rest; while (k <= b0 && !T[k].w) k++; return T[k]; })(), end = cut > 0 ? cut - 1 : b0, body = sp(rest, end), agent = g.voice === "passive" && firstW && firstW.lw === "by";
+          if (body) out.push({ role: agent ? "agent" : "complement", label: agent ? "agent" : "complement", text: body });
+          if (cut > 0) out.push({ role: "complement", label: T[cut].lw + "-clause", text: sp(cut, b0) });
+        }
+        return out;
+      }
+    }
+    function boxes0(T, A, si, gs, segs) {                   /* Inspect: the sentence as subject, verb and what follows (as read until round 198) */
       const ts = T.filter(x => x.si === si && x.w); if (!ts.length) return [];
       const a0 = ts[0].i, b0 = ts[ts.length - 1].i, out = [];
       const sp = (a, b) => { while (a <= b && !T[a].w) a++; while (b >= a && !T[b].w) b--; return a <= b ? span(T, a, b, segs) : ""; };
@@ -19017,24 +19090,24 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // ================= end of round 194 =================
   // ================= round 195 (Readfeed 166; Jordan, 2026-11-29 14:00): the quotes' lens and glow in whole books =================
   // "The same lens and glow that is shown in quotes shall be shown in full book reading mode and sentences same code for rolling"
-  // RDLENS: rolling in a whole work (the page and the one-sentence view, by hand, by lever or by auto roll) draws the same frame the quotes draw: the same
+  // RDGLOW (named RDLENS in Readfeed 166, which hid the reader stack's RDLENS; renamed in 169): rolling in a whole work (the page and the one-sentence view, by hand, by lever or by auto roll) draws the same frame the quotes draw: the same
   // code (stDraw), with its lens and its glow. It was there but off in a work (round 41's corners, off by default; off in auto roll). Now on, once for
   // everyone (KEY_ONCE); the roll button's hold menu still turns it off. GLOW 'quote': the glow keeps the colour of the quote the book was opened from,
   // through the whole book ('gold': the old gold outside the quote).
   // CORNERS false: in a work only the lens and the glow are drawn, as on the quote in the feed (the capture corners' gold pieces stay off).
-  var RDLENS = { ON: true, KEY_ONCE: "readfeed-rdlens-166", AUTO: true, GLOW: "quote", CORNERS: false };
-  if (RDLENS.ON) {
+  var RDGLOW = { ON: true, KEY_ONCE: "readfeed-rdlens-166", AUTO: true, GLOW: "quote", CORNERS: false };
+  if (RDGLOW.ON) {
     { const st = document.createElement("style"); st.textContent = "body.reading.rdlens-bare #st-frame > b, body.reading.rdlens-bare #st-frame > u, body.reading.rdlens-bare #st-frame > i, body.reading.rdlens-bare #st-frame > svg { display: none !important; }"; document.head.appendChild(st); }
-    document.body.classList.toggle("rdlens-bare", !RDLENS.CORNERS);
-    let done = false; try { done = localStorage.getItem(RDLENS.KEY_ONCE) === "1"; } catch (err) { /* fine */ }
-    if (!done) { try { rdSetCorners(true); localStorage.setItem(RDLENS.KEY_ONCE, "1"); } catch (err) { /* private mode */ } }
-    if (RDLENS.AUTO) RDAUTO.CORNERS = true;
+    document.body.classList.toggle("rdlens-bare", !RDGLOW.CORNERS);
+    let done = false; try { done = localStorage.getItem(RDGLOW.KEY_ONCE) === "1"; } catch (err) { /* fine */ }
+    if (!done) { try { rdSetCorners(true); localStorage.setItem(RDGLOW.KEY_ONCE, "1"); } catch (err) { /* private mode */ } }
+    if (RDGLOW.AUTO) RDAUTO.CORNERS = true;
     const rrFrame195 = rrFrame;
     rrFrame = function () {
-      if (RDLENS.GLOW === "quote" && rd && rd.el && !rd.el.hidden) { let g = ""; const mk = rd.el.querySelector("mark.rd-q"); if (mk) g = getComputedStyle(mk).getPropertyValue("--glow").trim();
+      if (RDGLOW.GLOW === "quote" && rd && rd.el && !rd.el.hidden) { let g = ""; const mk = rd.el.querySelector("mark.rd-q"); if (mk) g = getComputedStyle(mk).getPropertyValue("--glow").trim();
         if (!g && rd.came) g = String(rd.came.glow || ""); rd.el.style.setProperty("--rd-glow", g || NEUTRAL_GLOW); }
       return rrFrame195.apply(this, arguments); }; }
-  Object.assign(window.__lexicon, { RDLENS, rrFrame });
+  Object.assign(window.__lexicon, { RDGLOW, rrFrame });
   // ================= end of round 195 =================
   // ================= round 196 (Readfeed 167; Jordan, 2026-11-29 14:15): Leeriana's keys for every typing act in Readfeed =================
   // "Use leerianas keys on this mode in the app always use Leeriana's available when there is a typing act in Readfeed"
@@ -19184,24 +19257,67 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // ================= end of round 196 =================
   // ================= round 197 (Readfeed 168; Jordan, 2026-11-29 14:29): a verse is called a verse =================
   // "It says paragraph here when its really just a.. come on i know you know this" (the Bible's one-sentence view: "paragraph 31 of 24608 · word 1" under 1:29).
-  // UNITS: the reader names a block by what it is. A block that opens with a chapter and verse (1:29) is a verse, and its caption says so with its own
+  // UNITNAME (named UNITS in Readfeed 168, which hid the library's UNITS; renamed in 169): the reader names a block by what it is. A block that opens with a chapter and verse (1:29) is a verse, and its caption says so with its own
   // reference ("verse 1:29 · word 1"), in the one-sentence and page views, on the place line's tip, and in the bookmark said and shown for it. Any other
-  // block stays a paragraph. More kinds go in UNITS.KINDS (a name, a pattern on the block's opening, its reference). Off: UNITS.ON = false.
-  var UNITS = { ON: true, PEEK: 24,
+  // block stays a paragraph. More kinds go in UNITNAME.KINDS (a name, a pattern on the block's opening, its reference). Off: UNITNAME.ON = false.
+  var UNITNAME = { ON: true, PEEK: 24,
     KINDS: [{ name: "verse", re: /^\s*(\d{1,3}):(\d{1,3})(?=[\s.]|$)/, ref: m => m[1] + ":" + m[2] }],
     CAP: (u, w) => u.kind + " " + u.ref + (w >= 0 ? " · word " + (w + 1) : ""), TIP: u => u.kind + " " + u.ref,
     KEPT: (u, w) => "bookmark kept · " + u.kind + " " + u.ref + " · word " + (w + 1), GEM: (u, w) => "Bookmark: " + u.kind + " " + u.ref + ", word " + (w + 1) };
   function unitOf(p) {                                         // what block p of the open work is: { kind, ref } or null (a paragraph)
-    if (!UNITS.ON || typeof rd === "undefined" || !rd.paras || !rd.paras[p] || typeof rd.text !== "string") return null;
-    const a = rd.paras[p][0], t = rd.text.slice(a, Math.min(rd.paras[p][1], a + UNITS.PEEK));
-    for (const K of UNITS.KINDS) { const m = K.re.exec(t); if (m) return { kind: K.name, ref: K.ref(m) }; } return null;
+    if (!UNITNAME.ON || typeof rd === "undefined" || !rd.paras || !rd.paras[p] || typeof rd.text !== "string") return null;
+    const a = rd.paras[p][0], t = rd.text.slice(a, Math.min(rd.paras[p][1], a + UNITNAME.PEEK));
+    for (const K of UNITNAME.KINDS) { const m = K.re.exec(t); if (m) return { kind: K.name, ref: K.ref(m) }; } return null;
   }
-  { const one197 = ONE.CAP; ONE.CAP = (p, n, w) => { const u = unitOf(p); return u ? UNITS.CAP(u, w) : one197(p, n, w); };
-    const tip197 = SCRUB.CAP; SCRUB.CAP = (p, n) => { const u = unitOf(p); return u ? UNITS.TIP(u) : tip197(p, n); };
-    const kept197 = BMARK.T.kept; BMARK.T.kept = (p, w) => { const u = unitOf(p); return u ? UNITS.KEPT(u, w) : kept197(p, w); };
-    const gem197 = BMARK.T.gem; BMARK.T.gem = (p, w) => { const u = unitOf(p); return u ? UNITS.GEM(u, w) : gem197(p, w); }; }
-  Object.assign(window.__lexicon, { UNITS, unitOf });
+  { const one197 = ONE.CAP; ONE.CAP = (p, n, w) => { const u = unitOf(p); return u ? UNITNAME.CAP(u, w) : one197(p, n, w); };
+    const tip197 = SCRUB.CAP; SCRUB.CAP = (p, n) => { const u = unitOf(p); return u ? UNITNAME.TIP(u) : tip197(p, n); };
+    const kept197 = BMARK.T.kept; BMARK.T.kept = (p, w) => { const u = unitOf(p); return u ? UNITNAME.KEPT(u, w) : kept197(p, w); };
+    const gem197 = BMARK.T.gem; BMARK.T.gem = (p, w) => { const u = unitOf(p); return u ? UNITNAME.GEM(u, w) : gem197(p, w); }; }
+  Object.assign(window.__lexicon, { UNITNAME, unitOf });
   // ================= end of round 197 =================
+  // ================= round 199 (Readfeed 169; Jordan, 2026-11-29 14:40: "Fix all of them and check your work") =================
+  // The header's second line said "Ecclesiastes…" while Genesis 1:29 was being read: a book opened from a quote keeps the quote's place on that line until a
+  // chapter line ("Chapter 2", "Book IV") is passed, and the Bible's books open with lines like "The First Book of Moses: Called Genesis", which are not.
+  // PARTNAME: when no chapter line stands before the place being read, the line names the part the place is in:
+  //  · a book of verses: the title line just before its "1:1" (the text's own title, made short by SHORT and NAMES: "Called Genesis" is Genesis, "The Gospel
+  //    According to Saint Mark" is Mark, "The Preacher" is Ecclesiastes), with the chapter of the verse being read ("Genesis 1");
+  //  · otherwise the part of the book's own contents (☰ Contents) the place is in, when the contents are the book's own (not tenths).
+  // CHAPTER false: the name alone. Off: PARTNAME.ON = false (the line as before).
+  var PARTNAME = { ON: true, CHAPTER: true, TITLE_MAX: 80,
+    NAMES: { "The Preacher": "Ecclesiastes", "The Proverbs": "Proverbs", "The Song of Solomon": "Song of Solomon", "The Book of Psalms": "Psalms", "The Acts of the Apostles": "Acts",
+      "The Lamentations of Jeremiah": "Lamentations", "The Revelation of Saint John the Devine": "Revelation", "The Revelation of Saint John the Divine": "Revelation" },
+    ORD: { First: "1", Second: "2", Third: "3", Fourth: "4" },
+    SHORT: [[/^.*\bcalled\s+(.+)$/i, "$1"], [/^the (first|second|third|fourth) book of the (\w+)$/i, (m, o, n) => PARTNAME.ORD[o[0].toUpperCase() + o.slice(1).toLowerCase()] + " " + n],
+      [/^the book of (?:the prophet )?(.+)$/i, "$1"], [/^the gospel according to (?:saint |st\.? )?(\w+)$/i, "$1"],
+      [/^the (?:(first|second|third) )?(?:general )?epistle (?:general )?of (?:paul the apostle to (?:the )?)?(\w+)$/i, (m, o, n) => (o ? PARTNAME.ORD[o[0].toUpperCase() + o.slice(1).toLowerCase()] + " " : "") + n]] };
+  const pn = { key: "", titles: [] };
+  function pnShort(t) { t = t.replace(/\s+/g, " ").replace(/[.:]\s*$/, "").trim(); if (PARTNAME.NAMES[t]) return PARTNAME.NAMES[t]; for (const [re, to] of PARTNAME.SHORT) if (re.test(t)) return t.replace(re, to); return t; }
+  function pnTitles() {                                       // [[paragraph, short name], ...]: the title lines that stand just before a "1:1"
+    if (pn.key === rd.key) return pn.titles; pn.key = rd.key; pn.titles = []; if (!rd.paras || !rd.text) return pn.titles;
+    for (let i = 1; i < rd.paras.length; i++) { const u = unitOf(i); if (!u || u.ref !== "1:1") continue;
+      const [a, b] = rd.paras[i - 1]; if (b - a > PARTNAME.TITLE_MAX || unitOf(i - 1)) continue; pn.titles.push([i - 1, pnShort(rd.text.slice(a, b))]); }
+    return pn.titles;
+  }
+  {
+    const headSub199 = headSub;
+    headSub = function () {
+      headSub199.apply(this, arguments);
+      if (!PARTNAME.ON || rd.el.hidden || !rd.key || !rd.paras) return;
+      const sp = rd.el.querySelector(".rd-t span"); if (!sp) return;
+      const M = typeof fg !== "undefined" && fg.meta ? fg.meta.get(rd.key) : null; if (M && M.heads && M.heads.length) return;   // a book with its own section list names itself
+      let p = rr.p; if (p < 0) { const q = [...rdCol.querySelectorAll("p[data-i]")].find(e => e.getBoundingClientRect().bottom > 80); p = q ? +q.dataset.i : -1; } if (p < 0) return;
+      if (HEAD.ON && HEAD.CHAPTER) { let best = null; for (const h of headList()) { if (h[0] > p) break; best = h; } if (best) return; }   // a chapter line was passed: that line stays
+      let t = "";
+      const T = pnTitles(); if (T.length) { let best = null; for (const h of T) { if (h[0] > p) break; best = h; }
+        if (best) { const u = PARTNAME.CHAPTER ? unitOf(p) : null; t = best[1] + (u ? " " + u.ref.split(":")[0] : ""); } }
+      if (!t && RDNAV.ON) {
+        if (rn.tocKey !== rd.key || !rn.toc) { if (!rn.waitHead) { rn.waitHead = 1; rnTocLoad().then(() => { rn.waitHead = 0; if (rn.toc && rn.tocKey === rd.key) headSub(); }); } return; }
+        if (rn.toc.from === "tenths") return; const k = rnTocAt(rd.paras[Math.min(p, rd.paras.length - 1)][0]); if (k >= 0) t = rnName(rn.toc.toc[k]); }
+      if (t && sp.textContent !== t) sp.textContent = t;
+    };
+  }
+  Object.assign(window.__lexicon, { PARTNAME, pnTitles });
+  // ================= end of round 199 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
