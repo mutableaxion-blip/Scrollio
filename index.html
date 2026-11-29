@@ -19015,6 +19015,27 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       while (el.offsetHeight > room && k > CLSTACK.TALL_MIN) { k -= 0.06; el.style.fontSize = (k * 100).toFixed(0) + "%"; fit(); } }; }
   Object.assign(window.__lexicon, { READBACK });
   // ================= end of round 194 =================
+  // ================= round 195 (Readfeed 166; Jordan, 2026-11-29 14:00): the quotes' lens and glow in whole books =================
+  // "The same lens and glow that is shown in quotes shall be shown in full book reading mode and sentences same code for rolling"
+  // RDLENS: rolling in a whole work (the page and the one-sentence view, by hand, by lever or by auto roll) draws the same frame the quotes draw: the same
+  // code (stDraw), with its lens and its glow. It was there but off in a work (round 41's corners, off by default; off in auto roll). Now on, once for
+  // everyone (KEY_ONCE); the roll button's hold menu still turns it off. GLOW 'quote': the glow keeps the colour of the quote the book was opened from,
+  // through the whole book ('gold': the old gold outside the quote).
+  // CORNERS false: in a work only the lens and the glow are drawn, as on the quote in the feed (the capture corners' gold pieces stay off).
+  var RDLENS = { ON: true, KEY_ONCE: "readfeed-rdlens-166", AUTO: true, GLOW: "quote", CORNERS: false };
+  if (RDLENS.ON) {
+    { const st = document.createElement("style"); st.textContent = "body.reading.rdlens-bare #st-frame > b, body.reading.rdlens-bare #st-frame > u, body.reading.rdlens-bare #st-frame > i, body.reading.rdlens-bare #st-frame > svg { display: none !important; }"; document.head.appendChild(st); }
+    document.body.classList.toggle("rdlens-bare", !RDLENS.CORNERS);
+    let done = false; try { done = localStorage.getItem(RDLENS.KEY_ONCE) === "1"; } catch (err) { /* fine */ }
+    if (!done) { try { rdSetCorners(true); localStorage.setItem(RDLENS.KEY_ONCE, "1"); } catch (err) { /* private mode */ } }
+    if (RDLENS.AUTO) RDAUTO.CORNERS = true;
+    const rrFrame195 = rrFrame;
+    rrFrame = function () {
+      if (RDLENS.GLOW === "quote" && rd && rd.el && !rd.el.hidden) { let g = ""; const mk = rd.el.querySelector("mark.rd-q"); if (mk) g = getComputedStyle(mk).getPropertyValue("--glow").trim();
+        if (!g && rd.came) g = String(rd.came.glow || ""); rd.el.style.setProperty("--rd-glow", g || NEUTRAL_GLOW); }
+      return rrFrame195.apply(this, arguments); }; }
+  Object.assign(window.__lexicon, { RDLENS, rrFrame });
+  // ================= end of round 195 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
