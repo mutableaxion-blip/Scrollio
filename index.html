@@ -18994,6 +18994,27 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { OMDEEP });
   Object.defineProperty(window.__lexicon, "omDepth", { configurable: true, get: () => om.depth });
   // ================= end of round 193 =================
+  // ================= round 194 (Readfeed 165; Jordan, 2026-11-29 13:48): book reading as it was: a whole sentence in one look =================
+  // "Enable to bring back the same line spacing for reading books in read feed so I can see a whole sentence in one eye shot without scrolling ... when I made
+  //  that change I meant it for chopshop specifically not the filter with the 4 grammars"
+  // READBACK: the one-sentence view of a book flows again, as before Readfeed 153 (the clause stack set each clause on its own line, so a sentence grew
+  // taller than one look). Done once for everyone (KEY_ONCE); the clause stack stays in the Menu ("A sentence in a whole work") for when it is wanted.
+  // ONELINE back off in books: Readfeed 159 carried the Chop Shop's "a clause never on two lines" into the clause stack, so a long clause slid sideways
+  // under a finger. In books a clause may wrap again (SCRUB false), as Readfeed 153 had it. The Chop Shop keeps its own rule.
+  var READBACK = { ON: true, KEY_ONCE: "readfeed-readback-165", MODE: "flow", SCRUB: false };
+  if (READBACK.ON) {
+    CLSTACK.DEFAULT = READBACK.MODE; let done = false; try { done = localStorage.getItem(READBACK.KEY_ONCE) === "1"; } catch (err) { /* fine */ }
+    if (!done) { csMode = READBACK.MODE; try { localStorage.setItem(CLSTACK.KEY, csMode); localStorage.setItem(READBACK.KEY_ONCE, "1"); } catch (err) { /* private mode */ }
+      document.querySelectorAll("[data-onestack]").forEach(b => { const on = b.dataset.onestack === csMode; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+      if (one.sent) { one.key = ""; try { oneRender(); } catch (err) { /* not in a work */ } } }
+    if (!READBACK.SCRUB) csFit = function () {                     // Readfeed 153's fit: shrink a wide clause; past MIN it wraps (no sideways sliding)
+      const el = one.sent; if (!el || !el.classList.contains("o-stack")) return; const host = one.el.clientWidth, maxw = Math.min(640, host - 28) - 2 * CLSTACK.PAD[1] - 12;
+      const fit = () => el.querySelectorAll(".oc").forEach(l => { l.style.fontSize = ""; l.style.whiteSpace = ""; l.style.maxWidth = ""; l.classList.remove("o-scrub"); const w = l.scrollWidth; if (w <= maxw) return; const f = maxw / w;
+        if (f >= CLSTACK.MIN) l.style.fontSize = (f * 100).toFixed(1) + "%"; else { l.style.fontSize = (CLSTACK.MIN * 100) + "%"; l.style.whiteSpace = "normal"; } });
+      fit(); let k = 1; const room = one.el.clientHeight * CLSTACK.TALL;
+      while (el.offsetHeight > room && k > CLSTACK.TALL_MIN) { k -= 0.06; el.style.fontSize = (k * 100).toFixed(0) + "%"; fit(); } }; }
+  Object.assign(window.__lexicon, { READBACK });
+  // ================= end of round 194 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
