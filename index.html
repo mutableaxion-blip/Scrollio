@@ -19182,6 +19182,26 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { RFKEYS, rkOpen, rkClose });
   Object.defineProperty(window.__lexicon, "rfkeys", { configurable: true, get: () => ({ made: !!rk.wrap, ready: rk.ready, open: !!rk.el, h: rk.h, full: rk.full, el: rk.el ? (rk.el.id || rk.el.className || rk.el.tagName) : null, phone: !!rk.phone }) });
   // ================= end of round 196 =================
+  // ================= round 197 (Readfeed 168; Jordan, 2026-11-29 14:29): a verse is called a verse =================
+  // "It says paragraph here when its really just a.. come on i know you know this" (the Bible's one-sentence view: "paragraph 31 of 24608 · word 1" under 1:29).
+  // UNITS: the reader names a block by what it is. A block that opens with a chapter and verse (1:29) is a verse, and its caption says so with its own
+  // reference ("verse 1:29 · word 1"), in the one-sentence and page views, on the place line's tip, and in the bookmark said and shown for it. Any other
+  // block stays a paragraph. More kinds go in UNITS.KINDS (a name, a pattern on the block's opening, its reference). Off: UNITS.ON = false.
+  var UNITS = { ON: true, PEEK: 24,
+    KINDS: [{ name: "verse", re: /^\s*(\d{1,3}):(\d{1,3})(?=[\s.]|$)/, ref: m => m[1] + ":" + m[2] }],
+    CAP: (u, w) => u.kind + " " + u.ref + (w >= 0 ? " · word " + (w + 1) : ""), TIP: u => u.kind + " " + u.ref,
+    KEPT: (u, w) => "bookmark kept · " + u.kind + " " + u.ref + " · word " + (w + 1), GEM: (u, w) => "Bookmark: " + u.kind + " " + u.ref + ", word " + (w + 1) };
+  function unitOf(p) {                                         // what block p of the open work is: { kind, ref } or null (a paragraph)
+    if (!UNITS.ON || typeof rd === "undefined" || !rd.paras || !rd.paras[p] || typeof rd.text !== "string") return null;
+    const a = rd.paras[p][0], t = rd.text.slice(a, Math.min(rd.paras[p][1], a + UNITS.PEEK));
+    for (const K of UNITS.KINDS) { const m = K.re.exec(t); if (m) return { kind: K.name, ref: K.ref(m) }; } return null;
+  }
+  { const one197 = ONE.CAP; ONE.CAP = (p, n, w) => { const u = unitOf(p); return u ? UNITS.CAP(u, w) : one197(p, n, w); };
+    const tip197 = SCRUB.CAP; SCRUB.CAP = (p, n) => { const u = unitOf(p); return u ? UNITS.TIP(u) : tip197(p, n); };
+    const kept197 = BMARK.T.kept; BMARK.T.kept = (p, w) => { const u = unitOf(p); return u ? UNITS.KEPT(u, w) : kept197(p, w); };
+    const gem197 = BMARK.T.gem; BMARK.T.gem = (p, w) => { const u = unitOf(p); return u ? UNITS.GEM(u, w) : gem197(p, w); }; }
+  Object.assign(window.__lexicon, { UNITS, unitOf });
+  // ================= end of round 197 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
