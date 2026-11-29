@@ -19036,6 +19036,152 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       return rrFrame195.apply(this, arguments); }; }
   Object.assign(window.__lexicon, { RDLENS, rrFrame });
   // ================= end of round 195 =================
+  // ================= round 196 (Readfeed 167; Jordan, 2026-11-29 14:15): Leeriana's keys for every typing act in Readfeed =================
+  // "Use leerianas keys on this mode in the app always use Leeriana's available when there is a typing act in Readfeed"
+  // RFKEYS: whenever a Readfeed text box takes the cursor (a book's Search, the shelf's search, a number typed into a setting, any input, textarea or
+  // editable line of Readfeed's own page), the phone's keyboard stays down and Leeriana's keys come up instead, docked at the bottom of the screen.
+  // Same code: the keys are not rewritten. They are the blocks the Weaver already carries, lifted whole from leeriana.html (Leeriana Keys, its decked-out
+  // looks and control center, the bracket and fold keys, Wonder Weaver Keys, the English model), read out of #weaver-src and set in a sealed frame of
+  // their own, on a one-line page (#note-content) like the Weaver's. Their settings, look and learned words are Leeriana's own (one saved place).
+  // What is typed on the keys goes into the Readfeed box as it is typed (its value, its cursor, an 'input' event, as from the phone's keyboard). ⏎ in a
+  // one-line box is the box's Enter (its search runs) and the keys go down, as the phone's keyboard does; in a many-line box it starts a new line.
+  // ⌨ on the keys hands that one box to the phone's keyboard until the box lets go of the cursor. A password box keeps the phone's keyboard (the keys
+  // learn the words typed on them); so does anything marked data-rfk="off". Number boxes open on the keys' ?123 side. Off: RFKEYS.ON = false.
+  var RFKEYS = { ON: true, Z: 2147483100, POP_ROOM: 72, PRESS_MS: 320, POLL_MS: 600, CLOSE_ON_ENTER: true, NUM_LAYOUT: "sym", TEXT_LAYOUT: "abc",
+    TYPES: /^(text|search|email|url|tel|number)$/, NUMERIC: /^(numeric|decimal|tel)$/, SKIP: '[data-rfk="off"], input[type="password"]',
+    SHEETS: "#lk-set.on, #lk-dir.on, .lkx-sheet.on, #lkx-mic.on, .ww-sheet.on, .ww-pop.on, #lkx-cc.on",
+    BLOCKS: [/^\s*#lk-panel\.ww-on/, /^\s*\/\* LEERIANA-KEYS \+ CINEMA/, /^\s*\/\* v0\.288 · Leeriana Keys, decked out/, /^\s*\{"v":"the to and/,
+      /^\s*\/\* ===== Leeriana Keys v0\.441 \(lifted whole/, /^\s*\/\* ═══ v0\.288 · Claude[^\n]*Leeriana Keys, decked out/, /^\s*\(function\(\)\{\["kb407-css"/,
+      /^\s*\/\* ===== Wonder Weaver Keys \(Leeriana v0\.441, lifted/],
+    CSS: ".rfk-typing{outline:2px solid color-mix(in srgb,#c9a227 80%,transparent)!important;outline-offset:1px}" +
+      "#rf-keys{position:fixed;left:0;right:0;bottom:0;height:0;display:none;background:transparent;pointer-events:auto}#rf-keys iframe{border:0;width:100%;height:100%;display:block;background:transparent}" };
+  const rk = { wrap: null, fr: null, ready: false, el: null, h: 0, full: false, press: false, pressT: 0, phone: null, html: null, poll: 0, opened: "", wait: null };
+  function rkHostHtml() {                                    // Leeriana's keys, lifted out of the Weaver the page carries
+    if (rk.html) return rk.html; const src = document.getElementById("weaver-src"); if (!src) return null;
+    const b = atob(src.textContent.replace(/\s+/g, "")), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    const W = new TextDecoder("utf-8").decode(u), got = RFKEYS.BLOCKS.map(() => null), re = /<(script|style)([^>]*)>([\s\S]*?)<\/\1>/g; let m;
+    while ((m = re.exec(W))) { const i = RFKEYS.BLOCKS.findIndex((r, k) => !got[k] && r.test(m[3])); if (i >= 0) got[i] = { tag: m[1], attrs: m[2], body: m[3] }; }
+    if (got.some(g => !g)) return null;
+    const styles = got.filter(g => g.tag === "style").map(g => "<style" + g.attrs + ">" + g.body + "</style>").join("\n"), scripts = got.filter(g => g.tag === "script").map(g => "<script" + g.attrs + ">" + g.body + "</scr" + "ipt>").join("\n");
+    const HOST = "html,body{margin:0;padding:0;height:100%;overflow:hidden;background:transparent!important}#note-content{position:fixed;left:0;top:0;width:100%;height:2px;opacity:0;overflow:hidden;white-space:pre;caret-color:transparent;outline:0}";
+    rk.html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Leeriana keys</title>' + styles + "<style>" + HOST + "</style></head><body>" +
+      '<div id="note-content" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="false" inputmode="none" virtualkeyboardpolicy="manual" aria-label="Typing for Readfeed"></div>' + scripts +
+      "<script>(" + rkGuest.toString() + ")(" + JSON.stringify({ SHEETS: RFKEYS.SHEETS, PRESS_MS: RFKEYS.PRESS_MS }) + ");</scr" + "ipt></body></html>";
+    return rk.html;
+  }
+  function rkGuest(C) {                                       // runs inside the keys' frame: the one-line page the keys type on, and what it tells Readfeed
+    var n = document.getElementById("note-content"), multi = false, quiet = 0, T = 0, R = 0, pressT = 0;
+    function post(m) { m.source = "rfkeys"; try { parent.postMessage(m, "*"); } catch (e) {} }
+    function K() { return window.LeerianaKeys; }
+    function text() { return multi ? n.innerText.replace(/\n$/, "") : n.textContent.replace(/\n/g, " "); }
+    function caret() { var s = getSelection(); if (!s || !s.rangeCount || !n.contains(s.getRangeAt(0).startContainer)) return null; var r = s.getRangeAt(0), a = document.createRange();
+      a.selectNodeContents(n); a.setEnd(r.startContainer, r.startOffset); var x = a.toString().length; a.setEnd(r.endContainer, r.endOffset); return [x, a.toString().length]; }
+    function pointAt(g) { var w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, null), t, at = 0, last = null; while ((t = w.nextNode())) { last = t; if (at + t.data.length >= g) return [t, g - at]; at += t.data.length; } return last ? [last, last.data.length] : [n, 0]; }
+    function send() { if (quiet) return; var t = text(), c = caret() || [t.length, t.length]; post({ type: "text", text: t, a: c[0], b: c[1] }); }
+    function size() { cancelAnimationFrame(R); R = requestAnimationFrame(function () { var p = document.getElementById("lk-panel"), on = !!(p && p.classList.contains("on")), k = K();
+      if (k && k.mode && k.mode() !== "keys" && n.dataset.rfkOn === "1") { n.dataset.rfkOn = ""; post({ type: "phone" }); return; }
+      post({ type: "h", h: on ? Math.ceil(p.getBoundingClientRect().height) : 0, full: !!document.querySelector(C.SHEETS) }); }); }
+    new MutationObserver(function () { clearTimeout(T); T = setTimeout(send, 0); }).observe(n, { childList: true, subtree: true, characterData: true });
+    document.addEventListener("selectionchange", function () { clearTimeout(T); T = setTimeout(send, 30); });
+    new MutationObserver(size).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "hidden", "style"], childList: true });
+    addEventListener("resize", size);
+    document.addEventListener("pointerdown", function () { clearTimeout(pressT); post({ type: "press", on: true }); }, true);
+    document.addEventListener("pointerup", function () { clearTimeout(pressT); pressT = setTimeout(function () { post({ type: "press", on: false }); }, C.PRESS_MS); }, true);
+    window.__weaverEnter = function () { if (multi) return false; post({ type: "enter" }); return true; };   // the lifted keys' return hook: Enter in a one-line box is the box's own
+    window.__rfkSeed = function (m) { quiet++; try { multi = !!m.multi; n.setAttribute("aria-multiline", multi ? "true" : "false"); n.style.whiteSpace = multi ? "pre-wrap" : "pre"; n.textContent = String(m.text || "");
+        var k = K(); if (k && k.mode && k.mode() !== "keys") k.setMode("keys"); n.dataset.rfkOn = "1";
+        try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); }
+        var L = String(m.text || "").length, a = Math.max(0, Math.min(L, m.a == null ? L : +m.a)), b = Math.max(a, Math.min(L, m.b == null ? a : +m.b)), p = pointAt(a), q = pointAt(b), r = document.createRange(), s = getSelection();
+        r.setStart(p[0], p[1]); r.setEnd(q[0], q[1]); s.removeAllRanges(); s.addRange(r);
+        if (k && k.layout && m.layout && k.layout() !== m.layout && (m.layout !== "abc" || /^sym/.test(k.layout()))) k.layout(m.layout);
+        if (k && k.refresh) k.refresh(0); } catch (e) {} quiet--; size(); };
+    window.__rfkHide = function () { quiet++; try { n.dataset.rfkOn = ""; n.blur(); } catch (e) {} quiet--; post({ type: "h", h: 0, full: false }); };
+    post({ type: "ready" });
+  }
+  function rkEditable(t) {                                    // the box a typing act lands in, if Leeriana's keys should take it
+    if (!RFKEYS.ON || !t || t.ownerDocument !== document || !t.closest) return null;
+    const el = t.closest('input, textarea, [contenteditable=""], [contenteditable="true"]'); if (!el || el.closest(RFKEYS.SKIP) || (rk.wrap && rk.wrap.contains(el))) return null;
+    if (el.disabled || el.readOnly) return null;
+    if (el.tagName === "INPUT") return RFKEYS.TYPES.test((el.getAttribute("type") || "text").toLowerCase()) ? el : null;
+    return el;
+  }
+  function rkHold(el) { if (el.__rfkIm === undefined) el.__rfkIm = el.getAttribute("inputmode"); el.setAttribute("inputmode", "none"); try { if (navigator.virtualKeyboard) navigator.virtualKeyboard.hide(); } catch (err) { /* older WebView */ } }
+  function rkLet(el) { if (!el || el.__rfkIm === undefined) return; if (el.__rfkIm == null) el.removeAttribute("inputmode"); else el.setAttribute("inputmode", el.__rfkIm); delete el.__rfkIm; }
+  function rkValue(el) { return el.isContentEditable && el.tagName !== "INPUT" && el.tagName !== "TEXTAREA" ? el.textContent : String(el.value == null ? "" : el.value); }
+  function rkMake() {
+    if (rk.wrap) return true; const html = rkHostHtml(); if (!html) return false;
+    const st = document.createElement("style"); st.id = "rf-keys-css"; st.textContent = RFKEYS.CSS; document.head.appendChild(st);
+    rk.wrap = document.createElement("div"); rk.wrap.id = "rf-keys"; rk.wrap.style.zIndex = RFKEYS.Z; rk.wrap.setAttribute("role", "group"); rk.wrap.setAttribute("aria-label", "Leeriana's keys");
+    rk.fr = document.createElement("iframe"); rk.fr.title = "Leeriana's keys"; rk.fr.setAttribute("allow", "clipboard-write; microphone"); rk.wrap.appendChild(rk.fr); document.body.appendChild(rk.wrap);
+    rk.ready = false; rk.fr.srcdoc = html; return true;
+  }
+  function rkSeed() {
+    const el = rk.el; if (!el || !rk.ready) return; let a = null, b = null; try { if (typeof el.selectionStart === "number") { a = el.selectionStart; b = el.selectionEnd; } } catch (err) { /* a number box has none */ }
+    const im = (el.__rfkIm || "").toLowerCase(), num = (el.getAttribute("type") || "").toLowerCase() === "number" || RFKEYS.NUMERIC.test(im);
+    const m = { text: rkValue(el), a, b, multi: el.tagName === "TEXTAREA" || (el.isContentEditable && el.tagName !== "INPUT"), layout: num ? RFKEYS.NUM_LAYOUT : RFKEYS.TEXT_LAYOUT };
+    try { rk.fr.contentWindow.__rfkSeed(m); } catch (err) { /* not up yet */ }
+  }
+  function rkPlace() {
+    if (!rk.wrap) return; const on = !!rk.el && (rk.full || rk.h > 0), h = rk.full ? innerHeight : rk.h + (rk.press ? RFKEYS.POP_ROOM : 0);
+    rk.wrap.style.display = rk.el ? "block" : "none"; rk.wrap.style.height = on ? h + "px" : rk.el ? "2px" : "0px";   // a box being typed in keeps the frame laid out (2px) until the keys say how tall they are: a frame not laid out cannot take the cursor
+    document.documentElement.style.setProperty("--rfk-h", (on ? rk.h : 0) + "px"); document.body.classList.toggle("rfk-open", on);
+    if (on && rk.el && !rk.full) { const r = rk.el.getBoundingClientRect(), top = innerHeight - rk.h; if (r.bottom > top - 8 && r.height) try { rk.el.scrollIntoView({ block: "center" }); } catch (err) { /* fine */ } }
+  }
+  function rkOpen(el) {
+    if (!rkMake()) return false; if (rk.el && rk.el !== el) rkClose(true);
+    rkHold(el); rk.el = el; rk.opened = rkValue(el); el.classList.add("rfk-typing"); rkPlace();
+    if (rk.ready) rkSeed(); clearInterval(rk.poll);
+    rk.poll = setInterval(() => { if (rk.el && !rk.el.isConnected) rkAdopt(); if (rk.el && !rk.el.getClientRects().length) rkClose(); }, RFKEYS.POLL_MS); return true;
+  }
+  function rkClose(quick) {
+    const el = rk.el; clearInterval(rk.poll); rk.el = null; rk.h = 0; rk.full = false; rk.press = false;
+    if (el) { el.classList.remove("rfk-typing"); if (rkValue(el) !== rk.opened) try { el.dispatchEvent(new Event("change", { bubbles: true })); } catch (err) { /* fine */ } }
+    try { rk.fr.contentWindow.__rfkHide(); } catch (err) { /* not up */ } if (!quick) rkPlace(); else rkPlace();
+  }
+  function rkAdopt() {                                       // a box drawn anew while typed in (a panel that paints itself again): the new box takes the old one's place
+    const old = rk.el; if (!old || old.isConnected) return !!old;
+    const cls = [...old.classList].filter(c => c !== "rfk-typing").map(c => "." + CSS.escape(c)).join(""), sel = old.tagName.toLowerCase() + cls + (old.getAttribute("type") ? '[type="' + old.getAttribute("type") + '"]' : "");
+    const nu = [...document.querySelectorAll(sel)].find(e => e.isConnected && e.getClientRects().length && rkEditable(e) === e);
+    if (!nu) { rkClose(); return false; }
+    rk.el = nu; rkHold(nu); nu.classList.add("rfk-typing"); return true;
+  }
+  function rkText(d) {
+    if (!rkAdopt()) return; const el = rk.el; const t = String(d.text == null ? "" : d.text);
+    if (el.isContentEditable && el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") { if (el.textContent !== t) { el.textContent = t; el.dispatchEvent(new Event("input", { bubbles: true })); } return; }
+    if (el.value !== t) { el.value = t; try { el.setSelectionRange(+d.a || 0, +d.b || 0); } catch (err) { /* a number box */ } el.dispatchEvent(new Event("input", { bubbles: true })); }
+    else try { el.setSelectionRange(+d.a || 0, +d.b || 0); } catch (err) { /* a number box */ }
+  }
+  function rkEnter() {
+    if (!rkAdopt()) return; const el = rk.el; const o = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
+    const go = el.dispatchEvent(new KeyboardEvent("keydown", o)); el.dispatchEvent(new KeyboardEvent("keypress", o)); el.dispatchEvent(new KeyboardEvent("keyup", o));
+    if (go && el.form) try { el.form.requestSubmit(); } catch (err) { /* no submit */ }
+    if (RFKEYS.CLOSE_ON_ENTER) rkClose();
+  }
+  addEventListener("message", e => {
+    if (!rk.fr || e.source !== rk.fr.contentWindow) return; const d = e.data; if (!d || d.source !== "rfkeys") return;
+    if (d.type === "ready") { rk.ready = true; rkSeed(); }
+    else if (d.type === "h") { rk.h = Math.max(0, +d.h || 0); rk.full = !!d.full; rkPlace(); }
+    else if (d.type === "press") { rk.press = !!d.on; rkPlace(); }
+    else if (d.type === "text") rkText(d);
+    else if (d.type === "enter") rkEnter();
+    else if (d.type === "phone") { const el = rk.el; if (!el) return; rkClose(); rk.phone = el; rkLet(el); try { el.blur(); el.focus(); } catch (err) { /* fine */ } }   // ⌨: this box, on the phone's keyboard, until it lets go
+  });
+  document.addEventListener("pointerdown", e => {
+    if (rk.wrap && rk.wrap.contains(e.target)) return; const el = rkEditable(e.target);
+    if (el && el !== rk.phone) { rkHold(el); return; }
+    if (rk.el && e.target !== rk.el && !(rk.el.contains && rk.el.contains(e.target))) rkClose();   // a tap anywhere else puts the keys down, as it puts the phone's keyboard down
+  }, true);
+  document.addEventListener("focusin", e => {
+    const t = e.target; if (rk.fr && t === rk.fr) return; const el = rkEditable(t);
+    if (el) { if (el === rk.phone) return; rkOpen(el); return; }
+    if (rk.el && t !== rk.el) rkClose();
+  }, true);
+  document.addEventListener("focusout", e => { if (rk.phone && e.target === rk.phone) { const p = rk.phone; setTimeout(() => { if (document.activeElement !== p) rk.phone = null; }, 0); } }, true);
+  document.addEventListener("click", e => { if (rk.el && (e.target === rk.el || (rk.el.contains && rk.el.contains(e.target)))) setTimeout(rkSeed, 0); }, true);   // a tap in the box moves the keys' cursor there
+  addEventListener("resize", () => { if (rk.el) rkPlace(); });
+  Object.assign(window.__lexicon, { RFKEYS, rkOpen, rkClose });
+  Object.defineProperty(window.__lexicon, "rfkeys", { configurable: true, get: () => ({ made: !!rk.wrap, ready: rk.ready, open: !!rk.el, h: rk.h, full: rk.full, el: rk.el ? (rk.el.id || rk.el.className || rk.el.tagName) : null, phone: !!rk.phone }) });
+  // ================= end of round 196 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
