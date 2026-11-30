@@ -13537,6 +13537,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         parts.forEach(p => { if (!p) return; if (p === "-") { Tk.push({ w: false, text: "-" }); return; } const o = { w: true, text: p }; Tk.push(o); if (!first) first = o; last = o; });
         back.push([x, m ? first : last]); }
       CTXT.tagTokens(Tk); back.forEach(([x, o]) => { x.ctx = (o && o.ctx) || ""; }); return true; }
+    /* round 205: a list of words as they stand on the page ("visit," "Bennet's" "don't" "well-known") → each one's label in its sentence (a word with an
+       apostrophe in its parts as the tagger was trained: do + n't, Bennet + 's; a hyphened one by its last part) */
+    function ctxWords(list) { if (!ctxOn()) return null; const Tk = [], back = [];
+      list.forEach((t, i) => { if (i) Tk.push({ w: false, text: " " }); const re = /([\p{L}\p{N}]+(?:['’][\p{L}]+)*)|([^\p{L}\p{N}]+)/gu; let m, first = null, last = null;
+        while ((m = re.exec(String(t)))) { if (!m[1]) { Tk.push({ w: false, text: m[0] }); continue; } const nt = /^(.+?)(n['’]t)$/i.exec(m[1]), cl = !nt && /^(.+?)(['’](?:s|re|m|ve|ll|d))$/i.exec(m[1]);
+          (nt ? [nt[1], nt[2]] : cl ? [cl[1], cl[2]] : [m[1]]).forEach(p => { const o = { w: true, text: p }; Tk.push(o); if (!first) first = o; last = o; }); }
+        back.push(/[\p{L}]-[\p{L}]/u.test(String(t)) ? last : first); });
+      CTXT.tagTokens(Tk); return back.map(o => (o && o.ctx) || ""); }
     function ctxPick(x) { if (x.cl === "gen" || !x.ctx) return null; const b = x.ctx.indexOf("|"), U = x.ctx.slice(0, b), f = RFCTX.FORM[x.ctx.slice(b + 1)] || "", c = x.c || [];
       if (!c.length) { const p = RFCTX.OPEN[U]; return p ? { p, lem: x.lw, form: f, unk: 1 } : null; }
       for (const p of RFCTX.MAP[U] || []) { const m = c.filter(o => o.p === p); if (m.length) return (f && m.find(o => o.form === f)) || m.find(o => !o.form) || m[0]; }
@@ -14505,7 +14513,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (g0 && g0.lem === "be" && W.some(x => x.i > g0.b && x.i <= g0.b + 2 && /^(a|an|the)$/.test(x.lw))) return ["1", "1.6"];
       return ["1", "1.1"];
     }
-    return { tokenize, analyse, resolve, nameStats, study, ladder, words, sentenceKey, act, catOf, upos, NM, WRE, POINT, PR, W0, wOf, ctx: { on: ctxOn, ready: () => CTXT.ready() } };
+    return { tokenize, analyse, resolve, nameStats, study, ladder, words, sentenceKey, act, catOf, upos, NM, WRE, POINT, PR, W0, wOf, ctx: { on: ctxOn, ready: () => CTXT.ready(), words: ctxWords } };
   }
 
   // ================= round 115 (Jordan): pronoun reach, and the five lenses =================
@@ -19513,6 +19521,69 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.defineProperty(window.__lexicon, "flowMarks", { configurable: true, get: () => ({ mode: fmMode, on: !!(one.sent && one.sent.classList.contains("o-fm")), frame: !!(one.sent && one.sent.classList.contains("o-fr")),
     clauses: one.sent && one.sent.classList.contains("o-fm") ? [...one.sent.querySelectorAll(".oc")].map(l => l.dataset.k + ":" + l.textContent.trim()) : [], phrases: one.sent && one.sent.classList.contains("o-fm") ? [...one.sent.querySelectorAll(".op")].map(p => p.dataset.k) : [] }) });
   // ================= end of round 204 =================
+  // ================= round 205 (Readfeed 175; Jordan, 2026-11-30 00:39: “Forget the levers do the tags on the glyph marks”) =================
+  // The glyph marks (the clause stack's, and a flowing sentence's since Readfeed 174) found clauses and phrases by word lists. UDMARKS: with the context tagger's
+  // labels (the lens core reads the sentence, ctxWords) they are cut as the Chop Shop cuts them: a clause starts after , ; : — (as before), at a subordinating
+  // word, at a relative pronoun after a noun, at when/how (WRB), at after/before/until/since/as when a subject and verb follow, and at and/but/or before a new
+  // subject and verb once the clause has its verb; a phrase starts at a preposition, a determiner or number not after a preposition, a pronoun, a verb not after its
+  // helping verb, a lone adverb, an adjective after a verb, a noun not inside a noun phrase; a participle before its noun and adjectives joined by "and" stay
+  // adjectives. Each phrase's kind (and its head's glyph) comes from its words' labels. Leeriana's ⚙ Parts of speech “from the word list” (or the lens core not
+  // yet loaded) keeps the word-list rules.
+  var UDMARKS = { ON: true, REL: /^(which|who|whom|whose|where|that|why)$/, SADP: /^(after|before|until|till|since|as)$/, STOP: /[,;:—–.!?…]["'’”)\]]*$/ };
+  function udLabels(el) { if (!UDMARKS.ON || !el || !pr.core || !pr.core.ctx || !pr.core.ctx.words) return null; const ws = [...el.querySelectorAll(".ow")]; if (!ws.length) return null;
+    if (!pr.core.ctx.on()) return null; const key = ws.map(w => w.textContent).join("\u0001"); if (el._udk === key && el._ud && el._uws && el._uws.length === ws.length && ws.every((w, i) => el._uws[i] === w)) return el._ud; let L = null; try { L = pr.core.ctx.words(ws.map(w => w.textContent)); } catch (err) { L = null; } if (!L) return null;
+    const M = new Map(); ws.forEach((w, i) => { const t = L[i] || "", b = t.indexOf("|"); M.set(w, { u: b > 0 ? t.slice(0, b) : "X", x: b > 0 ? t.slice(b + 1) : "", lw: cmLw(w), i }); });
+    const poss = P => !!P && /^(PRP\$|WP\$|POS)$/.test(P.x);
+    ws.forEach((w, i) => { const U = M.get(w), P = i ? M.get(ws[i - 1]) : null, N = i < ws.length - 1 ? M.get(ws[i + 1]) : null, part = U.u === "VERB" && /^VB[NG]$/.test(U.x);
+      U.uu = part && ((P && P.uu === "CCONJ" && P.adjc) || ((P && (/^(DET|ADJ|NUM)$/.test(P.uu) || poss(P))) && N && /^(NOUN|PROPN)$/.test(N.u))) ? "ADJ" : U.u;
+      if (U.uu === "ADV") U.inVP = !!P && P.uu === "AUX" && !!N && /^(VERB|AUX)$/.test(N.u);
+      if (U.uu === "CCONJ") U.adjc = !!P && P.uu === "ADJ" && !!N && /^(ADJ|VERB)$/.test(N.u); });
+    el._udk = key; el._ud = M; el._uws = ws; return M; }
+  const udPoss = P => !!P && /^(PRP\$|WP\$|POS)$/.test(P.x), udFin = x => /^(VBD|VBZ|VBP|MD)$/.test(x), udStop = w => UDMARKS.STOP.test(w.textContent + rrTail(w));
+  function udVPStart(U, P) { const pu = P ? P.uu : "";
+    if (U.u === "AUX") return !(pu === "AUX" || (pu === "PART" && /^(not|n't|never)$/.test(P.lw)) || (pu === "ADV" && P.inVP));
+    if (U.u === "VERB") return !(pu === "AUX" || pu === "PART" || (pu === "ADV" && P.inVP) || (pu === "VERB" && !(udFin(U.x) && udFin(P.x))));
+    return false; }
+  function udVerbNear(M, ws, i, dir, n) { for (let j = i + dir, c = 0; j >= 0 && j < ws.length && c < n; j += dir, c++) { if (dir > 0 && udStop(ws[j - 1]) && j - 1 !== i) return false; if (dir < 0 && udStop(ws[j])) return false; const u = M.get(ws[j]).u; if (u === "VERB" || u === "AUX") return true; } return false; }
+  function udNpVerb(M, ws, i) { let head = false; for (let j = i + 1; j < ws.length && j < i + 9; j++) { if (udStop(ws[j - 1])) return false; const U = M.get(ws[j]), u = U.u;
+      if (/^(DET|ADJ|NUM)$/.test(u) || /^(PRP\$|WP\$)$/.test(U.x)) { if (head) return false; continue; } if (u === "PRON") { if (head) return false; head = true; continue; } if (u === "NOUN" || u === "PROPN") { head = true; continue; }
+      return head && (u === "VERB" || u === "AUX") && U.x !== "VBG"; } return false; }
+  csBreak = (f => function (prev, w, next) { const M = udLabels(one.sent); if (!M || !prev || !M.has(w) || !M.has(prev)) return f.apply(this, arguments);
+    if (/[,;:—–]["'’”)\]]*\s*$/.test(prev.textContent + rrTail(prev))) return true;
+    const ws = one.sent._uws, U = M.get(w), P = M.get(prev), i = U.i;
+    if (U.u === "SCONJ") return true;
+    if (U.u === "ADP" && UDMARKS.SADP.test(U.lw) && udNpVerb(M, ws, i)) return true;
+    if (UDMARKS.REL.test(U.lw) && /^(PRON|DET|ADV)$/.test(U.u) && /^(NOUN|PROPN|NUM)$/.test(P.uu)) return true;
+    if ((U.x === "WRB" || U.x === "WP") && udVerbNear(M, ws, i, -1, 12) && (udNpVerb(M, ws, i) || (i + 1 < ws.length && /^(VERB|AUX)$/.test(M.get(ws[i + 1]).u)))) return true;
+    if (U.u === "CCONJ" && i + 1 < ws.length && /^(PRON|DET|NOUN|PROPN|NUM)$/.test(M.get(ws[i + 1]).u) && udVerbNear(M, ws, i, 1, 6) && udVerbNear(M, ws, i, -1, 12)) return true;
+    return false; })(csBreak);
+  function udCut(P, U, N) { if (P.uu === "CCONJ" || P.uu === "SCONJ") return false;
+    switch (U.uu) {
+      case "ADP": return P.uu !== "ADP"; case "CCONJ": return !U.adjc; case "SCONJ": case "INTJ": return true;
+      case "AUX": case "VERB": return udVPStart(U, P);
+      case "PART": return U.lw === "to" || !(P.uu === "AUX" || P.uu === "VERB");
+      case "DET": case "NUM": return !(P.uu === "ADP" || P.uu === "DET" || udPoss(P));
+      case "PRON": return P.uu !== "ADP";
+      case "ADJ": return !(P.uu === "DET" || P.uu === "NUM" || P.uu === "ADJ" || P.uu === "ADP" || udPoss(P) || (P.uu === "ADV" && !P.inVP));
+      case "NOUN": case "PROPN": if (U.uu === "PROPN" && P.uu === "NOUN") return true; /* a name after a common noun begins its own (in a few days | Mr. Bingley) */ return !(P.uu === "DET" || P.uu === "ADJ" || P.uu === "NUM" || P.uu === "NOUN" || P.uu === "PROPN" || P.uu === "ADP" || udPoss(P));
+      case "ADV": if (U.inVP) return false; if ((P.uu === "DET" || P.uu === "NUM" || P.uu === "ADP" || udPoss(P)) && N && (N.u === "ADJ" || N.u === "ADV")) return false; return P.uu !== "ADV";
+      default: return true; } }
+  cmPhrases = (f => function (line) { const M = udLabels(one.sent), ws = [...line.querySelectorAll(":scope > .ow")]; if (!M || !ws.every(w => M.has(w))) return f.apply(this, arguments); if (ws.length < 2) return [ws];
+    const out = [[ws[0]]]; for (let i = 1; i < ws.length; i++) { const cut = /[,;:—–]["'’”)]*$/.test(ws[i - 1].textContent) || udCut(M.get(ws[i - 1]), M.get(ws[i]), i + 1 < ws.length ? M.get(ws[i + 1]) : null);
+      if (cut) out.push([ws[i]]); else out[out.length - 1].push(ws[i]); } return out; })(cmPhrases);
+  cmPhraseKind = (f => function (g) { const M = udLabels(one.sent); if (!M || !g.every(w => M.has(w))) return f.apply(this, arguments);
+    const us = g.map(w => M.get(w).uu), j = (us[0] === "CCONJ" || us[0] === "SCONJ") && us.length > 1 ? 1 : 0;
+    if (us[j] === "ADP") return "pp"; if (us.some(u => u === "VERB" || u === "AUX") || (us[j] === "PART" && M.get(g[j]).lw === "to")) return "vp";
+    if (us.some(u => /^(NOUN|PROPN|PRON|NUM|DET)$/.test(u))) return "np"; if (us.some(u => u === "ADJ")) return "ap"; if (us.some(u => u === "ADV")) return "rp"; return "np"; })(cmPhraseKind);
+  cmClauseKind = (f => function (line) { const M = udLabels(one.sent), w0 = line.querySelector(".ow"); if (!M || !w0 || !M.has(w0)) return f.apply(this, arguments);
+    if (/^["“'‘]/.test(line.textContent.trim())) return "quot"; const U = M.get(w0), ws = one.sent._uws, P = U.i > 0 ? M.get(ws[U.i - 1]) : null;
+    if (U.u === "SCONJ" || (U.u === "ADP" && UDMARKS.SADP.test(U.lw)) || U.x === "WRB" || (U.x === "WP" && !(P && /^(NOUN|PROPN|NUM)$/.test(P.uu)))) return "sub";
+    if (UDMARKS.REL.test(U.lw) && P && /^(NOUN|PROPN|NUM|PRON)$/.test(P.uu)) return "rel";
+    if (U.u === "CCONJ") return "coord"; return "main"; })(cmClauseKind);
+  lensBoot().then(core => { if (core && one.sent) { one.key = ""; try { oneRender(); } catch (err) { /* not in a work */ } } });   /* the labels once the lens core is in */
+  Object.assign(window.__lexicon, { UDMARKS });
+  Object.defineProperty(window.__lexicon, "udMarks", { configurable: true, get: () => ({ on: !!udLabels(one.sent) }) });
+  // ================= end of round 205 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
