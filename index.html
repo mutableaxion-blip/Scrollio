@@ -19653,6 +19653,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.defineProperty(window.__lexicon, "glyphDetail", { configurable: true, get: () => { const el = one.sent; return { on: gdOn.slice(), sk: el ? el.dataset.sk || "" : "", words: el ? [...el.querySelectorAll(".ow[data-wk]")].map(w => w.textContent.trim() + ":" + w.dataset.wl + w.dataset.wn) : [],
     phrases: el ? [...el.querySelectorAll(".op[data-pl]")].map(o => o.dataset.pl + o.dataset.pn + (o.dataset.role ? "/" + o.dataset.role : "")) : [], clauses: el ? [...el.querySelectorAll(".gck:not(.e)")].map(g => g.dataset.l + g.dataset.cn) : [] }; } });
   // ================= end of round 206 =================
+  // ================= round 207 (Readfeed 177; Jordan, 2026-11-30 14:12: “add a book shelf with all the books from readfeed onto chop shop so its exact skin capabilities and layout can be applied”) =================
+  // The Chop Shop (in Leeriana, the Write page) asks for the shelf and for a book; Readfeed answers with its own books. A book goes over a paragraph to a line
+  // (lines broken inside a paragraph are joined), so the Chop Shop's paragraphs are the book's. CSBOOKS.ON switches the answers off.
+  var CSBOOKS = { ON: true };
+  addEventListener("message", async e => { const m = e.data; if (!CSBOOKS.ON || !m || m.cs !== 1 || m.re) return; if (!wr.frame || e.source !== wr.frame.contentWindow) return;
+    const back = o => { try { e.source.postMessage(Object.assign({ cs: 1, re: 1 }, o), "*"); } catch (err) { /* the page went */ } };
+    if (m.type === "shelf") back({ type: "shelf", books: bksBooks().map(b => ({ k: b.k, title: b.title, author: b.author })) });
+    else if (m.type === "book") { const key = String(m.key || ""), W = SCROLIO.works[key]; let t = ""; try { t = W ? (await rdLoad(key)) || "" : ""; } catch (err) { t = ""; }
+      const b = W ? bksBooks().find(x => x.k === key) : null;
+      back({ type: "book", key, title: b ? b.title : key, text: t ? rdParas(t).map(([a, z]) => t.slice(a, z).replace(/\s*\n\s*/g, " ")).join("\n") : "" }); } });
+  Object.assign(window.__lexicon, { CSBOOKS });
+  // ================= end of round 207 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
