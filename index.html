@@ -19584,6 +19584,75 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   Object.assign(window.__lexicon, { UDMARKS });
   Object.defineProperty(window.__lexicon, "udMarks", { configurable: true, get: () => ({ on: !!udLabels(one.sent) }) });
   // ================= end of round 205 =================
+  // ================= round 206 (Readfeed 176; Jordan, 2026-11-30 13:45: “Make the glyphs have the exact same amount or detail toogle able in readfeed as there is in chop shop optionally”) =================
+  // GLYPHDETAIL: the Chop Shop's layers of detail, each one switched on or off in the Menu (“Glyph detail, as in the Chop Shop”; all off at first): each word
+  // underlined in its kind's colour with its letter under it (N V A R ·), the counts (each word, phrase and clause numbered within its sentence), each phrase's
+  // letters over it (NP VP PP AP RP), the S P O row (subject, predicate, object under their phrases), each clause's kind letter in a ring at both its ends
+  // (M C S R Q), and the sentence's kind letter at both its top corners (S Q C E F). They ride on the glyph marks (the orb and the Menu's marks rule them too), on
+  // a flowing sentence and in the clause stack; kinds come from the tagger's labels (the word lists when ⚙ says so). The sentence still fits in one look.
+  var GLYPHDETAIL = { ON: true, KEY: "readfeed-glyph-detail", LABEL: "Glyph detail, as in the Chop Shop",
+    LAYERS: [["words", "word letters and underlines"], ["counts", "counts"], ["phrase", "phrase letters"], ["roles", "S P O row"], ["clause", "clause letters"], ["sent", "sentence letters"]],
+    INK: { n: "#c9962e", v: "#c8673e", a: "#c0648a", r: "#2bb39a", f: "#9a8a68", S: "#2f7fc0", P: "#3f8f5f", O: "#8a5cc4", stat: "#5a4520", ques: "#2f6fa8", comm: "#b5452e", excl: "#c08a1a", frag: "#8a8a8a" },
+    WL: { n: "N", v: "V", a: "A", r: "R", f: "·" }, PL: { np: "NP", vp: "VP", pp: "PP", ap: "AP", rp: "RP" }, CL: { main: "M", coord: "C", sub: "S", rel: "R", quot: "Q" }, SL: { stat: "S", ques: "Q", comm: "C", excl: "E", frag: "F" },
+    UD: { NOUN: "n", PROPN: "n", VERB: "v", AUX: "v", ADJ: "a", ADV: "r" }, PK: { np: "n", vp: "v", ap: "a", rp: "r" } };
+  let gdOn = []; try { const v = JSON.parse(localStorage.getItem(GLYPHDETAIL.KEY) || "[]"); if (Array.isArray(v)) gdOn = v.filter(k => GLYPHDETAIL.LAYERS.some(l => l[0] === k)); } catch (err) { /* nothing saved */ }
+  { const st = document.createElement("style"), O = "#rd-one .o-sent", B = k => "body.gd-" + k + " " + O, G = GLYPHDETAIL.INK; st.textContent =
+    O + " .gck, " + O + " .gsl { display: none; }" +
+    B("words") + " .ow[data-wk] { position: relative; text-decoration: underline 2px; text-decoration-color: var(--wk); text-underline-offset: .22em; }" +
+    B("words") + " .ow[data-wk]::before { content: attr(data-wl); position: absolute; left: 50%; top: calc(100% + .12em); transform: translateX(-50%); font: 700 .34em/1 system-ui, sans-serif; color: var(--wk); white-space: nowrap; pointer-events: none; }" +
+    "body.gd-words.gd-counts " + O + " .ow[data-wk]::before { content: attr(data-wl) " + JSON.stringify(" ") + " attr(data-wn); }" +
+    "body.gd-counts:not(.gd-words) " + O + " .ow[data-wn] { position: relative; } body.gd-counts:not(.gd-words) " + O + " .ow[data-wn]::before { content: attr(data-wn); position: absolute; left: 50%; top: calc(100% + .12em); transform: translateX(-50%); font: 600 .3em/1 system-ui, sans-serif; opacity: .6; pointer-events: none; }" +
+    B("phrase") + ".cm-ar .op::before { content: attr(data-pl); font-size: .36em; letter-spacing: .02em; }" + "body.gd-phrase.gd-counts " + O + ".cm-ar .op::before { content: attr(data-pl) " + JSON.stringify(" ") + " attr(data-pn); }" +
+    "body.gd-counts:not(.gd-phrase) " + O + ".cm-ar .op::before { content: attr(data-h) " + JSON.stringify(" ") + " attr(data-pn); }" +
+    B("roles") + " .op[data-role] { position: relative; } " + B("roles") + " .op[data-role]::after { content: attr(data-role); position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + .1em); font: 700 .36em/1 system-ui, sans-serif; color: var(--rk); pointer-events: none; }" +
+    "body.gd-roles.gd-words " + O + " .op[data-role]::after, body.gd-roles.gd-counts " + O + " .op[data-role]::after { top: calc(100% + .55em); }" +
+    B("roles") + " .op[data-role] { box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--rk) 55%, transparent); }" +
+    B("clause") + " .gck { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; margin: 0 .14em; vertical-align: .55em; border: 1.5px solid var(--ck); border-radius: 50%; font: 700 .42em/1 system-ui, sans-serif; color: var(--ck); }" +
+    "body.gd-clause.gd-counts " + O + " .gck::after { content: attr(data-cn); position: absolute; margin-top: -2.1em; font-size: .8em; color: var(--ck); }" +
+    B("sent") + ".o-fr .gsl, " + B("sent") + ".o-stack .gsl { display: grid; place-items: center; position: absolute; top: -.62em; width: 1.25em; height: 1.25em; border: 1.5px solid var(--sk); border-radius: 50%; background: var(--rd-page, #f9dfc8); font: 700 .5em/1 system-ui, sans-serif; color: var(--sk); }" +
+    O + " .gck::before, " + O + " .gsl::before { content: attr(data-l); } " + O + " .gsl.l { left: -.62em; } " + O + " .gsl.r { right: -.62em; }" +
+    "body.gd-words " + O + ".o-fm, body.gd-counts " + O + ".o-fm { line-height: 2.5; } body.gd-roles " + O + ".o-fm { line-height: 2.7; } body.gd-roles.gd-words " + O + ".o-fm { line-height: 3.05; }" +
+    "body.gd-words " + O + ".o-stack .oc, body.gd-counts " + O + ".o-stack .oc { padding-bottom: .5em; } body.gd-roles " + O + ".o-stack .oc { padding-bottom: .62em; } body.gd-roles.gd-words " + O + ".o-stack .oc { padding-bottom: 1em; }" +
+    "body.gl-off " + O + " .gck, body.gl-off " + O + " .gsl { display: none !important; } body.gl-off " + O + " .ow::before, body.gl-off " + O + " .op::after { content: none !important; } body.gl-off " + O + " .ow { text-decoration: none !important; } body.gl-off " + O + " .op { box-shadow: none !important; }";
+    document.head.appendChild(st); }
+  function gdSync() { GLYPHDETAIL.LAYERS.forEach(([k]) => document.body.classList.toggle("gd-" + k, GLYPHDETAIL.ON && gdOn.includes(k))); }
+  function gdApply() {                                          // the detail's data on a marked sentence (shown or not by the body's gd- classes)
+    const el = one.sent; if (!el || !GLYPHDETAIL.ON || !el.querySelector(".oc")) return; if (el.querySelector(".gsl")) return;
+    const M = typeof udLabels === "function" ? udLabels(el) : null, G = GLYPHDETAIL;
+    let wn = 0, pn = 0, cn = 0;
+    el.querySelectorAll(".oc").forEach(line => { const ck = line.dataset.k || "main";
+      const a = document.createElement("span"), b = document.createElement("span"); a.className = "gck"; b.className = "gck e"; a.dataset.l = b.dataset.l = G.CL[ck] || "M"; a.dataset.cn = b.dataset.cn = ++cn;
+      line.insertBefore(a, line.firstChild); line.appendChild(b);
+      const ops = [...line.querySelectorAll(":scope > .op")]; let seenV = false, sDone = false;
+      ops.forEach((op, i) => { op.dataset.pl = G.PL[op.dataset.k] || ""; op.dataset.pn = ++pn; const k = op.dataset.k, prev = ops[i - 1]; let role = "";
+        if (k === "vp") { seenV = true; role = "P"; } else if (k === "np") { if (!sDone && !seenV) { role = "S"; sDone = true; } else if (seenV && prev && (prev.dataset.k === "vp" || prev.dataset.role === "O")) role = "O"; }
+        if (role) { op.dataset.role = role; op.style.setProperty("--rk", G.INK[role]); } });
+      line.querySelectorAll(".ow").forEach(w => { const U = M && M.get(w), op = w.closest(".op"); let wk = U ? (G.UD[U.u] || "f") : (op ? (G.PK[op.dataset.k] || "f") : "f");
+        w.dataset.wk = wk; w.dataset.wl = G.WL[wk]; w.dataset.wn = ++wn; w.style.setProperty("--wk", G.INK[wk]); }); });
+    const stop = el.dataset.stop || csStop(el.textContent); let sk = stop === "?" ? "ques" : stop === "!" ? "excl" : stop === "." ? "stat" : "frag";
+    const w0 = el.querySelector(".ow"), U0 = M && w0 && M.get(w0); if (sk === "stat" && U0 && U0.u === "VERB" && U0.x === "VB") sk = "comm";
+    ["l", "r"].forEach(side => { const g = document.createElement("span"); g.className = "gsl " + side; g.dataset.l = G.SL[sk]; g.setAttribute("aria-hidden", "true"); el.appendChild(g); });
+    el.style.setProperty("--sk", G.INK[sk]); el.dataset.sk = sk; }
+  csStack = (f => function () { const r = f.apply(this, arguments); try { gdApply(); csFit(); } catch (err) { /* the marks as they are */ } requestAnimationFrame(() => requestAnimationFrame(() => { try { csFit(); } catch (err) { /* fine */ } }));   /* once the sentence is laid out */ return r; })(csStack);
+  csFit = (f => function () { const r = f.apply(this, arguments); const el = one.sent; if (el && gdOn.length && el.querySelector(".gsl")) { const room = one.el.clientHeight - 8; let k = parseFloat(el.style.fontSize) / 100 || 1;   /* with the detail on, a very long sentence may shrink further, so the whole of it is still in one look */
+      while (el.offsetHeight > room && k > 0.36) { k -= 0.05; el.style.fontSize = (k * 100).toFixed(0) + "%"; } } return r; })(csFit);
+  function setGlyphDetail(k, on) { if (k === "all") gdOn = GLYPHDETAIL.LAYERS.map(l => l[0]); else if (k === "none") gdOn = []; else { const has = gdOn.includes(k), want = on === undefined ? !has : !!on; gdOn = want ? (has ? gdOn : gdOn.concat(k)) : gdOn.filter(x => x !== k); }
+    try { localStorage.setItem(GLYPHDETAIL.KEY, JSON.stringify(gdOn)); } catch (err) { /* private mode */ } gdSync();
+    if (sheet) sheet.querySelectorAll("[data-gdetail]").forEach(b => { const v = b.dataset.gdetail, p = v === "all" ? gdOn.length === GLYPHDETAIL.LAYERS.length : v === "none" ? !gdOn.length : gdOn.includes(v); b.setAttribute("aria-pressed", p ? "true" : "false"); });
+    try { csFit(); } catch (err) { /* fine */ } return gdOn.slice(); }
+  if (sheet && GLYPHDETAIL.ON) {
+    const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = GLYPHDETAIL.LABEL;
+    const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "group"); box.setAttribute("aria-label", GLYPHDETAIL.LABEL);
+    GLYPHDETAIL.LAYERS.concat([["all", "all of them"], ["none", "none"]]).forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.gdetail = k; b.textContent = t; box.appendChild(b); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-gdetail]"); if (b) setGlyphDetail(b.dataset.gdetail); });
+    const after = sheet.querySelector("[data-flowmarks]"), at = after ? after.closest(".looks") : null;
+    if (at && at.nextSibling) { sheet.insertBefore(box, at.nextSibling); sheet.insertBefore(lab, box); } else { sheet.appendChild(lab); sheet.appendChild(box); } }
+  gdSync(); setGlyphDetail("_", false);
+  if (one.sent && one.sent.querySelector(".oc")) { try { gdApply(); } catch (err) { /* fine */ } }
+  Object.assign(window.__lexicon, { GLYPHDETAIL, setGlyphDetail });
+  Object.defineProperty(window.__lexicon, "glyphDetail", { configurable: true, get: () => { const el = one.sent; return { on: gdOn.slice(), sk: el ? el.dataset.sk || "" : "", words: el ? [...el.querySelectorAll(".ow[data-wk]")].map(w => w.textContent.trim() + ":" + w.dataset.wl + w.dataset.wn) : [],
+    phrases: el ? [...el.querySelectorAll(".op[data-pl]")].map(o => o.dataset.pl + o.dataset.pn + (o.dataset.role ? "/" + o.dataset.role : "")) : [], clauses: el ? [...el.querySelectorAll(".gck:not(.e)")].map(g => g.dataset.l + g.dataset.cn) : [] }; } });
+  // ================= end of round 206 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
