@@ -18945,7 +18945,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // "Make a button from Readfeed straight to chopshop"
   // CHOPGO: an orb on the Make rail (first on it, in the feed and in a book) opens the writing page and its Chop Shop in one tap. The writing page
   // is asked for its Chop Shop (window.LeerianaWeaveLayer.open) once it is ready, every TRY_MS for up to WAIT_MS.
-  var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 30000, LABEL: "The Chop Shop", T: { wait: "opening the Chop Shop", fail: "the Chop Shop did not open: the writing page is still loading" } };
+  var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 30000, LABEL: "Thee, Factory", T: { wait: "opening Thee, Factory", fail: "Thee, Factory did not open: the writing page is still loading" } };
   function chopGo() {
     if (!wrOpen()) return false; let t0 = Date.now(); try { popup(CHOPGO.T.wait, null); } catch (err) { /* no popup */ }
     const tick = () => { let L = null; try { L = wr.frame && wr.frame.contentWindow && wr.frame.contentWindow.LeerianaWeaveLayer; } catch (err) { L = null; }
@@ -19590,7 +19590,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // letters over it (NP VP PP AP RP), the S P O row (subject, predicate, object under their phrases), each clause's kind letter in a ring at both its ends
   // (M C S R Q), and the sentence's kind letter at both its top corners (S Q C E F). They ride on the glyph marks (the orb and the Menu's marks rule them too), on
   // a flowing sentence and in the clause stack; kinds come from the tagger's labels (the word lists when ⚙ says so). The sentence still fits in one look.
-  var GLYPHDETAIL = { ON: true, KEY: "readfeed-glyph-detail", LABEL: "Glyph detail, as in the Chop Shop",
+  var GLYPHDETAIL = { ON: true, KEY: "readfeed-glyph-detail", LABEL: "Glyph detail, as in the Factory",
     LAYERS: [["words", "word letters and underlines"], ["counts", "counts"], ["phrase", "phrase letters"], ["roles", "S P O row"], ["clause", "clause letters"], ["sent", "sentence letters"]],
     INK: { n: "#c9962e", v: "#c8673e", a: "#c0648a", r: "#2bb39a", f: "#9a8a68", S: "#2f7fc0", P: "#3f8f5f", O: "#8a5cc4", stat: "#5a4520", ques: "#2f6fa8", comm: "#b5452e", excl: "#c08a1a", frag: "#8a8a8a" },
     WL: { n: "N", v: "V", a: "A", r: "R", f: "·" }, PL: { np: "NP", vp: "VP", pp: "PP", ap: "AP", rp: "RP" }, CL: { main: "M", coord: "C", sub: "S", rel: "R", quot: "Q" }, SL: { stat: "S", ques: "Q", comm: "C", excl: "E", frag: "F" },
@@ -19665,6 +19665,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       back({ type: "book", key, title: b ? b.title : key, text: t ? rdParas(t).map(([a, z]) => t.slice(a, z).replace(/\s*\n\s*/g, " ")).join("\n") : "" }); } });
   Object.assign(window.__lexicon, { CSBOOKS });
   // ================= end of round 207 =================
+  // ================= round 208 (Readfeed 178; Jordan, 2026-11-30 14:46 and 15:02: “We name it Factory … "Thee, Factory" … will be its default name but it shall be editable”) =================
+  // Readfeed's own words for the Chop Shop now say “Thee, Factory” (the door's label and its messages, the Menu's glyph detail group). The name itself is changed in
+  // the Factory's ⚙ (Its name), in Leeriana v0.492.
+  // ================= end of round 208 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
