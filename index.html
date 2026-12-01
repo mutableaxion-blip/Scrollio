@@ -1877,6 +1877,39 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 <script>
   // Feed logic runs from boot(), called after the ENTRIES list at the bottom.
   function boot() {
+  // ================= round 210, first part (Readfeed 180; Jordan, 2026-11-30 20:02, by voice: “Enable a mode in read feed where I can both be reading a book on one
+  // side of my screen … while my Google Fold is open and then writing on another side of my screen. Or be reading two different books at the same time.”) =================
+  // TWO SIDES. The screen holds two whole Readfeeds side by side, each in a frame of its own with its own half of the screen: a book on one and the writing page
+  // on the other, or two different books. Everything a Readfeed does, each side does. This first part must stand before anything reads what is kept: a page that
+  // is one side (its address ends #pane=a or #pane=b) keeps what it writes down from undoing what the other side wrote (sidesShim), and keeps out of the
+  // browser's history, which the two sides would otherwise share (closing a book on one side closed the other side's).
+  // SIDES: ON switches the whole of it off; RATIO the left side's share of the width (RATIO_MIN to RATIO_MAX by the divider); MIN_W: on a screen narrower than
+  // this (the Fold closed) one side shows at a time and the divider is a tab at the edge that flips them; LINE and GRIP the divider's width and its touch width; TAB_TOP (per cent down the screen), TAB_H and TAB_W place and size that tab;
+  // MERGE_DEPTH how deep two sides' kept things are merged; STATE_MS how often a side says what it shows; LEAVE_MS the time a writing page has to keep its
+  // work before its side lets go of it; CLAIM_MS how long a side waits for the writing page; BACK_LEAVES: the phone's back button, with nothing left to close,
+  // ends the two sides.
+  var SIDES = { ON: true, KEY: "lexicon-feed-sides", RATIO: 0.5, RATIO_MIN: 0.25, RATIO_MAX: 0.75, MIN_W: 560, LINE: 2, GRIP: 22, TAB_TOP: 19, TAB_H: 64, TAB_W: 16, TAP_MOVE: 8, Z: 2147483000, MERGE_DEPTH: 3, STATE_MS: 700, LEAVE_MS: 600, CLAIM_MS: 2500, BACK_LEAVES: false, BOOT_MS: 60000,
+    T: { sec: "Two sides", write: "＋ Writing beside", book: "＋ A book beside", swap: "⇄ Swap sides", only: "This side only", other: "Other side only", even: "Even sides", moved: "The writing page is open on the other side",
+      loading: "Opening the two sides…", failed: "The two sides did not open. Tap to go back.", divider: "Between the two sides: drag to resize", left: "The left side", right: "The right side" } };
+  const SIDES_PANE = (function () { try { const m = /(?:^|[#&])pane=([ab])(?:&|$)/.exec(location.hash || ""); return m && window.parent !== window ? m[1] : ""; } catch (err) { return ""; } })();
+  // What a page keeps (localStorage) is written whole, key by key, from what the page holds in mind. Two pages writing the same key would each undo the other.
+  // From here on a write carries only what THIS page changed since it last read or wrote that key, laid over what is kept now: the other side's changes stay.
+  function sidesShim() {
+    if (sidesShim.on) return; sidesShim.on = true; const LS = window.localStorage, set = Storage.prototype.setItem, get = Storage.prototype.getItem, last = new Map();
+    try { for (let i = 0; i < LS.length; i++) { const k = LS.key(i); last.set(k, get.call(LS, k)); } } catch (err) { /* nothing kept */ }
+    const obj = x => !!x && typeof x === "object" && !Array.isArray(x), J = s => { try { const o = JSON.parse(s); return obj(o) ? o : null; } catch (err) { return null; } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    function patch(prev, mine, theirs, d) { const out = Object.assign({}, theirs);
+      new Set(Object.keys(prev).concat(Object.keys(mine))).forEach(k => { const inP = k in prev, inM = k in mine; if (inP && inM && same(prev[k], mine[k])) return;   // not changed here: theirs stands
+        if (!inM) { delete out[k]; return; } out[k] = d > 0 && obj(mine[k]) && obj(theirs[k]) ? patch(obj(prev[k]) ? prev[k] : {}, mine[k], theirs[k], d - 1) : mine[k]; });
+      return out; }
+    Storage.prototype.setItem = function (k, v) { if (this !== LS) return set.call(this, k, v); let out = String(v); const prev = last.get(k); last.set(k, out);
+      try { const cur = get.call(LS, k); if (cur !== null && cur !== out) { if (prev === out) return;   // nothing changed here: what is kept stands
+          if (cur !== prev) { const m = J(out), t = J(cur); if (m && t) out = JSON.stringify(patch(J(prev) || {}, m, t, SIDES.MERGE_DEPTH)); } } } catch (err) { /* written as it is */ }
+      return set.call(this, k, out); };
+    sidesShim.note = (k, fn) => { try { const o = J(last.get(k) || "{}") || {}; fn(o); last.set(k, JSON.stringify(o)); } catch (err) { /* left */ } };   // the other side's change, taken into this page's mind
+  }
+  if (SIDES_PANE) { sidesShim(); try { history.pushState = function () {}; history.back = function () {}; } catch (err) { /* the history as it is */ } }
+  // ================= end of round 210, first part =================
   // ---- switch: set to false to drop the ~68k-word WordNet layer (the curated words and sentences stay) ----
   const FULL_DICTIONARY = true;
 
@@ -19693,6 +19726,113 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     try { e.source.postMessage({ cs: 1, re: 1, type: "inspect", id: m.id, html, css }, "*"); } catch (err) { /* the page went */ } });
   Object.assign(window.__lexicon, { CSINSPECT });
   // ================= end of round 209 =================
+  // ================= round 210 (Readfeed 180; Jordan, 2026-11-30 20:02, by voice: two sides: a book and the writing page, or two books) =================
+  // (the first part, with SIDES and the reasons, stands at the head of boot.)
+  // HOW IT IS OPENED: the bar's Books plaque and Write plaque have a "Two sides" row: ＋ Writing beside, ＋ A book beside. What is on the screen stays on the
+  // left (the book being read, at its place; else the feed; the writing page if it is up and a book is asked for); the right side opens on the writing page,
+  // or on the bookshelf to choose the second book. Inside the two sides the same row (on either side's bar) reads: ⇄ Swap sides, This side only, Other side
+  // only, Even sides. The divider between them drags (double tap: even). Narrower than SIDES.MIN_W, one side shows and the divider is a tab that flips them.
+  // ONE WRITING PAGE: the writing page keeps its own work, so only one is alive at a time: a side that opens it asks first, the other side's page keeps its
+  // work and goes, then this one opens (the pieces are the same pieces).
+  // LEAVING: "This side only" keeps what that side shows; the page then starts afresh from what the two sides kept, and opens there.
+  // The two sides come back after the app restarts (what each showed is kept in SIDES.KEY).
+  var sds = { on: false, el: null, fa: null, fb: null, d: null, load: null, ratio: SIDES.RATIO, swap: false, right: "write", focus: "a", st: { a: {}, b: {} }, up: { a: false, b: false }, narrow: false, claim: null, claimT: 0, bootT: 0 };
+  function sidesRead() { try { const o = JSON.parse(localStorage.getItem(SIDES.KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (err) { return {}; } }
+  function sidesKeep(extra) { try { localStorage.setItem(SIDES.KEY, JSON.stringify(Object.assign({ on: sds.on, right: sds.right, ratio: sds.ratio, swap: sds.swap, focus: sds.focus, a: sds.st.a, b: sds.st.b }, extra || {}))); } catch (err) { /* private mode */ } }
+  function sidesSrc(p, s) { return location.href.split("#")[0] + "#pane=" + p + (s.write ? "&do=write" : s.book ? "&book=" + encodeURIComponent(s.book) : s.books ? "&do=books" : ""); }
+  function sidesBook(key) { return bar.places[key] ? placeGo(key) : openWork(key); }
+  function sidesPast() { try { if (squaresOpen()) { closeSquares(); dropLock(); } } catch (err) { /* no squares */ } }   // a side asked for a book or the writing page goes past the squares (the opening page) to it
+  function sidesPost(p, m) { m.sides = 1; try { (p === "a" ? sds.fa : sds.fb).contentWindow.postMessage(m, "*"); return true; } catch (err) { return false; } }
+  function sidesLay() { if (!sds.el) return; sds.narrow = innerWidth < SIDES.MIN_W; sds.el.classList.toggle("narrow", sds.narrow); sds.el.classList.toggle("swap", !!sds.swap); sds.el.dataset.show = sds.focus;
+    sds.ratio = Math.max(SIDES.RATIO_MIN, Math.min(SIDES.RATIO_MAX, +sds.ratio || SIDES.RATIO)); sds.el.style.setProperty("--sides-r", sds.ratio); }
+  function sidesStyle() { if (document.getElementById("sides-style")) return; const st = document.createElement("style"), L = SIDES.LINE, G = SIDES.GRIP; st.id = "sides-style";
+    st.textContent = "#sides { position: fixed; inset: 0; z-index: " + SIDES.Z + "; display: flex; background: var(--st-page, #f9dfc8); --sides-r: .5; } body.sides-on > :not(#sides) { display: none !important; }" +
+      "#sides iframe { border: 0; height: 100%; min-width: 0; background: var(--st-page, #f9dfc8); } #sides .sides-a { order: 1; flex: 0 0 calc((100% - " + L + "px) * var(--sides-r)); } #sides .sides-b { order: 3; flex: 1 1 0; }" +
+      "#sides.swap .sides-a { order: 3; flex: 1 1 0; } #sides.swap .sides-b { order: 1; flex: 0 0 calc((100% - " + L + "px) * var(--sides-r)); } #sides.drag iframe { pointer-events: none; }" +
+      "#sides .sides-d { order: 2; flex: 0 0 " + L + "px; position: relative; z-index: 2; touch-action: none; cursor: col-resize; background: linear-gradient(180deg, rgba(152, 163, 174, .25), rgba(152, 163, 174, .85) 30%, rgba(152, 163, 174, .85) 70%, rgba(152, 163, 174, .25)); outline: 0; }" +
+      "#sides .sides-d::before { content: \"\"; position: absolute; top: 0; bottom: 0; left: " + (-(G - L) / 2) + "px; width: " + G + "px; } #sides .sides-d::after { content: \"\"; position: absolute; left: 50%; top: 50%; width: 4px; height: 46px; margin: -23px 0 0 -2px; border-radius: 3px; background: linear-gradient(180deg, #ffffff, #dfe5ea 40%, #98a3ae); box-shadow: 0 0 5px rgba(214, 224, 234, .8), 0 0 0 .5px rgba(90, 100, 112, .35); }" +
+      "#sides.narrow iframe { flex: 0 0 100% !important; } #sides.narrow[data-show=\"a\"] .sides-b, #sides.narrow[data-show=\"b\"] .sides-a { display: none; }" +
+      "#sides.narrow .sides-d { position: absolute; order: 0; top: " + SIDES.TAB_TOP + "%; right: 0; width: " + SIDES.TAB_W + "px; height: " + SIDES.TAB_H + "px; flex: none; background: none; cursor: pointer; } #sides.narrow .sides-d::before { left: 0; } #sides.narrow .sides-d::after { left: auto; right: 0; margin-left: 0; width: 3px; height: 40px; margin-top: -20px; border-radius: 3px 0 0 3px; }" +
+      "#sides .sides-load { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 24px; text-align: center; font: 500 13px/1.5 system-ui, sans-serif; letter-spacing: .04em; color: color-mix(in srgb, var(--st-ink, #2a1a12) 70%, transparent); background: var(--st-page, #f9dfc8); } #sides .sides-load[hidden] { display: none; }";
+    document.head.appendChild(st); }
+  function sidesOpen(right, saved) {
+    if (!SIDES.ON || SIDES_PANE || sds.on) return false; saved = saved && saved.a && saved.b ? saved : null; right = right === "book" ? "book" : "write";
+    const now = { book: !rd.el.hidden && rd.key ? rd.key : "", write: !!wr.open }, A = saved ? saved.a : now, B = saved ? saved.b : (right === "book" ? { books: true } : { write: true });
+    if (A.write && B.write) A.write = false;                  // one writing page: the right side's
+    sds.on = true; sds.right = right; sds.st = { a: {}, b: {} }; sds.up = { a: false, b: false }; if (saved) { sds.ratio = +saved.ratio || SIDES.RATIO; sds.swap = !!saved.swap; sds.focus = saved.focus === "b" ? "b" : "a"; }
+    try { clearTimeout(placeT); placeKeep(); placeStore(); } catch (err) { /* nothing to keep */ } try { alStop(); } catch (err) { /* nothing aloud */ }
+    const live = !!wr.frame; try { wrClose(); } catch (err) { /* not up */ } try { if (window.ReadfeedWeaver && window.ReadfeedWeaver.isOpen()) window.ReadfeedWeaver.close(); } catch (err) { /* not up */ }
+    sidesShim(); sidesStyle();
+    const el = sds.el = document.createElement("div"), fa = sds.fa = document.createElement("iframe"), fb = sds.fb = document.createElement("iframe"), d = sds.d = document.createElement("div"), load = sds.load = document.createElement("div");
+    el.id = "sides"; fa.className = "sides-a"; fb.className = "sides-b"; fa.title = SIDES.T.left; fb.title = SIDES.T.right; [fa, fb].forEach(f => f.setAttribute("allow", "clipboard-read; clipboard-write; microphone; fullscreen"));
+    d.className = "sides-d"; d.setAttribute("role", "separator"); d.setAttribute("aria-label", SIDES.T.divider); d.tabIndex = 0; load.className = "sides-load"; load.textContent = SIDES.T.loading;
+    el.append(fa, d, fb, load); document.body.appendChild(el); document.body.classList.add("sides-on"); sidesLay(); sidesKeep({ a: A, b: B });
+    let drag = null; const up = () => { if (!drag) return; const mv = drag.moved; drag = null; el.classList.remove("drag"); if (sds.narrow && !mv) { sds.focus = sds.focus === "a" ? "b" : "a"; sidesLay(); } sidesKeep(); };
+    d.addEventListener("pointerdown", e => { drag = { x: e.clientX, moved: false }; try { d.setPointerCapture(e.pointerId); } catch (err) { /* no capture */ } el.classList.add("drag"); e.preventDefault(); });
+    d.addEventListener("pointermove", e => { if (!drag) return; if (Math.abs(e.clientX - drag.x) > SIDES.TAP_MOVE) drag.moved = true; if (drag.moved && !sds.narrow) { sds.ratio = e.clientX / innerWidth; sidesLay(); } });
+    d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up); d.addEventListener("dblclick", () => { sds.ratio = SIDES.RATIO; sidesLay(); sidesKeep(); });
+    load.addEventListener("click", () => { if (load.dataset.failed) { sds.on = false; sidesKeep({ on: false }); location.reload(); } });
+    const start = () => { if (wr.el) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } fa.src = sidesSrc("a", A); fb.src = sidesSrc("b", B);
+      clearTimeout(sds.bootT); sds.bootT = setTimeout(() => { if (sds.on && !(sds.up.a && sds.up.b)) { load.hidden = false; load.dataset.failed = "1"; load.textContent = SIDES.T.failed; } }, SIDES.BOOT_MS); };
+    if (live) setTimeout(start, SIDES.LEAVE_MS); else start(); return true;
+  }
+  function sidesGrant() { clearTimeout(sds.claimT); const p = sds.claim; sds.claim = null; if (p) sidesPost(p, { type: "granted" }); }
+  function sidesCmd(cmd, p) { const o = p === "a" ? "b" : "a";
+    if (cmd === "swap") { sds.swap = !sds.swap; sidesLay(); sidesKeep(); } else if (cmd === "even") { sds.ratio = SIDES.RATIO; sidesLay(); sidesKeep(); } else if (cmd === "only") sidesClose(p); else if (cmd === "other") sidesClose(o); else return false; return true; }
+  function sidesClose(keep) {                                 // one side stays: this page starts afresh from what the two sides kept, and opens where that side was
+    if (!sds.on) return false; const s = sds.st[keep === "b" ? "b" : "a"] || {}; sds.on = false; clearTimeout(sds.bootT); sidesKeep({ on: false, resume: { book: s.book || "", write: !!s.write } });
+    sidesPost("a", { type: "bye" }); sidesPost("b", { type: "bye" }); setTimeout(() => { try { sds.el.remove(); } catch (err) { /* gone */ } location.reload(); }, SIDES.LEAVE_MS); return true;
+  }
+  addEventListener("resize", () => { if (sds.on) sidesLay(); });
+  addEventListener("message", e => {                          // a side speaks
+    const m = e.data; if (!sds.on || !m || m.sides !== 1) return; const p = sds.fa && e.source === sds.fa.contentWindow ? "a" : sds.fb && e.source === sds.fb.contentWindow ? "b" : ""; if (!p) return; const o = p === "a" ? "b" : "a";
+    if (m.type === "state") { sds.st[p] = { book: m.book || "", write: !!m.write, wlive: !!m.wlive }; sds.up[p] = true; if (sds.up.a && sds.up.b && !sds.load.dataset.failed) { sds.load.hidden = true; clearTimeout(sds.bootT); } sidesKeep(); }
+    else if (m.type === "touch") { if (sds.focus !== p && !sds.narrow) { sds.focus = p; sidesKeep(); } }
+    else if (m.type === "claim") { if (sds.st[o].wlive) { sds.claim = p; sidesPost(o, { type: "write-off" }); clearTimeout(sds.claimT); sds.claimT = setTimeout(sidesGrant, SIDES.CLAIM_MS); } else sidesPost(p, { type: "granted" }); }
+    else if (m.type === "freed") { sds.st[p].wlive = false; sds.st[p].write = false; if (sds.claim === o) sidesGrant(); }
+    else if (m.type === "cmd") sidesCmd(m.cmd, p);
+    else if (m.type === "back") { if (!m.did && SIDES.BACK_LEAVES) sidesClose(p); }
+  });
+  { const back210 = window.__scrollioBack; window.__scrollioBack = function () { if (sds.on) { sidesPost(sds.focus, { type: "back" }); return true; } return back210 ? back210.apply(this, arguments) : false; };   // the phone's back button goes to the side last touched
+    const mind210 = window.__mindEvent; window.__mindEvent = function (ev) { if (sds.on) { sidesPost("a", { type: "mind", data: ev }); sidesPost("b", { type: "mind", data: ev }); return undefined; } return mind210 ? mind210.apply(this, arguments) : undefined; }; }
+  // the other side's newer places and counts, taken into this page's mind (so a book opened here later opens where the other side left it)
+  addEventListener("storage", e => { if (!sidesShim.on || !e.newValue) return; try {
+      if (e.key === PLACE.KEY) { const o = JSON.parse(e.newValue), at = o && o.at; if (at) Object.keys(at).forEach(id => { const t = at[id], m = places[id]; if (t && (!m || (t.t || 0) > (m.t || 0))) { places[id] = t; sidesShim.note(e.key, L => { (L.at = L.at || {})[id] = t; }); } }); }
+      else if (e.key === BAR.KEY_PLACES) { const o = JSON.parse(e.newValue); if (o) Object.keys(o).forEach(k => { const t = o[k], m = bar.places[k]; if (t && (!m || (t.t || 0) > (m.t || 0))) { bar.places[k] = t; sidesShim.note(e.key, L => { L[k] = t; }); } }); }
+      else if (e.key === READS.KEY) { const o = JSON.parse(e.newValue); if (o) Object.keys(o).forEach(k => { if ((o[k] || 0) > (reads[k] || 0)) { reads[k] = o[k]; sidesShim.note(e.key, L => { L[k] = o[k]; }); } }); }
+    } catch (err) { /* left as it was */ } });
+  // the "Two sides" row on the bar's Books and Write plaques
+  { const barPlaque210 = barPlaque; barPlaque = function (kind, keep) { const r = barPlaque210.apply(this, arguments);
+      try { if (SIDES.ON && (kind === "books" || kind === "write") && bar.plaque && !bar.plaque.querySelector(".sides-chips")) { const E = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), T = SIDES.T, top0 = bar.plaque.scrollTop;
+          const rows = SIDES_PANE ? [["swap", T.swap], ["only", T.only], ["other", T.other], ["even", T.even]] : kind === "write" ? [["book", T.book]] : [["write", T.write], ["book", T.book]];
+          const h = '<div class="b-sec">' + E(T.sec) + '</div><div class="b-chips sides-chips">' + rows.map(x => '<button type="button" data-sides="' + x[0] + '">' + E(x[1]) + "</button>").join("") + "</div>", h3 = bar.plaque.querySelector("h3");
+          if (h3) h3.insertAdjacentHTML("afterend", h); else bar.plaque.insertAdjacentHTML("afterbegin", h); bar.plaque.scrollTop = top0; } } catch (err) { /* the plaque as it was */ } return r; };
+    document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("#bar-plaque [data-sides]"); if (!b) return; const c = b.dataset.sides; try { barChose(); } catch (err) { /* no bar */ }
+      if (SIDES_PANE) { try { parent.postMessage({ sides: 1, type: "cmd", cmd: c }, "*"); } catch (err) { /* alone */ } } else sidesOpen(c); }); }
+  if (SIDES_PANE) {                                           // this page is one of the two sides
+    const post = m => { m.sides = 1; try { parent.postMessage(m, "*"); } catch (err) { /* alone */ } }, H = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+    let lastS = "", claimed = false, pend = null, claimT = 0;
+    const state = () => { const s = { type: "state", book: !rd.el.hidden && rd.key ? rd.key : "", write: !!wr.open, wlive: !!wr.frame }, j = JSON.stringify(s); if (j !== lastS) { lastS = j; post(s); } };
+    const wrOpen0 = wrOpen, grant = () => { clearTimeout(claimT); claimed = true; if (!pend) return; const o = pend.ops; pend = null; wrOpen0(o); lastS = ""; state(); };
+    wrOpen = function (ops) { if (wr.frame || claimed) { const r = wrOpen0.apply(this, arguments); state(); return r; } pend = { ops }; post({ type: "claim" }); clearTimeout(claimT); claimT = setTimeout(grant, SIDES.CLAIM_MS + 500); return true; };   // the one writing page is asked for first
+    Object.assign(window.__lexicon, { wrOpen });
+    addEventListener("message", e => { const m = e.data; if (e.source !== parent || !m || m.sides !== 1) return;
+      if (m.type === "granted") grant();
+      else if (m.type === "write-off") { const was = wr.open, had = !!wr.frame; claimed = false; pend = null; try { wrClose(); } catch (err) { /* not up */ }
+        setTimeout(() => { if (wr.el) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } lastS = ""; state(); post({ type: "freed" }); }, had ? SIDES.LEAVE_MS : 0); if (was) popup(SIDES.T.moved, null); }
+      else if (m.type === "back") { let did = false; try { did = !!window.__scrollioBack(); } catch (err) { /* nothing to close */ } post({ type: "back", did }); }
+      else if (m.type === "bye") { try { clearTimeout(placeT); placeKeep(); placeStore(); wrClose(); } catch (err) { /* nothing to keep */ } }
+      else if (m.type === "mind") { try { if (window.__mindEvent) window.__mindEvent(m.data); } catch (err) { /* not for this side */ } } });
+    addEventListener("pointerdown", () => post({ type: "touch" }), { capture: true, passive: true });
+    ready.then(() => setTimeout(() => { try { const bk = H.get("book"), w = H.get("do") === "write", sh = H.get("do") === "books"; if (w || bk || sh) sidesPast(); else sqEnter(); if (w) wrOpen(); else if (bk) sidesBook(bk); else if (sh) bksOpen(); } catch (err) { /* the feed */ } lastS = ""; state(); setInterval(state, SIDES.STATE_MS); }, 0));
+  } else if (SIDES.ON) {                                      // the whole screen: the two sides come back, or the side that was kept opens
+    const k = sidesRead(); if (+k.ratio) sds.ratio = +k.ratio; sds.swap = !!k.swap;
+    if (k.on) ready.then(() => setTimeout(() => sidesOpen(k.right, k), 0));
+    else if (k.resume) { const r = k.resume; delete k.resume; try { localStorage.setItem(SIDES.KEY, JSON.stringify(k)); } catch (err) { /* private mode */ }
+      ready.then(() => setTimeout(async () => { try { if (r.book || r.write) sidesPast(); if (r.book) await sidesBook(r.book); if (r.write) wrOpen(); } catch (err) { /* the feed */ } }, 0)); }
+  }
+  Object.assign(window.__lexicon, { SIDES, SIDES_PANE, sides: sds, sidesOpen, sidesClose, sidesCmd, sidesShim, sidesKept: () => ({ places, bar: bar.places, reads }), placeSet, placeKeep });
+  // ================= end of round 210 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
