@@ -16231,7 +16231,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return { list, rare };
   }
   async function lqRun(q) {
-    const P = lqParse(q), gen = ++lq.gen; lq.hits = []; lq.books = 0; lq.n = 0; lq.i = 0; lq.reach = ""; lq.note = ""; lq.busy = true; lq.t0 = performance.now(); lqPaint();
+    const fin = await lqFinish(q); q = fin.q; lq.fin = fin.notes.join(" · "); const P = lqParse(q), gen = ++lq.gen; lq.hits = []; lq.books = 0; lq.n = 0; lq.i = 0; lq.reach = ""; lq.note = ""; lq.busy = true; lq.t0 = performance.now(); lqPaint();
     const pos = P.terms.concat(P.nears.map(n => n.a)); if (!pos.length) { lq.note = LIBQ.T.bad; lq.busy = false; lqPaint(); return; }
     const res = pos.map(x => lqRe(x, false)), nots = P.nots.map(x => lqRe(x, false)); if (res.some(r => !r)) { lq.note = LIBQ.T.bad; lqPaint(); return; }
     const { list, rare } = await lqOrder(P); lq.reach = rare ? LIBQ.T.reach(rare.w, rare.n) : ""; lq.n = list.length; lq.i = 0; lq.busy = true; lq.note = ""; lqKeep(q);
@@ -16259,7 +16259,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const E = lq.el; if (!E) return; const box = E.querySelector(".lq-list"), meter = E.querySelector(".lq-meter"), bar = E.querySelector(".lq-bar i"), stop = E.querySelector(".lq-stop"), go = E.querySelector(".lq-go");
     const s = ((performance.now() - lq.t0) / 1000).toFixed(1); go.disabled = !(searchIn && searchIn.value.trim()); stop.hidden = !lq.busy; bar.parentNode.hidden = !lq.busy && !lq.n;
     bar.style.width = lq.n ? Math.round(lq.i / lq.n * 100) + "%" : "0";
-    meter.textContent = lq.note || (lq.n ? (lq.busy ? LIBQ.T.reading(lq.i, lq.n, lq.hits.length, lq.books, s) : LIBQ.T.done(lq.n, lq.hits.length, lq.books, s) + (lq.hits.length >= LIBQ.MAX ? LIBQ.T.capped(LIBQ.MAX) : "")) + (lq.reach ? " · " + lq.reach : "") : "");
+    meter.textContent = (lq.fin ? lq.fin + " · " : "") + (lq.note || (lq.n ? (lq.busy ? LIBQ.T.reading(lq.i, lq.n, lq.hits.length, lq.books, s) : LIBQ.T.done(lq.n, lq.hits.length, lq.books, s) + (lq.hits.length >= LIBQ.MAX ? LIBQ.T.capped(LIBQ.MAX) : "")) + (lq.reach ? " · " + lq.reach : "") : ""));
     const q = lq.q || "", all = {}, by = {}; lq.hits.forEach(h => { all[h.key] = (all[h.key] || 0) + 1; }); let html = "";
     lq.hits.forEach((h, i) => { by[h.key] = (by[h.key] || 0) + 1; const k = by[h.key]; if (k > LIBQ.SHOW_PER_BOOK) return;
       const txt = h.text.length > LIBQ.SNIP ? h.text.slice(0, LIBQ.SNIP).replace(/\s+\S*$/, "") + "…" : h.text, more = k === LIBQ.SHOW_PER_BOOK && all[h.key] > k ? " · " + LIBQ.T.more(all[h.key] - k) : "";
@@ -18208,7 +18208,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     for (let i = 1; i <= a.length; i++) { const c = [i]; let lo = i; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < lo) lo = c[j]; } if (lo > lim) return lim + 1; p = c; } return p[b.length]; }
   async function unBookFind(d) {
     const key = String(d && d.key || ""), F = UNITS.BOOKNAV.FIND, U = key ? await unBook(key) : null, T = U ? await unText(key) : ""; if (!U || !T) return { error: UNITS.BOOKNAV.T.none };
-    const q = String(d && d.q || "").replace(/\b(?:by|in):("[^"]*"|\S+)/gi, " ").replace(/\s+/g, " ").trim(); if (!q) return { q, total: 0, places: 0, hits: [] };
+    let q = String(d && d.q || "").replace(/\b(?:by|in):("[^"]*"|\S+)/gi, " ").replace(/\s+/g, " ").trim(); if (!q) return { q, total: 0, places: 0, hits: [] };
+    { const fin = await lqFinish(q); if (fin.notes.length) { q = fin.q; try { popup(fin.notes.join(" · "), null); } catch (err) { /* no note */ } } }   // round 211
     const P = lqParse(q), pos = P.terms.concat(P.nears.map(x => x.a)), nots = P.nots.map(x => lqRe(x, false));
     const toks = [], negs = []; q.replace(/(-?)"([^"]+)"|(\S+)/g, (m, neg, ph, w) => { if (ph != null) { (neg ? negs : toks).push('"' + ph + '"'); } else if (w[0] === "-" && w.length > 1) negs.push(w.slice(1)); else if (!/^~\d+$/.test(w)) toks.push(w); return ""; });
     if (!pos.length) return { q, bad: "only", total: 0, places: 0, hits: [] };
@@ -19831,8 +19832,34 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (k.resume) { const r = k.resume; delete k.resume; try { localStorage.setItem(SIDES.KEY, JSON.stringify(k)); } catch (err) { /* private mode */ }
       ready.then(() => setTimeout(async () => { try { if (r.book || r.write) sidesPast(); if (r.book) await sidesBook(r.book); if (r.write) wrOpen(); } catch (err) { /* the feed */ } }, 0)); }
   }
-  Object.assign(window.__lexicon, { SIDES, SIDES_PANE, sides: sds, sidesOpen, sidesClose, sidesCmd, sidesShim, sidesKept: () => ({ places, bar: bar.places, reads }), placeSet, placeKeep });
+  Object.assign(window.__lexicon, { FINISH, lqFinish, SIDES, SIDES_PANE, sides: sds, sidesOpen, sidesClose, sidesCmd, sidesShim, sidesKept: () => ({ places, bar: bar.places, reads }), placeSet, placeKeep });
   // ================= end of round 210 =================
+  // ================= round 211 (Readfeed 181; Jordan, 2026-12-01 14:55, by voice: “I tried to search up a word, but because I didn't fill it out completely, it didn't come up. I'd like to fix that.”) =================
+  // FINISH: the library search (⌕ the books) and a book's own search finish a word that is not whole. A plain word the library's word list does not know becomes
+  // the start of a word (wisd → wisd*: wisdom, wisdoms …); a word nothing begins with becomes the closest spelling the list knows (wisdon → wisdom). What was
+  // finished is said under the box (the library) or in a short note (a book). Words written with * = " | _ ~ - are left as written.
+  // A word the list knows only from fewer than RARE books (a stray fragment like “wisd”, a word few books use) is finished too when a word that begins with it is in RATIO times more books.
+  // FINISH.ON switches it off; MIN the shortest word finished; SHOW how many finished words are named; EDIT_LONG the length from which two letters may differ.
+  var FINISH = { ON: true, MIN: 2, RARE: 20, RATIO: 10, SHOW: 4, EDIT_LONG: 6, NEAR_LEN: 2,
+    T: { pre: (w, xs) => "“" + w + "” finished: " + xs.join(", ") + (xs.length >= FINISH.SHOW ? " …" : ""), fix: (w, x) => "“" + w + "” read as “" + x + "”" } };
+  let finSorted = null;
+  function finEdit(a, b, max) { if (Math.abs(a.length - b.length) > max) return max + 1; let p = Array.from({ length: b.length + 1 }, (x, j) => j);
+    for (let i = 1; i <= a.length; i++) { const c = [i]; let lo = i; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < lo) lo = c[j]; } if (lo > max) return max + 1; p = c; } return p[b.length]; }
+  async function lqFinish(q) {                                 // → { q, notes }: the box with its unfinished words finished
+    const out = { q: String(q || ""), notes: [] }; if (!FINISH.ON || !out.q.trim()) return out; const S = await lqStats(); if (!S || !S.size) return out;
+    if (!finSorted || finSorted.n !== S.size) { finSorted = [...S.keys()].filter(w => /^[a-z']+$/.test(w)).sort(); finSorted.n = S.size; }
+    const W = finSorted, books = w => (S.get(w) || {}).books || 0;
+    out.q = out.q.replace(/(-?)"[^"]*"|(\S+)/g, (m, neg, w) => {
+      if (!w || /[*="|_~:]/.test(w) || w[0] === "-") return m; const lw = w.toLowerCase().replace(/[’`]/g, "'"); if (lw.length < FINISH.MIN || !/^[a-z']+$/.test(lw)) return m; const own = books(lw); if (S.has(lw) && own >= FINISH.RARE) return m;
+      let lo = 0, hi = W.length; while (lo < hi) { const md = (lo + hi) >> 1; if (W[md] < lw) lo = md + 1; else hi = md; }
+      const pre = []; for (let i = lo; i < W.length && W[i].startsWith(lw); i++) if (W[i] !== lw) pre.push(W[i]);
+      if (pre.length) pre.sort((a, b) => books(b) - books(a)); if (pre.length && (!S.has(lw) || books(pre[0]) >= FINISH.RATIO * Math.max(1, own))) { out.notes.push(FINISH.T.pre(lw, pre.slice(0, FINISH.SHOW))); return lw + "*"; }
+      if (S.has(lw)) return m; const max = lw.length >= FINISH.EDIT_LONG ? 2 : 1; let best = null, bd = max + 1;
+      for (const x of W) { if (x[0] !== lw[0] || Math.abs(x.length - lw.length) > FINISH.NEAR_LEN) continue; const d = finEdit(lw, x, max); if (d < bd || (d === bd && best && books(x) > books(best))) { bd = d; best = x; } }
+      if (best && bd <= max) { out.notes.push(FINISH.T.fix(lw, best)); return best; } return m; });
+    return out;
+  }
+  // ================= end of round 211 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
