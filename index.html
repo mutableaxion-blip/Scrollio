@@ -19860,6 +19860,19 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return out;
   }
   // ================= end of round 211 =================
+  // ================= round 212 (Readfeed 182; Jordan, 2026-12-01 15:22: “why do no phrases clauses or sentences show up in factory … fix it so readfeed opens in the keyboard area in thee factory”) =================
+  // CSFEED: on the phone both pages are files, and the writing page may not reach into Readfeed directly, so Thee, Factory asks by message (Leeriana v0.496):
+  // { cs:1, type:'units', q } → the books' units; { type:'feed', code } → the Weaver's reader opened in the keyboard area; { type:'feed-do', op, args } its chips,
+  // busy line and lists; { type:'feed-close' }. Readfeed sends back { type:'feed-take', u } when a piece is taken, { type:'feed-closed' }, { type:'feed-chip', which }.
+  var CSFEED = { ON: true };
+  addEventListener("message", async e => { const m = e.data; if (!CSFEED.ON || !m || m.cs !== 1 || m.re) return; if (!wr.frame || e.source !== wr.frame.contentWindow) return;
+    const src = e.source, post = x => { try { src.postMessage(Object.assign({ cs: 1 }, x), "*"); } catch (err) { /* the page went */ } }, plain = x => { try { return JSON.parse(JSON.stringify(x == null ? null : x)); } catch (err) { return null; } };
+    if (m.type === "units") { let r; try { r = plain(await unQuery(m.q)); } catch (err) { r = { items: [], done: true, error: String(err && err.message || err) }; } post({ re: 1, type: "units", id: m.id, r }); }
+    else if (m.type === "feed") { let ok = false; try { ok = await wvfOpen(m.code, { take: u => { post({ type: "feed-take", tok: m.tok, u: plain(u) }); return { stay: true }; }, close: () => post({ type: "feed-closed", tok: m.tok }) }); } catch (err) { ok = false; } post({ re: 1, type: "feed", id: m.id, ok: !!ok }); }
+    else if (m.type === "feed-close") { try { wvfClose(); } catch (err) { /* no reader */ } }
+    else if (m.type === "feed-do") { const fns = [() => post({ type: "feed-chip", which: "tap" }), () => post({ type: "feed-chip", which: "off" })]; let k = 0; const args = (m.args || []).map(x => x && x.__fn ? (fns[k++] || (() => {})) : x); try { wvfDo(m.op, ...args); } catch (err) { /* no reader */ } }
+  });
+  // ================= end of round 212 =================
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;
