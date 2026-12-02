@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The figures of each OpenStax textbook, read from OpenStax's own CNXML (round 215, Readfeed 185).
+"""The figures of each OpenStax textbook, read from OpenStax's own CNXML (round 217, Readfeed 187).
 
 Readfeed 184 brought 67 textbooks in without their pictures; this reads each book's collection and modules
 in order and writes, per book, the list of figures with everything the reader needs:

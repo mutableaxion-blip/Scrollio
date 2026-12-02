@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The pictures of each OpenStax textbook, encoded small for the app (round 215, Readfeed 185).
+"""The pictures of each OpenStax textbook, encoded small for the app (round 217, Readfeed 187).
 
   encode.py <figs json dir> <assets figs dir> [key ...]
 

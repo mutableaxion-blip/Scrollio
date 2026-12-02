@@ -20226,6 +20226,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // · a tap on the rows' name (FORGE…) raises the four units, Word · Phrase · Clause · Sentence, on a strip under the header; a pick turns the rows to that unit (CFG.UNITPICK).
   // The Weaver's own settings are in its script; to change them, decode #weaver-src (base64 of the Weaver's html), edit, and encode it again in 4096-character lines.
   // ================= end of round 216 =================
+  // ================= round 217 (Readfeed 187; Jordan, 2026-12-02: “What would it take to add images, diagrams, charts, things of this nature to the library in the
+  // textbooks?” … “Nah let's just add the photos right in”): the pictures of the 67 textbooks =================
+  // Nothing of this script changes. The 67 OpenStax textbooks of round 214 now carry their figures the way os-anatomy, os-chem and os-neuro have since round 125:
+  // a ⟦fig N.M⟧ line in the text where the book shows the figure (⟦fig opening N⟧ for a chapter's opening picture, ⟦fig picture N⟧ for one without a number), a mark
+  // of the same name in the book's meta (kind, label, title, caption, credit, chapter, a gem, and the image: figs/<book>/<file>.webp, width, height, alt), and the
+  // picture itself under android/app/src/main/assets/figs/<book>/ (webp, 800 px across at most). 23,339 figures were placed, 11 could not be (their passages are not
+  // in the books' texts); the units, heads and library repeats moved with the texts. The scripts are tools/textbooks/figures.py (reads OpenStax's CNXML),
+  // place.py (puts each figure where its neighbouring paragraphs are, and moves the units) and encode.py (the webp); see their docstrings.
+  // ================= end of round 217 =================
 
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
