@@ -5,6 +5,9 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency:
+  group: build-windows   # one build at a time: a second run waits for the first instead of racing it to the latest-windows release
+  cancel-in-progress: false
 jobs:
   windows:
     runs-on: windows-latest

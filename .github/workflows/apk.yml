@@ -5,6 +5,9 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency:
+  group: build-apk   # one build at a time: a second run waits for the first instead of racing it to the apk branch and the release
+  cancel-in-progress: false
 jobs:
   apk:
     runs-on: ubuntu-latest
