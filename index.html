@@ -19945,6 +19945,254 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   window.__lexicon.notice = ntFor; window.__lexicon.notices = function () { return NOTICE; }; window.__lexicon.noticePanel = ntPanel; window.__lexicon.noticePaint = ntPaint;
   window.__lexicon.openWork = openWork; window.__lexicon.openReader = openReader;   /* the pair the tests hold was taken before the two were wrapped above */
   // ================= end of round 213 =================
+
+// ================= round 214: the OpenStax library, 67 more textbooks =================
+// Every book comes from OpenStax's own CNXML on GitHub, turned into reading text by tbtools/osx2rf.py.
+// Pictures do not ship (52,104 of them would be about 2.3 GB), so a figure's words stand in its place:
+// its label, title, caption and credit all sit in the book's meta file and show on the figure's own line.
+// Four books are CC BY 4.0 rather than CC BY-NC-SA 4.0, and each notice says which.
+{
+  var TB_WORKS = {
+    "os-healthcare-foundations": ["os-healthcare-foundations", "Healthcare Foundations", "OpenStax"],
+    "os-college-physics": ["os-college-physics", "College Physics 2e", "OpenStax"],
+    "os-college-physics-ap": ["os-college-physics-ap", "College Physics for AP® Courses 2e", "OpenStax"],
+    "os-university-physics-1": ["os-university-physics-1", "University Physics Volume 1", "OpenStax"],
+    "os-university-physics-2": ["os-university-physics-2", "University Physics Volume 2", "OpenStax"],
+    "os-university-physics-3": ["os-university-physics-3", "University Physics Volume 3", "OpenStax"],
+    "os-astronomy": ["os-astronomy", "Astronomy 2e", "OpenStax"],
+    "os-physics": ["os-physics", "Physics", "OpenStax"],
+    "os-biology": ["os-biology", "Biology 2e", "OpenStax"],
+    "os-biology-ap": ["os-biology-ap", "Biology for AP® Courses", "OpenStax"],
+    "os-concepts-of-biology": ["os-concepts-of-biology", "Concepts of Biology", "OpenStax"],
+    "os-chemistry-atoms-first": ["os-chemistry-atoms-first", "Chemistry: Atoms First 2e", "OpenStax"],
+    "os-economics": ["os-economics", "Principles of Economics 3e", "OpenStax"],
+    "os-macroeconomics": ["os-macroeconomics", "Principles of Macroeconomics 3e", "OpenStax"],
+    "os-macroeconomics-ap": ["os-macroeconomics-ap", "Principles of Macroeconomics for AP® Courses 2e", "OpenStax"],
+    "os-microeconomics": ["os-microeconomics", "Principles of Microeconomics 3e", "OpenStax"],
+    "os-microeconomics-ap": ["os-microeconomics-ap", "Principles of Microeconomics for AP® Courses 2e", "OpenStax"],
+    "os-writing-guide": ["os-writing-guide", "Writing Guide with Handbook", "OpenStax"],
+    "os-sociology": ["os-sociology", "Introduction to Sociology 3e", "OpenStax"],
+    "os-psychology": ["os-psychology", "Psychology 2e", "OpenStax"],
+    "os-finance": ["os-finance", "Principles of Finance 2e", "OpenStax"],
+    "os-microbiology": ["os-microbiology", "Microbiology", "OpenStax"],
+    "os-statistics": ["os-statistics", "Statistics", "OpenStax"],
+    "os-business-statistics": ["os-business-statistics", "Introductory Business Statistics 2e", "OpenStax"],
+    "os-intro-statistics": ["os-intro-statistics", "Introductory Statistics 2e", "OpenStax"],
+    "os-us-history": ["os-us-history", "U.S. History", "OpenStax"],
+    "os-organizational-behavior": ["os-organizational-behavior", "Organizational Behavior", "OpenStax"],
+    "os-management": ["os-management", "Principles of Management", "OpenStax"],
+    "os-business": ["os-business", "Introduction to Business 2e", "OpenStax"],
+    "os-world-history-1": ["os-world-history-1", "World History Volume 1, to 1500", "OpenStax"],
+    "os-world-history-2": ["os-world-history-2", "World History Volume 2, from 1400", "OpenStax"],
+    "os-business-ethics": ["os-business-ethics", "Business Ethics", "OpenStax"],
+    "os-american-government": ["os-american-government", "American Government 4e", "OpenStax"],
+    "os-data-science": ["os-data-science", "Principles of Data Science", "OpenStax"],
+    "os-entrepreneurship": ["os-entrepreneurship", "Entrepreneurship", "OpenStax"],
+    "os-philosophy": ["os-philosophy", "Introduction to Philosophy 2e", "OpenStax"],
+    "os-political-science": ["os-political-science", "Introduction to Political Science", "OpenStax"],
+    "os-information-systems": ["os-information-systems", "Foundations of Information Systems", "OpenStax"],
+    "os-business-law": ["os-business-law", "Business Law I Essentials 2e", "OpenStax"],
+    "os-organic-chemistry": ["os-organic-chemistry", "Organic Chemistry", "OpenStax"],
+    "os-anthropology": ["os-anthropology", "Introduction to Anthropology", "OpenStax"],
+    "os-additive-manufacturing": ["os-additive-manufacturing", "Additive Manufacturing Essentials", "OpenStax"],
+    "os-lifespan-development": ["os-lifespan-development", "Lifespan Development", "OpenStax"],
+    "os-marketing": ["os-marketing", "Principles of Marketing", "OpenStax"],
+    "os-nutrition-for-nurses": ["os-nutrition-for-nurses", "Nutrition for Nurses", "OpenStax"],
+    "os-pharmacology-for-nurses": ["os-pharmacology-for-nurses", "Pharmacology for Nurses", "OpenStax"],
+    "os-population-health-for-nurses": ["os-population-health-for-nurses", "Population Health for Nurses", "OpenStax"],
+    "os-accounting-1": ["os-accounting-1", "Principles of Accounting, Volume 1: Financial Accounting", "OpenStax"],
+    "os-accounting-2": ["os-accounting-2", "Principles of Accounting, Volume 2: Managerial Accounting", "OpenStax"],
+    "os-college-success": ["os-college-success", "College Success 2e", "OpenStax"],
+    "os-college-success-concise": ["os-college-success-concise", "College Success Concise", "OpenStax"],
+    "os-preparing-for-college-success": ["os-preparing-for-college-success", "Preparing for College Success", "OpenStax"],
+    "os-intellectual-property": ["os-intellectual-property", "Introduction to Intellectual Property", "OpenStax"],
+    "os-life-liberty": ["os-life-liberty", "Life, Liberty, and the Pursuit of Happiness", "OpenStax"],
+    "os-calculus-1": ["os-calculus-1", "Calculus Volume 1", "OpenStax"],
+    "os-calculus-2": ["os-calculus-2", "Calculus Volume 2", "OpenStax"],
+    "os-calculus-3": ["os-calculus-3", "Calculus Volume 3", "OpenStax"],
+    "os-algebra-and-trigonometry": ["os-algebra-and-trigonometry", "Algebra and Trigonometry 2e", "OpenStax"],
+    "os-college-algebra": ["os-college-algebra", "College Algebra 2e", "OpenStax"],
+    "os-college-algebra-coreq": ["os-college-algebra-coreq", "College Algebra with Corequisite Support 2e", "OpenStax"],
+    "os-precalculus": ["os-precalculus", "Precalculus 2e", "OpenStax"],
+    "os-elementary-algebra": ["os-elementary-algebra", "Elementary Algebra 2e", "OpenStax"],
+    "os-intermediate-algebra": ["os-intermediate-algebra", "Intermediate Algebra 2e", "OpenStax"],
+    "os-prealgebra": ["os-prealgebra", "Prealgebra 2e", "OpenStax"],
+    "os-contemporary-mathematics": ["os-contemporary-mathematics", "Contemporary Mathematics", "OpenStax"],
+    "os-python-programming": ["os-python-programming", "Introduction to Python Programming", "OpenStax"],
+    "os-workplace-software-and-skills": ["os-workplace-software-and-skills", "Workplace Software and Skills", "OpenStax"]
+  };
+  var TB_EXTRA = {
+    "os-healthcare-foundations": { title: "Healthcare Foundations", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2f7ad8" },
+    "os-college-physics": { title: "College Physics 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#7a5cff" },
+    "os-college-physics-ap": { title: "College Physics for AP® Courses 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e3a12f" },
+    "os-university-physics-1": { title: "University Physics Volume 1", author: "OpenStax", kind: "textbook", year: 2024, glow: "#b5873a" },
+    "os-university-physics-2": { title: "University Physics Volume 2", author: "OpenStax", kind: "textbook", year: 2024, glow: "#3fa88f" },
+    "os-university-physics-3": { title: "University Physics Volume 3", author: "OpenStax", kind: "textbook", year: 2024, glow: "#8b63d6" },
+    "os-astronomy": { title: "Astronomy 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c74f8c" },
+    "os-physics": { title: "Physics", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c74f8c" },
+    "os-biology": { title: "Biology 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5a8fd8" },
+    "os-biology-ap": { title: "Biology for AP® Courses", author: "OpenStax", kind: "textbook", year: 2024, glow: "#b5873a" },
+    "os-concepts-of-biology": { title: "Concepts of Biology", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5a8fd8" },
+    "os-chemistry-atoms-first": { title: "Chemistry: Atoms First 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2fa463" },
+    "os-economics": { title: "Principles of Economics 3e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#3fa88f" },
+    "os-macroeconomics": { title: "Principles of Macroeconomics 3e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c95f7a" },
+    "os-macroeconomics-ap": { title: "Principles of Macroeconomics for AP® Courses 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c74f8c" },
+    "os-microeconomics": { title: "Principles of Microeconomics 3e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#a8923f" },
+    "os-microeconomics-ap": { title: "Principles of Microeconomics for AP® Courses 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#8b63d6" },
+    "os-writing-guide": { title: "Writing Guide with Handbook", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c95f7a" },
+    "os-sociology": { title: "Introduction to Sociology 3e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#8b63d6" },
+    "os-psychology": { title: "Psychology 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e3a12f" },
+    "os-finance": { title: "Principles of Finance 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2fa6c9" },
+    "os-microbiology": { title: "Microbiology", author: "OpenStax", kind: "textbook", year: 2024, glow: "#d9663f" },
+    "os-statistics": { title: "Statistics", author: "OpenStax", kind: "textbook", year: 2024, glow: "#b5873a" },
+    "os-business-statistics": { title: "Introductory Business Statistics 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c95f7a" },
+    "os-intro-statistics": { title: "Introductory Statistics 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#8b63d6" },
+    "os-us-history": { title: "U.S. History", author: "OpenStax", kind: "textbook", year: 2024, glow: "#3f9c6e" },
+    "os-organizational-behavior": { title: "Organizational Behavior", author: "OpenStax", kind: "textbook", year: 2024, glow: "#d9663f" },
+    "os-management": { title: "Principles of Management", author: "OpenStax", kind: "textbook", year: 2024, glow: "#d4724a" },
+    "os-business": { title: "Introduction to Business 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2f7ad8" },
+    "os-world-history-1": { title: "World History Volume 1, to 1500", author: "OpenStax", kind: "textbook", year: 2024, glow: "#9a55da" },
+    "os-world-history-2": { title: "World History Volume 2, from 1400", author: "OpenStax", kind: "textbook", year: 2024, glow: "#3f9c6e" },
+    "os-business-ethics": { title: "Business Ethics", author: "OpenStax", kind: "textbook", year: 2024, glow: "#9a55da" },
+    "os-american-government": { title: "American Government 4e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2f7ad8" },
+    "os-data-science": { title: "Principles of Data Science", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e3a12f" },
+    "os-entrepreneurship": { title: "Entrepreneurship", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e3a12f" },
+    "os-philosophy": { title: "Introduction to Philosophy 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5fb0a0" },
+    "os-political-science": { title: "Introduction to Political Science", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2fa463" },
+    "os-information-systems": { title: "Foundations of Information Systems", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5fb0a0" },
+    "os-business-law": { title: "Business Law I Essentials 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5fb0a0" },
+    "os-organic-chemistry": { title: "Organic Chemistry", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e0576b" },
+    "os-anthropology": { title: "Introduction to Anthropology", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e0576b" },
+    "os-additive-manufacturing": { title: "Additive Manufacturing Essentials", author: "OpenStax", kind: "textbook", year: 2024, glow: "#9a55da" },
+    "os-lifespan-development": { title: "Lifespan Development", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c95f7a" },
+    "os-marketing": { title: "Principles of Marketing", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e0576b" },
+    "os-nutrition-for-nurses": { title: "Nutrition for Nurses", author: "OpenStax", kind: "textbook", year: 2024, glow: "#4fa3c7" },
+    "os-pharmacology-for-nurses": { title: "Pharmacology for Nurses", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5a8fd8" },
+    "os-population-health-for-nurses": { title: "Population Health for Nurses", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c74f8c" },
+    "os-accounting-1": { title: "Principles of Accounting, Volume 1: Financial Accounting", author: "OpenStax", kind: "textbook", year: 2024, glow: "#9a55da" },
+    "os-accounting-2": { title: "Principles of Accounting, Volume 2: Managerial Accounting", author: "OpenStax", kind: "textbook", year: 2024, glow: "#7a5cff" },
+    "os-college-success": { title: "College Success 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#8b63d6" },
+    "os-college-success-concise": { title: "College Success Concise", author: "OpenStax", kind: "textbook", year: 2024, glow: "#4fa3c7" },
+    "os-preparing-for-college-success": { title: "Preparing for College Success", author: "OpenStax", kind: "textbook", year: 2024, glow: "#b5873a" },
+    "os-intellectual-property": { title: "Introduction to Intellectual Property", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e0576b" },
+    "os-life-liberty": { title: "Life, Liberty, and the Pursuit of Happiness", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5a8fd8" },
+    "os-calculus-1": { title: "Calculus Volume 1", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e0576b" },
+    "os-calculus-2": { title: "Calculus Volume 2", author: "OpenStax", kind: "textbook", year: 2024, glow: "#8b63d6" },
+    "os-calculus-3": { title: "Calculus Volume 3", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c95f7a" },
+    "os-algebra-and-trigonometry": { title: "Algebra and Trigonometry 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5a8fd8" },
+    "os-college-algebra": { title: "College Algebra 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e3a12f" },
+    "os-college-algebra-coreq": { title: "College Algebra with Corequisite Support 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5fb0a0" },
+    "os-precalculus": { title: "Precalculus 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#3f9c6e" },
+    "os-elementary-algebra": { title: "Elementary Algebra 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#2fa463" },
+    "os-intermediate-algebra": { title: "Intermediate Algebra 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#5fb0a0" },
+    "os-prealgebra": { title: "Prealgebra 2e", author: "OpenStax", kind: "textbook", year: 2024, glow: "#c95f7a" },
+    "os-contemporary-mathematics": { title: "Contemporary Mathematics", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e3a12f" },
+    "os-python-programming": { title: "Introduction to Python Programming", author: "OpenStax", kind: "textbook", year: 2024, glow: "#e0576b" },
+    "os-workplace-software-and-skills": { title: "Workplace Software and Skills", author: "OpenStax", kind: "textbook", year: 2024, glow: "#7a5cff" }
+  };
+  var TB_NOTICE = {
+    "os-healthcare-foundations": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Healthcare Foundations", free: "https://openstax.org/subjects" },
+    "os-college-physics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "College Physics 2e", free: "https://openstax.org/subjects" },
+    "os-college-physics-ap": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "College Physics for AP® Courses 2e", free: "https://openstax.org/subjects" },
+    "os-university-physics-1": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "University Physics Volume 1", free: "https://openstax.org/subjects" },
+    "os-university-physics-2": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "University Physics Volume 2", free: "https://openstax.org/subjects" },
+    "os-university-physics-3": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "University Physics Volume 3", free: "https://openstax.org/subjects" },
+    "os-astronomy": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Astronomy 2e", free: "https://openstax.org/subjects" },
+    "os-physics": { lic: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", by: "OpenStax (Rice University)", title: "Physics", free: "https://openstax.org/subjects" },
+    "os-biology": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Biology 2e", free: "https://openstax.org/subjects" },
+    "os-biology-ap": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Biology for AP® Courses", free: "https://openstax.org/subjects" },
+    "os-concepts-of-biology": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Concepts of Biology", free: "https://openstax.org/subjects" },
+    "os-chemistry-atoms-first": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Chemistry: Atoms First 2e", free: "https://openstax.org/subjects" },
+    "os-economics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Economics 3e", free: "https://openstax.org/subjects" },
+    "os-macroeconomics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Macroeconomics 3e", free: "https://openstax.org/subjects" },
+    "os-macroeconomics-ap": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Macroeconomics for AP® Courses 2e", free: "https://openstax.org/subjects" },
+    "os-microeconomics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Microeconomics 3e", free: "https://openstax.org/subjects" },
+    "os-microeconomics-ap": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Microeconomics for AP® Courses 2e", free: "https://openstax.org/subjects" },
+    "os-writing-guide": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Writing Guide with Handbook", free: "https://openstax.org/subjects" },
+    "os-sociology": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Sociology 3e", free: "https://openstax.org/subjects" },
+    "os-psychology": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Psychology 2e", free: "https://openstax.org/subjects" },
+    "os-finance": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Finance 2e", free: "https://openstax.org/subjects" },
+    "os-microbiology": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Microbiology", free: "https://openstax.org/subjects" },
+    "os-statistics": { lic: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", by: "OpenStax (Rice University)", title: "Statistics", free: "https://openstax.org/subjects" },
+    "os-business-statistics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introductory Business Statistics 2e", free: "https://openstax.org/subjects" },
+    "os-intro-statistics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introductory Statistics 2e", free: "https://openstax.org/subjects" },
+    "os-us-history": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "U.S. History", free: "https://openstax.org/subjects" },
+    "os-organizational-behavior": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Organizational Behavior", free: "https://openstax.org/subjects" },
+    "os-management": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Management", free: "https://openstax.org/subjects" },
+    "os-business": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Business 2e", free: "https://openstax.org/subjects" },
+    "os-world-history-1": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "World History Volume 1, to 1500", free: "https://openstax.org/subjects" },
+    "os-world-history-2": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "World History Volume 2, from 1400", free: "https://openstax.org/subjects" },
+    "os-business-ethics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Business Ethics", free: "https://openstax.org/subjects" },
+    "os-american-government": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "American Government 4e", free: "https://openstax.org/subjects" },
+    "os-data-science": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Data Science", free: "https://openstax.org/subjects" },
+    "os-entrepreneurship": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Entrepreneurship", free: "https://openstax.org/subjects" },
+    "os-philosophy": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Philosophy 2e", free: "https://openstax.org/subjects" },
+    "os-political-science": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Political Science", free: "https://openstax.org/subjects" },
+    "os-information-systems": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Foundations of Information Systems", free: "https://openstax.org/subjects" },
+    "os-business-law": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Business Law I Essentials 2e", free: "https://openstax.org/subjects" },
+    "os-organic-chemistry": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Organic Chemistry", free: "https://openstax.org/subjects" },
+    "os-anthropology": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Anthropology", free: "https://openstax.org/subjects" },
+    "os-additive-manufacturing": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Additive Manufacturing Essentials", free: "https://openstax.org/subjects" },
+    "os-lifespan-development": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Lifespan Development", free: "https://openstax.org/subjects" },
+    "os-marketing": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Marketing", free: "https://openstax.org/subjects" },
+    "os-nutrition-for-nurses": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Nutrition for Nurses", free: "https://openstax.org/subjects" },
+    "os-pharmacology-for-nurses": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Pharmacology for Nurses", free: "https://openstax.org/subjects" },
+    "os-population-health-for-nurses": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Population Health for Nurses", free: "https://openstax.org/subjects" },
+    "os-accounting-1": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Accounting, Volume 1: Financial Accounting", free: "https://openstax.org/subjects" },
+    "os-accounting-2": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Principles of Accounting, Volume 2: Managerial Accounting", free: "https://openstax.org/subjects" },
+    "os-college-success": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "College Success 2e", free: "https://openstax.org/subjects" },
+    "os-college-success-concise": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "College Success Concise", free: "https://openstax.org/subjects" },
+    "os-preparing-for-college-success": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Preparing for College Success", free: "https://openstax.org/subjects" },
+    "os-intellectual-property": { lic: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Intellectual Property", free: "https://openstax.org/subjects" },
+    "os-life-liberty": { lic: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", by: "OpenStax (Rice University)", title: "Life, Liberty, and the Pursuit of Happiness", free: "https://openstax.org/subjects" },
+    "os-calculus-1": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Calculus Volume 1", free: "https://openstax.org/subjects" },
+    "os-calculus-2": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Calculus Volume 2", free: "https://openstax.org/subjects" },
+    "os-calculus-3": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Calculus Volume 3", free: "https://openstax.org/subjects" },
+    "os-algebra-and-trigonometry": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Algebra and Trigonometry 2e", free: "https://openstax.org/subjects" },
+    "os-college-algebra": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "College Algebra 2e", free: "https://openstax.org/subjects" },
+    "os-college-algebra-coreq": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "College Algebra with Corequisite Support 2e", free: "https://openstax.org/subjects" },
+    "os-precalculus": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Precalculus 2e", free: "https://openstax.org/subjects" },
+    "os-elementary-algebra": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Elementary Algebra 2e", free: "https://openstax.org/subjects" },
+    "os-intermediate-algebra": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Intermediate Algebra 2e", free: "https://openstax.org/subjects" },
+    "os-prealgebra": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Prealgebra 2e", free: "https://openstax.org/subjects" },
+    "os-contemporary-mathematics": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Contemporary Mathematics", free: "https://openstax.org/subjects" },
+    "os-python-programming": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Introduction to Python Programming", free: "https://openstax.org/subjects" },
+    "os-workplace-software-and-skills": { lic: "CC BY-NC-SA 4.0", url: "https://creativecommons.org/licenses/by-nc-sa/4.0/", by: "OpenStax (Rice University)", title: "Workplace Software and Skills", free: "https://openstax.org/subjects" }
+  };
+  var TB_KEYS = ["os-healthcare-foundations", "os-college-physics", "os-college-physics-ap", "os-university-physics-1", "os-university-physics-2", "os-university-physics-3", "os-astronomy", "os-physics", "os-biology", "os-biology-ap", "os-concepts-of-biology", "os-chemistry-atoms-first", "os-economics", "os-macroeconomics", "os-macroeconomics-ap", "os-microeconomics", "os-microeconomics-ap", "os-writing-guide", "os-sociology", "os-psychology", "os-finance", "os-microbiology", "os-statistics", "os-business-statistics", "os-intro-statistics", "os-us-history", "os-organizational-behavior", "os-management", "os-business", "os-world-history-1", "os-world-history-2", "os-business-ethics", "os-american-government", "os-data-science", "os-entrepreneurship", "os-philosophy", "os-political-science", "os-information-systems", "os-business-law", "os-organic-chemistry", "os-anthropology", "os-additive-manufacturing", "os-lifespan-development", "os-marketing", "os-nutrition-for-nurses", "os-pharmacology-for-nurses", "os-population-health-for-nurses", "os-accounting-1", "os-accounting-2", "os-college-success", "os-college-success-concise", "os-preparing-for-college-success", "os-intellectual-property", "os-life-liberty", "os-calculus-1", "os-calculus-2", "os-calculus-3", "os-algebra-and-trigonometry", "os-college-algebra", "os-college-algebra-coreq", "os-precalculus", "os-elementary-algebra", "os-intermediate-algebra", "os-prealgebra", "os-contemporary-mathematics", "os-python-programming", "os-workplace-software-and-skills"];
+
+  Object.assign(SCROLIO.works, TB_WORKS);                  // the shelf knows them
+  Object.assign(BOOKSHELF.EXTRA, TB_EXTRA);                 // title, author, kind, year, glow
+  Object.assign(NOTICE.BOOKS, TB_NOTICE);                  // each book's own licence line
+  UNITS.GENRE.BOOKS.textbook = (UNITS.GENRE.BOOKS.textbook + " " + TB_KEYS.join(" ")).trim();
+  UNITS.GENRE.OF = {};
+  Object.keys(UNITS.GENRE.BOOKS).forEach(g => UNITS.GENRE.BOOKS[g].split(" ").forEach(k => { if (k) UNITS.GENRE.OF[k] = g; }));
+
+  // a code block's own line: the figure's line already carries the label, and the code itself reads under it
+  var CODE = { ON: true, MAX_LINES: 40 };
+  var tbFigLine = figLine;
+  figLine = function (i, mk, M) {
+    var m = M.marks[mk];
+    if (!CODE.ON || !m || m.k !== "code") return tbFigLine(i, mk, M);
+    var src = String(m.code || ""), lines = src.split("\n");
+    var shown = lines.length > CODE.MAX_LINES ? lines.slice(0, CODE.MAX_LINES).join("\n") + "\n…" : src;
+    return '<p data-i="' + i + '" class="rg-p tb-code-p" data-mk="' + figEsc(mk) + '"><span class="rg-line"><b>' +
+      figEsc(m.l || "Code") + (m.lang ? '</b><em class="tb-lang">' + figEsc(m.lang) + "</em>" : "</b>") +
+      '</span><code class="tb-code">' + figEsc(shown) + "</code></p>";
+  };
+  (function () {
+    var st = document.createElement("style");
+    st.textContent = ".tb-code{display:block;white-space:pre;overflow-x:auto;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;" +
+      "opacity:.9;margin:.3em 0 0;padding:.45em .6em;border-left:1px solid currentColor;border-radius:2px}" +
+      ".tb-lang{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin-left:.5em;font-style:normal}";
+    document.head.appendChild(st);
+  })();
+
+  window.__lexicon.textbooks = function () { return TB_KEYS.slice(); };
+  window.__lexicon.codeConfig = CODE;
+}
+// ================= end of round 214 =================
+
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
   // each ask of the books has a time limit so the feed answers at once; within it a search used to open the books one by one, so a rarer word came
   // from the first few books opened. works/library-where (tools/library-sort/where.py) names the books that hold each word found in at most 400 books;

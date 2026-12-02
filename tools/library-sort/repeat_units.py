@@ -3,7 +3,9 @@
 # rows such a sentence is one piece with a count, and every place it stands can be opened. This finds those places ahead of time.
 # A group: sentences with the same words (white space aside; capitals, spelling and marks all count), the same act, the same gem and the same
 # form. The first place in the library's order stands for the group. Nothing is copied: a place is a book and a start in that book's text.
-# Usage: python3 repeat_units.py <works dir (texts and units)> <dest dir>     → <dest>/library-repeats.units.gzt
+# Usage: python3 repeat_units.py <works dir (texts and units)> <dest dir> [keys to leave out: a file, one key per line]
+# Readfeed 184: a book can be left out. Two editions of one textbook (Biology 2e and Biology for AP) share most of their
+# sentences, so every shared sentence would stand as a repeat of itself and fill the groups with no new reading in them.     → <dest>/library-repeats.units.gzt
 # The file (gzip): a JSON header line (the books in order; how many groups and places), then one line per group, base 36:
 #   book.start,+,+;book.start,+ …      book: its number in the header's list; start: UTF-16 offset of the sentence, then steps to the next ones
 import sys, os, gzip, json, hashlib, time
@@ -18,6 +20,11 @@ def b36(x):
 def main():
     works, dest = sys.argv[1], sys.argv[2]; t0 = time.time()
     keys = sorted(f[:-10] for f in os.listdir(works) if f.endswith(".units.gzt") and not f.startswith("library-"))
+    skip = set()
+    if len(sys.argv) > 3 and sys.argv[3]:
+        skip = set(open(sys.argv[3], encoding="utf-8").read().split())
+        keys = [k for k in keys if k not in skip]
+        print("left out:", len(skip), sorted(skip), flush=True)
     H, B, S = [], [], []
     for bi, key in enumerate(keys):
         raw = gzip.open(os.path.join(works, key + ".units.gzt"), "rt", encoding="utf-8").read().split("\n")[1:]

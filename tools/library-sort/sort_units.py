@@ -24,7 +24,7 @@ SENT_END = re.compile(r"[.!?…]+[\"”’')\]]*\s+(?=[\"“‘'(\[]?[A-Z0-9])")
 TOKEN = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*|\d+(?:[.,:]\d+)*|[“”\"‘’'(),;:!?.…—–-]")
 HEADING = re.compile(r"^(?:THE [A-Z]+ )?(?:CHAPTER|BOOK|PART|ACT|SCENE|PSALM|CANTO|LETTER|SECTION|STAVE|VOLUME|ESSAY|LECTURE|EPISTLE|PREFACE|INTRODUCTION|CONTENTS|APPENDIX|EPILOGUE|PROLOGUE)\b|^[IVXLCDM]+\.?$|^\d+\.?$", re.I)
 VERSE = re.compile(r"\d{1,3}:\d{1,3}\s+")
-MARK = re.compile(r"^⟦(fig|table) [^⟧]+⟧$")
+MARK = re.compile(r"^⟦(fig|table|code) [^⟧]+⟧$")
 
 def paragraphs(t):
     a = 0
