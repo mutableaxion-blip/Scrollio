@@ -10,6 +10,15 @@
     <!-- round 134: eyes: the front camera follows the reader's eyes; the pictures stay on the phone -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <!-- round 215: dictation: Leeriana's 🎤 listens through the phone's own speech recognizer (MainActivity.Voice); the sound stays on the phone -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Android 11 and later only show the app the speech recognizer it asks to see -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
     <application android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:allowBackup="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:largeHeap="true">
         <!-- the mind may use the graphics chip -->
         <uses-native-library android:name="libvndksupport.so" android:required="false" />

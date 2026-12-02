@@ -13,6 +13,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -27,14 +30,18 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
+import org.json.JSONObject;
 
 /** Scrollio: the one-file app (assets/index.html) in a WebView. Links to sources open in the browser. */
 public class MainActivity extends Activity {
     private WebView web;
     private MindBridge mind;   // the Echo's mind: a small language model run on the phone
+    private Voice voice;       // round 215: the phone's ear, for Leeriana's dictation
     /** The read-aloud voice (assets/tts) is given to its frame under this https address, so its scripts, its worker and its model store all work. Nothing is fetched from that host. */
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     /** round 121 (Jordan): "Enable landscape viewing". How the screen turns, kept on the phone: "turn" = with the phone, upright or sideways, even when the
@@ -63,21 +70,25 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebChromeClient(new WebChromeClient() {
-            /** round 134: eyes: the page asks for the front camera; Android asks the reader once, then the page is let in (the camera only). */
+            /** round 134: eyes: the page asks for the front camera; Android asks the reader once, then the page is let in (the camera only).
+             *  round 215: the microphone the same way (Leeriana's own ear listens through getUserMedia); anything else a page asks for is still refused. */
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
-                    boolean wantsCamera = false;
-                    for (String r : request.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) wantsCamera = true;
-                    if (!wantsCamera) { request.deny(); return; }
-                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); return; }
-                    if (camAsk != null) camAsk.deny();
-                    camAsk = request;
-                    requestPermissions(new String[] { Manifest.permission.CAMERA }, REQ_CAMERA);
+                    List<String> want = new ArrayList<>(), need = new ArrayList<>();
+                    for (String r : request.getResources()) {
+                        String p = permissionFor(r); if (p == null) continue;
+                        want.add(r); if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) need.add(p);
+                    }
+                    if (want.isEmpty()) { request.deny(); return; }
+                    if (need.isEmpty()) { request.grant(want.toArray(new String[0])); return; }
+                    if (pageAsk != null) pageAsk.deny();
+                    pageAsk = request;
+                    requestPermissions(need.toArray(new String[0]), REQ_PAGE);
                 });
             }
             @Override
-            public void onPermissionRequestCanceled(PermissionRequest request) { if (camAsk == request) camAsk = null; }
+            public void onPermissionRequestCanceled(PermissionRequest request) { if (pageAsk == request) pageAsk = null; }
         });
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -112,6 +123,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Library(), "ScrollioBridge");
         mind = new MindBridge(this, web);
         web.addJavascriptInterface(mind, "ScrollioMind");
+        voice = new Voice();
+        web.addJavascriptInterface(voice, "LeerianaVoice");   // round 215: the name Leeriana's 🎤 already knocks on
         if (state == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(state);
     }
 
@@ -202,14 +215,108 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("(window.__scrollioBack && window.__scrollioBack()) ? 1 : 0", v -> { if (!"1".equals(v)) finish(); });
     }
 
-    private static final int REQ_CAMERA = 4108;
-    private PermissionRequest camAsk;
+    /** The Android permission behind what a page asks for: the camera for pictures, the microphone for sound; null for anything else (never given). */
+    private static String permissionFor(String resource) {
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) return Manifest.permission.CAMERA;
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) return Manifest.permission.RECORD_AUDIO;
+        return null;
+    }
+    private static final int REQ_PAGE = 4108, REQ_VOICE = 4109;
+    private PermissionRequest pageAsk;
     @Override
     public void onRequestPermissionsResult(int request, String[] perms, int[] results) {
         super.onRequestPermissionsResult(request, perms, results);
-        if (request != REQ_CAMERA || camAsk == null) return;
-        PermissionRequest r = camAsk; camAsk = null;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); else r.deny();
+        if (request == REQ_VOICE) { if (voice != null) voice.asked(results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED); return; }
+        if (request != REQ_PAGE || pageAsk == null) return;
+        PermissionRequest r = pageAsk; pageAsk = null;
+        List<String> ok = new ArrayList<>();
+        for (String res : r.getResources()) { String p = permissionFor(res); if (p != null && checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) ok.add(res); }
+        if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
+    }
+
+    /** round 215 (Readfeed 185; Jordan, 2026-12-02: “Can you fix dictation too it says it's not allowed”): the phone's own ear.
+     *  Leeriana's 🎤 (on the writing page, on the keys under every box, in the Weaver, in Scroll Strips) asks window.LeerianaVoice.listen(lang) and hears back on
+     *  window.LeerianaEar: the door it knows from the Leeriana app. Here that door was shut: the WebView's own Web Speech has no recognizer on Android, so every 🎤
+     *  only ever said "Dictation: not-allowed". This is the phone's speech recognizer under that name, given to every frame of the page. What it hears goes to the
+     *  top page as window.__earEvent({ t, v }), and Readfeed (round 215) hands it on to every frame: t = "partial" (the words so far) · "result" (a round's words)
+     *  · "state" ("asking" while Android asks the reader for the microphone, then listening starts by itself; "ended" after a round) · "error" (a message: one
+     *  that says "not allowed" or "no speech recognizer" stops the keys, any other makes them listen again, as the Leeriana app's do). A round ends at a pause;
+     *  Leeriana asks again until 🎤 is tapped. Nothing is recorded here: the sound goes only to the recognizer the phone already has. */
+    public class Voice {
+        private SpeechRecognizer rec; private boolean live; private String waiting, badLang = "";
+        @JavascriptInterface public void listen(String lang) { final String l = lang == null ? "" : lang.trim(); runOnUiThread(() -> start(l)); }
+        @JavascriptInterface public void stopListening() { runOnUiThread(() -> { live = false; waiting = null; if (rec != null) try { rec.cancel(); } catch (Exception e) { /* already quiet */ } }); }
+        private void start(String l) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                waiting = l; ear("state", "asking"); requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_VOICE); return;
+            }
+            if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) { ear("error", "no speech recognizer on this phone"); return; }
+            try {
+                if (rec == null) { rec = SpeechRecognizer.createSpeechRecognizer(MainActivity.this); rec.setRecognitionListener(ears); }
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+                i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                String lang = l.replace('_', '-');   // the keys' language ("en-US"); a language the recognizer refused is left out, and the phone's own is used
+                if (lang.matches("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*") && !lang.equalsIgnoreCase(badLang)) { i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang); i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang); } else lang = "";
+                langAsked = lang; live = true; rec.cancel(); rec.startListening(i);
+            } catch (Exception e) { live = false; ear("error", "the recognizer could not start: " + e.getMessage()); }
+        }
+        private String langAsked = "";   // the language this round was asked in ("" for the phone's own)
+        /** Android's answer to the microphone question (REQ_VOICE): once it is allowed, listening starts by itself. */
+        void asked(boolean granted) { String l = waiting; waiting = null; if (granted) { if (l != null) start(l); } else ear("error", "not allowed: the microphone was refused (9)"); }
+        void close() { live = false; if (rec != null) try { rec.destroy(); } catch (Exception e) { /* gone */ } rec = null; }
+        private String first(Bundle b, String key) { if (b == null) return ""; ArrayList<String> a = b.getStringArrayList(key); return a != null && !a.isEmpty() && a.get(0) != null ? a.get(0) : ""; }
+        private final RecognitionListener ears = new RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle params) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float rmsdB) { }
+            @Override public void onBufferReceived(byte[] buffer) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onPartialResults(Bundle b) {
+                if (!live) return;
+                String t = (first(b, SpeechRecognizer.RESULTS_RECOGNITION) + " " + first(b, "android.speech.extra.UNSTABLE_TEXT")).trim();
+                if (!t.isEmpty()) ear("partial", t);
+            }
+            @Override public void onResults(Bundle b) {
+                if (!live) return; live = false;
+                String t = first(b, SpeechRecognizer.RESULTS_RECOGNITION).trim();
+                if (!t.isEmpty()) ear("result", t);
+                ear("state", "ended");
+            }
+            @Override public void onError(int code) {
+                if (!live) return; live = false;
+                if ((code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) && !langAsked.isEmpty()) { badLang = langAsked; start(""); return; }   // once more, in the phone's own language
+                ear("error", errorText(code));
+            }
+            @Override public void onEvent(int type, Bundle params) { }
+        };
+        private void ear(String t, String v) {
+            JSONObject o = new JSONObject();
+            try { o.put("t", t); o.put("v", v == null ? "" : v); } catch (Exception e) { return; }
+            final String js = "window.__earEvent&&window.__earEvent(" + JSONObject.quote(o.toString()) + ")";
+            web.post(() -> web.evaluateJavascript(js, null));
+        }
+    }
+    /** The recognizer's error codes, in words Leeriana's keys read ("not allowed" and "no speech recognizer" stop them; "no match" and "speech timeout" are a quiet round). */
+    static String errorText(int code) {
+        switch (code) {
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: return "network timeout (1)";
+            case SpeechRecognizer.ERROR_NETWORK: return "network (2)";
+            case SpeechRecognizer.ERROR_AUDIO: return "audio (3)";
+            case SpeechRecognizer.ERROR_SERVER: return "server (4)";
+            case SpeechRecognizer.ERROR_CLIENT: return "client (5)";
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "speech timeout (6)";
+            case SpeechRecognizer.ERROR_NO_MATCH: return "no match (7)";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "recognizer busy (8)";
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "not allowed: insufficient permissions (9)";
+            case SpeechRecognizer.ERROR_TOO_MANY_REQUESTS: return "too many requests (10)";
+            case SpeechRecognizer.ERROR_SERVER_DISCONNECTED: return "server disconnected (11)";
+            case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED: return "not allowed: that language is not supported (12)";
+            case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: return "not allowed: that language is not on the phone (13)";
+            default: return "error " + code;
+        }
     }
 
     @Override
@@ -217,7 +324,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request == MindBridge.REQ_PICK && mind != null) mind.onPicked(result == RESULT_OK && data != null ? data.getData() : null);
     }
-    @Override protected void onDestroy() { if (mind != null) mind.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (voice != null) voice.close(); if (mind != null) mind.close(); super.onDestroy(); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
