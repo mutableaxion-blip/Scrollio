@@ -20486,7 +20486,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   //    “be the proverbial Mr clean in the code … and anything else that would improve the overall existing performance”: the writing page's first block
   //    is a governor (tools/leeriana/governor.js) that drops the writes that change nothing and holds the page's timers and frames while it is shut and
   //    silent; the layers that fought each other every second are mended; every block of the page has an id (tools/leeriana/BLOCKS.md), read and written
-  //    by tools/leeriana/blocks.js and measured by tools/leeriana/profile.js; and this feed rests under the open page (WRITE.STILL, see wrStill).)
+  //    by tools/leeriana/blocks.js and measured by tools/leeriana/profile.js; and this feed rests under the open page (WRITE.STILL, see wrStill).
+  //    v0.506, “tapping anywhere on the writing screen shall bring up keys”: a tap on the bare paper beside or below the letters puts the cursor at the
+  //    nearest place and brings up the keys of the mode in use; folded keys come back on a tap; a finger on the bare paper no longer takes the cursor
+  //    out of the note; and the hold calls Leeriana's own keys from the default mode again.)
   const KINDS = { ON: true, FILE: "library-kinds", MEANINGS: "library-meanings", HERE: 6, SAMPLES: 8, SENSES: 4, FELLOWS: 6, EXAMPLES: 1, ACTS: 6, PARTS: 60, WORDS: 40,
     UNITS: [["s", "Sentences"], ["c", "Clauses"], ["p", "Phrases"], ["w", "Words"]],
     T: { tab: "Kinds", none: "The library's kinds are not on this device.", noMeanings: "The dictionary's meanings are not on this device.", noKind: "No such kind.", loading: "Reading the kinds…",
