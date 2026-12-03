@@ -20479,7 +20479,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   //    sometimes”: the hold holds on a phone, whose own long press, a little before the hold's time, is taken as the hold rather than as a lift, and the page
   //    settling under a still finger no longer lets go. v0.503, “the default is keyboard + phone keys are enabled and the motion row must be persistent
   //    throughout writing mode as soon as it loads”: the keys start in the phone-keyboard-plus-motion-row mode, a device that saved the old default is
-  //    moved once, and the motion row is up through writing mode from the moment the page loads.)
+  //    moved once, and the motion row is up through writing mode from the moment the page loads. v0.504, “make this top of the keyboard line in leeriana
+  //    keys slideable and on the side have a button to switch between word, phrase, clause, sentence and all the connects to readfeed”: the line above
+  //    the keys slides (up to 24 words) and a button pinned at its end steps Word, Phrase, Clause, Sentence; the larger sizes are the books' own pieces,
+  //    asked of this library by the content words near the cursor (the 'units' ask), or the writer's own pieces where there is no Readfeed. v0.505,
+  //    “be the proverbial Mr clean in the code … and anything else that would improve the overall existing performance”: the writing page's first block
+  //    is a governor (tools/leeriana/governor.js) that drops the writes that change nothing and holds the page's timers and frames while it is shut and
+  //    silent; the layers that fought each other every second are mended; every block of the page has an id (tools/leeriana/BLOCKS.md), read and written
+  //    by tools/leeriana/blocks.js and measured by tools/leeriana/profile.js; and this feed rests under the open page (WRITE.STILL, see wrStill).)
   const KINDS = { ON: true, FILE: "library-kinds", MEANINGS: "library-meanings", HERE: 6, SAMPLES: 8, SENSES: 4, FELLOWS: 6, EXAMPLES: 1, ACTS: 6, PARTS: 60, WORDS: 40,
     UNITS: [["s", "Sentences"], ["c", "Clauses"], ["p", "Phrases"], ["w", "Words"]],
     T: { tab: "Kinds", none: "The library's kinds are not on this device.", noMeanings: "The dictionary's meanings are not on this device.", noKind: "No such kind.", loading: "Reading the kinds…",
