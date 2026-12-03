@@ -6619,7 +6619,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // Sentences added while the writing page is shut wait in a queue and are set down when it opens. Everything adjustable: WRITE.
   // round 151 (Readfeed 126): LOOK: the writing page says which theme it wears (its colour roles, the skin of its keys) and Readfeed hands that on to the
   // Weaver, so the two look made for each other whatever theme the writer picks. Off: LOOK false (the Weaver wears Leeriana's default theme).
-  var WRITE = { LOOK: true, WEAVE: true, WEAVE_DOCK: 0.6, FULL_AT: 0.9, CHECK_MS: 4000, ON: true, SRC: "leeriana.html", KEEP: true, Z: 46, READY_MS: 30000, KEY_QUEUE: "lexicon-feed-write-queue", KEY_DOCS: "lexicon-feed-write-docs", QUEUE_MAX: 500, SNIP: 10, SRC_MS: 7000, LIST: 40,
+  var WRITE = { STILL: true, STILL_MS: 250, LOOK: true, WEAVE: true, WEAVE_DOCK: 0.6, FULL_AT: 0.9, CHECK_MS: 4000, ON: true, SRC: "leeriana.html", KEEP: true, Z: 46, READY_MS: 30000, KEY_QUEUE: "lexicon-feed-write-queue", KEY_DOCS: "lexicon-feed-write-docs", QUEUE_MAX: 500, SNIP: 10, SRC_MS: 7000, LIST: 40,
     T: { head: "Write", remix: "Remix", pieces: "Pieces", add: t => "Add to “" + t + "”", addNew: "Add to the new piece", addAny: "Add to your piece", fresh: "Begin a new piece with it", blank: "New blank page", open: "Open the writing page",
       none: "Stop on a quote, or light a sentence in a work, and it can be added here", loading: "Opening the writing page…", missing: "The writing page could not be opened. Its file, leeriana.html, should sit beside Readfeed.",
       added: t => "added to “" + t + "”", waiting: n => "kept for your piece · " + n + " waiting",
@@ -6636,6 +6636,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       "#write .w-load { position: absolute; left: 24px; right: 24px; top: 42%; text-align: center; font: 500 13px/1.5 system-ui, sans-serif; letter-spacing: .04em; color: color-mix(in srgb, var(--st-ink, #2a1a12) 70%, transparent); } #write .w-load[hidden] { display: none; }" +
       "#write-src { position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 28px); z-index: 2; display: flex; gap: 8px; align-items: baseline; padding: 8px 14px; border-radius: 999px; border: 1px solid #e0b253; background: linear-gradient(180deg, #6b4520, #3a2410); color: #f7e6c4; font: 500 12.5px/1.25 system-ui, sans-serif; box-shadow: 0 4px 14px rgba(40, 20, 5, .4); cursor: pointer; appearance: none; -webkit-appearance: none; }" +
       "#write-src[hidden] { display: none; } #write-src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #write-src b { flex: none; color: #f3d27a; font-weight: 600; }" +
+      "body.feed-rests :is(.dh-tip, #north-star svg, #north-star-top svg), body.feed-rests .dh-tip::after { animation-play-state: paused !important; }" +
       "body.writing :is(#bar-tab, #bar, #bar-plaque) { z-index: " + (WRITE.Z + 1) + "; } body.writing #toast { z-index: " + (WRITE.Z + 2) + "; }" +
       "#bar-plaque .b-check { display: block; width: 100%; margin: 6px 0 0; padding: 6px 2px 4px; border: 0; border-top: 1px solid rgba(255, 231, 166, .14); background: none; appearance: none; -webkit-appearance: none; color: inherit; text-align: left; font: 400 11px/1.4 system-ui, sans-serif; opacity: .72; cursor: pointer; overflow-wrap: anywhere; } #bar-plaque .b-check b { font-weight: 600; letter-spacing: .04em; } " +
       "#bar-plaque .b-here { padding: 2px 2px 4px; } #bar-plaque .b-here b { display: block; font: 500 13px/1.35 Georgia, serif; color: #ffe7a6; } #bar-plaque .b-here span { display: block; margin-top: 2px; font: 400 11px/1.3 system-ui, sans-serif; opacity: .72; } #bar-plaque .b-wait { margin: 2px 0 0; font: 400 11px/1.3 system-ui, sans-serif; opacity: .7; }";
@@ -6680,6 +6681,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (m.type === "look") { if (WRITE.LOOK && window.ReadfeedWeaver && window.ReadfeedWeaver.look) window.ReadfeedWeaver.look({ roles: m.roles, keys: m.keys }); return; }   // round 151: the page's theme, for the Weaver (nothing of the pieces changed: no keeping, no plaque)
     wrKeep(); if (bar.kind === "write" && bar.plaque && !bar.plaque.hidden) barPlaque("write", true);
   });
+  // v0.505 · the feed rests under the writing page: the page covers the whole feed (only the bar, the toast, the Weaver and a reader called over it stand above),
+  // yet the feed's every-frame work (the levers, the star, the strips, the progress) and its endless glints went on underneath, on the same thread the page types on.
+  // While the page is up and no reader is over it, the feed's four endless frame loops (stTrack, pbLoop, trayLoop, progLoop) nap: each looks again every
+  // WRITE.STILL_MS instead of every frame, so no frames are asked for at all, and the glints pause (body.feed-rests). Shutting the page wakes them at once.
+  // Off: WRITE.STILL = false.
+  var wrRests = false, wrNaps = new Set();
+  function wrStill() { const on = !!(WRITE.STILL && wr.open && rd.el.hidden); if (on !== wrRests) { wrRests = on; document.body.classList.toggle("feed-rests", on); } return on; }
+  function wrNap(loop) { if (!wrStill()) return false; const t = setTimeout(go, WRITE.STILL_MS); function go() { clearTimeout(t); wrNaps.delete(go); requestAnimationFrame(loop); } wrNaps.add(go); return true; }   // true: the loop sleeps (it is called again later)
+  function wrWake() { [...wrNaps].forEach(go => go()); }
   function wrOpen(ops) {                                     // the writing page comes up over everything but the bar
     if (!WRITE.ON) return false; wrMake(); if (ops && ops.length) wrDo(ops, true);
     alStop(); wr.open = true; wr.el.hidden = false; document.body.classList.add("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.add("cur");
@@ -6715,7 +6725,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function wrClose() {
     if (wr.weave.on) { try { window.ReadfeedWeaver.close(); } catch (err) { wr.weave.on = false; } }   // round 147: the docked Weaver goes with the page it was typing on
     if (!wr.open) return false; wr.open = false; wr.el.hidden = true; wr.chip.hidden = true; document.body.classList.remove("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.remove("cur");
-    if (wr.ready) wrPost({ type: "leave" }); if (!WRITE.KEEP) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } return true;
+    wrWake(); if (wr.ready) wrPost({ type: "leave" }); if (!WRITE.KEEP) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } return true;
   }
   function wrChip(m) { wr.src = { uid: m.uid, at: m.at, src: m.src }; wr.chip.textContent = ""; const s = document.createElement("span"); s.textContent = m.src || "source"; const b = document.createElement("b"); b.textContent = WRITE.T.back; wr.chip.append(s, b);
     wr.chip.hidden = false; clearTimeout(wr.chipT); wr.chipT = setTimeout(() => { wr.chip.hidden = true; }, WRITE.SRC_MS); }
@@ -9563,6 +9573,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   feed.addEventListener("scrollend", queueStrip);
   let stSeen = "";
   (function stTrack() {                                      // the corners and the rule handles stay glued to their words: if the layout
+    if (wrNap(stTrack)) return;                              // v0.505: nothing to follow while the writing page covers the feed
     requestAnimationFrame(stTrack);                          // moves under them for any reason (a late snap, an entrance, a font), they follow
     if ((!strip.on && !feedFramed()) || ball) return;
     const slot = list.length ? slots[current - winStart] : null, el = stripOf(slot);
@@ -10627,6 +10638,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     rows.forEach((r, k) => { const b = bars[k]; b.className = "def-prog " + st + (r.done ? " done" : ""); b.style.left = r.a + "px"; b.style.width = (r.b - r.a) + "px"; b.style.top = r.y + "px"; b.firstChild.style.width = (r.fill * 100) + "%"; });
   }
   requestAnimationFrame(function pbLoop() {                  // (started on the next frame: everything it reads exists by then)
+    if (wrNap(pbLoop)) return;                               // v0.505: the feed rests while the writing page covers it
     requestAnimationFrame(pbLoop);
     try { defProg(); } catch (err) { /* never let it stop the main progress */ }
     try { doorTick(); } catch (err) { /* nor the door */ }
@@ -11099,6 +11111,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sealTray.addEventListener("mousedown", e => { if (sealName && !sealName.hidden) e.preventDefault(); });   // the lifting finger must not take the cursor out of the name
     sealTray.addEventListener("click", e => { if (held) { held = false; if (sealName && !sealName.hidden) sealName.querySelector("input").focus(); return; } const b = e.target.closest("[data-seal]"); if (b) sealTap(b.dataset.seal); });
     requestAnimationFrame(function trayLoop() {              // the seals show only while a scroll is rolled
+      if (wrNap(trayLoop)) return;                           // v0.505
       requestAnimationFrame(trayLoop);
       const show = !!ball && ball.state === "ball";
       if (!show) { if (!sealTray.hidden) { sealTray.hidden = true; trayFor = null; closeSealName(); } return; }
@@ -11136,6 +11149,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return max > 1 ? Math.min(1, (el.scrollLeft + el.clientWidth) / el.scrollWidth) : null;      // how much of the line has been on screen
   }
   (function progLoop() {
+    if (wrNap(progLoop)) return;                             // v0.505
     requestAnimationFrame(progLoop);
     if (!stProg) return;
     const p = stProgress();
