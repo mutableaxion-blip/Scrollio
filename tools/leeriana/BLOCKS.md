@@ -2,7 +2,7 @@
 
 Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 
-684 blocks, 547 of them packed, 17511 KB as stored. The order is the order of the page: later blocks build on earlier ones.
+684 blocks, 547 of them packed, 17516 KB as stored. The order is the order of the page: later blocks build on earlier ones.
 
 | # | line | id | tag | kind | stored | source | opens with |
 | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
@@ -658,7 +658,7 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 650 | 4704 | `lr-v464` | script | packed | 11731 | 32497 | v0.464 · the parts of speech on the page, and a clipboard on Leeriana's keys (“Enable the part of speech navig |
 | 651 | 4706 | `lr-v465` | script | packed | 493 | 665 |  |
 | 652 | 4708 | `lr-v466` | script | packed | 9609 | 23704 | v0.466 · the magnifying strip (“Build a magnifying strip. That works like the magnifying glass that pops up wh |
-| 653 | 4710 | `lr-v467` | script | packed | 77546 | 241112 | v0.467 · the Weave layer v0.500 (3 Dec 2026 · Readfeed 190; asked: “make the magnifying glass better because t |
+| 653 | 4710 | `lr-v467` | script | packed | 82390 | 258552 | v0.467 · the Weave layer v0.500 (3 Dec 2026 · Readfeed 190; asked: “make the magnifying glass better because t |
 | 654 | 4712 | `lr-v468` | script | packed | 546 | 800 |  |
 | 655 | 4714 | `lr-v469` | script | packed | 560 | 797 |  |
 | 656 | 4716 | `lr-v470` | script | packed | 663 | 1031 |  |
