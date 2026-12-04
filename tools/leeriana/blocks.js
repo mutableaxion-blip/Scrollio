@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Leeriana's blocks: the writing page (android/app/src/main/assets/leeriana.html) is one file of several hundred
-// <script> and <style> blocks. Most of them are packed: brotli, then base85, inside a one-line script that
+// Leeriana's blocks: the writing page is one page of several hundred <script> and <style> blocks. It lives inside
+// Readfeed's index.html, whole, as the text of one holder near the end of that file (see "The holder" below), and
+// Readfeed opens it from there. Give this tool index.html and it works on the page inside; give it a page that
+// stands alone and it works on that. Most of them are packed: brotli, then base85, inside a one-line script that
 // unpacks itself in place when the page loads (__lrpk), or on first use (__lrpl). This tool reads and writes them.
 //
 //   node blocks.js list   <page>                 every block: number, line, kind, tag, id, sizes
@@ -9,6 +11,8 @@
 //   node blocks.js all    <page> <dir>           every block as a file in <dir>, with index.tsv
 //   node blocks.js map    <page> [BLOCKS.md]     the block map as a Markdown table
 //   node blocks.js rename <page> <names.json>    ids given to unnamed blocks: [{ "starts": "<first characters>", "id": "<new id>" }, …]
+//   node blocks.js unwrap <index.html> <out.html>   the page inside index.html written out as a file that stands alone
+//   node blocks.js wrap   <index.html> <page.html>  a page that stands alone put inside index.html (the holder is made if it is missing)
 //
 // A block is addressed by its id. Blocks without one are listed as anon<n> (packed) or line<n> (plain) and
 // cannot be written until they are given an id.
@@ -44,6 +48,32 @@ function base85Encode(buf) {
 
 const pack = text => base85Encode(zlib.brotliCompressSync(Buffer.from(text, 'utf8'), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24 } }));
 const unpack = payload => zlib.brotliDecompressSync(Buffer.from(base85Decode(payload))).toString('utf8');
+
+// The holder: <script type="text/plain" id="leeriana-src"> … </script>, before </body> of index.html. Its text is the page,
+// byte for byte, after one newline, with a backslash set after every "<" that stands before a backslash, "/script" or "!--":
+// those are the only things that could end the holder early or change how the browser reads it. To read the page back,
+// drop the first newline and turn every "<\" into "<". Readfeed does the same when the Write button opens the page.
+const HOLD_OPEN = '<script type="text/plain" id="leeriana-src">', HOLD_CLOSE = '</script>';
+const HOLD_NOTE = '<!-- ===== Leeriana, the writing page, whole: the text of this holder is the page. Readfeed opens it from here (WRITE.PACKED);'
+  + ' tools/leeriana/blocks.js reads and writes it. ===== -->';
+const holdEscape = page => page.replace(/<(?=\\|\/script|!--)/gi, '<\\');
+const holdUnescape = text => text.replace(/<\\/g, '<');
+function holder(file) {
+  const at = file.indexOf(HOLD_OPEN); if (at < 0) return null;
+  if (file.indexOf(HOLD_OPEN, at + 1) >= 0) throw new Error('the holder opens more than once');
+  const from = at + HOLD_OPEN.length, to = file.indexOf(HOLD_CLOSE, from); if (to < 0) throw new Error('the holder is not closed');
+  return { from, to };
+}
+function unwrap(file) { const h = holder(file); return h ? holdUnescape(file.slice(h.from, h.to).replace(/^\n/, '')) : null; }
+function wrap(file, page) {
+  if (/[\r\0]/.test(page)) throw new Error('the page has a carriage return or a NUL: the browser would not hand it back as written');
+  if (page.includes(HOLD_OPEN)) throw new Error('the page names the holder itself');
+  const text = holdEscape(page);
+  if (/<\/script|<!--/i.test(text) || holdUnescape(text) !== page) throw new Error('the page does not survive the holder');
+  const h = holder(file); if (h) return file.slice(0, h.from) + '\n' + text + file.slice(h.to);
+  const end = file.lastIndexOf('</body>'); if (end < 0) throw new Error('no </body> to set the holder before');
+  return file.slice(0, end) + HOLD_NOTE + '\n' + HOLD_OPEN + '\n' + text + HOLD_CLOSE + '\n' + file.slice(end);
+}
 
 // Every <script> and <style> of the page, in order. HTML comments are stepped over: some of them name tags.
 function read(html) {
@@ -122,22 +152,25 @@ function map(html) {
   const total = blocks.reduce((sum, b) => sum + b.stored, 0), packed = blocks.filter(b => b.packed).length;
   const out = ['# Leeriana: the block map', '',
     'Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.', '',
-    blocks.length + ' blocks, ' + packed + ' of them packed, ' + Math.round(total / 1024) + ' KB as stored. The order is the order of the page: later blocks build on earlier ones.', '',
+    blocks.length + ' blocks, ' + packed + ' of them packed, ' + Math.round(total / 1024) + ' KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page\'s own first line; the page is inside `index.html`.', '',
     '| # | line | id | tag | kind | stored | source | opens with |', '| ---: | ---: | --- | --- | --- | ---: | ---: | --- |'];
   for (const b of blocks) { const text = source(b); out.push('| ' + [b.n, b.line, '`' + b.name + '`', b.tag, kind(b), b.stored, text.length, cell(firstComment(text).slice(0, 110))].join(' | ') + ' |'); }
   return out.join('\n') + '\n';
 }
 
-module.exports = { read, source, put, rename, map, pack, unpack, kind };
+module.exports = { read, source, put, rename, map, pack, unpack, kind, holder, unwrap, wrap };
 
 if (require.main === module) {
   const [cmd, file, a, b] = process.argv.slice(2);
   if (!cmd || !file) { console.error(fs.readFileSync(__filename, 'utf8').split('\n').filter(l => /^\/\/ {3}node/.test(l)).map(l => l.slice(3)).join('\n')); process.exit(2); }
-  const html = fs.readFileSync(file, 'utf8');
+  const whole = fs.readFileSync(file, 'utf8'), inside = unwrap(whole), html = inside === null ? whole : inside;
+  const save = page => fs.writeFileSync(file, inside === null ? page : wrap(whole, page));
   if (cmd === 'list') for (const x of read(html)) console.log([x.n, x.line, kind(x), x.tag, x.name, x.stored].join('\t'));
   else if (cmd === 'get') process.stdout.write(source(find(read(html), a)));
-  else if (cmd === 'put') { fs.writeFileSync(file, put(html, a, fs.readFileSync(b, 'utf8'))); console.log('written:', a); }
-  else if (cmd === 'rename') { fs.writeFileSync(file, rename(html, JSON.parse(fs.readFileSync(a, 'utf8')))); console.log('renamed'); }
+  else if (cmd === 'put') { save(put(html, a, fs.readFileSync(b, 'utf8'))); console.log('written:', a); }
+  else if (cmd === 'rename') { save(rename(html, JSON.parse(fs.readFileSync(a, 'utf8')))); console.log('renamed'); }
+  else if (cmd === 'unwrap') { if (inside === null) throw new Error('no page inside ' + file); fs.writeFileSync(a, inside); console.log('written:', a, Buffer.byteLength(inside), 'bytes'); }
+  else if (cmd === 'wrap') { const page = fs.readFileSync(a, 'utf8'), out = wrap(whole, page); if (unwrap(out) !== page) throw new Error('the page did not come back as written'); fs.writeFileSync(file, out); console.log('wrapped:', Buffer.byteLength(page), 'bytes inside', file); }
   else if (cmd === 'map') { const md = map(html); if (a) fs.writeFileSync(a, md); else process.stdout.write(md); }
   else if (cmd === 'all') {
     fs.mkdirSync(a, { recursive: true }); const rows = ['n\tline\tkind\ttag\tid\tstored\tsource\topens with'];

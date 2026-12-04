@@ -2,7 +2,7 @@
 
 Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 
-684 blocks, 547 of them packed, 17532 KB as stored. The order is the order of the page: later blocks build on earlier ones.
+684 blocks, 547 of them packed, 17532 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
 
 | # | line | id | tag | kind | stored | source | opens with |
 | ---: | ---: | --- | --- | --- | ---: | ---: | --- |

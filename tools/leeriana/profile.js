@@ -4,24 +4,28 @@
 //   node tools/leeriana/profile.js [tag] [out dir]     → <out dir>/prof-<tag>.json, and the report on stdout
 //
 //   THROTTLE=4   the CPU slowed this many times (a phone is slower than this machine)
-//   PAGE=<file>  another copy of leeriana.html to measure (to compare before and after)
+//   PAGE=<file>  another copy of the writing page to measure (to compare before and after): a page that stands alone, or an index.html with a page inside it
 //   TOUCH=1      one key is pressed first: the page's background loop starts on the first key or touch, and a page that sounds is not put to rest
 //   HOLD_TOP=1   Readfeed's own feed is stilled, to see the writing page alone
 //
-// Each packed block is given a name the profiler can see (//# sourceURL=blk/<id>.js), so the cost is told block by block.
+// The page is inside Readfeed's index.html (tools/leeriana/blocks.js) and Readfeed opens it in a frame filled from there, so the page's own address
+// is about:srcdoc. Each packed block is given a name the profiler can see (//# sourceURL=blk/<id>.js), so the cost is told block by block.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '../..'), ASSETS = path.join(ROOT, 'android/app/src/main/assets');
 const ORIGIN = 'https://scrollio.test', TAG = process.argv[2] || 'now', OUT = path.resolve(process.argv[3] || '.'), THROTTLE = +(process.env.THROTTLE || 4);
-const place = p => p === '/index.html' ? path.join(ROOT, 'index.html') : p === '/leeriana.html' && process.env.PAGE ? path.resolve(process.env.PAGE) : path.join(ASSETS, p);
+const blocks = require('./blocks.js');
+const place = p => p === '/index.html' ? path.join(ROOT, 'index.html') : path.join(ASSETS, p);
+const other = () => { const t = fs.readFileSync(path.resolve(process.env.PAGE), 'utf8'), inside = blocks.unwrap(t); return Buffer.from(blocks.wrap(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), inside === null ? t : inside)); };   // Readfeed as it stands, with the other page inside
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.gz': 'application/gzip', '.gzt': 'application/gzip', '.txt': 'text/plain; charset=utf-8' };
 function serve(url) { const u = new URL(url); let p = decodeURIComponent(u.pathname); let file = place(p), body = null, type = TYPES[path.extname(p)] || 'application/octet-stream';
-  if (fs.existsSync(file) && fs.statSync(file).isFile()) body = fs.readFileSync(file);
+  if (p === '/index.html' && process.env.PAGE) body = other();
+  else if (fs.existsSync(file) && fs.statSync(file).isFile()) body = fs.readFileSync(file);
   else if (p.endsWith('.gz') && fs.existsSync(file + 't')) body = fs.readFileSync(file + 't');
   else if (p.endsWith('.meta.json') && fs.existsSync(file.replace(/\.meta\.json$/, '.meta.gzt'))) { body = zlib.gunzipSync(fs.readFileSync(file.replace(/\.meta\.json$/, '.meta.gzt'))); type = 'application/json'; }
   return body === null ? { status: 404, body: 'not here: ' + p } : { status: 200, contentType: type, body }; }
 const INIT = () => {
-  if (!/leeriana/.test(location.href)) return;
+  let home = null; try { home = window.frameElement && window.frameElement.parentElement; } catch (e) {} if (!home || home.id !== 'write') return;   // only the writing page: the frame in Readfeed's #write
   const P = window.__prof = { t0: performance.now(), pk: { n: 0, ms: 0, top: [] }, iv: {}, to: 0, raf: 0, mo: 0, moCalls: 0, ls: {}, ivCalls: {}, long: [], rafLive: 0, toCalls: 0 };
   let k0 = null, l0 = null, bn = 0; P.dec = 0; P.cur = null;
   const tc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
@@ -30,7 +34,7 @@ const INIT = () => {
   const wrap = f => function (raw, a) { bn++; P.cur = ((a && a.a && a.a.id) || 'anon' + bn).replace(/[^\w-]/g, '_'); const t = performance.now(); const r = f.apply(this, arguments); const d = performance.now() - t; P.pk.n++; P.pk.ms += d; P.pk.top.push([Math.round(d * 10) / 10, P.cur + (a.t === 'style' ? ' (css)' : '')]); P.cur = null; return r; };
   Object.defineProperty(window, '__lrpk', { configurable: true, get() { return k0; }, set(f) { k0 = wrap(f); } });
   Object.defineProperty(window, '__lrpl', { configurable: true, get() { return l0; }, set(f) { l0 = wrap(f); } });
-  const tag = () => { const st = (new Error().stack || '').split('\n').slice(3, 6).map(x => x.trim().replace(/^at /, '').replace(/https:\/\/scrollio\.test\/leeriana\.html/, 'L').replace(/\(?blk\/([\w-]+)\.js(:\d+):\d+\)?/, '[$1$2]')).join(' < '); return st.slice(0, 200); };
+  const tag = () => { const st = (new Error().stack || '').split('\n').slice(3, 6).map(x => x.trim().replace(/^at /, '').replace(/about:srcdoc/, 'L').replace(/\(?blk\/([\w-]+)\.js(:\d+):\d+\)?/, '[$1$2]')).join(' < '); return st.slice(0, 200); };
   P.rafBy = {}; P.ivLive = 0; const ci = window.clearInterval; window.clearInterval = function (id) { return ci.call(window, id); };
   const si = window.setInterval; window.setInterval = function (f, ms) { const key = (ms | 0) + 'ms @ ' + tag(); P.iv[key] = (P.iv[key] || 0) + 1; const g = typeof f === 'function' ? function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { const c = P.ivCalls[key] || (P.ivCalls[key] = { n: 0, ms: 0 }); c.n++; c.ms += performance.now() - t; } } : f; return si.call(window, g, ms); };
   const sto = window.setTimeout; window.setTimeout = function (f, ms) { P.to++; return sto.apply(window, arguments); };
@@ -49,7 +53,7 @@ const INIT = () => {
   await pg.waitForFunction(() => window.__lexicon && window.__lexicon.wrOpen, null, { timeout: 120000 });
   if (await pg.$('#squares .sq-enter')) { await pg.click('#squares .sq-enter').catch(() => {}); }
   const tOpen = Date.now(); await pg.evaluate(() => window.__lexicon.wrOpen([]));
-  let lf = null; for (let i = 0; i < 600; i++) { lf = pg.frames().find(f => /leeriana\.html/.test(f.url())); if (lf) { const ok = await lf.evaluate(() => document.readyState === 'complete' && !!window.LeerianaKeys).catch(() => false); if (ok) break; lf = null; } await pg.waitForTimeout(100); }
+  let lf = null; for (let i = 0; i < 600; i++) { const fe = await pg.$('#write iframe'); lf = fe ? await fe.contentFrame() : null; if (lf) { const ok = await lf.evaluate(() => document.readyState === 'complete' && !!window.LeerianaKeys).catch(() => false); if (ok) break; lf = null; } await pg.waitForTimeout(100); }
   const tReady = Date.now() - tOpen;
   if (process.env.HOLD_TOP) await pg.evaluate(() => { window.requestAnimationFrame = function () { return 0; }; const si = window.setInterval; for (let i = 1; i < 100000; i++) clearInterval(i); });   // test only: Readfeed's own feed stilled, to see the writing page alone
   if (process.env.TOUCH) { await lf.evaluate(() => { const n = document.getElementById('note-content'); if (n) n.focus(); }); await pg.keyboard.press('Shift'); }
@@ -67,7 +71,7 @@ const INIT = () => {
   const self = new Map(), dt = profile.timeDeltas, ids = profile.samples, byId = new Map(profile.nodes.map(n => [n.id, n])); let total = 0, idleT = 0;
   for (let i = 0; i < ids.length; i++) { const n = byId.get(ids[i]), d = dt[i] / 1000; total += d; const f = n.callFrame; if (f.functionName === '(idle)') { idleT += d; continue; } const k = (f.functionName || '(anon)') + ' ' + (f.url || '').replace(ORIGIN, '').slice(0, 30) + ':' + f.lineNumber + ':' + f.columnNumber; self.set(k, (self.get(k) || 0) + d); }
   const parent = new Map(); profile.nodes.forEach(n => (n.children || []).forEach(c => parent.set(c, n.id)));
-  const owner = id => { let n = byId.get(id); while (n) { const u = n.callFrame.url; if (u) return u.replace(ORIGIN, '').replace(/^blk\//, '').replace(/\.js$/, '') + (/leeriana\.html/.test(u) ? ':' + n.callFrame.lineNumber : ''); n = byId.get(parent.get(n.id)); } return '(none)'; };
+  const owner = id => { let n = byId.get(id); while (n) { const u = n.callFrame.url; if (u) return u.replace(ORIGIN, '').replace(/^blk\//, '').replace(/\.js$/, '') + (/about:srcdoc/.test(u) ? ':' + n.callFrame.lineNumber : ''); n = byId.get(parent.get(n.id)); } return '(none)'; };
   const byUrl = new Map(); for (let i = 0; i < ids.length; i++) { const n = byId.get(ids[i]); if (n.callFrame.functionName === '(idle)') continue; const k = owner(ids[i]); byUrl.set(k, (byUrl.get(k) || 0) + dt[i] / 1000); }
   const urlRows = Array.from(byUrl.entries()).sort((a, b) => b[1] - a[1]).map(e => [Math.round(e[1]), e[0]]); const idx = urlRows.filter(r => /^\/index\.html/.test(r[1])).reduce((a, r) => a + r[0], 0);
   console.log('CPU by script (ms in 10 s): index.html', idx, '| the rest:', JSON.stringify(urlRows.filter(r => !/^\/index\.html/.test(r[1])).slice(0, 45)));

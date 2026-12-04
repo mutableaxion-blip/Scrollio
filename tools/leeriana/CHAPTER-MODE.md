@@ -2,9 +2,9 @@
 
 Leeriana v0.511. This one file says everything needed to build Chapter mode again from nothing: the tokens, the parts on the page, the rule that tells the three surfaces apart, the gestures, the hooks into the Chop Shop, the way in from outside, and the checks that prove it.
 
-The code is live in the writing page, `android/app/src/main/assets/leeriana.html`, block `lr-v467` (the Chop Shop, root `#lrwv`, API `window.LeerianaWeaveLayer`). Read it with:
+The code is live in the writing page, which is inside `index.html` (see `tools/leeriana/README.md`), block `lr-v467` (the Chop Shop, root `#lrwv`, API `window.LeerianaWeaveLayer`). Read it with:
 
-    node tools/leeriana/blocks.js get android/app/src/main/assets/leeriana.html lr-v467 > /tmp/lr-v467.js
+    node tools/leeriana/blocks.js get index.html lr-v467 > /tmp/lr-v467.js
 
 Chapter mode is the part between `v0.509 · Chapter mode` and `function closeCard()`, plus the hooks listed in section 11.
 
@@ -367,7 +367,7 @@ The magnifying glass is out of the Chop Shop: `CFG.MG.ON` is false, so the heade
 
 ## 13. Building it
 
-    PAGE=android/app/src/main/assets/leeriana.html
+    PAGE=index.html
     node tools/leeriana/blocks.js get $PAGE lr-v467 > /tmp/lr-v467.js
     # edit /tmp/lr-v467.js
     node --check /tmp/lr-v467.js

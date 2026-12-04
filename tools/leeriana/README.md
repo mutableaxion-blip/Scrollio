@@ -1,14 +1,25 @@
 # tools/leeriana
 
-Tools for the writing page, `android/app/src/main/assets/leeriana.html`. Readfeed (`index.html`) shows that page in a frame behind its Write button.
+Tools for the writing page, Leeriana. The page is inside Readfeed's own file, `index.html` at the top of the repo. There is no separate `leeriana.html` any more. Readfeed shows the page in a frame behind its Write button, and fills that frame from inside itself.
 
-The page is one file of about 680 `<script>` and `<style>` blocks, laid down layer by layer. Most blocks are packed: brotli, then base85, inside a one-line script that unpacks itself in place as the page loads. Every block has an id. `BLOCKS.md` lists them all in page order.
+## Where the page is
+
+Near the end of `index.html` there is one holder: `<script type="text/plain" id="leeriana-src">`. Its text is the whole page. The browser does not run it; Readfeed reads it and hands it to the frame (`WRITE.PACKED`, `wrPacked`, `wrSrcSet` in `index.html`).
+
+The text is the page byte for byte, after one newline, with one change: a backslash is set after every `<` that stands before a backslash, `/script` or `!--`. Those are the only things that could close the holder early. To read the page back, drop the first newline and turn every `<\` into `<`.
+
+Every command of `blocks.js` takes `index.html` and works on the page inside it. Two more commands move a whole page in or out:
+
+    node tools/leeriana/blocks.js unwrap index.html /tmp/leeriana.html     # the page as a file that stands alone
+    node tools/leeriana/blocks.js wrap   index.html /tmp/leeriana.html     # a page that stands alone, put inside
+
+The page is one page of about 680 `<script>` and `<style>` blocks, laid down layer by layer. Most blocks are packed: brotli, then base85, inside a one-line script that unpacks itself in place as the page loads. Every block has an id. `BLOCKS.md` lists them all in page order.
 
 ## Files
 
 | file | what it is |
 | --- | --- |
-| `blocks.js` | Reads and writes the page's blocks: list, get, put, all, map, rename. |
+| `blocks.js` | Reads and writes the page's blocks inside `index.html`: list, get, put, all, map, rename. Moves the whole page out or in: unwrap, wrap. |
 | `governor.js` | The source of the page's first block, `lr-governor`. Edit it here, then put it into the page. |
 | `profile.js` | Measures the page inside Readfeed: load, idle, and shut. Needs Playwright. |
 | `BLOCKS.md` | The block map. Generated: `node tools/leeriana/blocks.js map <page> tools/leeriana/BLOCKS.md`. |
@@ -17,7 +28,7 @@ The page is one file of about 680 `<script>` and `<style>` blocks, laid down lay
 
 ## Changing a block
 
-    PAGE=android/app/src/main/assets/leeriana.html
+    PAGE=index.html                                                         # the page is inside it
     node tools/leeriana/blocks.js get $PAGE lk-keys > /tmp/lk-keys.js      # read one block
     # edit /tmp/lk-keys.js
     node --check /tmp/lk-keys.js
@@ -46,6 +57,6 @@ Rules for new layers, so the governor has little to do:
 ## Measuring
 
     node tools/leeriana/profile.js after /tmp                      # the page as it stands
-    PAGE=/tmp/old-leeriana.html node tools/leeriana/profile.js before /tmp
+    PAGE=/tmp/old-leeriana.html node tools/leeriana/profile.js before /tmp   # another copy: a page that stands alone, or an index.html with a page inside
 
 The CPU is slowed four times by default (`THROTTLE`). `TOUCH=1` presses one key first, which starts the page's background loop, so the shut page is measured the way it is after real use.

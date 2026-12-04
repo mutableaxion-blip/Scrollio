@@ -4,7 +4,7 @@
 //   VW=320 VH=568 node tools/leeriana/chapter-test.js   another screen
 //   ONLY=zone,feed node tools/leeriana/chapter-test.js  some groups: zone, feed, hop, scrub, look, modes, book
 //   OUT=<folder>   where the screenshots go (default: the system's temp folder, chapter-test)
-//   SRV=<folder>   serve index.html, leeriana.html, works/ and figs/ from one folder instead of the repo
+//   SRV=<folder>   serve index.html (with the writing page inside it), works/ and figs/ from one folder instead of the repo
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), SRV = process.env.SRV || '', OUT = process.env.OUT || path.join(require('os').tmpdir(), 'chapter-test'), ORIGIN = 'https://scrollio.test';
@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const VW = +(process.env.VW || 412), VH = +(process.env.VH || 900), ONLY = (process.env.ONLY || '').split(',').filter(Boolean), TAG = process.env.TAG || '';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.gz': 'application/gzip', '.gzt': 'application/gzip', '.txt': 'text/plain; charset=utf-8' };
 function serve(url) {
-  const u = new URL(url); const p = decodeURIComponent(u.pathname); const file = SRV ? path.join(SRV, p) : p === '/index.html' ? path.join(ROOT, 'index.html') : path.join(ASSETS, p);   /* Readfeed from the repo's root, the page and the books from the app's assets */ let body = null, type = TYPES[path.extname(p)] || 'application/octet-stream';
+  const u = new URL(url); const p = decodeURIComponent(u.pathname); const file = SRV ? path.join(SRV, p) : p === '/index.html' ? path.join(ROOT, 'index.html') : path.join(ASSETS, p);   /* Readfeed, with the writing page inside it, from the repo's root; the books from the app's assets */ let body = null, type = TYPES[path.extname(p)] || 'application/octet-stream';
   if (fs.existsSync(file) && fs.statSync(file).isFile()) body = fs.readFileSync(file);
   else if (p.endsWith('.gz') && fs.existsSync(file + 't')) body = fs.readFileSync(file + 't');
   else if (p.endsWith('.meta.json') && fs.existsSync(file.replace(/\.meta\.json$/, '.meta.gzt'))) { body = zlib.gunzipSync(fs.readFileSync(file.replace(/\.meta\.json$/, '.meta.gzt'))); type = 'application/json'; }
@@ -35,7 +35,7 @@ let fails = 0; const ok = (name, cond, more) => { if (!cond) fails++; console.lo
   await pg.evaluate(() => window.__lexicon.wrOpen([]));
   let lf = null;
   for (let i = 0; i < 100; i++) {
-    lf = pg.frames().find(f => /leeriana\.html/.test(f.url()));
+    const fe = await pg.$('#write iframe'); lf = fe ? await fe.contentFrame() : null;   // the writing page: the frame Readfeed fills from its own file
     if (lf) { const good = await lf.evaluate(() => !!(window.LeerianaReadfeed && document.getElementById('note-content') && window.LeerianaWeaveLayer)).catch(() => false); if (good) break; }
     await pg.waitForTimeout(200);
   }
@@ -45,7 +45,7 @@ let fails = 0; const ok = (name, cond, more) => { if (!cond) fails++; console.lo
   await pg.waitForTimeout(600);
   await lf.evaluate(() => { try { const k = 'leeriana.chopshop.v1', o = JSON.parse(localStorage.getItem(k) || '{}'); o.chapter = false; o.live = false; localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} });
   await lf.evaluate(() => window.LeerianaWeaveLayer.open()); await pg.waitForTimeout(1800);
-  const fr = await (await pg.$('iframe[src*="leeriana"]')).boundingBox();
+  const fr = await (await pg.$('#write iframe')).boundingBox();
   const cdp = await ctx.newCDPSession(pg);
   const st = () => lf.evaluate(() => window.LeerianaWeaveLayer.chapter.state());
   const zone = (x, y) => lf.evaluate(p => window.LeerianaWeaveLayer.chapter.zone(p[0], p[1]), [x, y]);
