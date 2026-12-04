@@ -1,6 +1,6 @@
 # Chapter mode in the Chop Shop: the buildable spec
 
-Leeriana v0.509. This one file says everything needed to build Chapter mode again from nothing: the tokens, the parts on the page, the rule that tells the three surfaces apart, the gestures, the hooks into the Chop Shop, the way in from outside, and the checks that prove it.
+Leeriana v0.510. This one file says everything needed to build Chapter mode again from nothing: the tokens, the parts on the page, the rule that tells the three surfaces apart, the gestures, the hooks into the Chop Shop, the way in from outside, and the checks that prove it.
 
 The code is live in the writing page, `android/app/src/main/assets/leeriana.html`, block `lr-v467` (the Chop Shop, root `#lrwv`, API `window.LeerianaWeaveLayer`). Read it with:
 
@@ -35,7 +35,7 @@ The name on the page is **Chop Shop** (`CFG.T.title`). The words "the Factory" a
     │ Book title · part 3 of 9                      │  book strip (.bkn)
     ├──────────────────────────────────────────────┤
     │ · · · · · · · · dead zone · · · · · · · · · · │  ┐
-    │ · ❦────────── CHAPTER II  4 / 31 ─────────❦ ┃ │  │
+    │ ·Ⓒ────────── CHAPTER II  4 / 31 ─────────Ⓒ ┃ │  │
     │ · │                                        │┃ │  │
     │ · │   ┌── one sentence, in its frame ──┐   │┃ │  │  stage (.bd)
     │ · │   │  words, ties, brackets         │   │█ │  │  box = 0.8 of it
@@ -67,6 +67,7 @@ Every amount, rule and word of the mode. Nothing in the code is a bare number.
       GAP: 0.03, GAP_MIN: 16, GAP_CLEAR: 6,
       BORDER: 1.5, FILL: 0.05, INK: '',
       FLOURISH: true, FLOURISH_Z: 1.15,
+      LOGO: { KIND: 'c', R: 1.1, RING: 0.11, INNER: 0.82, INNER_W: 0.045, LETTER: 1.2, HALO: 2 },
       FRAME: 'always', FRAME_OFF: 0.55,
       PAD: { T: 34, B: 14, X: 2 }, DIM: 0.5,
       /* the chapters */
@@ -109,7 +110,11 @@ Every amount, rule and word of the mode. Nothing in the code is a bare number.
 | `CENTRE` | flag | the left margin equals the right, so the box stands in the middle |
 | `GAP`, `GAP_MIN`, `GAP_CLEAR` | share, px, px | the gap token, see section 5 |
 | `BORDER`, `FILL`, `INK` | px, opacity, colour | the border as a sentence frame's; `''` is the statement ink of the look in use |
-| `FLOURISH`, `FLOURISH_Z` | flag, factor | the sentence seal on both top corners, this many times the sentence's own |
+| `FLOURISH` | flag | a mark on both top corners of the border; false: none |
+| `LOGO.KIND` | `'c'` or `'seal'` | the mark: a C in Old English letters in a circle, or the sentence seal (`FLOURISH_Z` times the sentence's own, shown when the settings show the seals) |
+| `LOGO.R` | factor | the circle's radius, in sentence seal sizes |
+| `LOGO.RING`, `LOGO.INNER`, `LOGO.INNER_W` | shares of the radius | the ring's width; the fine inner ring's radius and width |
+| `LOGO.LETTER`, `LOGO.HALO` | share, px | the letter's height as a share of the radius; the paper kept clear round the circle |
 | `FRAME`, `FRAME_OFF` | `'always'` or `'level'`, opacity | every sentence stands in its frame; with the Sentence level off the frame shows at `FRAME_OFF` |
 | `PAD` | px | room inside the box: over the feed (the chapter's name stands there), under it, at its sides |
 | `DIM` | opacity | a box not in hand |
@@ -134,7 +139,7 @@ Every amount, rule and word of the mode. Nothing in the code is a bare number.
 | `HOP`, `HOP_FLICK` | share, px/ms | a dead zone drag let go after `HOP` of the box's height, or this fast: a hop |
 | `HOP_MS`, `BACK_MS`, `WHEEL_MS` | ms | the hop's time, the way back's, the least time between two hops by wheel |
 | `SCRUB.ROW_MAX` | px | 0: the rows fill the bar; a number caps a row's height |
-| `SCRUB.THUMB_MIN`, `SCRUB.CLEAR` | px | the thumb's least height; the bar begins this far under the corner flourish |
+| `SCRUB.THUMB_MIN`, `SCRUB.CLEAR` | px | the thumb's least height; the bar begins this far under the corner logo |
 | `T` | words | every word the mode shows |
 
 The stored setting is `ST.chapter` (false at first), kept with the Chop Shop's other settings under `leeriana.chopshop.v1`.
@@ -150,7 +155,7 @@ The stored setting is `ST.chapter` (false at first), kept with the Chop Shop's o
       .bd                      the stage: no scroll of its own, moved by the code alone
         .chs                   the stack
           section.chb[data-ch] a chapter box; .cur is the one in hand
-            svg.chf            the border and the two corner flourishes
+            svg.chf            the border and the logo on both top corners (g.chlogo: circles, path.chlc)
             .chh               <b>chapter's name</b> <i>4 / 31</i>
             .chv               the feed's view (clips, scrolled by the code)
               .chl
@@ -193,7 +198,7 @@ Touch-action: the stage is `none`, the feed's view and the clause lines inside i
     right = map shown ? max(SIDE, SCRUB_ROOM) : SIDE
     left  = CENTRE ? right : SIDE
     bw    = max(BOX_W_MIN, W − left − right)                            the box's width
-    gap   = max(GAP_MIN, round(GAP × H), flourish rise + GAP_CLEAR)     the gap token
+    gap   = max(GAP_MIN, round(GAP × H), logo's rise + GAP_CLEAR)       the gap token
     band  = (H − bh) / 2                                                the dead zone over and under the box (to the half pixel)
     vh    = max(40, bh − PAD.T − PAD.B)                                 the feed's view
 
@@ -201,9 +206,15 @@ Touch-action: the stage is `none`, the feed's view and the clause lines inside i
 
 Box `i` is in the middle when the stage's `scrollTop` is `i × (bh + gap)` (`chTop`).
 
-**The gap token.** Two stacked boxes are never closer than `GAP_MIN`. The gap is also never less than the corner flourish's rise above the border plus `GAP_CLEAR`. The rise is measured from the drawn flourish (`getBBox`), so a larger seal widens the gap by itself. Adjacent borders never meet, on any screen width.
+**The gap token.** Two stacked boxes are never closer than `GAP_MIN`. The gap is also never less than the corner logo's rise above the border plus `GAP_CLEAR`. The rise is measured from the drawn logo (`getBBox`), so a larger logo widens the gap by itself. Adjacent borders never meet, on any screen width.
 
-**The border.** `chFrame()` draws the box's border with the sentence frame's own outline function (`contour`), in the statement ink, `BORDER` wide over a wash of `FILL`. `chSeal()` puts the sentence seal on both top corners, the right one mirrored. The stone skin's chisel filter applies as it does to a sentence frame.
+**The border.** `chFrame()` draws the box's border with the sentence frame's own outline function (`contour`), in the statement ink, `BORDER` wide over a wash of `FILL`. The stone skin's chisel filter applies as it does to a sentence frame.
+
+**The logo.** Both top corners of the border carry the chapter's logo: a C in Old English letters in a circle (`chLogo()`, `LOGO.KIND: 'c'`). The circle is centred on the corner. From the outside in: a halo of paper, the ring in the border's ink over a paper fill, a fine inner ring, the letter in the border's ink. The letter is the same on both corners and is never mirrored.
+
+The letter is drawn from its own outline (`CH_C`, a path in a box 1 high centred on 0 0, placed with `translate(x,y) scale(r × LETTER)`), so the page needs no font file. The outline is the C of the typeface Manufacturing Consent, Copyright 2019 The Manufacturing Consent Project Authors, under the SIL Open Font License 1.1. The licence's text is beside the page: `android/app/src/main/assets/licenses/OFL-Manufacturing-Consent.txt`.
+
+`LOGO.KIND: 'seal'` puts the sentence seal there instead (`chSeal()`, the right one mirrored), as the first build of v0.509 did.
 
 **80 percent.** `BOX: 0.8` is of the reading area, not of the window: the header, the bars and the legend leave less than 80 percent of the window. `BOX_OF: 'screen'` asks for 80 percent of the window and is then kept inside the reading area.
 
@@ -286,7 +297,7 @@ A hop takes `HOP_MS`. It bypasses the sentence feed: the chapter in hand keeps i
 The map at the right edge, as in the page view, with new contents:
 
 - its rows are the sentences of the chapter in hand, top to bottom, filling the bar (`mapDraw`);
-- the bar begins under the corner flourish (`chBarIn`) and ends at the box's foot;
+- the bar begins under the corner logo (`chBarIn`) and ends at the box's foot;
 - the thumb is one continuous indicator: `p = i + part of sentence i above the view's top`, laid evenly over the rows (`chThumb`). It tracks the whole chapter, not the sentence;
 - a press or a drag on it sets the feed to that place, between two sentences as readily as on one (`chScrubTo`).
 
@@ -305,7 +316,7 @@ A chapter of 147 sentences holds 7 filled slides at a time.
 
     CH = { list, cur, key, at, g, a, geo, over, under, fk, land, wt, sr, fed, told, mem, gen, ro, k, p }
 
-`list` the chapters. `cur` the one in hand. `key` the text in hand (`'p'`, or `'b:<book>:<part>'`). `at` the place. `g` the gesture in hand `{ id, z, el, x, y, st0, mode, pts }`. `a` the animation in hand. `geo` the layout. `over` and `under` the flourish's rise and drop. `fed` which chapters have a feed. `mem` the place of each text. `land` where to land after a part turn.
+`list` the chapters. `cur` the one in hand. `key` the text in hand (`'p'`, or `'b:<book>:<part>'`). `at` the place. `g` the gesture in hand `{ id, z, el, x, y, st0, mode, pts }`. `a` the animation in hand. `geo` the layout. `over` and `under` the logo's rise and drop. `fed` which chapters have a feed. `mem` the place of each text. `land` where to land after a part turn.
 
 ## 11. The hooks into the Chop Shop
 
@@ -363,7 +374,7 @@ Order of work when building from nothing:
 2. Split `sentHtml` out of `paraHtml`. Check the page view is the same.
 3. Write `chFind`. Check the list on a note with headings, a note without, a long note, and a book.
 4. Write `chGeo`, `chLayout`, `chRender`, `chFeed`, `chFill`. Hook `render()` and `live()`. The boxes now show, with marks.
-5. Write `chFrame`, `chSeal`, `chFrames`, and the gap rule.
+5. Write `chFrame`, `chLogo`, `chFrames`, and the gap rule.
 6. Write `chZone` first, then `chDown`, `chMove`, `chUp`, `chCancel`. Run the hit-test checks (group 1 below) before any other gesture check.
 7. Write `chFlick`, `chGlide`, `chAnim`, then `chHop`, `chShow`, `chCentre`.
 8. Hook the map: `mapDraw`, `chThumb`, `chScrubTo`.
@@ -371,7 +382,7 @@ Order of work when building from nothing:
 
 ## 14. The checks
 
-`node tools/leeriana/chapter-test.js` runs 64 checks in a real browser with touch input (Playwright; `VW`, `VH` set the screen, `ONLY=zone,feed,hop,scrub,look,modes,book` picks groups). All pass at 412×900, 360×740 and 320×568.
+`node tools/leeriana/chapter-test.js` runs 65 checks in a real browser with touch input (Playwright; `VW`, `VH` set the screen, `ONLY=zone,feed,hop,scrub,look,modes,book` picks groups). All pass at 412×900, 360×740 and 320×568.
 
 | group | checks |
 | --- | --- |
@@ -380,7 +391,7 @@ Order of work when building from nothing:
 | 2 `feed` | a flick up snaps to the next frame; a second flick is one frame more, no further; a flick down snaps back; a slow drag scrolls by the finger and rests between frames; nothing moves by itself 2.5 s later; a slow drag let go while moving coasts a little and stops unsnapped; a flick from between frames lands on the next frame; a flick past the last sentence stays in the chapter; a tall sentence turns a page; the wheel scrolls the feed by its own amount; a flick that begins on a word snaps and opens no sheet; a sideways drag slides a long line and the feed stays; the magnifying glass is out; a quick mouse drag snaps as a finger does; a tap on a word opens its sheet with the word in sight; the sheet shut, the box is back in the middle |
 | 3 `hop` | a tap in the bottom band is the next chapter at its first sentence; a tap in the top band too; at the last chapter a tap goes nowhere and the box stays in the middle; a drag down is the chapter before; a short drag goes back; a quick flick up is the next chapter; a chapter left earlier keeps its place; › on the mode bar hops and the bar says which chapter; a wheel in the zone hops |
 | 4 `scrub` | the bar shows the chapter in hand, a row a sentence; half a frame scrolled puts the thumb half a row down; a drag down the bar runs the feed evenly to the end |
-| 5 `look` | the box is 0.8 of the reading area, centred; the gap between stacked boxes is the token at least and clears the flourish; the border is a sentence frame's with a seal on both top corners; one sentence a slide, framed, with its clause brackets, phrase ties and word underlines; the box names its chapter and counts its sentences |
+| 5 `look` | the box is 0.8 of the reading area, centred; the gap between stacked boxes is the token at least and clears the logo; the border is a sentence frame's with the logo on both top corners; the logo is a C in Old English letters in a circle on each top corner, the letter never mirrored; one sentence a slide, framed, with its clause brackets, phrase ties and word underlines; the box names its chapter and counts its sentences |
 | 6 `modes` | Page shows the page view at the same sentence; Chapter again is the same chapter and sentence; the search brings a piece's chapter into the middle and its sentence onto the screen; with Live on Chapter mode waits, with Live off it is back |
 | 7 `book` | the strip names the book and its part; past the part's last chapter comes the next part at its first chapter; before the first comes the part before at its last chapter; a long chapter keeps only the slides near the screen filled |
 

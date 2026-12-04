@@ -20502,7 +20502,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   //    border 0.8 of the reading area high, the sentences inside one frame at a time (a flick snaps frame to frame, a slow drag scrolls like a page,
   //    nothing moves by itself); the stage outside the box and off the map is the dead zone (a tap or a drag there takes the box to the next chapter);
   //    the map at the right edge tracks the whole chapter. The rule of the three surfaces, every amount and every word: CFG.CHAPTER in the block
-  //    lr-v467; the spec to build it from: tools/leeriana/CHAPTER-MODE.md. “Take out the magnifying glass”: the Chop Shop's glass is off (CFG.MG.ON).)
+  //    lr-v467; the spec to build it from: tools/leeriana/CHAPTER-MODE.md. “Take out the magnifying glass”: the Chop Shop's glass is off (CFG.MG.ON).
+  //    v0.510, “change the logo of or on the border of the Chapter. To a C, written in Old English font in a circle”: both top corners of the chapter
+  //    box carry a C in Old English letters in a circle (CFG.CHAPTER.LOGO), drawn from the letter's own outline, so the page needs no font file.)
   const KINDS = { ON: true, FILE: "library-kinds", MEANINGS: "library-meanings", HERE: 6, SAMPLES: 8, SENSES: 4, FELLOWS: 6, EXAMPLES: 1, ACTS: 6, PARTS: 60, WORDS: 40,
     UNITS: [["s", "Sentences"], ["c", "Clauses"], ["p", "Phrases"], ["w", "Words"]],
     T: { tab: "Kinds", none: "The library's kinds are not on this device.", noMeanings: "The dictionary's meanings are not on this device.", noKind: "No such kind.", loading: "Reading the kinds…",
