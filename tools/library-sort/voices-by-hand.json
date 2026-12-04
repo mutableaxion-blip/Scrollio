@@ -1,0 +1,21 @@
+{
+  "Q01673": { "who": "the narrator", "note": "the lawyer who tells the story is never named: one spelling for a nameless teller" },
+  "Q01007": { "who": "an enslaved man in Surinam", "note": "never named; the old translation's word for him is not one to show" },
+  "Q01071": { "who": "Rabbi Tarfon", "note": "the page misprints the name as Tafron" },
+  "Q01874": { "who": "Darius", "note": "this translation spells him Dareios" },
+  "Q00982": { "who": "Svidrigailov" },
+  "Q01739": { "who": "Edmond Dantès" },
+  "Q01911": { "who": "Griffin", "note": "the page tags him \"the Voice\"; the Invisible Man's name is Griffin" },
+  "Q01028": { "who": "Laozi", "note": "one spelling with the Tao Te Ching's by-line" },
+  "Q00014": { "who": "Homeric Hymn to the Earth", "note": "the hymn has no known poet; the feed's by-line is the hymn itself" },
+  "Q01309": { "sort": "editor", "sure": "clear", "note": "Henry Billingsley's \"The Translator to the Reader\", printed before Dee's preface: not Dee" },
+  "Q01995": { "sort": "editor", "sure": "clear", "note": "Henry Billingsley's \"The Translator to the Reader\", printed before Dee's preface: not Dee" },
+  "Q01337": { "sort": "editor", "sure": "clear", "note": "the translator's preface: Pogson's summary of Bergson, not Bergson's words" },
+  "Q01721": { "sort": "editor", "sure": "clear", "note": "the translator's own dissertation set before Proclus: not Proclus" },
+  "Q01949": { "sort": "editor", "sure": "clear", "note": "the editor's own essay set before the anonymous grimoire; from knowledge of the book" },
+  "Q02004": { "sort": "editor", "sure": "clear", "note": "the translator's footnote 17, after Kühner: not the words of the dialogue" },
+  "Q02098": { "sort": "editor", "sure": "clear", "note": "the translator's footnote 43 on Rabban Simeon's saying: not the text of the Avot" },
+  "Q02277": { "sort": "editor", "sure": "clear", "note": "the translator's commentary on Katha Upanishad III.14: not the verse, which is Yama's" },
+  "Q01786": { "sort": "person", "note": "the dead person's own plea before the gods: a ritual \"I\" with no name" },
+  "Q01187": { "who": "one who would hide from the Lord", "sort": "character", "via": "Ben Sira", "how": "quoted", "note": "words Ben Sira forbids his hearer to say (\"Say not thou…\"): an imagined doubter, quoted to be answered" }
+}

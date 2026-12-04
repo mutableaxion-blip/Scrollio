@@ -110,3 +110,25 @@ The fourth column of library-speakers holds the sentences named by sieve 1 (and 
 ## quote-places.js (Readfeed 192)
 Each quote of the feed keeps its place in its book (`SCROLIO.qpos` in `index.html`). The reader marks the quote there. When the texts changed in round 213, the places in 233 books were left off by a fixed amount, so 1,388 quotes were marked on the wrong words.
 `node tools/library-sort/quote-places.js` reports; with `write` it moves each place to the quote's own words. Run it after any change to the texts.
+
+## voices.js (Readfeed 193): who speaks each quote
+A voice is the unit, not the author. Every quote of the feed has a voice set by reading the quote on its own page. `VOICES.md` holds the rules.
+`voices.json` holds the answers: who, the sort of speaker, through whom, to whom, how sure, and a note. `voices-by-hand.json` holds the few settled by hand afterwards.
+- `node tools/library-sort/voices.js batches <dir>` writes the reading sheets: each quote with the page around it, book by book. The sheets do not say what the feed believed before.
+- `gather <dir>` checks the readers' answers and writes `voices.json`. `agree <dir>` compares a second reading. `kept` compares the speakers the feed kept before.
+- `apply` writes every sure voice into `index.html` (the `VOICE_DATA` line). `report` counts.
+- `node tools/library-sort/voices-test.js` checks the voice line in the browser (17 checks).
+
+The first reading (Readfeed 193): 2,314 quotes, 21 readers, each blind.
+| | |
+|---|---|
+| sure voices in the app | 2,305 |
+| left with the old line (unsure, or two speakers in one quote) | 9 |
+| a second blind reader, 232 quotes: same who | 97.4% |
+| a second blind reader: same who and same sort | 96.1% |
+| the 407 speakers the feed kept: same person | 401 |
+| of the other 6, the page shows the kept speaker was wrong | 6 |
+
+The nine disagreements of the second reading were all about the sort (a teller or a character; a narrator or the author), never about which person spoke in a dialogue.
+The reading also found eight quotes that are a translator's or an editor's own words filed under the author: the sort `editor` was added for them.
+"To whom" and the condition a page names are kept in `voices.json` and are not shown in the app yet.
