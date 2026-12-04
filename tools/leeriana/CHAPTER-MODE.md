@@ -1,6 +1,6 @@
 # Chapter mode in the Chop Shop: the buildable spec
 
-Leeriana v0.510. This one file says everything needed to build Chapter mode again from nothing: the tokens, the parts on the page, the rule that tells the three surfaces apart, the gestures, the hooks into the Chop Shop, the way in from outside, and the checks that prove it.
+Leeriana v0.511. This one file says everything needed to build Chapter mode again from nothing: the tokens, the parts on the page, the rule that tells the three surfaces apart, the gestures, the hooks into the Chop Shop, the way in from outside, and the checks that prove it.
 
 The code is live in the writing page, `android/app/src/main/assets/leeriana.html`, block `lr-v467` (the Chop Shop, root `#lrwv`, API `window.LeerianaWeaveLayer`). Read it with:
 
@@ -67,7 +67,8 @@ Every amount, rule and word of the mode. Nothing in the code is a bare number.
       GAP: 0.03, GAP_MIN: 16, GAP_CLEAR: 6,
       BORDER: 1.5, FILL: 0.05, INK: '',
       FLOURISH: true, FLOURISH_Z: 1.15,
-      LOGO: { KIND: 'c', R: 1.1, RING: 0.11, INNER: 0.82, INNER_W: 0.045, LETTER: 1.2, HALO: 2 },
+      LOGO: { KIND: 'c', R: 1.1, RING: 0.11, INNER: 0.82, INNER_W: 0.045, LETTER: 1.2, HALO: 2,
+              MARK: { ON: true, INK: '#9c2b22', X: 0.069, W: 0.15, TOP: -0.4, END: 0.27, NOTCH: 0.095 } },
       FRAME: 'always', FRAME_OFF: 0.55,
       PAD: { T: 34, B: 14, X: 2 }, DIM: 0.5,
       /* the chapters */
@@ -115,6 +116,9 @@ Every amount, rule and word of the mode. Nothing in the code is a bare number.
 | `LOGO.R` | factor | the circle's radius, in sentence seal sizes |
 | `LOGO.RING`, `LOGO.INNER`, `LOGO.INNER_W` | shares of the radius | the ring's width; the fine inner ring's radius and width |
 | `LOGO.LETTER`, `LOGO.HALO` | share, px | the letter's height as a share of the radius; the paper kept clear round the circle |
+| `LOGO.MARK.ON` | flag | the stroke down the middle of the C is a bookmark; false: the plain letter |
+| `LOGO.MARK.INK` | colour | the bookmark's ink; `''` is the letter's own |
+| `LOGO.MARK.X`, `W`, `TOP`, `END`, `NOTCH` | letter heights, from the letter's middle | the ribbon's left edge, its width, its top (under the flag), its foot, and how deep the foot is notched |
 | `FRAME`, `FRAME_OFF` | `'always'` or `'level'`, opacity | every sentence stands in its frame; with the Sentence level off the frame shows at `FRAME_OFF` |
 | `PAD` | px | room inside the box: over the feed (the chapter's name stands there), under it, at its sides |
 | `DIM` | opacity | a box not in hand |
@@ -155,7 +159,7 @@ The stored setting is `ST.chapter` (false at first), kept with the Chop Shop's o
       .bd                      the stage: no scroll of its own, moved by the code alone
         .chs                   the stack
           section.chb[data-ch] a chapter box; .cur is the one in hand
-            svg.chf            the border and the logo on both top corners (g.chlogo: circles, path.chlc)
+            svg.chf            the border and the logo on both top corners (g.chlogo: circles, path.chbm, path.chlc)
             .chh               <b>chapter's name</b> <i>4 / 31</i>
             .chv               the feed's view (clips, scrolled by the code)
               .chl
@@ -213,6 +217,8 @@ Box `i` is in the middle when the stage's `scrollTop` is `i × (bh + gap)` (`chT
 **The logo.** Both top corners of the border carry the chapter's logo: a C in Old English letters in a circle (`chLogo()`, `LOGO.KIND: 'c'`). The circle is centred on the corner. From the outside in: a halo of paper, the ring in the border's ink over a paper fill, a fine inner ring, the letter in the border's ink. The letter is the same on both corners and is never mirrored.
 
 The letter is drawn from its own outline (`CH_C`, a path in a box 1 high centred on 0 0, placed with `translate(x,y) scale(r × LETTER)`), so the page needs no font file. The outline is the C of the typeface Manufacturing Consent, Copyright 2019 The Manufacturing Consent Project Authors, under the SIL Open Font License 1.1. The licence's text is beside the page: `android/app/src/main/assets/licenses/OFL-Manufacturing-Consent.txt`.
+
+**The bookmark.** The thin stroke that comes down the middle of the C is drawn as a bookmark (`LOGO.MARK`): a ribbon that hangs from under the letter's flag and ends in a foot cut to two points, clear of the letter's own foot. Two paths share one transform: first the ribbon (`path.chbm`, built by `chRibbon()` from the tokens, five points), then the letter without that stroke (`CH_CB`, `path.chlc`) over it, so the ribbon's top is hidden by the flag. `MARK.ON: false` draws the whole letter (`CH_C`) and no ribbon.
 
 `LOGO.KIND: 'seal'` puts the sentence seal there instead (`chSeal()`, the right one mirrored), as the first build of v0.509 did.
 
@@ -382,7 +388,7 @@ Order of work when building from nothing:
 
 ## 14. The checks
 
-`node tools/leeriana/chapter-test.js` runs 65 checks in a real browser with touch input (Playwright; `VW`, `VH` set the screen, `ONLY=zone,feed,hop,scrub,look,modes,book` picks groups). All pass at 412×900, 360×740 and 320×568.
+`node tools/leeriana/chapter-test.js` runs 66 checks in a real browser with touch input (Playwright; `VW`, `VH` set the screen, `ONLY=zone,feed,hop,scrub,look,modes,book` picks groups). All pass at 412×900, 360×740 and 320×568.
 
 | group | checks |
 | --- | --- |
@@ -391,7 +397,7 @@ Order of work when building from nothing:
 | 2 `feed` | a flick up snaps to the next frame; a second flick is one frame more, no further; a flick down snaps back; a slow drag scrolls by the finger and rests between frames; nothing moves by itself 2.5 s later; a slow drag let go while moving coasts a little and stops unsnapped; a flick from between frames lands on the next frame; a flick past the last sentence stays in the chapter; a tall sentence turns a page; the wheel scrolls the feed by its own amount; a flick that begins on a word snaps and opens no sheet; a sideways drag slides a long line and the feed stays; the magnifying glass is out; a quick mouse drag snaps as a finger does; a tap on a word opens its sheet with the word in sight; the sheet shut, the box is back in the middle |
 | 3 `hop` | a tap in the bottom band is the next chapter at its first sentence; a tap in the top band too; at the last chapter a tap goes nowhere and the box stays in the middle; a drag down is the chapter before; a short drag goes back; a quick flick up is the next chapter; a chapter left earlier keeps its place; › on the mode bar hops and the bar says which chapter; a wheel in the zone hops |
 | 4 `scrub` | the bar shows the chapter in hand, a row a sentence; half a frame scrolled puts the thumb half a row down; a drag down the bar runs the feed evenly to the end |
-| 5 `look` | the box is 0.8 of the reading area, centred; the gap between stacked boxes is the token at least and clears the logo; the border is a sentence frame's with the logo on both top corners; the logo is a C in Old English letters in a circle on each top corner, the letter never mirrored; one sentence a slide, framed, with its clause brackets, phrase ties and word underlines; the box names its chapter and counts its sentences |
+| 5 `look` | the box is 0.8 of the reading area, centred; the gap between stacked boxes is the token at least and clears the logo; the border is a sentence frame's with the logo on both top corners; the logo is a C in Old English letters in a circle on each top corner, the letter never mirrored; the stroke down the middle of the C is a bookmark, a ribbon with a notched foot, under the flag and clear of the letter's foot; one sentence a slide, framed, with its clause brackets, phrase ties and word underlines; the box names its chapter and counts its sentences |
 | 6 `modes` | Page shows the page view at the same sentence; Chapter again is the same chapter and sentence; the search brings a piece's chapter into the middle and its sentence onto the screen; with Live on Chapter mode waits, with Live off it is back |
 | 7 `book` | the strip names the book and its part; past the part's last chapter comes the next part at its first chapter; before the first comes the part before at its last chapter; a long chapter keeps only the slides near the screen filled |
 
