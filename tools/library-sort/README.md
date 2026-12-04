@@ -106,3 +106,7 @@ Scored with `eval_pdnc.py` against the Project Dialogism Novel Corpus (Vishnubho
 | Readfeed 148 (sieves, narrator counted) | 71.2% | 77.8% | 55.4% |
 | · the book's own "said X" alone (✓ Named lines) | 25.0% | 94.4% | 23.6% |
 The fourth column of library-speakers holds the sentences named by sieve 1 (and every play line, and scripture's own attributions): the Weaver's ✓ Named lines.
+
+## quote-places.js (Readfeed 192)
+Each quote of the feed keeps its place in its book (`SCROLIO.qpos` in `index.html`). The reader marks the quote there. When the texts changed in round 213, the places in 233 books were left off by a fixed amount, so 1,388 quotes were marked on the wrong words.
+`node tools/library-sort/quote-places.js` reports; with `write` it moves each place to the quote's own words. Run it after any change to the texts.
