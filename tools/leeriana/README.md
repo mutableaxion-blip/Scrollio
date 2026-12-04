@@ -12,6 +12,8 @@ The page is one file of about 680 `<script>` and `<style>` blocks, laid down lay
 | `governor.js` | The source of the page's first block, `lr-governor`. Edit it here, then put it into the page. |
 | `profile.js` | Measures the page inside Readfeed: load, idle, and shut. Needs Playwright. |
 | `BLOCKS.md` | The block map. Generated: `node tools/leeriana/blocks.js map <page> tools/leeriana/BLOCKS.md`. |
+| `CHAPTER-MODE.md` | The buildable spec of Chapter mode in the Chop Shop (block `lr-v467`): tokens, parts, the three touch surfaces, gestures, hooks, checks. |
+| `chapter-test.js` | The checks of that spec, in a real browser with touch input. Needs Playwright. |
 
 ## Changing a block
 

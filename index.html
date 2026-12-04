@@ -19032,7 +19032,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // "Make a button from Readfeed straight to chopshop"
   // CHOPGO: an orb on the Make rail (first on it, in the feed and in a book) opens the writing page and its Chop Shop in one tap. The writing page
   // is asked for its Chop Shop (window.LeerianaWeaveLayer.open) once it is ready, every TRY_MS for up to WAIT_MS.
-  var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 30000, LABEL: "Chopshop", T: { wait: "opening the Chopshop", fail: "The Chopshop did not open: the writing page is still loading" } };
+  var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 30000, LABEL: "Chop Shop", T: { wait: "opening the Chop Shop", fail: "The Chop Shop did not open: the writing page is still loading" } };
   function chopGo() {
     if (!wrOpen()) return false; let t0 = Date.now(); try { popup(CHOPGO.T.wait, null); } catch (err) { /* no popup */ }
     const tick = () => { let L = null; try { L = wr.frame && wr.frame.contentWindow && wr.frame.contentWindow.LeerianaWeaveLayer; } catch (err) { L = null; }
@@ -19678,7 +19678,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // letters over it (NP VP PP AP RP), the S P O row (subject, predicate, object under their phrases), each clause's kind letter in a ring at both its ends
   // (M C S R Q), and the sentence's kind letter at both its top corners (S Q C E F). They ride on the glyph marks (the orb and the Menu's marks rule them too), on
   // a flowing sentence and in the clause stack; kinds come from the tagger's labels (the word lists when ⚙ says so). The sentence still fits in one look.
-  var GLYPHDETAIL = { ON: true, KEY: "readfeed-glyph-detail", LABEL: "Glyph detail, as in the Chopshop",
+  var GLYPHDETAIL = { ON: true, KEY: "readfeed-glyph-detail", LABEL: "Glyph detail, as in the Chop Shop",
     LAYERS: [["words", "word letters and underlines"], ["counts", "counts"], ["phrase", "phrase letters"], ["roles", "S P O row"], ["clause", "clause letters"], ["sent", "sentence letters"]],
     INK: { n: "#c9962e", v: "#c8673e", a: "#c0648a", r: "#2bb39a", f: "#9a8a68", S: "#2f7fc0", P: "#3f8f5f", O: "#8a5cc4", stat: "#5a4520", ques: "#2f6fa8", comm: "#b5452e", excl: "#c08a1a", frag: "#8a8a8a" },
     WL: { n: "N", v: "V", a: "A", r: "R", f: "·" }, PL: { np: "NP", vp: "VP", pp: "PP", ap: "AP", rp: "RP" }, CL: { main: "M", coord: "C", sub: "S", rel: "R", quot: "Q" }, SL: { stat: "S", ques: "Q", comm: "C", excl: "E", frag: "F" },
@@ -20495,7 +20495,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   //    shows the one piece in hand as this feed shows a quote, over its list, with ‹ › and a swipe to step; its titles and buttons are centred.
   //    v0.508, “the single unit viewer must be identical to the code on this image” (the Weaver's mini reader): the viewer is the Weaver's reader, its
   //    own style rules and parts: ‹ Back, Genre, Book, the order with the count, ✕; one framed card a piece with its source under it; the unit tabs.
-  //    Genre, Book and Book order ask this page (ReadfeedWeaverUnits with genre, book, order; ReadfeedWeaverUnitsCat for the lists).)
+  //    Genre, Book and Book order ask this page (ReadfeedWeaverUnits with genre, book, order; ReadfeedWeaverUnitsCat for the lists).
+  //    v0.509, “Build Chapter mode inside Chop Shop, renamed from The Factory on the visible version … It changes only the container structure”: the
+  //    name on the page is Chop Shop (here too: the Make rail's door and the Menu's glyph detail group). Under its header a mode bar: Page, or Chapter.
+  //    Chapter mode keeps the levels, the kind chips, the legend, the marks, the sentence frames and the map, and sets the text in chapter boxes: one
+  //    border 0.8 of the reading area high, the sentences inside one frame at a time (a flick snaps frame to frame, a slow drag scrolls like a page,
+  //    nothing moves by itself); the stage outside the box and off the map is the dead zone (a tap or a drag there takes the box to the next chapter);
+  //    the map at the right edge tracks the whole chapter. The rule of the three surfaces, every amount and every word: CFG.CHAPTER in the block
+  //    lr-v467; the spec to build it from: tools/leeriana/CHAPTER-MODE.md. “Take out the magnifying glass”: the Chop Shop's glass is off (CFG.MG.ON).)
   const KINDS = { ON: true, FILE: "library-kinds", MEANINGS: "library-meanings", HERE: 6, SAMPLES: 8, SENSES: 4, FELLOWS: 6, EXAMPLES: 1, ACTS: 6, PARTS: 60, WORDS: 40,
     UNITS: [["s", "Sentences"], ["c", "Clauses"], ["p", "Phrases"], ["w", "Words"]],
     T: { tab: "Kinds", none: "The library's kinds are not on this device.", noMeanings: "The dictionary's meanings are not on this device.", noKind: "No such kind.", loading: "Reading the kinds…",
