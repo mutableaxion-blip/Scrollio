@@ -176,5 +176,7 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await at('2895', 925); ok('12d a calendar epigraph in Following the Equator is Pudd\'nhead Wilson, a book (the feed agrees)', v && v.who === "Pudd'nhead Wilson" && v.sort === 'book', v);
   v = await at('1934', 352); ok('12e The Voice of the Ancient Bard is the Ancient Bard (the feed agrees)', v && v.who === 'the Ancient Bard', v);
   v = await at('12116', 9); ok('12f the opening verse of Struwwelpeter is Heinrich Hoffmann, a poem (the feed agrees)', v && v.who === 'Heinrich Hoffmann' && v.sort === 'poem', v);
+  v = await at('442', 281); ok('12g "I said, My youth is gone" in Teasdale is the poet\'s own words, speech (the teller rule)', v && v.who === 'Sara Teasdale' && !v.base, v);
+  v = await at('8774', 411); ok('12h "God," said I, "be my help and stay secure" is Wordsworth\'s own words, speech (the teller rule)', v && v.who === 'William Wordsworth' && !v.base, v);
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();

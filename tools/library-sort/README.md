@@ -261,6 +261,9 @@ listed twice on a sheet; and Pudd'nhead Wilson's calendar heading each chapter o
 stretches given to `Pudd'nhead Wilson | book`). Two poems in a persona's voice now go to the persona or the poet, as the feed has
 them: The Voice of the Ancient Bard, and the verse that opens Struwwelpeter. The 43 have 37,288 sentences with speech. Of the
 feed's 1,192 quotes in the 162 books the reading names the same voice for 1,176. 162 books are read, 217,338 sentences with speech.
+One rule was written for the teller's own words: an `I said, "..."` in a poem, a letter or a memoir is speech, and goes to the
+teller, as a narrator's own speech in a novel already did (`Jane Eyre`, `Linda`). Some books had given these and some had not; 27
+left in nine books are given now (Teasdale, Wordsworth, Dunbar, Keats's letters, Nietzsche, Mary Rowlandson and others).
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.

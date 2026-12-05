@@ -95,6 +95,9 @@ A run is sentences next to each other, all by the same speaker.
   said, "Sir William's interruption has made me forget."` and `"Thank you, sir," said Poole, and taking up his candle, he led Mr.
   Utterson back across the yard.` both go to the one who speaks. The telling is only the tag.
 - Two speakers' words in one sentence: the one with more of the words.
+- The teller's own words, spoken at the time, are speech too: `I said, "My youth is gone."` in a poem goes to the poet, `"God," said I,
+  "be my help"` to Wordsworth, and a narrator who is a person of the story to their name in the story (`Jane Eyre`, `Linda`). A
+  word or a phrase the teller once used, quoted in passing (`what I called her "testamentary disposition"`), stays with the base.
 - A writer who quotes another's words at length (a verse, a cited passage, an epigraph, a saying): the one quoted. If only a phrase of
   a few words is quoted inside the writer's own sentence, it stays with the base.
 - A single word or a title in quotation marks is not speech.
