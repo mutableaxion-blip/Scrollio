@@ -86,8 +86,9 @@ A run is sentences next to each other, all by the same speaker.
 
 - Words spoken aloud, words thought and given as speech, a song sung, a prayer said.
 - A letter or a note given in the text or read out belongs to the one who wrote it, whoever reads it aloud.
-- A sentence that holds a speech and its tag (`"I will," said Anne.`) is the speaker's. A sentence that tells and then gives a
-  speech (`And Moses went up, and said unto the people, Fear not.`) is the speaker's when the speech is half of it or more.
+- A sentence that holds a speech and its tag (`"I will," said Anne.`) is the speaker's. So is a sentence that tells and then gives a
+  speech (`And Moses went up, and said unto the people, Fear not.`), however short the speech and however long the telling: there is
+  no measure of half. Only a word, a name, a title or a phrase quoted in passing leaves the sentence with the telling.
 - A sentence of pure telling between two speeches is not listed. It stays with the base.
 - A long speech runs on until the page shows that it has ended: another speaker, a tag, or the telling taking up again. A sermon, a
   letter or a tale told by a character often goes on for pages and across a chapter heading. Before you close a long run, read the
