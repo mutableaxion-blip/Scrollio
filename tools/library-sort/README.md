@@ -247,6 +247,20 @@ Sonnets from the Portuguese (read with no speech at all: five spoken lines given
 Apology in Tertullian's own "we" is given to Tertullian, as the feed has it. With the quiet speech mended in all 119 books, the 82
 of before have 155,282 sentences with speech and the 37 new ones 24,733. Of the feed's 1,128 quotes in the 119 books the reading
 names the same voice for 1,112. 119 books are read, 180,015 sentences with speech.
+The forty-three of round 229, each read and mended in one run of a workflow (a reader for each sheet at once, then a mender for the
+quiet speech): The Book of Mormon, Walden, Following the Equator, Meditations, Twenty Years at Hull-House, Huxley's life and letters,
+Keats's letters, Macbeth, As You Like It, A Midsummer Night's Dream, Romeo and Juliet, The Sea-Gull, Alice's Adventures in
+Wonderland, The Wonderful Wizard of Oz, The Great Gatsby, The Red Badge of Courage, Notes from the Underground, The Thirty-Nine
+Steps, The Prisoner of Zenda, Poirot Investigates, At the Mountains of Madness, The Castle of Otranto, The Invisible Man, Thuvia,
+Maid of Mars, The Princess and the Goblin, Ghost Stories of an Antiquary, The Germany and the Agricola, Travels with a Donkey,
+Ecce Homo, Anthem, Bartleby, The Yellow Wallpaper, The Canterville Ghost, The Monkey's Paw, The Velveteen Rabbit, Peter Rabbit,
+The Masque of the Red Death, The Cask of Amontillado, The Rime of the Ancient Mariner, Enoch Arden, The Ballad of the White Horse,
+Songs of Innocence and of Experience, Struwwelpeter. Read under the new rule, they left few quiet sentences. The checks found: Jaques
+joined into Jaques de Bois and Siward into Young Siward by the short-name rule (kept apart in names.json); one sentence of 2 Nephi
+listed twice on a sheet; and Pudd'nhead Wilson's calendar heading each chapter of Following the Equator left with Twain (74
+stretches given to `Pudd'nhead Wilson | book`). Two poems in a persona's voice now go to the persona or the poet, as the feed has
+them: The Voice of the Ancient Bard, and the verse that opens Struwwelpeter. The 43 have 37,288 sentences with speech. Of the
+feed's 1,192 quotes in the 162 books the reading names the same voice for 1,176. 162 books are read, 217,338 sentences with speech.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.

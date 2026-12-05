@@ -333,7 +333,10 @@ if __name__ == "__main__":
             if bad: print("not ready:", k, str(bad)[:200])
             if book:
                 book.pop("of", None); n += 1
-                with gzip.open(os.path.join(out, book["key"] + ".json.gz"), "wt", encoding="utf-8", compresslevel=9) as f: json.dump(book, f, ensure_ascii=False, separators=(",", ":"))
+                # a reading is rewritten only when it changed, and with no time stamp, so an unchanged book leaves git clean
+                fn = os.path.join(out, book["key"] + ".json.gz"); data = json.dumps(book, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                old = gzip.open(fn).read() if os.path.exists(fn) else None
+                if old != data: open(fn, "wb").write(gzip.compress(data, 9, mtime=0))
         print(n, "readings kept in", out)
     elif cmd == "stops":
         # the one fault the readers were caught in: a long speech cut short (the Sermon on the Mount stopped a chapter early). Every long

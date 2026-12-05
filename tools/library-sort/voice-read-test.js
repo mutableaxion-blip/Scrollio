@@ -1,4 +1,4 @@
-// rounds 223-228: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-229: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -169,5 +169,12 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '11030' })); ok('11h Linda\'s grandmother is one speaker, Aunt Marthy (three names joined)', r.read.includes('11030') && r.speakers.some(s => s.name === 'Aunt Marthy') && !r.speakers.some(s => s.name === 'Aunt Martha' || s.name === 'Martha'), r.speakers.slice(0, 12).map(s => s.name + ' ' + s.n));
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2542' })); ok('11i A Doll\'s House is read: Nora speaks most, a character', r.speakers[0].name === 'Nora' && r.speakers[0].sort === 'character', r.speakers.slice(0, 3));
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '67098' })); ok('11j Winnie-the-Pooh is read: Pooh speaks most of the characters', r.speakers.find(s => s.sort === 'character').name === 'Pooh', r.speakers.slice(0, 3).map(s => s.name + ' ' + s.n));
+  // 12. the seventh tranche (43 books), read and mended in workflows: wrong joins of a short name, an overlap, epigraphs, poems in a persona's voice
+  v = await at('1523', 697); ok('12a Jaques in As You Like It is not joined to Jaques de Bois', v && v.who === 'Jaques', v);
+  v = await at('1533', 1749); ok('12b Siward in Macbeth is not joined to Young Siward', v && v.who === 'Siward', v);
+  v = await at('17', 1397); ok('12c "Let us go up against Judah" in 2 Nephi is the enemies of Judah (an overlap of two lines mended)', v && v.who === 'the enemies of Judah', v);
+  v = await at('2895', 925); ok('12d a calendar epigraph in Following the Equator is Pudd\'nhead Wilson, a book (the feed agrees)', v && v.who === "Pudd'nhead Wilson" && v.sort === 'book', v);
+  v = await at('1934', 352); ok('12e The Voice of the Ancient Bard is the Ancient Bard (the feed agrees)', v && v.who === 'the Ancient Bard', v);
+  v = await at('12116', 9); ok('12f the opening verse of Struwwelpeter is Heinrich Hoffmann, a poem (the feed agrees)', v && v.who === 'Heinrich Hoffmann' && v.sort === 'poem', v);
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();
