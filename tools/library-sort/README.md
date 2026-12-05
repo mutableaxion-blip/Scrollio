@@ -198,7 +198,8 @@ Faults found in the reading itself, and what guards against them:
 - A reply with no tag given to the one who spoke before (Crime and Punishment: Raskolnikov's "Razumihin told me just now ..." inside
   Porfiry's long speech; Pride and Prejudice: three lines of Elizabeth and Darcy swapped; Holmes's "Pray continue your very interesting
   statement" given to his client). `shifts` lists, inside one run, a speech that closed, then a new paragraph opening a speech with
-  no tag of its own; runs of a crowd are left out. `give` hands the sentences to their speaker. 58 listed in 59 books, 13 true.
+  no tag of its own; runs of a crowd are left out. `give` hands the sentences to their speaker. About 52 listed in 59 books, 10 true (17 sentences handed back); 37 are left listed,
+  right as read (a speaker going on in a new paragraph).
 - A short name joined to a rare fuller one (Huckleberry Finn: "Jim", 388 sentences, into "Jim Turner", 4, a robber on the wreck).
   The rules no longer join a short name into a fuller one that it outnumbers fifty to one ("Kurtz" 39 and "Mr. Kurtz" 2 still join).
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
