@@ -51,6 +51,10 @@ together cover every sentence of the sheet, from 1 to the last, with no gap.
   A letter: its writer, `author`. Psalms: `the Psalmist | poem`. Proverbs: `the Proverbs | saying`. Ecclesiastes: `the Preacher | author`.
   A prophet in his own voice: the prophet, `author`. Books of history and law: `the narrator | narrator`.
   Acts: `Luke | narrator`. Hebrews: `the writer to the Hebrews | author`. Each letter by the writer its heading names (`Jude`).
+- A dialogue told by one of its speakers (The Republic: "I went down yesterday to the Piraeus"): that speaker, `narrator`
+  (`Socrates | narrator`), not the author. A dialogue set out like a play, with speaker names before the lines: the author, `author`.
+- A translator's or editor's introduction, analysis, argument or summary is `the translator | editor` or `the editor | editor`, even
+  where it retells the book in the book's own words. It is not the author's voice.
 - The base changes when the teller changes: a new book of the Bible, a new story with another teller, a diary or a letter that makes up a
   chapter (`Jonathan Harker | narrator`), an essay by another hand, a translator's preface or footnotes (`editor`).
 - Title pages, contents and headings stay with the base around them.

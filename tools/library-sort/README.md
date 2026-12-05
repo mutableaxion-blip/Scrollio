@@ -177,6 +177,9 @@ A gap in a sentence list may carry `~n`: that sentence and the n after it. Books
 In the app: `ReadfeedWeaverSpeakers` gives each speaker's sort, how, and whether the book was read; `ReadfeedVoiceAt({key, i})` gives
 the voice of one sentence. `node tools/library-sort/voice-read-test.js` checks both in the browser.
 
+`voice-reads/<key>.json.gz` keeps each finished reading as the readers gave it, with the hand corrections and `names.json` folded in:
+`{key, meta, units, sheets, base, runs, cast, names}`. The layer can be made again from these without reading a book twice.
+
 Text faults mended on the way (Readfeed 223):
 - King James Bible: the heading of 2 Kings read "The First Book of the Kings"; "Saint John the Devine"; "counsellors.leth." at Psalm 119:24.
   Each was mended without moving any other character, so every place kept in other layers still holds.
