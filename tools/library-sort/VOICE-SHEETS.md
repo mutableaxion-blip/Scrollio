@@ -83,6 +83,11 @@ A run is sentences next to each other, all by the same speaker.
 - A long speech runs on until the page shows that it has ended: another speaker, a tag, or the telling taking up again. A sermon, a
   letter or a tale told by a character often goes on for pages and across a chapter heading. Before you close a long run, read the
   sentences after it and make sure the speaker has stopped. (The one fault found in the first whole book: a sermon closed a chapter early.)
+- Count the turns in a dialogue. A new paragraph that opens a speech with no tag is most often the other person answering, not the
+  same speaker going on: `"What has Nikolay got to do with it!"` ¶ `"Razumihin told me just now ..."` is two people. Keep track of
+  who holds the floor, above all when one of them has a long speech or tells a long tale and the listener puts in a line.
+- A sentence of telling inside a speaker's run is the base, even when it stands between two of their speeches: `He was shaking with
+  rage.` and `(She pointed to a man in the crowd.)` are not speech. Neither is the number of a saying (`14.`) in a book of sayings.
 - A tag that the marks have cut off as a sentence of its own (`⟨46⟩'Where to?' ⟨47⟩I asked.`) is telling: it stays with the base.
 - Reported speech (`she said that she would go`) is not speech. Free indirect thought is not speech. Both stay with the base.
 - A speaker who quotes someone inside their own speech: the sentence is still the speaker's.
