@@ -23,6 +23,10 @@ ABBR = set("mr mrs ms dr st sr jr prof rev gen col capt lt sgt hon messrs mme ml
 SENT_END = re.compile(r"[.!?…]+[\"”’')\]]*\s+(?=[\"“‘'(\[]?[A-Z0-9])")
 TOKEN = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*|\d+(?:[.,:]\d+)*|[“”\"‘’'(),;:!?.…—–-]")
 HEADING = re.compile(r"^(?:THE [A-Z]+ )?(?:CHAPTER|BOOK|PART|ACT|SCENE|PSALM|CANTO|LETTER|SECTION|STAVE|VOLUME|ESSAY|LECTURE|EPISTLE|PREFACE|INTRODUCTION|CONTENTS|APPENDIX|EPILOGUE|PROLOGUE)\b|^[IVXLCDM]+\.?$|^\d+\.?$", re.I)
+# Readfeed 223: the titles of the books of a scripture, which HEADING misses because its words stand only at the start ("The Book of
+# Joshua", "The Gospel According to Saint Mark", "The Acts of the Apostles"): 41 of the Bible's 66 titles were sorted as sentences.
+# Case matters and no stop may end the line, or "The book of Job is old." would become a heading. Used at the next sort.
+BOOKTITLE = re.compile(r"^The (?:(?:First|Second|Third|Fourth|Fifth) )?(?:General )?(?:Book|Gospel|Epistle|Acts|Revelation|Song|Lamentations|Old Testament|New Testament)(?: General)? (?:of|According to)\b[^.!?;]*$")
 VERSE = re.compile(r"\d{1,3}:\d{1,3}\s+")
 MARK = re.compile(r"^⟦(fig|table|code) [^⟧]+⟧$")
 
@@ -205,7 +209,7 @@ def classify(raw, tags):                 # → (code, conf, form)
     s = LEADQ.sub("", raw); s = TAILQ.sub("", s) if not s.rstrip().endswith(("?", "!", ".")) else s
     core = re.sub(r"[\"”’')\]\s]+$", "", s).strip(); low = core.lower()
     if not core: return ("", 0, "f")
-    if HEADING.match(core) and len(core) < 60: return ("", 0, "h")
+    if (HEADING.match(core) or BOOKTITLE.match(core)) and len(core) < 60: return ("", 0, "h")
     nwords = len(re.findall(r"[A-Za-z]+", core))
     end = core[-1] if core else ""
     for rx, c in DECL:
