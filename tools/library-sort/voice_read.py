@@ -10,6 +10,8 @@
 #   python3 -I voice_read.py turns <works> <dir>                               a run of one speaker that opens another speaker's turn: read each one
 #   python3 -I voice_read.py tells <works> <dir>                               telling swallowed by a run of speech: read each one
 #   python3 -I voice_read.py untell <dir> <sheet:sentence> ...                 take those sentences out of the speech runs
+#   python3 -I voice_read.py shifts <works> <dir>                              a reply with no tag inside one speaker's run: read each one
+#   python3 -I voice_read.py give <dir> <sheet:a[-b]> <who> [sort]             hand those sentences to the speaker who says them
 #   python3 -I voice_read.py look <works> <dir> <sheet:sentence | @place> [n]  the sentences around a place with the voice each was read as
 #   python3 -I voice_read.py keep <reads dir> <out dir>                        every finished reading as <out dir>/<key>.json.gz
 #   python3 -I voice_read.py layer <reads dir> <old layer> <new layer>         write works/library-speakers.units.gzt: read books from <reads dir>/<key>/, the rest as they were
@@ -223,8 +225,13 @@ def join_names(cnt, by_hand=None, spelling_only=False):
         first = {find(m) for m in proper if find(m) != find(n) and not P[m][0] and len(P[m][1]) >= 2 and P[m][1][0] == w[0]}
         # a surname alone is not the woman of that name ("Watson" is not "Mrs. Watson", "Toller" the groom is not "Mrs. Toller")
         last = {find(m) for m in proper if find(m) != find(n) and len(P[m][1]) >= 1 and P[m][1][-1] == w[0] and (P[m][0] or len(P[m][1]) >= 2) and P[m][0] not in HERS}
-        if len(first) == 1 and not last: par[find(n)] = find(first.pop())
-        elif len(last) == 1 and not first: par[find(n)] = find(last.pop())
+        # a short name used fifty times as often as the one fuller name is somebody else ("Jim", 388 times, is not "Jim Turner", 4 times,
+        # of the wreck); a smaller gap is one person ("Kurtz" 39 and "Mr. Kurtz" 2, "Eliza" 26 and "Eliza Reed" 1)
+        tot = collections.Counter()
+        for m in names: tot[find(m)] += cnt[m]
+        rare = lambda g: tot[g] * 50 < tot[find(n)]
+        if len(first) == 1 and not last and not rare(min(first)): par[find(n)] = find(first.pop())
+        elif len(last) == 1 and not first and not rare(min(last)): par[find(n)] = find(last.pop())
     for n in proper:                                        # "Lady Catherine" into the one longer name that begins with it
         longer = {find(m) for m in proper if find(m) != find(n) and norm(m).startswith(norm(n) + " ")}
         if len(norm(n).split()) >= 2 and len(longer) == 1: par[find(n)] = find(longer.pop())
@@ -422,6 +429,34 @@ if __name__ == "__main__":
             sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
             print("%d:%d · read as %s (%d-%d) · %s" % (sh["sheet"], u - o, nm, a - o, b - o, re.sub(r"\s+", " ", sent(u))[:130]))
         print(book["key"], len(found), "tellings to read")
+    elif cmd == "shifts":
+        # the fifth fault of the reading: a reply with no tag given to the one who spoke before ("What has Nikolay got to do with it!"
+        # ¶ "Razumihin told me just now that you think Nikolay guilty...." both read as Porfiry). Print sets a speaker's own next
+        # paragraph without closing the one before, so inside one run a sentence that closes its speech, then a new paragraph that
+        # opens a speech with no tag of its own, is most often the other person answering. Each is listed for a person to read.
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        sent = lambda i: t[S[i][0]:S[i][0] + S[i][1]].strip()
+        dq = len(re.findall(r'["“”]', t)); sq = len(re.findall(r"[‘’]", t)) + len(re.findall(r"(?<!\w)'|'(?!\w)", t)); found = []
+        if dq >= len(S) / 40 or sq >= len(S) / 40:
+            dbl = dq >= len(re.findall(r"‘|(?<!\w)'(?=\w)", t))
+            CLOSE = r'["”][\s_)\]]*$' if dbl else r"[’'][\s_)\]]*$"; OPEN = r'^[\s_(\[]*["“](?=[\w_¿¡.—-])' if dbl else r"^[\s_(\[]*[‘'](?=[\w_¿¡.—-])"; ANY = r'["“”]' if dbl else r"[‘’]|(?<!\w)'|'(?!\w)"
+            for a, b, nm, q in book["runs"]:
+                if re.search(r"\b(crowd|voices|several|chorus|people|men|women|all|both|others|boys|girls|sailors|soldiers|guests)\b", nm): continue   # many speaking in turn under one name
+                for i in range(a, b):
+                    x, y = sent(i), sent(i + 1)
+                    if not (re.search(CLOSE, x) and re.search(OPEN, y)) or "\n\n" not in t[S[i][0] + S[i][1]:S[i + 1][0]]: continue
+                    if len(re.findall(ANY, x)) % 2 == 0 and not re.search(OPEN, x): continue    # the sentence before holds a whole quoted phrase and its speech runs on
+                    j = i + 1; tag = False                                                       # the paragraph that opens: a tag in it names its speaker, so the reader had something to go by
+                    while j <= min(b, i + 6):
+                        z = sent(j); m = re.search(CLOSE, z); inner = re.search(r'["”][^"“”]*$' if dbl else r"[’'][^‘’']*$", z)
+                        if re.search((r'[,!?.—-]["”]\s+\(?[a-z]' if dbl else r"[,!?.—-][’']\s+\(?[a-z]"), z): tag = True
+                        if m or j == b or "\n\n" in t[S[j][0] + S[j][1]:S[j + 1][0]]: break
+                        j += 1
+                    if not tag: found.append((i + 1, a, b, nm))
+        for u, a, b, nm in found:
+            sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
+            print("%d:%d · read as %s (%d-%d) · %s ¶ %s" % (sh["sheet"], u - o, nm, a - o, b - o, re.sub(r"\s+", " ", sent(u - 1))[-70:], re.sub(r"\s+", " ", sent(u))[:110]))
+        print(book["key"], len(found), "shifts to read")
     elif cmd == "untell":
         # voice_read.py untell <sheets folder> 2:509 5:174 ...   takes those sentences (sheet:sentence) out of the speech runs of the answers
         d = sys.argv[2]; by = collections.defaultdict(set)
@@ -440,6 +475,34 @@ if __name__ == "__main__":
                     while j + 1 <= b and j + 1 not in drop: j += 1
                     out.append(("%d |%s" % (i, m.group(3))) if i == j else ("%d-%d |%s" % (i, j, m.group(3)))); i = j + 1
             open(p, "w", encoding="utf-8").write("\n".join(out)); print("sheet", sh, "· taken out", done, "of", len(drop))
+    elif cmd == "give":
+        # voice_read.py give <sheets folder> 5:854 "Jane Eyre" [sort]   or   5:519-520 "Elizabeth Bennet"
+        # hands a sentence or a stretch of one sheet to the speaker who truly says it: taken out of the runs it stood in, set down as
+        # a run of its own, and the speaker added to the sheet's CAST when the sheet did not have them (sort `character` unless given)
+        d, where, who = sys.argv[2:5]; sort = sys.argv[5] if len(sys.argv) > 5 else "character"
+        sh, r = where.split(":"); lo, hi = (int(x) for x in (r.split("-") if "-" in r else (r, r))); drop = set(range(lo, hi + 1))
+        p = os.path.join(d, "ans-%03d.txt" % int(sh)); out = []; part = None; put = False; cast = set()
+        mine = ("%d | %s" % (lo, who)) if lo == hi else ("%d-%d | %s" % (lo, hi, who))
+        for ln in open(p, encoding="utf-8").read().split("\n"):
+            x = ln.strip(); m = re.match(r"^(\d+)(?:\s*-\s*(\d+))?\s*\|(.*)$", x)
+            if x.upper() in ("BASE", "SPEECH", "CAST"):
+                if part == "SPEECH" and not put: out.append(mine); put = True
+                part = x.upper(); out.append(ln); continue
+            if part == "CAST" and "|" in x: cast.add(x.split("|")[0].strip())
+            if part != "SPEECH" or not m: out.append(ln); continue
+            a = int(m.group(1)); b = int(m.group(2) or a); i = a
+            if not put and a > hi: out.append(mine); put = True
+            while i <= b:
+                if i in drop:
+                    if not put: out.append(mine); put = True
+                    i += 1; continue
+                j = i
+                while j + 1 <= b and j + 1 not in drop: j += 1
+                out.append(("%d |%s" % (i, m.group(3))) if i == j else ("%d-%d |%s" % (i, j, m.group(3)))); i = j + 1
+        if not put: out.insert(max(i for i, ln in enumerate(out) if ln.strip().upper() == "SPEECH") + 1, mine)
+        while out and not out[-1].strip(): out.pop()
+        if who not in cast: out.append("%s | %s" % (who, sort))
+        open(p, "w", encoding="utf-8").write("\n".join(out) + "\n"); print("sheet", sh, "·", mine, "" if who in cast else "· new in the cast as " + sort)
     elif cmd == "look":
         # the sentences around one place with the voice each was read as, for settling a fault by hand: `3:515` is sheet 3 sentence 515,
         # `@173392` is a place in the text (as the feed's quotes are filed)

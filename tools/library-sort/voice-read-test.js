@@ -1,4 +1,4 @@
-// rounds 223-225: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-226: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -99,5 +99,42 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await who8('59709', 'butterfly'); ok('8r the butterfly dream is Zhuangzi', v && v.who === 'Zhuangzi', v);
   v = await who8('124', 'tobias'); ok('8s "Then the young man answered the angel" is Tobias, not Raphael (found by the turns check)', v && v.who === 'Tobias', v);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '1400' })); ok('8t 41 books are read', r.read.includes('1400') && r.speakers.some(s => s.name === 'Magwitch') && !r.speakers.some(s => s.name === 'Provis'), r.speakers.slice(0, 6).map(s => s.name));
+  // 9. the fourth tranche (18 books): a whaling novel, a river novel, two tragedies, an epic, scripture and sayings, lyric poems;
+  //    and the replies the shifts check found in books already read (a reply with no tag given to the one who spoke before)
+  const S4 = {"2701": {"call": 198, "cannibal": 594, "stab": 9000}, "76": {"know": 14, "hell": 4539}, "1531": {"am": 47, "jealousy": 1263}, "2554": {"evening": 47, "sir": 180, "nikolay": 12007},
+    "790": {"temptation": 260, "gutter": 1936, "echo": 1938}, "45315": {"excess": 58, "contraries": 18}, "1727": {"muse": 91, "noman": 1467}, "23": {"born": 165}, "2130": {"rich": 753}, "8547": {"myself": 488, "number": 487},
+    "246": {"verses": 351}, "921": {"sorrow": 38}, "7164": {"fear": 274}, "6519": {"servant": 196}, "1342": {"afraid": 5583, "surprise": 5585}, "1661": {"pray": 813}, "174": {"conscience": 172}, "1260": {"pity": 5970}, "102": {"fired": 2165}};
+  const who9 = async (k, n) => at(k, S4[k][n]);
+  v = await who9('2701', 'call'); ok('9a "Call me Ishmael" is Ishmael telling', v && v.who === 'Ishmael' && v.sort === 'narrator' && v.base, v);
+  v = await who9('2701', 'cannibal'); ok('9b "Better sleep with a sober cannibal than a drunken Christian" is Ishmael', v && v.who === 'Ishmael', v);
+  v = await who9('2701', 'stab'); ok('9c "from hell\'s heart I stab at thee" is Ahab', v && v.who === 'Ahab' && !v.base, v);
+  v = await who9('76', 'know'); ok('9d Huckleberry Finn tells his own book', v && v.who === 'Huckleberry Finn' && v.sort === 'narrator' && v.base, v);
+  v = await who9('76', 'hell'); ok('9e "All right, then, I\'ll GO to hell" is Huckleberry Finn, in every sheet under one name', v && v.who === 'Huckleberry Finn', v);
+  v = await who9('1531', 'am'); ok('9f "I am not what I am" is Iago', v && v.who === 'Iago', v);
+  v = await who9('1531', 'jealousy'); ok('9g "O, beware, my lord, of jealousy" is Iago', v && v.who === 'Iago', v);
+  v = await who9('2554', 'evening'); ok('9h Crime and Punishment opens with the narrator', v && v.who === 'the narrator' && v.base, v);
+  v = await who9('2554', 'sir'); ok('9i "Well, we will talk about it then, sir." is Alyona Ivanovna, not Raskolnikov (shifts)', v && v.who === 'Alyona Ivanovna', v);
+  v = await who9('2554', 'nikolay'); ok('9j "Razumihin told me just now ..." is Raskolnikov inside Porfiry\'s long speech (shifts)', v && /Raskolnikov/.test(v.who), v);
+  v = await who9('790', 'temptation'); ok('9k "I can resist everything except temptation" is Lord Darlington', v && v.who === 'Lord Darlington', v);
+  v = await who9('790', 'gutter'); ok('9l "we are all in the gutter ..." is Lord Darlington', v && v.who === 'Lord Darlington', v);
+  v = await who9('790', 'echo'); ok('9m the same words asked back are Mr. Dumby', v && v.who === 'Mr. Dumby', v);
+  v = await who9('45315', 'excess'); ok('9n "The road of excess ..." is the Proverbs of Hell, a saying', v && v.who === 'the Proverbs of Hell' && v.sort === 'saying' && v.base, v);
+  v = await who9('45315', 'contraries'); ok('9o "Without contraries is no progression" is William Blake', v && v.who === 'William Blake' && v.base, v);
+  v = await who9('1727', 'muse'); ok('9p the Odyssey opens with the narrator', v && v.who === 'the narrator' && v.base, v);
+  v = await who9('1727', 'noman'); ok('9q the tale of the Cyclops is Ulysses telling', v && v.who === 'Ulysses' && v.sort === 'narrator' && v.base, v);
+  v = await who9('23', 'born'); ok('9r "I was born in Tuckahoe" is Frederick Douglass, an author', v && v.who === 'Frederick Douglass' && v.sort === 'author' && v.base, v);
+  v = await who9('2130', 'rich'); ok('9s "a conspiracy of the rich" is Raphael Hythloday', v && v.who === 'Raphael Hythloday', v);
+  v = await who9('8547', 'myself'); ok('9t "If I am not for myself, who will be for me?" is Hillel', v && v.who === 'Hillel', v);
+  v = await who9('8547', 'number'); ok('9u the number of a saying is not Hillel\'s (tells)', v && v.who !== 'Hillel' && v.base, v);
+  v = await who9('246', 'verses'); ok('9v "A Book of Verses underneath the Bough" is Omar Khayyam, a poem', v && v.who === 'Omar Khayyam' && v.sort === 'poem', v);
+  v = await who9('921', 'sorrow'); ok('9w "Where there is sorrow there is holy ground" is Oscar Wilde, an author', v && v.who === 'Oscar Wilde' && v.sort === 'author', v);
+  v = await who9('7164', 'fear'); ok('9x "Where the mind is without fear" is Rabindranath Tagore, a poem', v && v.who === 'Rabindranath Tagore' && v.sort === 'poem', v);
+  v = await who9('1342', 'afraid'); ok('9y "I am almost afraid of asking what you thought of me" is Elizabeth Bennet (shifts)', v && v.who === 'Elizabeth Bennet', v);
+  v = await who9('1342', 'surprise'); ok('9z "No indeed; I felt nothing but surprise." is Mr. Darcy (shifts)', v && v.who === 'Mr. Darcy', v);
+  v = await who9('1661', 'pray'); ok('9A "Pray continue your very interesting statement." is Sherlock Holmes inside the client\'s tale (shifts)', v && v.who === 'Sherlock Holmes', v);
+  v = await who9('174', 'conscience'); ok('9B "Conscience and cowardice are really the same things, Basil." is Lord Henry Wotton (shifts)', v && v.who === 'Lord Henry Wotton', v);
+  v = await who9('1260', 'pity'); ok('9C "No, sir, finish it now; I pity you" is Jane Eyre inside Mr. Rochester\'s tale (shifts)', v && v.who === 'Jane Eyre' && !v.base, v);
+  v = await who9('102', 'fired'); ok('9D telling inside Roxy\'s tale is the narrator (tells)', v && v.who === 'the narrator' && v.base, v);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '76' })); ok('9E Huckleberry Finn is read (59 books); Jim is not joined to Jim Turner of the wreck', r.read.includes('76') && r.speakers.some(s => s.name === 'Jim') && r.speakers.find(s => s.name === 'Jim').n > 300 && (await at('76', 1519)).who === 'Jim Turner', r.speakers.slice(0, 6).map(s => s.name + ' ' + s.n));
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();

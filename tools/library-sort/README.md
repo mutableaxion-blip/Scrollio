@@ -151,6 +151,8 @@ The reading also found eight quotes that are a translator's or an editor's own w
     python3 -I voice_read.py turns <works> <dir>                          # a run of one speaker that opens another speaker's turn
     python3 -I voice_read.py tells <works> <dir>                          # telling swallowed by a run of speech
     python3 -I voice_read.py untell <dir> <sheet:sentence> ...            # take those sentences out of the speech runs
+    python3 -I voice_read.py shifts <works> <dir>                         # a reply with no tag inside one speaker's run
+    python3 -I voice_read.py give <dir> <sheet:a[-b]> <who> [sort]        # hand those sentences to the one who says them
     python3 -I voice_read.py look <works> <dir> <sheet:sentence | @place> # the sentences around a place, each with its voice as read
     python3 -I voice_read.py quotes <works> <reads dir> <places.json>     # against the feed's quote voices (voices.js places)
     python3 -I voice_read.py keep <reads dir> voice-reads                 # every finished reading as voice-reads/<key>.json.gz
@@ -193,9 +195,15 @@ Faults found in the reading itself, and what guards against them:
   thousand. A speech that quotes inside itself gives a false one now and then, so nothing is taken out unread.
 - A surname alone joined to the woman of that name ("Watson", 396 sentences, into "Mrs. Watson", 8; "Toller" the groom into "Mrs.
   Toller"). The rules no longer join a lone surname into a Mrs., Miss or Lady.
+- A reply with no tag given to the one who spoke before (Crime and Punishment: Raskolnikov's "Razumihin told me just now ..." inside
+  Porfiry's long speech; Pride and Prejudice: three lines of Elizabeth and Darcy swapped; Holmes's "Pray continue your very interesting
+  statement" given to his client). `shifts` lists, inside one run, a speech that closed, then a new paragraph opening a speech with
+  no tag of its own; runs of a crowd are left out. `give` hands the sentences to their speaker. 58 listed in 59 books, 13 true.
+- A short name joined to a rare fuller one (Huckleberry Finn: "Jim", 388 sentences, into "Jim Turner", 4, a robber on the wreck).
+  The rules no longer join a short name into a fuller one that it outnumbers fifty to one ("Kurtz" 39 and "Mr. Kurtz" 2 still join).
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
 
-Read so far (41 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
+Read so far (59 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
 d'Arthur, The Iliad, The Republic, Seneca's letters) and the eighteen of round 224 (The Prophet, The Koran, The Dhammapada, The Gospel
 of Buddha, the Apocrypha, The Analects, The Upanishads, Jesus the Son of Man, the Bhagavad Gita, The Madman, The Forerunner, Heart of
 Darkness, Frankenstein, Tao Te Ching, the Yoga Sutras, Hebraic Literature, Little Women, Anne of Green Gables). In the eighteen the
@@ -207,6 +215,12 @@ Picture of Dorian Gray, Candide, The Adventures of Sherlock Holmes, Jane Eyre, T
 19,847 to 39,979 (Gulliver, Flatland, Chinese Literature and the Imitation had none). Of the feed's 71 quotes in them the two
 readings named the same voice for 67 before the names were settled and for 70 after; the one left is a sentence of Gulliver's with
 two voices in it.
+The eighteen of round 226: Moby-Dick, Huckleberry Finn, The Scarlet Letter, Frederick Douglass's Narrative, Pirke Avot, Meditations,
+the Rubaiyat, Othello, Cymbeline, Lady Windermere's Fan, Utopia, The Odyssey, Pudd'nhead Wilson, Crime and Punishment, The Marriage
+of Heaven and Hell, Songs of Kabir, Gitanjali, De Profundis. Sentences with speech went from 11,816 to 30,053 (Othello and Lady
+Windermere's Fan had none, the Meditations none). Of the feed's 67 quotes in them the two readings named the same voice for 63 before
+the names were settled and for 66 after; the one left is Mr. Dumby asking back Lord Darlington's words, which the feed files at the
+echo. The text of Cymbeline lacks Acts III and IV (noted by its reader). 59 books are read, 149,227 sentences with speech.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
