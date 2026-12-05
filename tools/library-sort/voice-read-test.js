@@ -1,4 +1,4 @@
-// rounds 223-227: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-228: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -103,7 +103,7 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   //    and the replies the shifts check found in books already read (a reply with no tag given to the one who spoke before)
   const S4 = {"2701": {"call": 198, "cannibal": 594, "stab": 9000}, "76": {"know": 14, "hell": 4539}, "1531": {"am": 47, "jealousy": 1263}, "2554": {"evening": 47, "sir": 180, "nikolay": 12007},
     "790": {"temptation": 260, "gutter": 1936, "echo": 1938}, "45315": {"excess": 58, "contraries": 18}, "1727": {"muse": 91, "noman": 1467}, "23": {"born": 165}, "2130": {"rich": 753}, "8547": {"myself": 488, "number": 487},
-    "246": {"verses": 351}, "921": {"sorrow": 38}, "7164": {"fear": 274}, "6519": {"servant": 196}, "1342": {"afraid": 5583, "surprise": 5585}, "1661": {"pray": 813}, "174": {"conscience": 172}, "1260": {"pity": 5970}, "102": {"fired": 2165}};
+    "246": {"verses": 351}, "921": {"sorrow": 38}, "7164": {"fear": 274}, "6519": {"servant": 196}, "1342": {"afraid": 5583, "surprise": 5585}, "1661": {"pray": 813}, "174": {"conscience": 172}, "1260": {"pity": 5970}, "102": {"fired": 2166}};
   const who9 = async (k, n) => at(k, S4[k][n]);
   v = await who9('2701', 'call'); ok('9a "Call me Ishmael" is Ishmael telling', v && v.who === 'Ishmael' && v.sort === 'narrator' && v.base, v);
   v = await who9('2701', 'cannibal'); ok('9b "Better sleep with a sober cannibal than a drunken Christian" is Ishmael', v && v.who === 'Ishmael', v);
@@ -134,7 +134,7 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await who9('1661', 'pray'); ok('9A "Pray continue your very interesting statement." is Sherlock Holmes inside the client\'s tale (shifts)', v && v.who === 'Sherlock Holmes', v);
   v = await who9('174', 'conscience'); ok('9B "Conscience and cowardice are really the same things, Basil." is Lord Henry Wotton (shifts)', v && v.who === 'Lord Henry Wotton', v);
   v = await who9('1260', 'pity'); ok('9C "No, sir, finish it now; I pity you" is Jane Eyre inside Mr. Rochester\'s tale (shifts)', v && v.who === 'Jane Eyre' && !v.base, v);
-  v = await who9('102', 'fired'); ok('9D telling inside Roxy\'s tale is the narrator (tells)', v && v.who === 'the narrator' && v.base, v);
+  v = await who9('102', 'fired'); ok('9D telling inside Roxy\'s tale is the narrator (tells): He added a deep and bitter curse against her.', v && v.who === 'the narrator' && v.base, v);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '76' })); ok('9E Huckleberry Finn is read (59 books); Jim is not joined to Jim Turner of the wreck', r.read.includes('76') && r.speakers.some(s => s.name === 'Jim') && r.speakers.find(s => s.name === 'Jim').n > 300 && (await at('76', 1519)).who === 'Jim Turner', r.speakers.slice(0, 6).map(s => s.name + ' ' + s.n));
   // 10. the fifth tranche (23 books): maxims, lyric poems, memoirs, a long poem of the Buddha; and the faults its checks found
   const S5 = {"18269": {"heart": 1767, "reed": 2163, "kill": 1856}, "3296": {"vanities": 1610}, "23684": {"urn": 758}, "12242": {"death": 614}, "8824": {"cloud": 214}, "8920": {"open": 4},
@@ -157,5 +157,17 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await who10('33670', 'ignorance'); ok('10o "Nothing is more terrible than ignorance in action" is Goethe', v && v.who === 'Goethe', v);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '1674' })); ok('10p Isabella and Sojourner Truth are one speaker; her son Peter is not the minister', r.read.includes('1674') && !r.speakers.some(s => s.name === 'Isabella') && r.speakers.some(s => s.name === 'Peter') && r.speakers.some(s => s.name === 'Peter Williams'), r.speakers.slice(0, 8).map(s => s.name + ' ' + s.n));
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '8920' })); ok('10q Siddartha and the Buddha are one speaker', !r.speakers.some(s => s.name === 'Siddartha') && r.speakers.some(s => s.name === 'Buddha'), r.speakers.slice(0, 6).map(s => s.name + ' ' + s.n));
+  // 11. the sixth tranche (37 books) and the quiet fault: a sentence that opens with telling and ends in someone's words, mended in all 119 books
+  const S6 = {"43": 609, "5200": 68, "1400": 512, "2002": 11, "1185": 689, "389": 436, "1342": 1400};
+  v = await at('43', S6['43']); ok('11a "Thank you, sir," said Poole, and taking up his candle... is Poole (quiet)', v && v.who === 'Poole' && !v.base, v);
+  v = await at('5200', S6['5200']); ok('11b "...his sister whispered: Gregor, open the door" is Grete (quiet)', v && v.who === 'Grete', v);
+  v = await at('1400', S6['1400']); ok('11c "...when my sister said to Joe, Clean plates,--cold." is Mrs. Joe (quiet, a book read before)', v && /^Mrs\. Joe/.test(v.who), v);
+  v = await at('1342', S6['1342']); ok('11d "...he turned to his partner, and said, Sir William\'s interruption..." is Mr. Darcy (quiet)', v && v.who === 'Mr. Darcy', v);
+  v = await at('2002', S6['2002']); ok('11e "Not Death, but Love." in the first of the Sonnets from the Portuguese is Love, personified', v && v.who === 'Love' && v.sort === 'personified', v);
+  v = await at('1185', S6['1185']); ok('11f Draper\'s long telling of Tertullian\'s Apology in his voice is Tertullian (the feed agrees)', v && v.who === 'Tertullian', v);
+  v = await at('389', S6['389']); ok('11g "Mr. Villiers paused for a moment." is telling, not Villiers (tells)', v && v.base && v.who !== 'Villiers', v);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '11030' })); ok('11h Linda\'s grandmother is one speaker, Aunt Marthy (three names joined)', r.read.includes('11030') && r.speakers.some(s => s.name === 'Aunt Marthy') && !r.speakers.some(s => s.name === 'Aunt Martha' || s.name === 'Martha'), r.speakers.slice(0, 12).map(s => s.name + ' ' + s.n));
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2542' })); ok('11i A Doll\'s House is read: Nora speaks most, a character', r.speakers[0].name === 'Nora' && r.speakers[0].sort === 'character', r.speakers.slice(0, 3));
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '67098' })); ok('11j Winnie-the-Pooh is read: Pooh speaks most of the characters', r.speakers.find(s => s.sort === 'character').name === 'Pooh', r.speakers.slice(0, 3).map(s => s.name + ' ' + s.n));
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();

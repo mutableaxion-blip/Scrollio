@@ -152,6 +152,7 @@ The reading also found eight quotes that are a translator's or an editor's own w
     python3 -I voice_read.py tells <works> <dir>                          # telling swallowed by a run of speech
     python3 -I voice_read.py untell <dir> <sheet:sentence> ...            # take those sentences out of the speech runs
     python3 -I voice_read.py shifts <works> <dir>                         # a reply with no tag inside one speaker's run
+    python3 -I voice_read.py quiet <works> <dir>                          # tagged speech left with the telling voice
     python3 -I voice_read.py give <dir> <sheet:a[-b]> <who> [sort]        # hand those sentences to the one who says them
     python3 -I voice_read.py look <works> <dir> <sheet:sentence | @place> # the sentences around a place, each with its voice as read
     python3 -I voice_read.py quotes <works> <reads dir> <places.json>     # against the feed's quote voices (voices.js places)
@@ -202,6 +203,13 @@ Faults found in the reading itself, and what guards against them:
   right as read (a speaker going on in a new paragraph).
 - A short name joined to a rare fuller one (Huckleberry Finn: "Jim", 388 sentences, into "Jim Turner", 4, a robber on the wreck).
   The rules no longer join a short name into a fuller one that it outnumbers fifty to one ("Kurtz" 39 and "Mr. Kurtz" 2 still join).
+- Speech left with the telling voice because telling opens the sentence (The Strange Case of Dr Jekyll: "“Thank you, sir,” said
+  Poole, and taking up his candle, he led Mr. Utterson back across the yard" read as the narrator; Pride and Prejudice: "he turned to
+  his partner, and said, “Sir William's interruption ...”"). Readers took the rule "two speakers in one sentence: the one with
+  more of the words" to count the telling too. The rule now says a sentence that holds someone's words is theirs, the telling only the
+  tag. `quiet` lists sentences no run holds where a word of saying stands next to a quotation mark: 2,177 in 119 books. A mender for
+  each book (a workflow, two at a time in six runs) read each one and gave it or left it: 1,456 given, 721 left as names, titles,
+  terms, a few words quoted in the writer's own sentence, or a poet's own "I said" (left with the poem's voice in most books).
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
 
 Read so far (82 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
@@ -229,6 +237,16 @@ Wordsworth's Poems in Two Volumes, Keats, Dickinson, Dunbar, Traherne, Teasdale,
 books mostly in one voice: sentences with speech went from 725 to 4,150. Of the feed's 201 quotes in them the two readings name the
 same voice for 198; the three left differ only in scale (the feed files the urn's five words, the reading the poet's whole sentence).
 82 books are read, 153,377 sentences with speech.
+The thirty-seven of round 228, read twice as many sheets at once: The Conflict between Religion and Science, Up from Slavery,
+Incidents in the Life of a Slave Girl, Stories to Tell to Children, Rasselas, Endymion, Lyrical Ballads, The Fall of the House of
+Usher, The Happy Prince, Epictetus, Mary Rowlandson's captivity, Doctor Faustus, Lysistrata, The Gift of the Magi, The Call of
+Cthulhu, Winnie-the-Pooh, Rip Van Winkle, The Vampyre, R.U.R., Paradise Regained, The Metamorphosis, The Dunwich Horror, Rizal's
+letters, Jekyll and Hyde, The Legend of Sleepy Hollow, The Great God Pan, She Stoops to Conquer, An Occurrence at Owl Creek Bridge,
+Anne Boleyn's letter, Oedipus the King, A Doll's House, Carmen, His Last Bow, The Tempest, The Stainless Steel Rat, Evangeline,
+Sonnets from the Portuguese (read with no speech at all: five spoken lines given by hand). Draper's long telling of Tertullian's
+Apology in Tertullian's own "we" is given to Tertullian, as the feed has it. With the quiet speech mended in all 119 books, the 82
+of before have 155,282 sentences with speech and the 37 new ones 24,733. Of the feed's 1,128 quotes in the 119 books the reading
+names the same voice for 1,112. 119 books are read, 180,015 sentences with speech.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
