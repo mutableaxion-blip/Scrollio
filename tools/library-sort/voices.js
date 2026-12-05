@@ -53,6 +53,9 @@ if (cmd === 'batches') {
     if (size + s.length > CAP || (size > CAP * 0.8 && key !== lastKey)) flush();
     cur.push({ s }); size += s.length + 2; lastKey = key; }
   flush(); sheets.forEach(x => console.log(path.basename(x[0]), x[1], 'quotes', x[2], 'chars')); console.log('quotes', all.length, 'sheets', sheets.length);
+} else if (cmd === 'places') {      // each quote's book and place, with the voice read for it: for voice_read.py quotes
+  const V = new Map(JSON.parse(fs.readFileSync(path.join(__dirname, 'voices.json'), 'utf8')).map(v => [v.uid, v]));
+  fs.writeFileSync(process.argv[3], JSON.stringify(ordered().filter(x => x.q && V.has(x.e.uid)).map(x => ({ uid: x.e.uid, key: String(x.q[0]), a: x.q[1], b: x.q[2], who: V.get(x.e.uid).who, sort: V.get(x.e.uid).sort, sure: V.get(x.e.uid).sure }))));
 } else if (cmd === 'sample') {
   const dir = process.argv[3], want = +process.argv[4], out = process.argv[5];
   const blocks = fs.readdirSync(dir).filter(f => /^sheet-\d+\.txt$/.test(f)).sort().flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split(/\n\n(?=### )/));

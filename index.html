@@ -18563,18 +18563,31 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return { series: UNITS.SHELVES.SERIES.map(([id, name, keys]) => ({ id, name, keys: keys.filter(has) })).filter(x => x.keys.length >= 2),
       traditions: UNITS.SHELVES.TRADITIONS.map(([id, name, family, keys, note]) => ({ id, name, family, note, keys: keys.filter(has) })).filter(x => x.keys.length) };
   }
+  // ================= round 223 (Readfeed 194): who speaks each sentence, set by reading the book in order =================
+  // The layer's read books (head.read) carry every speaker with a sort and how the words are carried, and the voice that tells (base).
+  // Books not yet read keep their rule-made lines. See tools/library-sort/README.md, voice_read.py.
+  function unSpkIx(raw) { const out = []; let p = 0; if (raw) raw.split(",").forEach(x => { const k = x.indexOf("~"); p += parseInt(k < 0 ? x : x.slice(0, k), 36); out.push(p); if (k >= 0) { const n = parseInt(x.slice(k + 1), 36); for (let j = 0; j < n; j++) out.push(++p); } }); return out; }   // round 223: a gap may carry ~n, that sentence and the n after it
+  function unSpkN(raw) { let n = 0; if (raw) raw.split(",").forEach(x => { const k = x.indexOf("~"); n += 1 + (k < 0 ? 0 : parseInt(x.slice(k + 1), 36)); }); return n; }
   function unSpkLoad() {
     if (un.spk) return Promise.resolve(un.spk);
-    if (!un.spkP) un.spkP = unRaw(UNITS.SHELVES.SPEAKERS.FILE).then(t => { const M = new Map(), L = String(t || "").split("\n"); for (let i = 1; i < L.length; i++) { const p = L[i].split("\t"); if (p.length < 3) continue; let a = M.get(p[0]); if (!a) M.set(p[0], a = []); a.push({ name: p[1], raw: p[2], set: null, n: p[2].split(",").length, sraw: p[3] || "", sset: null, sure: p[3] ? p[3].split(",").length : 0 }); } /* round 174: + the sure ones */ un.spk = M; un.spkP = null; return M; }, () => { un.spk = new Map(); un.spkP = null; return un.spk; });
+    if (!un.spkP) un.spkP = unRaw(UNITS.SHELVES.SPEAKERS.FILE).then(t => { const M = new Map(), L = String(t || "").split("\n"); let head = {}; try { head = JSON.parse(L[0] || "{}"); } catch (err) {} un.spkRead = new Set(head.read || []);
+      for (let i = 1; i < L.length; i++) { const p = L[i].split("\t"); if (p.length < 3) continue; let a = M.get(p[0]); if (!a) M.set(p[0], a = []); a.push({ name: p[1], raw: p[2], set: null, n: unSpkN(p[2]), sraw: p[3] || "", sset: null, sure: unSpkN(p[3]), sort: p[4] || "", how: p[5] === "base" ? "" : (p[5] || ""), base: p[5] === "base" }); } /* round 174: + the sure ones · round 223: + the sort of voice, how it is carried, and the voice that tells (base) */ un.spk = M; un.spkP = null; return M; }, () => { un.spk = new Map(); un.spkRead = new Set(); un.spkP = null; return un.spk; });
     return un.spkP;
   }
-  function unSpkSet(key, name, sure) { const L = un.spk && un.spk.get(key), s = L && L.find(x => x.name === name); if (!s) return null; const f = sure ? "sset" : "set", r = sure ? s.sraw : s.raw;   // round 174: sure: the lines whose speaker the book names there
-    if (!s[f]) { const S = new Set(); let p = 0; if (r) r.split(",").forEach(x => { p += parseInt(x, 36); S.add(p); }); s[f] = S; } return s[f]; }
-  async function unSpeakers(d) {                             // the speakers of a book or of several (a series): { speakers: [{ name, n, books }] }
+  function unSpkSet(key, name, sure) { const L = un.spk && un.spk.get(key), ss = L ? L.filter(x => x.name === name) : []; if (!ss.length) return null; const f = sure ? "sset" : "set";   // round 174: sure: the lines whose speaker the book names there · round 223: one voice may have two lines (the teller of a story, telling and speaking)
+    ss.forEach(s => { if (!s[f]) s[f] = new Set(unSpkIx(sure ? s.sraw : s.raw)); }); if (ss.length === 1) return ss[0][f]; const k = f + "All"; if (!ss[0][k]) { const S = new Set(); ss.forEach(s => s[f].forEach(x => S.add(x))); ss[0][k] = S; } return ss[0][k]; }
+  async function unSpeakers(d) {                             // the speakers of a book or of several (a series): { speakers: [{ name, n, sure, books, sort, how, read, base }], read: [the books read in order] } · base: the voice that tells the book
     await unSpkLoad(); const keys = [].concat(d && d.keys || (d && d.key ? [d.key] : [])), by = new Map();
-    keys.forEach(k => (un.spk.get(String(k)) || []).forEach(s => { const o = by.get(s.name) || { name: s.name, n: 0, sure: 0, books: 0 }; o.n += s.n; o.sure += s.sure || 0; o.books++; by.set(s.name, o); }));
-    return { speakers: [...by.values()].sort((a, b) => b.n - a.n).slice(0, UNITS.SHELVES.SPEAKERS.TOP) };
+    keys.forEach(k => { const seen = new Set(); (un.spk.get(String(k)) || []).forEach(s => { const o = by.get(s.name) || { name: s.name, n: 0, sure: 0, books: 0, sort: "", how: "", read: false, base: false }; if (s.base) o.base = true; o.n += s.n; o.sure += s.sure || 0; if (!seen.has(s.name)) { o.books++; seen.add(s.name); } if (s.base || !o.sort) o.sort = s.sort || o.sort; if (s.how) o.how = s.how; if (un.spkRead.has(String(k))) o.read = true; by.set(s.name, o); }); });
+    return { speakers: [...by.values()].sort((a, b) => b.n - a.n).slice(0, UNITS.SHELVES.SPEAKERS.TOP), read: keys.filter(k => un.spkRead.has(String(k))).map(String) };
   }
+  async function unVoiceAt(d) {                              // round 223: whose voice a sentence is: { who, sort, how, base, sure, read } · null when nobody is known to speak it
+    await unSpkLoad(); const key = String(d && d.key || ""), i = +(d && d.i), L = un.spk.get(key) || []; let hit = null;
+    for (const s of L) { if (!s.set) s.set = new Set(unSpkIx(s.raw)); if (s.set.has(i) && (!hit || hit.base)) hit = s; }
+    if (!hit) return null; if (!hit.sset) hit.sset = new Set(unSpkIx(hit.sraw));
+    return { who: hit.name, sort: hit.sort, how: hit.how, base: hit.base, sure: hit.sset.has(i), read: un.spkRead.has(key) };
+  }
+  window.ReadfeedVoiceAt = unVoiceAt;
   window.ReadfeedWeaverSpeakers = unSpeakers;
   function unAnyRe(words) { const W = [].concat(words || []).map(w => String(w).trim()).filter(Boolean); if (!W.length) return null;
     return new RegExp("(?<![\\p{L}\\p{N}])(?:" + W.map(w => lqEsc(w.toLowerCase()).replace(/\s+/g, "\\s+").replace(/'/g, "['’]")).sort((a, b) => b.length - a.length).join("|") + ")(?:s|es|'s|’s)?(?![\\p{L}\\p{N}])", "iu"); }

@@ -132,3 +132,58 @@ The first reading (Readfeed 193): 2,314 quotes, 21 readers, each blind.
 The nine disagreements of the second reading were all about the sort (a teller or a character; a narrator or the author), never about which person spoke in a dialogue.
 The reading also found eight quotes that are a translator's or an editor's own words filed under the author: the sort `editor` was added for them.
 "To whom" and the condition a page names are kept in `voices.json` and are not shown in the app yet.
+
+## voice_read.py (Readfeed 194): who speaks each sentence, by reading the book
+`speakers.py` finds speech by its quotation marks. That fails wherever a book marks speech another way, and it cannot tell who tells.
+`voice_read.py` cuts a book into sheets and a reader reads each sheet in order. `VOICE-SHEETS.md` is the reader's rulebook.
+- A sheet is about 150,000 characters, cut at a paragraph end. A mark `⟨n⟩` stands before every sentence, so an answer is a sentence number
+  and nothing has to be found again in the text. The marks are the library's own sentence units.
+- Each sheet carries the last pages before it, the headings it stands under and the names the book uses most.
+- The answer has three parts. `BASE`: the voice that tells each stretch. `SPEECH`: every sentence that holds someone's words, with the
+  speaker. `CAST`: each speaker's sort, and whether the words are told or quoted.
+- The method does not look at quotation marks at all: double marks, single marks, a dash or none read the same.
+
+    python3 -I voice_read.py sheets <works> <books.json> <key> <dir>      # the sheets of one book
+    python3 -I voice_read.py gather <dir>                                 # check the answers, write <dir>/book.json
+    python3 -I voice_read.py names <dir>                                  # the names used, and which the rules join
+    python3 -I voice_read.py stops <works> <dir>                          # long speeches that stop before a long unspoken stretch
+    python3 -I voice_read.py quotes <works> <reads dir> <places.json>     # against the feed's quote voices (voices.js places)
+    python3 -I voice_read.py layer <reads dir> <old layer> <new layer>    # write library-speakers.units.gzt
+    python3 -I voice_read.py pdnc-sheets | pdnc-score …                   # the same for a novel of the gold corpus
+
+Measured against hand-marked speakers (Project Dialogism Novel Corpus, CC BY 4.0), speeches whose speaker the corpus could name:
+| | the rules (speakers.py) | read |
+|---|---|---|
+| Pride and Prejudice, whole, 1,270 speeches | 50.9% | 98.7% |
+| A Handful of Dust, one sheet | 48.9% | 96.7% |
+| Hard Times, one sheet | 72.3% | 96.1% |
+
+Faults of the rule-made layer that the reading showed:
+- 50 books mark speech with single quotation marks and got almost nothing (David Copperfield 91 sentences, Oliver Twist 17).
+- Ulysses (a dash) and Le Morte d'Arthur (no marks) got 0. The Iliad got 42, all wrong.
+- Hamlet got 1,689 of 3,219 sentences; 46 of the first clown's lines went to Hamlet; "France" stood for Francisco.
+- The gospels gave words of Jesus to "Pharisees" and missed 709 sentences of speech.
+
+Faults found in the reading itself, and what guards against them:
+- A long speech cut short (the Sermon on the Mount closed a chapter early). `stops` lists every such place for a person to read.
+  The rulebook now tells the reader to read on past the end of a long run.
+- Names joined wrongly across sheets ("Jesus" into "Mary the mother of Jesus"). A name with a small word in it is a description and
+  nothing is joined into it. A scripture joins spellings only. `<dir>/names.json` settles the rest by hand.
+- One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
+
+Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
+`book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
+A gap in a sentence list may carry `~n`: that sentence and the n after it. Books not yet read keep their rule-made lines.
+In the app: `ReadfeedWeaverSpeakers` gives each speaker's sort, how, and whether the book was read; `ReadfeedVoiceAt({key, i})` gives
+the voice of one sentence. `node tools/library-sort/voice-read-test.js` checks both in the browser.
+
+Text faults mended on the way (Readfeed 223):
+- King James Bible: the heading of 2 Kings read "The First Book of the Kings"; "Saint John the Devine"; "counsellors.leth." at Psalm 119:24.
+  Each was mended without moving any other character, so every place kept in other layers still holds.
+- `sort_units.py` knew a heading only by its first word. 41 of the Bible's 66 book titles were sorted as sentences. The rule `BOOKTITLE`
+  mends it at the next sort; the units file in the app still carries the old forms.
+- `voice_read.py` counted places as Python does; the units count as the app does, in UTF-16. Six textbooks with mathematical letters
+  would have had their sentences cut late.
+Text faults seen and not mended yet: sentences cut after "H.M.S.", "Mr.", "B.C." and "VOL."; picture captions and title pages numbered
+as sentences; a speech tag cut off from its speech; the translator's introduction to The Republic filed as Plato's (the reading gives
+it to `the translator`).

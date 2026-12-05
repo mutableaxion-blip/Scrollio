@@ -1,0 +1,345 @@
+# Readfeed 194: who speaks each sentence of each book, set by reading the book in order (not by rules about quotation marks).
+#   python3 -I voice_read.py sheets <works> <books.json> <key> <dir> [size]    reading sheets for one book of the library
+#   python3 -I voice_read.py pdnc-sheets <pdnc clone> <novel> <dir> [size]     reading sheets for one novel of the gold corpus
+#   python3 -I voice_read.py gather <dir>                                      check the answers of a book's sheets, write <dir>/book.json
+#   python3 -I voice_read.py pdnc-score <pdnc clone> <novel> <dir> [sheets]    score a novel's answers against the hand-marked speakers
+#   python3 -I voice_read.py quotes <works> <reads dir> <places.json>          the feed's quotes, each read on its own page (voices.js), against the book's reading
+#   python3 -I voice_read.py names <dir>                                       the names a book's readers used, and which the rules join
+#   python3 -I voice_read.py stops <works> <dir>                               long speeches that stop before a long unspoken stretch: read each one
+#   python3 -I voice_read.py layer <reads dir> <old layer> <new layer>         write works/library-speakers.units.gzt: read books from <reads dir>/<key>/, the rest as they were
+# A sheet is a stretch of the book with a mark ⟨n⟩ before every sentence, the last pages before it for context, the headings it stands
+# under and the names the book uses most. A reader answers in three parts (see VOICE-SHEETS.md): BASE, the voice that tells each stretch;
+# SPEECH, every sentence that holds someone's spoken or quoted words, with the speaker; CAST, each speaker's sort.
+# The marks follow the library's own sentence units, so an answer is a sentence number and nothing has to be found again in the text.
+import gzip, json, re, sys, os, collections
+SIZE = 150000; BEFORE = 6000; WRAP = 900; TOPNAMES = 45
+SORTS = {"author", "narrator", "character", "person", "poem", "personified", "body", "book", "saying", "editor", "other"}
+HOWS = {"", "told", "quoted"}
+HEAD = re.compile(r"^[ \t]*((?:CHAPTER|Chapter|BOOK|Book|ACT|Act|SCENE|Scene|LETTER|Letter|PART|Part|CANTO|Canto|SECTION|Section|PSALM|Psalm|STAVE|ESSAY|LECTURE|Lecture|VOLUME|Volume|The (?:First|Second|Third|Fourth|Fifth)? ?(?:Book|Epistle|Gospel|Acts|Revelation|Song|Lamentations|Proverbs)|Ecclesiastes|THE [A-Z][A-Z ,'’:-]{3,70})\b[^\n]{0,90})$", re.M)
+ABBR = {"Mr", "Mrs", "Ms", "Dr", "St", "Capt", "Col", "Prof", "M", "Mme", "Mlle", "Messrs", "Rev", "Hon", "Esq", "vs", "etc", "viz", "i.e", "e.g", "No", "Vol"}
+STOPNAME = set("The And But He She It They We You His Her Their Our My Your This That These Those There Then When What Who Why How Where If Or Not No Yes Oh Ah Well Now So In On At To Of For With From By As Is Was Are Were Be Do Did Have Had Has Will Would Could Should May Might Must Shall Let Come Go One All Some Any Every Each Such Thus Here Upon After Before Chapter Book Part Mr Mrs Miss Dr Sir Lady Lord I A An".split())
+def works_units(works, k):
+    """the library's own sentence units of a book as (place, length) in the text as Python counts it, and which of them are headings.
+    The units count as the app does, in UTF-16; a text with characters beyond the basic plane (the textbooks' mathematical letters)
+    is counted back, or every sentence after the first such character would be cut a little late."""
+    raw = gzip.open(os.path.join(works, k + ".units.gzt"), "rt", encoding="utf-8", errors="ignore").read().split("\n")[1:]; S = []; H = []; pos = 0
+    t = works_text(works, k); wide = [i + j for j, i in enumerate(i for i, c in enumerate(t) if ord(c) > 0xFFFF)]
+    import bisect
+    cp = (lambda p: p - bisect.bisect_left(wide, p)) if wide else (lambda p: p)
+    for ln in raw:
+        f = ln.split("|")[0].split(",")
+        if len(f) < 2: continue
+        pos += int(f[0], 36); n = int(f[1], 36); S.append((cp(pos), cp(pos + n) - cp(pos)))
+        if len(f) > 4 and f[4] == "h": H.append(len(S) - 1)      # the library's own headings
+    return S, H
+def works_text(works, k): return gzip.open(os.path.join(works, k + ".txt.gzt"), "rt", encoding="utf-8", errors="ignore").read()
+def split_units(t):
+    """sentence units for a text that has none of its own (the gold corpus): paragraphs, cut after a stop that a capital follows"""
+    S = []; at = 0; paras = []
+    for m in re.finditer(r"\n[ \t]*\n", t):
+        if m.start() > at: paras.append((at, m.start()))
+        at = m.end()
+    if at < len(t): paras.append((at, len(t)))
+    for a, b in paras:
+        s = a
+        while s < b and t[s].isspace(): s += 1
+        for m in re.finditer(r"[.!?]+[\"”’')\]_]*(\s+)(?=[\"“‘'(\[_]?[A-Z])", t[a:b]):
+            cut = a + m.start(1); w = re.search(r"([A-Za-z.]+)\.[\"”’')\]_]*$", t[max(a, cut - 12):cut])
+            if w and w.group(1) in ABBR: continue
+            if cut > s: S.append((s, cut - s))
+            s = a + m.end(1)
+        e = b
+        while e > s and t[e - 1].isspace(): e -= 1
+        if e > s: S.append((s, e - s))
+    return S
+def tidy(s):
+    s = s.replace("\r", ""); P = [re.sub(r"[ \t]*\n[ \t]*", " ", p).strip() for p in re.split(r"\n[ \t]*\n", s)]; out = []
+    for p in P:
+        if not p: continue
+        p = re.sub(r"[ \t]+", " ", p)
+        while len(p) > WRAP:
+            i = p.rfind(" ", 0, WRAP)
+            if i < WRAP // 2: i = WRAP
+            out.append(p[:i]); p = p[i + 1:]
+        out.append(p); out.append("")
+    return "\n".join(out).rstrip()
+def names_of(t):
+    c = collections.Counter(m.group(1) for m in re.finditer(r"[a-z,;] ((?:(?:Mr|Mrs|Miss|Dr|Sir|Lady|Lord|Captain|Colonel|Aunt|Uncle|Father|Madame|Monsieur|Prince|Princess|Count|King|Queen)\.? )?[A-Z][a-z]{2,}(?: [A-Z][a-z]{2,})?)", t))
+    return [(n, v) for n, v in c.most_common(TOPNAMES * 3) if n.split()[0] not in STOPNAME and v >= 4][:TOPNAMES]
+def make_sheets(t, S, meta, out, size, tag, H=None):
+    os.makedirs(out, exist_ok=True); cuts = [0]; start = S[0][0]
+    for i, (a, l) in enumerate(S):                          # a sheet ends at a paragraph's end once it is long enough
+        if a - start >= size and i > cuts[-1] and "\n\n" in t[S[i - 1][0] + S[i - 1][1]:a].replace("\r", "").replace(" ", ""): cuts.append(i); start = a
+    if len(cuts) > 1 and S[-1][0] - S[cuts[-1]][0] < size // 4: cuts.pop()      # a short tail joins the sheet before it
+    cuts.append(len(S)); names = names_of(t); index = []
+    heads = {m.start(1): m.group(1) for m in HEAD.finditer(t)}                       # headings: by their words, by standing alone after a wide gap, and the library's own
+    heads.update({m.start(1): m.group(1) for m in re.finditer(r"\n[ \t]*\n[ \t]*\n[ \t]*([^\n]{3,80})\n[ \t]*\n", t) if not re.search(r"[a-z,;]\s*$", m.group(1)) or len(m.group(1)) < 50})
+    if H: heads.update({S[i][0]: t[S[i][0]:S[i][0] + S[i][1]] for i in H})
+    heads = sorted((p, re.sub(r"[_\s]+", " ", h).strip()[:80]) for p, h in heads.items()); heads = [h for h in heads if len(h[1]) > 2 and not re.match(r"^[\d:. *]+", h[1])]
+    for n in range(len(cuts) - 1):
+        i0, i1 = cuts[n], cuts[n + 1]; a0 = S[i0][0]; body = []; at = a0
+        for j in range(i0, i1): a, l = S[j]; body.append(t[at:a]); body.append("⟨%d⟩" % (j - i0 + 1)); body.append(t[a:a + l]); at = a + l
+        hs = [h for p, h in heads if p < a0][-3:]; before = t[max(0, a0 - BEFORE):a0]
+        if a0 > BEFORE: before = before[before.find(" ") + 1:]
+        L = ["BOOK: " + meta["title"] + " · by: " + (meta.get("author") or "unknown") + " · kind: " + (meta.get("genre") or "unknown"),
+             "SHEET %d of %d · sentences 1 to %d" % (n + 1, len(cuts) - 1, i1 - i0),
+             "HEADINGS ABOVE THIS SHEET: " + (" › ".join(hs) if hs else "(none: the sheet opens the book)"),
+             "NAMES THE BOOK USES MOST (counted by rule, for spelling only): " + ", ".join("%s %d" % x for x in names), "",
+             "=== BEFORE THIS SHEET (context only, do not answer for it) ===", tidy(before) if before.strip() else "(nothing: the book begins here)", "",
+             "=== THE SHEET ===", tidy("".join(body)), "", "=== END OF THE SHEET ==="]
+        f = os.path.join(out, "sheet-%03d.txt" % (n + 1)); open(f, "w", encoding="utf-8").write("\n".join(L) + "\n"); index.append({"sheet": n + 1, "first": i0, "n": i1 - i0, "chars": S[i1 - 1][0] + S[i1 - 1][1] - a0})
+    json.dump({"tag": tag, "meta": meta, "units": len(S), "sheets": index}, open(os.path.join(out, "index.json"), "w"))
+    return index
+def parse_answer(path, n):
+    """one sheet's answer: ({base: [(a, b, name, sort)], runs: [(a, b, name)], cast: {name: (sort, how)}}, faults)"""
+    part = None; base = []; runs = []; cast = {}; faults = []
+    for ln in open(path, encoding="utf-8").read().split("\n"):
+        s = ln.strip()
+        if not s or s.startswith("#"): continue
+        if s.upper() in ("BASE", "SPEECH", "CAST"): part = s.upper(); continue
+        f = [x.strip() for x in s.split("|")]
+        if part == "CAST":
+            if len(f) < 2 or f[1] not in SORTS or (len(f) > 2 and f[2] not in HOWS): faults.append("cast line: " + s[:80]); continue
+            cast[f[0]] = (f[1], f[2] if len(f) > 2 else ""); continue
+        m = re.match(r"^(\d+)(?:\s*-\s*(\d+))?$", f[0])
+        if not m or len(f) < 2 or not f[1]: faults.append((part or "?") + " line: " + s[:80]); continue
+        a = int(m.group(1)); b = int(m.group(2) or a)
+        if not (1 <= a <= b <= n): faults.append("out of range: " + s[:80]); continue
+        if part == "BASE":
+            if len(f) < 3 or f[2] not in SORTS: faults.append("base line: " + s[:80]); continue
+            base.append((a, b, f[1], f[2]))
+        elif part == "SPEECH": runs.append((a, b, f[1], len(f) > 2 and f[2] == "?"))
+        else: faults.append("line before any part: " + s[:80])
+    base.sort(); runs.sort(); covered = 0
+    for a, b, _, _ in base:
+        if a != covered + 1: faults.append("base does not run on at %d" % a)
+        covered = b
+    if covered != n: faults.append("base ends at %d of %d" % (covered, n))
+    last = 0
+    for a, b, nm, _ in runs:
+        if a <= last: faults.append("speech overlaps at %d" % a)
+        last = b
+        if nm not in cast: faults.append("no cast line for: " + nm)
+    return {"base": base, "runs": runs, "cast": cast}, sorted(set(faults))
+def gather(d, only=None):
+    ix = json.load(open(os.path.join(d, "index.json"))); base = []; runs = []; cast = collections.defaultdict(collections.Counter); done = []; bad = {}
+    for sh in ix["sheets"]:
+        if only and sh["sheet"] not in only: continue
+        p = os.path.join(d, "ans-%03d.txt" % sh["sheet"])
+        if not os.path.exists(p): continue
+        r, faults = parse_answer(p, sh["n"])
+        if faults: bad[sh["sheet"]] = faults
+        o = sh["first"] - 1; done.append(sh["sheet"])
+        base += [(a + o, b + o, nm, so) for a, b, nm, so in r["base"]]; runs += [(a + o, b + o, nm, q) for a, b, nm, q in r["runs"]]
+        for a, b, nm, _ in r["runs"]:
+            if nm in r["cast"]: cast[nm][r["cast"][nm]] += b - a + 1
+    return {"key": ix["tag"], "meta": ix["meta"], "units": ix["units"], "sheets": done, "of": len(ix["sheets"]), "base": base, "runs": runs,
+            "cast": {nm: list(c.most_common(1)[0][0]) for nm, c in cast.items()}}, bad
+def norm(n): return re.sub(r"\s+", " ", re.sub(r"[.’']", "", str(n))).strip().lower()
+def pdnc_score(pd, nov, d, only=None, quiet=False):
+    import csv, ast, bisect
+    csv.field_size_limit(10 ** 9); dd = os.path.join(pd, "data", nov); t = open(os.path.join(dd, "novel_text.txt"), encoding="utf-8").read(); S = split_units(t)
+    book, bad = gather(d, only); ix = json.load(open(os.path.join(d, "index.json"))); read = set()
+    for sh in ix["sheets"]:
+        if sh["sheet"] in book["sheets"]: read.update(range(sh["first"], sh["first"] + sh["n"]))
+    who = {}
+    for a, b, nm, _ in book["runs"]:
+        for i in range(a, b + 1): who[i] = nm
+    cid = collections.defaultdict(set); full = []
+    for r in csv.DictReader(open(os.path.join(dd, "character_info.csv"), encoding="utf-8")):
+        al = r["Aliases"]
+        try: al = ast.literal_eval(al)
+        except Exception: al = [al]
+        names = {norm(r["Main Name"])} | {norm(a) for a in al}
+        for a in names: cid[a].add(r["Character ID"])
+        full.append((r["Character ID"], names))
+    extra = collections.defaultdict(set)
+    for c, names in full:
+        for a in names:
+            w = [x for x in a.split() if x not in ("mr", "mrs", "miss", "ms", "dr", "lady", "sir", "lord", "colonel", "captain", "the", "m", "madame", "monsieur", "mademoiselle", "mlle")]
+            if len(w) >= 2: extra[w[0]].add(c); extra[w[-1]].add(c)
+    for a, cs in extra.items():
+        if len(cs) == 1 and a not in cid: cid[a] = set(cs)
+    TITLES = ("mr", "mrs", "miss", "ms", "dr", "lady", "sir", "lord", "colonel", "captain", "the", "m", "madame", "monsieur", "mademoiselle", "mlle")
+    def resolve(name):                                      # a fuller name than the corpus lists ("Elizabeth Bennet" for its "Elizabeth"): by its first name, else its surname
+        k = norm(name)
+        if k in cid: return cid[k]
+        w = [x for x in k.split() if x not in TITLES]
+        if len(w) >= 2 and k.split()[0] not in TITLES: return cid.get(w[0]) or cid.get(w[-1]) or set()
+        return cid.get(w[-1], set()) if w else set()
+    starts = [a for a, l in S]; n = hit = right = 0; wrong = collections.Counter(); missed = []
+    for r in csv.DictReader(open(os.path.join(dd, "quotation_info.csv"), encoding="utf-8")):
+        spans = ast.literal_eval(r["quoteByteSpans"]); got = collections.Counter(); inside = False
+        for a, b in spans:
+            i = max(0, bisect.bisect_right(starts, a) - 1)
+            while i < len(S) and S[i][0] < b:
+                ov = min(b, S[i][0] + S[i][1]) - max(a, S[i][0])
+                if ov > 0 and i in read: inside = True
+                if ov > 0 and i in who: got[who[i]] += ov
+                i += 1
+        if not inside or norm(r["speaker"]).strip("_") == "unknowable": continue      # the corpus itself could not say who speaks
+        n += 1
+        if not got: missed.append(r["quoteText"][:60].replace("\n", " ")); continue
+        pred = got.most_common(1)[0][0]; hit += 1; gold = cid.get(norm(r["speaker"]), {"?" + r["speaker"]}); ok = bool(resolve(pred) & gold)
+        if ok: right += 1
+        else: wrong[(pred, r["speaker"])] += 1
+    if not quiet:
+        print(f"{nov:28s} sheets {book['sheets']}  quotations {n:5d}  given a speaker {hit / max(1, n):6.1%}  of those right {right / max(1, hit):6.1%}  right of all {right / max(1, n):6.1%}")
+        if bad: print("  faults:", bad)
+        if os.environ.get("EV"): print("  wrong:", wrong.most_common(14)); print("  missed:", missed[:8])
+    return n, hit, right, wrong
+TITLE = r"(?:Mr|Mrs|Miss|Ms|Dr|Lady|Sir|Lord|Captain|Capt|Colonel|Col|General|Major|Aunt|Uncle|Madame|Mme|Monsieur|M|Mademoiselle|Mlle|Father|Mother|Sister|Brother|Professor|Prof|Inspector|Count|Countess|Baron|Prince|Princess|King|Queen|Saint|St|Rev|Don|Donna|Old|Young|Little)"
+MALE = {"Mr", "Sir", "Lord", "Captain", "Capt", "Colonel", "Col", "General", "Major", "Uncle", "Monsieur", "M", "Father", "Brother", "Count", "Baron", "Prince", "King", "Don"}
+FEMALE = {"Mrs", "Miss", "Ms", "Lady", "Aunt", "Madame", "Mme", "Mademoiselle", "Mlle", "Mother", "Sister", "Countess", "Princess", "Queen", "Donna"}
+PARTICLE = {"de", "du", "la", "le", "von", "van", "der", "da", "di"}
+def join_names(cnt, by_hand=None, spelling_only=False):
+    """one person, one name across the sheets of a book: {name as read: name kept}. The rules join little, since families share names
+    ("Mr. Peggotty", "Ham Peggotty" and "Peggotty" are three people): the same name written two ways, a lone first name into the one fuller
+    name that begins with it ("Agnes" into "Agnes Wickfield"), and a lone surname into the one fuller name that ends with it when nobody
+    else bears it. The rest is settled by a reader who knows the book, in <dir>/names.json {name as read: name kept}; by_hand wins."""
+    names = sorted(cnt, key=lambda n: (-cnt[n], n)); par = {n: n for n in names}
+    def find(n):
+        while par[n] != n: par[n] = par[par[n]]; n = par[n]
+        return n
+    def parts(n):
+        m = re.match(r"^(" + TITLE + r")\.?\s+(.*)$", n); t, b = (m.group(1), m.group(2)) if m else (None, n); return t, tuple(norm(b).split())
+    P = {n: parts(n) for n in names}; proper = [n for n in names if n[:1].isupper() and " and " not in n]
+    for n in proper:
+        for m in proper:
+            if m != n and norm(m) == norm(n): par[find(m)] = find(n)
+    # a name with a small word in it is a description ("Mary the mother of Jesus", "Jonathan the son of Abiathar"), not a first name and
+    # a family name: nothing is joined into it, or "Jesus" would become his mother. A book of many books (scripture) joins spellings only.
+    proper = [] if spelling_only else [n for n in proper if all(w[:1].isupper() or w in PARTICLE for w in n.split())]
+    for n in proper:
+        t, w = P[n]
+        if t or len(w) != 1: continue
+        first = {find(m) for m in proper if find(m) != find(n) and not P[m][0] and len(P[m][1]) >= 2 and P[m][1][0] == w[0]}
+        last = {find(m) for m in proper if find(m) != find(n) and len(P[m][1]) >= 1 and P[m][1][-1] == w[0] and (P[m][0] or len(P[m][1]) >= 2)}
+        if len(first) == 1 and not last: par[find(n)] = find(first.pop())
+        elif len(last) == 1 and not first: par[find(n)] = find(last.pop())
+    for n in proper:                                        # "Lady Catherine" into the one longer name that begins with it
+        longer = {find(m) for m in proper if find(m) != find(n) and norm(m).startswith(norm(n) + " ")}
+        if len(norm(n).split()) >= 2 and len(longer) == 1: par[find(n)] = find(longer.pop())
+    groups = collections.defaultdict(list)
+    for n in names: groups[find(n)].append(n)
+    out = {}
+    for g, ms in groups.items():
+        keep = max(ms, key=lambda n: (len(P[n][1]) + (1 if P[n][0] else 0) >= 2, cnt[n], len(n)))
+        for m in ms: out[m] = keep
+    for a, b in (by_hand or {}).items():
+        for m in list(out):
+            if out[m] == a or m == a: out[m] = b
+    return out
+def b36(n):
+    d = "0123456789abcdefghijklmnopqrstuvwxyz"; o = ""
+    while True:
+        n, r = divmod(n, 36); o = d[r] + o
+        if not n: return o
+def pack(ix):
+    """rising sentence numbers as gaps in base 36; a run of sentences one after another is its first gap, "~", and how many follow"""
+    out = []; prev = 0; i = 0; ix = sorted(set(ix))
+    while i < len(ix):
+        j = i
+        while j + 1 < len(ix) and ix[j + 1] == ix[j] + 1: j += 1
+        out.append(b36(ix[i] - prev) + ("~" + b36(j - i) if j > i else "")); prev = ix[j]; i = j + 1
+    return ",".join(out)
+def book_lines(d):
+    """the layer's lines for one read book: every speaker, then every base voice"""
+    book = json.load(open(os.path.join(d, "book.json"))); hand = {}
+    if os.path.exists(os.path.join(d, "names.json")): hand = json.load(open(os.path.join(d, "names.json")))
+    cnt = collections.Counter()
+    for a, b, nm, q in book["runs"]: cnt[nm] += b - a + 1
+    keep = join_names(cnt, hand, book["meta"].get("genre") == "scripture"); who = collections.defaultdict(list); sure = collections.defaultdict(list); sort = collections.defaultdict(collections.Counter); said = set()
+    for a, b, nm, q in book["runs"]:
+        k = keep[nm]; who[k] += range(a, b + 1); said.update(range(a, b + 1))
+        if not q: sure[k] += range(a, b + 1)
+        if nm in book["cast"]: sort[k][tuple(book["cast"][nm])] += b - a + 1
+    L = []
+    for k in sorted(who, key=lambda k: -len(who[k])):
+        so, how = sort[k].most_common(1)[0][0] if sort[k] else ("character", ""); L.append("\t".join([book["key"], k, pack(who[k]), pack(sure[k]), so, how]))
+    base = collections.defaultdict(list)
+    for a, b, nm, so in book["base"]: base[(hand.get(nm, nm), so)] += [i for i in range(a, b + 1) if i not in said]
+    for (nm, so), ix in sorted(base.items(), key=lambda x: -len(x[1])):
+        if ix: L.append("\t".join([book["key"], nm, pack(ix), pack(ix), so, "base"]))
+    return book, L
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "sheets":
+        works, books, k, out = sys.argv[2:6]; size = int(sys.argv[6]) if len(sys.argv) > 6 else SIZE
+        meta = next(b for b in json.load(open(books)) if b["id"] == k); S, H = works_units(works, k); ix = make_sheets(works_text(works, k), S, meta, out, size, k, H)
+        print(k, meta["title"], len(ix), "sheets", [s["n"] for s in ix][:12])
+    elif cmd == "pdnc-sheets":
+        pd, nov, out = sys.argv[2:5]; size = int(sys.argv[5]) if len(sys.argv) > 5 else SIZE; import csv
+        t = open(os.path.join(pd, "data", nov, "novel_text.txt"), encoding="utf-8").read()
+        row = next((r for r in csv.DictReader(open(os.path.join(pd, "PDNC-Novel-Index.csv"), encoding="utf-8")) if nov in r.values()), {})
+        au = next((r for r in csv.DictReader(open(os.path.join(pd, "PDNC-Author-Index.csv"), encoding="utf-8")) if r.get("Author Code") == row.get("Author Code")), {})
+        meta = {"title": row.get("Novel Title") or re.sub(r"(?<=[a-z])(?=[A-Z])", " ", nov), "author": ((au.get("Given Name(s)") or "").strip() + " " + (au.get("Surname(s)") or "").strip()).strip(), "genre": "novel"}
+        ix = make_sheets(t, split_units(t), meta, out, size, nov); print(nov, meta, len(ix), "sheets", [s["n"] for s in ix][:12])
+    elif cmd == "gather":
+        book, bad = gather(sys.argv[2]); json.dump(book, open(os.path.join(sys.argv[2], "book.json"), "w"), ensure_ascii=False)
+        said = sum(r[1] - r[0] + 1 for r in book["runs"]); print(book["key"], "sheets read", len(book["sheets"]), "of", book["of"], "· sentences with speech", said, "· speakers", len(book["cast"]), "· faults", bad or "none")
+    elif cmd == "pdnc-score":
+        only = set(int(x) for x in sys.argv[5].split(",")) if len(sys.argv) > 5 else None; pdnc_score(sys.argv[2], sys.argv[3], sys.argv[4], only)
+    elif cmd == "names":
+        book, bad = gather(sys.argv[2]); cnt = collections.Counter()
+        for a, b, nm, q in book["runs"]: cnt[nm] += b - a + 1
+        keep = join_names(cnt, None, book["meta"].get("genre") == "scripture"); groups = collections.defaultdict(list)
+        for n, k in keep.items(): groups[k].append(n)
+        for k in sorted(groups, key=lambda k: -sum(cnt[n] for n in groups[k])): print("%5d  %s%s" % (sum(cnt[n] for n in groups[k]), k, ("   <- " + ", ".join("%s %d" % (n, cnt[n]) for n in groups[k] if n != k)) if len(groups[k]) > 1 else ""))
+    elif cmd == "layer":
+        reads, old, new = sys.argv[2:5]; O = gzip.open(old, "rt", encoding="utf-8").read().split("\n"); read = {}; faults = {}
+        for k in sorted(os.listdir(reads)):
+            d = os.path.join(reads, k)
+            if not os.path.exists(os.path.join(d, "index.json")): continue
+            book, bad = gather(d)
+            if bad or len(book["sheets"]) < book["of"]: faults[k] = bad or "sheets read %d of %d" % (len(book["sheets"]), book["of"]); continue
+            json.dump(book, open(os.path.join(d, "book.json"), "w"), ensure_ascii=False); read[k] = book_lines(d)[1]
+        rest = [ln for ln in O[1:] if ln and ln.split("\t")[0] not in read]; head = json.loads(O[0])
+        kept = {ln.split("\t")[0] for ln in rest}
+        head.update({"v": 3, "read": sorted(set(read) | (set(head.get("read", [])) & kept)), "runs": "a gap may carry ~n: that sentence and the n after it",
+                     "cols": "book, name, sentences, the sure ones, sort of voice, how (told, quoted, or base: the voice that tells)",
+                     "sure": "read books: the reader had no doubt; other books: the text names the speaker there"})
+        with gzip.open(new, "wt", encoding="utf-8", compresslevel=9) as f: f.write(json.dumps(head) + "\n" + "\n".join(l for k in sorted(read) for l in read[k]) + "\n" + "\n".join(rest) + "\n")
+        print(len(head["read"]), "read books in the layer ·", len(read), "books read ·", sum(len(v) for v in read.values()), "voice lines ·", len(rest), "lines kept from the rules · not ready:", faults or "none")
+    elif cmd == "stops":
+        # the one fault the readers were caught in: a long speech cut short (the Sermon on the Mount stopped a chapter early). Every long
+        # speech that is followed by a long stretch with no speech is listed with the two sentences after it, for a person to read.
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); who = {}
+        ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; show = lambda u: re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:110] if u < len(S) else ""
+        for a, b, nm, q in book["runs"]:
+            for i in range(a, b + 1): who[i] = nm
+        i = 0; n = len(S); found = 0
+        while i < n:
+            if i not in who: i += 1; continue
+            j = i
+            while j + 1 < n and who.get(j + 1) == who[i]: j += 1
+            g = j + 1
+            while g < n and g not in who: g += 1
+            if j - i + 1 >= 12 and g - j - 1 >= 5:
+                sh = next(s for s in ix if s["first"] <= j < s["first"] + s["n"]); found += 1
+                print("sheet %d sentence %d · %s · %d sentences, then %d unspoken · %s || %s" % (sh["sheet"], j - sh["first"] + 2, who[i], j - i + 1, g - j - 1, show(j + 1), show(j + 2)))
+            i = j + 1
+        print(book["key"], found, "places to read")
+    elif cmd == "quotes":
+        import bisect
+        works, reads, places = sys.argv[2:5]; Q = collections.defaultdict(list); n = same = 0; diff = []
+        for q in json.load(open(places)): Q[q["key"]].append(q)
+        for k in sorted(os.listdir(reads)):
+            d = os.path.join(reads, k)
+            if k not in Q or not os.path.exists(os.path.join(d, "index.json")): continue
+            book, bad = gather(d); S, H = works_units(works, k); starts = [a for a, l in S]; who = {}; read = set()
+            for a, b, nm, so in book["base"]:
+                for i in range(a, b + 1): who[i] = nm; read.add(i)
+            for a, b, nm, q in book["runs"]:
+                for i in range(a, b + 1): who[i] = nm
+            for q in Q[k]:
+                i = max(0, bisect.bisect_right(starts, q["a"]) - 1); got = collections.Counter()
+                while i < len(S) and S[i][0] < q["b"]:
+                    ov = min(q["b"], S[i][0] + S[i][1]) - max(q["a"], S[i][0])
+                    if ov > 0 and i in read: got[who[i]] += ov
+                    i += 1
+                if not got or q["sure"] == "unsure": continue
+                n += 1; pred = got.most_common(1)[0][0]; x, y = norm(pred), norm(q["who"]); ok = x == y or x.split()[-1] == y.split()[-1] or x.split()[0] == y.split()[0]
+                same += ok
+                if not ok: diff.append((k, q["uid"], "sheet: " + pred, "quote: " + q["who"]))
+        print("quotes of the feed inside the sheets read:", n, "· same voice:", same); [print("  ", x) for x in diff]

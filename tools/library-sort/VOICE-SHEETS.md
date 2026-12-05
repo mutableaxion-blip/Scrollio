@@ -1,0 +1,121 @@
+# Reading a sheet: who speaks each sentence
+
+You read one stretch of a book, in order. A mark `⟨n⟩` stands before every sentence. You say whose voice each sentence is.
+The sorts of voice and the rules for names are those of VOICES.md. This page is all a sheet reader needs.
+
+This is a reading task. Read the sheet from its first line to `=== END OF THE SHEET ===`. Do not use a script, a search or a
+pattern to decide who speaks. The marks around speech differ from book to book: double marks, single marks, a dash, or none at all
+(the Bible, Malory, Joyce). Only reading tells who speaks.
+
+## How to work
+
+You are given two paths: the sheet to read and the answer file to write.
+
+1. Read the sheet to its end line. The Read tool returns only part of a long file in one call, so keep reading with the offset until
+   you have seen `=== END OF THE SHEET ===`. Read every line yourself. Do not hand the reading to anyone else.
+2. Work in passes so that nothing is skipped: read a few hundred lines, add the SPEECH lines for the sentences you have just read,
+   then read on. Start the answer file with the heading line `SPEECH` (Write tool) and add later lines with Bash
+   (`cat >> "answer file" <<'EOF2'` … `EOF2`). When the sheet is finished, add the BASE part and the CAST part at the end of the same
+   file. The parts may stand in the order SPEECH, BASE, CAST. Each heading appears once.
+3. Before you finish, check the file: every name under SPEECH has a line under CAST, the sentence numbers rise, and BASE covers 1 to
+   the last sentence of the sheet. A script may check the file's form. It may not decide who speaks.
+4. Reply as told under "What you send back".
+
+## The answer
+
+A plain text file with three parts, each under its own heading line.
+
+    BASE
+    1-412 | the narrator | narrator
+    SPEECH
+    3 | Mrs. Bennet
+    5-6 | Mr. Bennet
+    9 | Mrs. Bennet
+    14 | Mr. Darcy | ?
+    CAST
+    Mrs. Bennet | character
+    Mr. Bennet | character
+    Mr. Darcy | character
+
+### BASE: the voice that tells
+
+The voice a sentence has when nobody else is speaking in it. One line for each stretch: `first-last | who | sort`. The lines
+together cover every sentence of the sheet, from 1 to the last, with no gap.
+
+- A story: `the narrator | narrator`. A teller who is a person of the story: their name, `narrator` (`Ishmael | narrator`).
+- An essay, a treatise, a memoir, a letter, a sermon, a speech: the writer, as the sheet names them after "by:", `author`.
+- A textbook or a reference work: the book's title, `book`. A law, a charter, a constitution: the body that speaks, `body`.
+- A book of lyric poems: the poet, `poem`. A poem that tells a story: `the narrator | narrator`.
+- A play: the stage directions and headings belong to the playwright, `author`.
+- Scripture: by the book of scripture the sentences stand in (the headings show it). The telling of a gospel: the evangelist, `narrator`.
+  A letter: its writer, `author`. Psalms: `the Psalmist | poem`. Proverbs: `the Proverbs | saying`. Ecclesiastes: `the Preacher | author`.
+  A prophet in his own voice: the prophet, `author`. Books of history and law: `the narrator | narrator`.
+  Acts: `Luke | narrator`. Hebrews: `the writer to the Hebrews | author`. Each letter by the writer its heading names (`Jude`).
+- The base changes when the teller changes: a new book of the Bible, a new story with another teller, a diary or a letter that makes up a
+  chapter (`Jonathan Harker | narrator`), an essay by another hand, a translator's preface or footnotes (`editor`).
+- Title pages, contents and headings stay with the base around them.
+
+### SPEECH: every sentence that holds someone's words
+
+One line for each sentence, or run of sentences, in which someone other than the base voice speaks: `n | who` or `first-last | who`.
+A run is sentences next to each other, all by the same speaker.
+
+- Words spoken aloud, words thought and given as speech, a song sung, a prayer said.
+- A letter or a note given in the text or read out belongs to the one who wrote it, whoever reads it aloud.
+- A sentence that holds a speech and its tag (`"I will," said Anne.`) is the speaker's. A sentence that tells and then gives a
+  speech (`And Moses went up, and said unto the people, Fear not.`) is the speaker's when the speech is half of it or more.
+- A sentence of pure telling between two speeches is not listed. It stays with the base.
+- A long speech runs on until the page shows that it has ended: another speaker, a tag, or the telling taking up again. A sermon, a
+  letter or a tale told by a character often goes on for pages and across a chapter heading. Before you close a long run, read the
+  sentences after it and make sure the speaker has stopped. (The one fault found in the first whole book: a sermon closed a chapter early.)
+- A tag that the marks have cut off as a sentence of its own (`⟨46⟩'Where to?' ⟨47⟩I asked.`) is telling: it stays with the base.
+- Reported speech (`she said that she would go`) is not speech. Free indirect thought is not speech. Both stay with the base.
+- A speaker who quotes someone inside their own speech: the sentence is still the speaker's.
+- Two speakers in one sentence: the one with more of the words.
+- A writer who quotes another's words at length (a verse, a cited passage, an epigraph, a saying): the one quoted. If only a phrase of
+  a few words is quoted inside the writer's own sentence, it stays with the base.
+- A single word or a title in quotation marks is not speech.
+- A play: every speech goes to its speaker, the line with the speaker's name included. Stage directions on their own stay with the base.
+- A dialogue (Plato): every turn goes to its speaker.
+- Scripture: words said by a named speaker go to that speaker (`Jesus`, `the LORD`, `Moses`, `Job`). `Thus saith the LORD` and what
+  follows as God's words: `the LORD`. Every speech of God in the Bible is `the LORD`, also where the page says "God said". A psalm is the base voice, not speech, unless it gives words to someone else.
+- When you cannot settle who speaks, give your best answer and add `| ?` as a third field. Use it only for a real doubt.
+
+Do not skip. Every sentence of speech in the sheet is listed, to the last page. Do not sum up, do not sample.
+
+### CAST: every speaker once
+
+One line for each name used under SPEECH: `who | sort | how`.
+
+- `sort` is one of `character` `person` `narrator` `author` `poem` `personified` `body` `book` `saying` `editor` `other`.
+  An invented person, a god or a creature speaking in a story or a play: `character`. A real person whose words are told or quoted
+  (and every speaker of scripture, and Socrates in Plato): `person`. An idea given a voice: `personified`. A proverb or a saying that
+  belongs to nobody: `saying`, with `who` like `a proverb`. A book quoted as a book (`the Bible`, `the Koran`): `book`.
+  The teller of the story speaking aloud inside a scene (`"Call me Ishmael"` is telling, `"Aye," said I` is speech): their name, `character`.
+- `how` is empty for a character. `told` when the base voice reports what a real person said (Jesus in a gospel, Socrates in Plato).
+  `quoted` when the base voice brings in another's words as a quotation (Euripides in Seneca, a poet cited in an essay).
+
+## Names
+
+- One person, one spelling, through the whole sheet. Use the name the book mostly uses, made full enough that it cannot be mistaken:
+  `Elizabeth Bennet`, `Mr. Darcy`, `Mrs. Bennet`, `Sherlock Holmes`, `Father Zossima`. The line "NAMES THE BOOK USES MOST" shows spellings.
+- Two people who share a name are told apart: `Mr. Bennet` and `Mrs. Bennet`, `Catherine Earnshaw` and `Cathy Linton`,
+  `Tom Gradgrind` and `Mr. Gradgrind`. In scripture: `John the Baptist`, `John the apostle` (the evangelist who tells the gospel is the
+  base, `John`), `Judas Iscariot`, `Mary Magdalene`, `Mary the mother of Jesus`, `Mary of Bethany`, `Simon Peter` as `Peter`.
+- A family name alone is never enough when the book has two of the family: `Mr. Peggotty`, `Ham Peggotty` and `Peggotty` the nurse
+  are three people.
+- A translator or an editor whom the sheet does not name: `the translator`, `the editor`.
+- A speaker in a disguise or under another name keeps their own name.
+- A speaker the book never names: what the book calls them, with a small first letter: `the old man`, `a sailor`, `the landlady`.
+- People who speak together: `the crowd`, `the sisters`, `several voices`.
+- The pages under "BEFORE THIS SHEET" are there so that you know who is in the scene when the sheet opens. Do not answer for them.
+- Do not use what you remember of the book in place of the page. Memory may confirm a name the page leaves short.
+
+## What you send back
+
+Write the answer file where the task says. If you met anything wrong with the text itself while reading (a garbled or missing passage,
+a mark `⟨n⟩` that cuts a sentence in the wrong place, a heading that names the wrong book, the same passage twice, a translator's
+or editor's pages filed as the author's), write it in at most six lines to a notes file beside the answer: the answer's own name
+with `ans-` changed to `notes-`. Write no notes file when there is nothing to say.
+
+Then reply with one line only: `done: <SPEECH lines> speech lines, <speakers> speakers, <how many ?> unsure`.
