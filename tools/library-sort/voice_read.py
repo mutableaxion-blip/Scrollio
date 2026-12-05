@@ -458,6 +458,24 @@ if __name__ == "__main__":
             sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
             print("%d:%d · read as %s (%d-%d) · %s ¶ %s" % (sh["sheet"], u - o, nm, a - o, b - o, re.sub(r"\s+", " ", sent(u - 1))[-70:], re.sub(r"\s+", " ", sent(u))[:110]))
         print(book["key"], len(found), "shifts to read")
+    elif cmd == "quiet":
+        # the sixth fault of the reading: a sentence that opens with telling and ends in someone's words ("Poole answered, “Thank you,
+        # sir.”") left out of the speech, as if the telling at its head made the whole sentence the teller's. Listed are sentences no
+        # run holds where a word of saying stands next to a quotation mark. A name, a title or a word called something ("called “the
+        # Cruel”") is listed too and stays as it is; the rest are given to the one who speaks.
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        sent = lambda i: re.sub(r"\s+", " ", t[S[i][0]:S[i][0] + S[i][1]].strip())
+        held = set(); found = []
+        for a, b, nm, q in book["runs"]: held.update(range(a, b + 1))
+        SAY = r"(?:said|says|say|saying|cried|cries|asked|asks|answered|answers|replied|replies|exclaimed|shouted|whispered|called|muttered|added|spake|quoth|began|continued|repeated|remarked|declared)"
+        Q = re.compile(r"(?:\b" + SAY + r"\b[^\"“”‘’]{0,25}[\"“‘][^\"“”]{6,}|[\"“‘][^\"“”]{4,}[,!?—-][\"”’]\s*(?:\w+\s){0,3}" + SAY + r"\b)")
+        for i in range(len(S)):
+            if i in held or i in H: continue
+            if Q.search(sent(i)): found.append(i)
+        for u in found:
+            sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
+            print("%d:%d · %s" % (sh["sheet"], u - o, sent(u)[:220]))
+        print(book["key"], len(found), "quiet speech to read")
     elif cmd == "untell":
         # voice_read.py untell <sheets folder> 2:509 5:174 ...   takes those sentences (sheet:sentence) out of the speech runs of the answers
         d = sys.argv[2]; by = collections.defaultdict(set)

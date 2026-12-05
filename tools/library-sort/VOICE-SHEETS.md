@@ -91,7 +91,10 @@ A run is sentences next to each other, all by the same speaker.
 - A tag that the marks have cut off as a sentence of its own (`⟨46⟩'Where to?' ⟨47⟩I asked.`) is telling: it stays with the base.
 - Reported speech (`she said that she would go`) is not speech. Free indirect thought is not speech. Both stay with the base.
 - A speaker who quotes someone inside their own speech: the sentence is still the speaker's.
-- Two speakers in one sentence: the one with more of the words.
+- A sentence that holds someone's spoken words is speech, however much telling stands around them: `He turned to his partner, and
+  said, "Sir William's interruption has made me forget."` and `"Thank you, sir," said Poole, and taking up his candle, he led Mr.
+  Utterson back across the yard.` both go to the one who speaks. The telling is only the tag.
+- Two speakers' words in one sentence: the one with more of the words.
 - A writer who quotes another's words at length (a verse, a cited passage, an epigraph, a saying): the one quoted. If only a phrase of
   a few words is quoted inside the writer's own sentence, it stays with the base.
 - A single word or a title in quotation marks is not speech.
