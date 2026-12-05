@@ -442,6 +442,7 @@ if __name__ == "__main__":
             CLOSE = r'["”][\s_)\]]*$' if dbl else r"[’'][\s_)\]]*$"; OPEN = r'^[\s_(\[]*["“](?=[\w_¿¡.—-])' if dbl else r"^[\s_(\[]*[‘'](?=[\w_¿¡.—-])"; ANY = r'["“”]' if dbl else r"[‘’]|(?<!\w)'|'(?!\w)"
             for a, b, nm, q in book["runs"]:
                 if re.search(r"\b(crowd|voices|several|chorus|people|men|women|all|both|others|boys|girls|sailors|soldiers|guests)\b", nm): continue   # many speaking in turn under one name
+                if any(x <= a <= y and so == "poem" for x, y, _, so in book["base"]): continue   # verse: a speaker opens each stanza with fresh marks
                 for i in range(a, b):
                     x, y = sent(i), sent(i + 1)
                     if not (re.search(CLOSE, x) and re.search(OPEN, y)) or "\n\n" not in t[S[i][0] + S[i][1]:S[i + 1][0]]: continue

@@ -1,4 +1,4 @@
-// rounds 223-226: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-227: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -136,5 +136,26 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await who9('1260', 'pity'); ok('9C "No, sir, finish it now; I pity you" is Jane Eyre inside Mr. Rochester\'s tale (shifts)', v && v.who === 'Jane Eyre' && !v.base, v);
   v = await who9('102', 'fired'); ok('9D telling inside Roxy\'s tale is the narrator (tells)', v && v.who === 'the narrator' && v.base, v);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '76' })); ok('9E Huckleberry Finn is read (59 books); Jim is not joined to Jim Turner of the wreck', r.read.includes('76') && r.speakers.some(s => s.name === 'Jim') && r.speakers.find(s => s.name === 'Jim').n > 300 && (await at('76', 1519)).who === 'Jim Turner', r.speakers.slice(0, 6).map(s => s.name + ' ' + s.n));
+  // 10. the fifth tranche (23 books): maxims, lyric poems, memoirs, a long poem of the Buddha; and the faults its checks found
+  const S5 = {"18269": {"heart": 1767, "reed": 2163, "kill": 1856}, "3296": {"vanities": 1610}, "23684": {"urn": 758}, "12242": {"death": 614}, "8824": {"cloud": 214}, "8920": {"open": 4},
+    "1674": {"williams": 662}, "2428": {"study": 212}, "1041": {"summer": 64}, "9105": {"virtues": 368}, "2010": {"born": 16}, "6524": {"birds": 6}, "33670": {"ignorance": 896}};
+  const who10 = async (k, n) => at(k, S5[k][n]);
+  v = await who10('18269', 'heart'); ok('10a "The heart has its reasons" is Blaise Pascal, an author', v && v.who === 'Blaise Pascal' && v.sort === 'author' && v.base, v);
+  v = await who10('18269', 'reed'); ok('10b "Man is but a reed" is Blaise Pascal', v && v.who === 'Blaise Pascal', v);
+  v = await who10('18269', 'kill'); ok('10c "Why do you kill me?" is the man who is killed, not the lawgiver (shifts)', v && v.who === 'the man who is killed', v);
+  v = await who10('3296', 'vanities'); ok('10d "Dost thou cast us off?" is the old vanities speaking to Augustine', v && v.who === 'the old vanities' && !v.base, v);
+  v = await who10('23684', 'urn'); ok('10e the closing lines of the Grecian urn are John Keats, a poem', v && v.who === 'John Keats' && v.sort === 'poem' && v.base, v);
+  v = await who10('12242', 'death'); ok('10f "Because I could not stop for Death" is Emily Dickinson, a poem', v && v.who === 'Emily Dickinson' && v.sort === 'poem', v);
+  v = await who10('8824', 'cloud'); ok('10g "I wandered lonely as a Cloud" is William Wordsworth, a poem', v && v.who === 'William Wordsworth' && v.sort === 'poem', v);
+  v = await who10('8920', 'open'); ok('10h The Light of Asia is told by the narrator', v && v.who === 'the narrator' && v.base, v);
+  v = await who10('1674', 'williams'); ok('10i Mr. Williams the minister is not Peter her son (a short name joined wrongly)', v && v.who === 'Peter Williams', v);
+  v = await who10('2428', 'study'); ok('10j "The proper study of mankind is man" is Alexander Pope, a poem', v && v.who === 'Alexander Pope' && v.sort === 'poem', v);
+  v = await who10('1041', 'summer'); ok('10k "Shall I compare thee to a summer\'s day?" is William Shakespeare, a poem', v && v.who === 'William Shakespeare' && v.sort === 'poem', v);
+  v = await who10('9105', 'virtues'); ok('10l "Our virtues are most frequently but vices disguised" is La Rochefoucauld', v && /La Rochefoucauld/.test(v.who) && v.base, v);
+  v = await who10('2010', 'born'); ok('10m "I was born at Shrewsbury" is Charles Darwin, an author', v && v.who === 'Charles Darwin' && v.sort === 'author', v);
+  v = await who10('6524', 'birds'); ok('10n "Stray birds of summer" is Rabindranath Tagore, a poem', v && v.who === 'Rabindranath Tagore' && v.sort === 'poem', v);
+  v = await who10('33670', 'ignorance'); ok('10o "Nothing is more terrible than ignorance in action" is Goethe', v && v.who === 'Goethe', v);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '1674' })); ok('10p Isabella and Sojourner Truth are one speaker; her son Peter is not the minister', r.read.includes('1674') && !r.speakers.some(s => s.name === 'Isabella') && r.speakers.some(s => s.name === 'Peter') && r.speakers.some(s => s.name === 'Peter Williams'), r.speakers.slice(0, 8).map(s => s.name + ' ' + s.n));
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '8920' })); ok('10q Siddartha and the Buddha are one speaker', !r.speakers.some(s => s.name === 'Siddartha') && r.speakers.some(s => s.name === 'Buddha'), r.speakers.slice(0, 6).map(s => s.name + ' ' + s.n));
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();
