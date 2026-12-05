@@ -52,7 +52,7 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   t = await top('1497'); ok('4h The Republic: Socrates speaks most and also tells; the introduction is the translator\'s', t.by['Socrates'].n > 3000 && t.by['Socrates'].sort && t.by['the translator'] && t.by['the translator'].base && t.by['the translator'].sort === 'editor' && t.by['Glaucon'].n > 1000, [t.by['Socrates'], t.by['the translator']]);
   t = await top('se-seneca-letters'); ok('4i Seneca\'s letters: Seneca is the voice that tells, an author; those he quotes are marked quoted', t.r.speakers.some(s => s.base && s.name === 'Seneca' && s.sort === 'author') && t.by['Virgil'] && t.by['Virgil'].how === 'quoted' && t.by['Attalus'], [t.by['Virgil'], t.by['Attalus']]);
   // 5. a book the readers have not reached keeps its rule-made lines
-  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2701' })); ok('5a Moby-Dick still has its rule-made speakers, not marked read', r.speakers.length > 3 && !r.read.length && r.speakers.every(s => !s.read), r.speakers.slice(0, 3));
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2600' })); ok('5a War and Peace, not read yet, still has its rule-made speakers', r.speakers.length > 3 && !r.read.length && r.speakers.every(s => !s.read), r.speakers.slice(0, 3));
   v = await at('2701', 5); ok('5b a sentence nobody is known to speak answers null or a voice, without error', v === null || typeof v.who === 'string', v);
   // 7. the second tranche of read books (18): scriptures, parables, novels inside a frame
   const S2 = {"219": {"horror": 2108, "also": 44}, "84": {"adam": 1368, "walton": 8}, "514": {"christmas": 12}, "45": {"tomorrow": 4014, "lynde": 6}, "58585": {"children": 156}, "2388": {"grief": 98}, "3330": {"learn": 11}, "2800": {"say": 5068}, "124": {"famous": 5279}};
@@ -73,7 +73,7 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await at('124', S2['124'].famous); ok('7o "Let us now praise famous men" is Ben Sira, an author', v && v.who === 'Ben Sira' && v.sort === 'author' && v.base, v);
   t = await top('3283'); ok('7p the Upanishads: the verses and the commentary are two telling voices', t.r.speakers.some(s => s.base && s.name === 'the Upanishads' && s.n > 100) && t.r.speakers.some(s => s.base && s.name === 'Swami Paramananda' && s.sort === 'editor' && s.n > 400), t.r.speakers.filter(s => s.base));
   t = await top('2017'); ok('7q the Dhammapada tells itself, a saying', t.r.speakers.some(s => s.base && s.name === 'the Dhammapada' && s.sort === 'saying'), t.r.speakers);
-  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2701' })); ok('7r 27 books are read', (await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '84' }))).read.includes('84') && !r.read.length, r.read);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2600' })); ok('7r 27 books are read', (await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '84' }))).read.includes('84') && !r.read.length, r.read);
   ok('6 no page errors', errs.length === 0, errs);
   // 8. the third tranche (14 books): novels, a play, sayings; and the faults the new checks found (turns, tells)
   const S3 = {"1400": {"name": 1}, "1260": {"bird": 4766, "reader": 9384}, "158": {"first": 4}, "174": {"temptation": 487, "preface": 4}, "1661": {"observe": 68, "woman": 15}, "2097": {"impossible": 956},
