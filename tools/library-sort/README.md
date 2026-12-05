@@ -149,7 +149,8 @@ The reading also found eight quotes that are a translator's or an editor's own w
     python3 -I voice_read.py stops <works> <dir>                          # long speeches that stop before a long unspoken stretch
     python3 -I voice_read.py seams <works> <dir>                          # sheet seams where the telling voice changes
     python3 -I voice_read.py quotes <works> <reads dir> <places.json>     # against the feed's quote voices (voices.js places)
-    python3 -I voice_read.py layer <reads dir> <old layer> <new layer>    # write library-speakers.units.gzt
+    python3 -I voice_read.py keep <reads dir> voice-reads                 # every finished reading as voice-reads/<key>.json.gz
+    python3 -I voice_read.py layer voice-reads <old layer> <new layer>    # write library-speakers.units.gzt from the kept readings
     python3 -I voice_read.py pdnc-sheets | pdnc-score …                   # the same for a novel of the gold corpus
 
 Measured against hand-marked speakers (Project Dialogism Novel Corpus, CC BY 4.0), speeches whose speaker the corpus could name:
@@ -172,7 +173,20 @@ Faults found in the reading itself, and what guards against them:
   nothing is joined into it. A scripture joins spellings only. `<dir>/names.json` settles the rest by hand.
 - Two readers of one book naming the telling voice differently (The Gospel of Buddha: "the narrator" on one sheet, the compiler on
   the next). `seams` lists every sheet seam where the telling voice changes, and the book's telling voices with their counts.
+- A commentary printed between the verses given to the scripture (the Upanishads: 505 sentences of Swami Paramananda's). The rulebook
+  now asks for a stretch for each; `quotes` showed it, because the feed's own reading of one quote named the commentator.
+- A tale inside a frame read two ways (Heart of Darkness: Marlow as a speaker on one sheet, as the teller on the next). `seams` showed
+  it; the rulebook now says the teller of a long tale is the telling voice.
+- A scripture's own voice named four ways by eight readers (the Koran: "the Koran", "The Koran", "God", and "SAY:" as Muhammad's).
+  The rulebook now names it. In `names.json` a name kept as `=X` is X, and where X tells that very sentence it is no speech at all.
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
+
+Read so far (27 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
+d'Arthur, The Iliad, The Republic, Seneca's letters) and the eighteen of round 224 (The Prophet, The Koran, The Dhammapada, The Gospel
+of Buddha, the Apocrypha, The Analects, The Upanishads, Jesus the Son of Man, the Bhagavad Gita, The Madman, The Forerunner, Heart of
+Darkness, Frankenstein, Tao Te Ching, the Yoga Sutras, Hebraic Literature, Little Women, Anne of Green Gables). In the eighteen the
+sentences with speech went from 11,251 to 26,966. Of the feed's 413 quotes that lie in them, the two readings named the same voice
+for 377 before the names and telling voices were settled by hand and for 410 after.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.

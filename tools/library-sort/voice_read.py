@@ -7,6 +7,7 @@
 #   python3 -I voice_read.py names <dir>                                       the names a book's readers used, and which the rules join
 #   python3 -I voice_read.py stops <works> <dir>                               long speeches that stop before a long unspoken stretch: read each one
 #   python3 -I voice_read.py seams <works> <dir>                               sheet seams where the telling voice changes: read each one
+#   python3 -I voice_read.py keep <reads dir> <out dir>                        every finished reading as <out dir>/<key>.json.gz
 #   python3 -I voice_read.py layer <reads dir> <old layer> <new layer>         write works/library-speakers.units.gzt: read books from <reads dir>/<key>/, the rest as they were
 # A sheet is a stretch of the book with a mark ⟨n⟩ before every sentence, the last pages before it for context, the headings it stands
 # under and the names the book uses most. A reader answers in three parts (see VOICE-SHEETS.md): BASE, the voice that tells each stretch;
@@ -244,25 +245,36 @@ def pack(ix):
         while j + 1 < len(ix) and ix[j + 1] == ix[j] + 1: j += 1
         out.append(b36(ix[i] - prev) + ("~" + b36(j - i) if j > i else "")); prev = ix[j]; i = j + 1
     return ",".join(out)
-def book_lines(d):
-    """the layer's lines for one read book: every speaker, then every base voice"""
-    book = json.load(open(os.path.join(d, "book.json"))); hand = {}
-    if os.path.exists(os.path.join(d, "names.json")): hand = json.load(open(os.path.join(d, "names.json")))
-    cnt = collections.Counter()
+def load_read(p):
+    """a finished reading: a sheets folder (index.json, answers, names.json) or a kept file <key>.json.gz -> (book, faults)"""
+    if p.endswith(".json.gz"): return json.load(gzip.open(p, "rt", encoding="utf-8")), None
+    if not os.path.exists(os.path.join(p, "index.json")): return None, None
+    book, bad = gather(p)
+    if bad or len(book["sheets"]) < book["of"]: return None, bad or "sheets read %d of %d" % (len(book["sheets"]), book["of"])
+    book["names"] = json.load(open(os.path.join(p, "names.json"))) if os.path.exists(os.path.join(p, "names.json")) else {}
+    return book, None
+def book_lines(book):
+    """the layer's lines for one read book: every speaker, then every base voice. names.json may keep a name as "=X": it is X, and where
+    X is the voice that tells that very sentence the sentence is no speech at all ("SAY:" in the Koran, read as Muhammad's by some)."""
+    hand = dict(book.get("names") or {}); fold = {n for n, k in hand.items() if k.startswith("=")}; hand = {n: k.lstrip("=") for n, k in hand.items()}
+    cnt = collections.Counter(); tells = {}
+    for a, b, nm, so in book["base"]:
+        for i in range(a, b + 1): tells[i] = hand.get(nm, nm)
     for a, b, nm, q in book["runs"]: cnt[nm] += b - a + 1
     keep = join_names(cnt, hand, book["meta"].get("genre") == "scripture"); who = collections.defaultdict(list); sure = collections.defaultdict(list); sort = collections.defaultdict(collections.Counter); said = set()
     for a, b, nm, q in book["runs"]:
-        k = keep[nm]; who[k] += range(a, b + 1); said.update(range(a, b + 1))
-        if not q: sure[k] += range(a, b + 1)
-        if nm in book["cast"]: sort[k][tuple(book["cast"][nm])] += b - a + 1
+        k = keep[nm]; ix = [i for i in range(a, b + 1) if not (nm in fold and tells.get(i) == k)]; who[k] += ix; said.update(ix)
+        if not q: sure[k] += ix
+        if nm in book["cast"]: sort[k][tuple(book["cast"][nm])] += len(ix)
     L = []
     for k in sorted(who, key=lambda k: -len(who[k])):
+        if not who[k]: continue
         so, how = sort[k].most_common(1)[0][0] if sort[k] else ("character", ""); L.append("\t".join([book["key"], k, pack(who[k]), pack(sure[k]), so, how]))
     base = collections.defaultdict(list)
     for a, b, nm, so in book["base"]: base[(hand.get(nm, nm), so)] += [i for i in range(a, b + 1) if i not in said]
     for (nm, so), ix in sorted(base.items(), key=lambda x: -len(x[1])):
         if ix: L.append("\t".join([book["key"], nm, pack(ix), pack(ix), so, "base"]))
-    return book, L
+    return L
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "sheets":
@@ -290,11 +302,9 @@ if __name__ == "__main__":
     elif cmd == "layer":
         reads, old, new = sys.argv[2:5]; O = gzip.open(old, "rt", encoding="utf-8").read().split("\n"); read = {}; faults = {}
         for k in sorted(os.listdir(reads)):
-            d = os.path.join(reads, k)
-            if not os.path.exists(os.path.join(d, "index.json")): continue
-            book, bad = gather(d)
-            if bad or len(book["sheets"]) < book["of"]: faults[k] = bad or "sheets read %d of %d" % (len(book["sheets"]), book["of"]); continue
-            json.dump(book, open(os.path.join(d, "book.json"), "w"), ensure_ascii=False); read[k] = book_lines(d)[1]
+            book, bad = load_read(os.path.join(reads, k))
+            if bad: faults[k] = bad
+            if book: read[book["key"]] = book_lines(book)
         rest = [ln for ln in O[1:] if ln and ln.split("\t")[0] not in read]; head = json.loads(O[0])
         kept = {ln.split("\t")[0] for ln in rest}
         head.update({"v": 3, "read": sorted(set(read) | (set(head.get("read", [])) & kept)), "runs": "a gap may carry ~n: that sentence and the n after it",
@@ -302,6 +312,16 @@ if __name__ == "__main__":
                      "sure": "read books: the reader had no doubt; other books: the text names the speaker there"})
         with gzip.open(new, "wt", encoding="utf-8", compresslevel=9) as f: f.write(json.dumps(head) + "\n" + "\n".join(l for k in sorted(read) for l in read[k]) + "\n" + "\n".join(rest) + "\n")
         print(len(head["read"]), "read books in the layer ·", len(read), "books read ·", sum(len(v) for v in read.values()), "voice lines ·", len(rest), "lines kept from the rules · not ready:", faults or "none")
+    elif cmd == "keep":
+        # every finished reading of <reads dir> as one file <out dir>/<key>.json.gz, the hand-settled names with it; `layer` reads these too
+        reads, out = sys.argv[2:4]; n = 0
+        for k in sorted(os.listdir(reads)):
+            book, bad = load_read(os.path.join(reads, k))
+            if bad: print("not ready:", k, str(bad)[:200])
+            if book:
+                book.pop("of", None); n += 1
+                with gzip.open(os.path.join(out, book["key"] + ".json.gz"), "wt", encoding="utf-8", compresslevel=9) as f: json.dump(book, f, ensure_ascii=False, separators=(",", ":"))
+        print(n, "readings kept in", out)
     elif cmd == "stops":
         # the one fault the readers were caught in: a long speech cut short (the Sermon on the Mount stopped a chapter early). Every long
         # speech that is followed by a long stretch with no speech is listed with the two sentences after it, for a person to read.
@@ -344,10 +364,11 @@ if __name__ == "__main__":
             d = os.path.join(reads, k)
             if k not in Q or not os.path.exists(os.path.join(d, "index.json")): continue
             book, bad = gather(d); S, H = works_units(works, k); starts = [a for a, l in S]; who = {}; read = set()
+            hand = {n: x.lstrip("=") for n, x in json.load(open(os.path.join(d, "names.json"))).items()} if os.path.exists(os.path.join(d, "names.json")) else {}
             for a, b, nm, so in book["base"]:
-                for i in range(a, b + 1): who[i] = nm; read.add(i)
+                for i in range(a, b + 1): who[i] = hand.get(nm, nm); read.add(i)
             for a, b, nm, q in book["runs"]:
-                for i in range(a, b + 1): who[i] = nm
+                for i in range(a, b + 1): who[i] = hand.get(nm, nm)
             for q in Q[k]:
                 i = max(0, bisect.bisect_right(starts, q["a"]) - 1); got = collections.Counter()
                 while i < len(S) and S[i][0] < q["b"]:

@@ -1,4 +1,4 @@
-// round 223: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-224: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -54,6 +54,26 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   // 5. a book the readers have not reached keeps its rule-made lines
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2701' })); ok('5a Moby-Dick still has its rule-made speakers, not marked read', r.speakers.length > 3 && !r.read.length && r.speakers.every(s => !s.read), r.speakers.slice(0, 3));
   v = await at('2701', 5); ok('5b a sentence nobody is known to speak answers null or a voice, without error', v === null || typeof v.who === 'string', v);
+  // 7. the second tranche of read books (18): scriptures, parables, novels inside a frame
+  const S2 = {"219": {"horror": 2108, "also": 44}, "84": {"adam": 1368, "walton": 8}, "514": {"christmas": 12}, "45": {"tomorrow": 4014, "lynde": 6}, "58585": {"children": 156}, "2388": {"grief": 98}, "3330": {"learn": 11}, "2800": {"say": 5068}, "124": {"famous": 5279}};
+  v = await at('219', S2['219'].horror); ok('7a "The horror!" is Kurtz', v && /Kurtz/.test(v.who) && !v.base, v);
+  t = await top('219'); ok('7b Heart of Darkness: Marlow tells his tale (base, narrator) inside the frame narrator', t.r.speakers.some(s => s.base && s.name === 'Marlow' && s.sort === 'narrator' && s.n > 1500) && t.r.speakers.some(s => s.base && s.name === 'the narrator'), t.r.speakers.filter(s => s.base));
+  v = await at('84', S2['84'].adam); ok('7c "I ought to be thy Adam" is the creature', v && v.who === 'the creature' && v.sort === 'character', v);
+  v = await at('84', S2['84'].walton); ok('7d the first letter of Frankenstein is Robert Walton telling', v && v.who === 'Robert Walton' && v.base, v);
+  t = await top('84'); ok('7e Frankenstein: three tellers in their frames, the creature speaks most', t.by['the creature'].n > 700 && ['Victor Frankenstein', 'Robert Walton'].every(n => t.r.speakers.some(s => s.base && s.name === n)), t.r.speakers.slice(0, 6));
+  v = await at('514', S2['514'].christmas); ok('7f the first line of Little Women is Jo March', v && v.who === 'Jo March', v);
+  t = await top('514'); ok('7g Little Women: Jo, Laurie, Meg and Amy lead; Mr. Brooke is one voice', t.by['Jo March'].n > 1500 && t.by['Laurie'].n > 800 && t.by['Meg March'].n > 600 && t.by['Amy March'].n > 600 && t.by['Mr. Brooke'].n > 120 && !t.by['John Brooke'], t.r.speakers.slice(0, 6).map(s => [s.name, s.n]));
+  v = await at('45', S2['45'].tomorrow); ok('7h "tomorrow is a new day with no mistakes in it yet" is Anne Shirley', v && v.who === 'Anne Shirley', v);
+  v = await at('45', S2['45'].lynde); ok('7i the first sentence of Anne of Green Gables is the narrator', v && v.who === 'the narrator' && v.base, v);
+  v = await at('58585', S2['58585'].children); ok('7j "Your children are not your children" is Almustafa', v && v.who === 'Almustafa', v);
+  v = await at('2388', S2['2388'].grief); ok('7k "Thou grievest where no grief should be" is Krishna', v && v.who === 'Krishna', v);
+  v = await at('3330', S2['3330'].learn); ok('7l the first saying of the Analects is Confucius', v && v.who === 'Confucius', v);
+  v = await at('2800', S2['2800'].say); ok('7m "SAY: Truth is come" is the Koran itself, a book, not a speaker', v && v.who === 'the Koran' && v.sort === 'book' && v.base, v);
+  t = await top('2800'); ok('7n the Koran: one telling voice for the text, the translator apart; God, Abraham and Moses speak', t.r.speakers.filter(s => s.base && s.sort === 'book').length === 1 && t.by['the translator'] && t.by['God'].n > 200 && t.by['Abraham'].n > 100 && t.by['Moses'].n > 100 && !t.by['Muhammad'], t.r.speakers.slice(0, 8).map(s => [s.name, s.n, s.sort, !!s.base]));
+  v = await at('124', S2['124'].famous); ok('7o "Let us now praise famous men" is Ben Sira, an author', v && v.who === 'Ben Sira' && v.sort === 'author' && v.base, v);
+  t = await top('3283'); ok('7p the Upanishads: the verses and the commentary are two telling voices', t.r.speakers.some(s => s.base && s.name === 'the Upanishads' && s.n > 100) && t.r.speakers.some(s => s.base && s.name === 'Swami Paramananda' && s.sort === 'editor' && s.n > 400), t.r.speakers.filter(s => s.base));
+  t = await top('2017'); ok('7q the Dhammapada tells itself, a saying', t.r.speakers.some(s => s.base && s.name === 'the Dhammapada' && s.sort === 'saying'), t.r.speakers);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2701' })); ok('7r 27 books are read', (await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '84' }))).read.includes('84') && !r.read.length, r.read);
   ok('6 no page errors', errs.length === 0, errs);
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();

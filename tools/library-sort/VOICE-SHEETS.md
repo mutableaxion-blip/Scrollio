@@ -55,6 +55,17 @@ together cover every sentence of the sheet, from 1 to the last, with no gap.
   (`Socrates | narrator`), not the author. A dialogue set out like a play, with speaker names before the lines: the author, `author`.
 - A translator's or editor's introduction, analysis, argument or summary is `the translator | editor` or `the editor | editor`, even
   where it retells the book in the book's own words. It is not the author's voice.
+- A scripture or a classic printed with a commentary between its verses: the verses are the voice of the scripture, the commentary is
+  the commentator's (`Swami Paramananda | editor`, or `the translator | editor`). Give each its own stretch, however short, so the BASE
+  part may run to hundreds of lines. Never give a whole chapter to one of the two when both are on the page.
+- A book of parables and poems: a parable or tale that is told is `the narrator | narrator`; a lyric in the poet's own first person is
+  the poet, `poem`. A book whose opening sets up a teller for all of it ("You ask me how I became a madman"): that teller, `narrator`.
+- A tale told aloud by a person of the story over many pages (Marlow in Heart of Darkness, Victor Frankenstein to Walton): from where
+  the tale begins that teller is the BASE (`Marlow | narrator`), not SPEECH. The frame's own teller keeps only the sentences where the
+  frame breaks in ("He paused.").
+- Scripture outside the Bible: the text's own voice bears the scripture's name, `book` (`the Koran | book`, `the Upanishads | book`,
+  `the Bhagavad Gita | book`); a collection of sayings is `saying` (`the Dhammapada | saying`, `the Talmud | saying`). In the Koran the
+  "We" passages and the "SAY:" passages are the Koran's own voice; `God` is a speaker only where the text reports God speaking in a scene.
 - The base changes when the teller changes: a new book of the Bible, a new story with another teller, a diary or a letter that makes up a
   chapter (`Jonathan Harker | narrator`), an essay by another hand, a translator's preface or footnotes (`editor`).
 - Title pages, contents and headings stay with the base around them.
