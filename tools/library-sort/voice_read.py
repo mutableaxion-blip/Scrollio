@@ -591,10 +591,14 @@ if __name__ == "__main__":
             tot[nm] += b - a + 1
             for i in range(a, b + 1): tells[i] = nm
         main = tot.most_common(1)[0][0] if tot else None
+        # ... and not where the main teller's own tale is itself set in marks (The Time Machine: the Time Traveller tells nearly all of
+        # it, every paragraph opening with a mark): a voice whose bare marks are many is telling inside them
+        loose = [i for i in range(len(S)) if i not in held and i not in H and tells.get(i) == main]; nb = sum(1 for i in loose if bare(sent(i)))
+        marked_tale = nb > 40 and nb > len(loose) / 25
         for i in range(len(S)):
             if i in held or i in H or i not in tells: continue
             x = sent(i)
-            if Q.search(x) or (tells[i] == main and bare(x)): found.append(i)
+            if Q.search(x) or (tells[i] == main and not marked_tale and bare(x)): found.append(i)
         for u in found:
             sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
             print("%d:%d · %s" % (sh["sheet"], u - o, sent(u)[:220]))
