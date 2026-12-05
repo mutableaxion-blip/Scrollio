@@ -265,6 +265,34 @@ One rule was written for the teller's own words: an `I said, "..."` in a poem, a
 teller, as a narrator's own speech in a novel already did (`Jane Eyre`, `Linda`). Some books had given these and some had not; 27
 left in nine books are given now (Teasdale, Wordsworth, Dunbar, Keats's letters, Nietzsche, Mary Rowlandson and others).
 
+The reader of round 230. Four things were added to a reader's task, and tried first on three sheets of the gold corpus that the reader
+of before had already answered (A Handful of Dust 2, Hard Times 2, Pride and Prejudice 5; 1,494 hand-marked quotations):
+1. The cast first. A book's sheets are read one after another, and `cast.txt` (`voice_read.py cast`, rewritten by every check) hands each
+   reader the speakers and telling voices the sheets before have named, each with a few words on who they are (CAST's fourth field).
+2. The reader's own check. `voice_read.py check <works> <dir> <sheet>` lists every place in the reader's own answer that the fault
+   checks would list (quiet, tells, shifts, turns, stops, named), each kind with its question. The reader reads each place again and
+   corrects the answer. This takes the mender's place. `CHECK-TASK.md` is the same check for sheets read before it existed.
+3. The page's own "said X". `named-prep` keeps the old rule layer's named sentences for a book of prose, `named` lists where the reading
+   differs. In 66 novels and stories read before, 287 places: in most the reading is right and the rule wrong (Provis is Magwitch, the
+   Walrus speaks inside Tweedledee's recital). The 38 where the page names a speaker and the reading has no speech showed that `quiet`
+   knew too few words of saying ("returned for answer", "retorted") and no speech without a tag: both were added. For plays, verse
+   and scripture the rules were wrong too often to ask by, and no named places are kept.
+4. Faults of the text. A reader notes what is wrong with the text where they meet it, in `faults-NNN.txt`, one line each with one of
+   ten kinds (cut, joined, heading, garbled, missing, twice, furniture, foreign, label, other). `voice_read.py faults <dirs>` gathers them.
+
+| three gold sheets | the reader before | the reader of round 230 | the same, the whole sheet read first and the answer written once |
+|---|---|---|---|
+| A Handful of Dust 2 (878) | 96.7% | 97.3% | 96.2% |
+| Hard Times 2 (411) | 96.1% | 96.6% | 97.6% |
+| Pride and Prejudice 5 (205), the cast of sheets 1 to 4 given | 97.1% | 99.5% | 99.5% |
+| tokens for the three | | 476 thousand | 490 thousand |
+
+Right of all quotations; 96.6% before and 97.4% now over the three. Two right names the corpus files otherwise are settled in
+`gold-aliases.json` (`PDNC_ALIASES`): the son is "Tom Gradgrind" in the book and an alias of the father in the corpus, and the genial
+passenger has a name, Mr Brink. Reading the whole sheet first and writing the answer once saved nothing, so the passes stay.
+A test sheet is hidden in every tranche from now on (`voice_read.py control`): a sheet of a gold novel under a plain tag, read as one
+more book and scored afterwards.
+
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
 A gap in a sentence list may carry `~n`: that sentence and the n after it. Books not yet read keep their rule-made lines.

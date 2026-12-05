@@ -198,6 +198,9 @@ def pdnc_score(pd, nov, d, only=None, quiet=False):
         if len(w) >= 2 and k.split()[0] not in TITLES: return cid.get(w[0]) or cid.get(w[-1]) or set()
         return cid.get(w[-1], set()) if w else set()
     starts = [a for a, l in S]; n = hit = right = 0; wrong = collections.Counter(); missed = []
+    # a right name the corpus files otherwise ("Tom Gradgrind" is the son in the book, an alias of the father in the corpus; the genial
+    # passenger is named Mr Brink): PDNC_ALIASES names a file {novel: {name as read: name of the corpus}}, settled by hand
+    alias = json.load(open(os.environ["PDNC_ALIASES"])).get(nov, {}) if os.environ.get("PDNC_ALIASES") else {}
     for r in csv.DictReader(open(os.path.join(dd, "quotation_info.csv"), encoding="utf-8")):
         spans = ast.literal_eval(r["quoteByteSpans"]); got = collections.Counter(); inside = False
         for a, b in spans:
@@ -210,7 +213,7 @@ def pdnc_score(pd, nov, d, only=None, quiet=False):
         if not inside or norm(r["speaker"]).strip("_") == "unknowable": continue      # the corpus itself could not say who speaks
         n += 1
         if not got: missed.append(r["quoteText"][:60].replace("\n", " ")); continue
-        pred = got.most_common(1)[0][0]; hit += 1; gold = cid.get(norm(r["speaker"]), {"?" + r["speaker"]}); ok = bool(resolve(pred) & gold)
+        pred = alias.get(got.most_common(1)[0][0], got.most_common(1)[0][0]); hit += 1; gold = cid.get(norm(r["speaker"]), {"?" + r["speaker"]}); ok = bool(resolve(pred) & gold)
         if ok: right += 1
         else: wrong[(pred, r["speaker"])] += 1
     if not quiet:
