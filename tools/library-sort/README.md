@@ -198,13 +198,13 @@ Faults found in the reading itself, and what guards against them:
 - A reply with no tag given to the one who spoke before (Crime and Punishment: Raskolnikov's "Razumihin told me just now ..." inside
   Porfiry's long speech; Pride and Prejudice: three lines of Elizabeth and Darcy swapped; Holmes's "Pray continue your very interesting
   statement" given to his client). `shifts` lists, inside one run, a speech that closed, then a new paragraph opening a speech with
-  no tag of its own; runs of a crowd are left out. `give` hands the sentences to their speaker. About 52 listed in 59 books, 10 true (17 sentences handed back); 37 are left listed,
+  no tag of its own; runs of a crowd, and runs inside a poem (a speaker opens each stanza with fresh marks), are left out. `give` hands the sentences to their speaker. About 52 listed in 59 books, 10 true (17 sentences handed back); 37 are left listed,
   right as read (a speaker going on in a new paragraph).
 - A short name joined to a rare fuller one (Huckleberry Finn: "Jim", 388 sentences, into "Jim Turner", 4, a robber on the wreck).
   The rules no longer join a short name into a fuller one that it outnumbers fifty to one ("Kurtz" 39 and "Mr. Kurtz" 2 still join).
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
 
-Read so far (59 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
+Read so far (82 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
 d'Arthur, The Iliad, The Republic, Seneca's letters) and the eighteen of round 224 (The Prophet, The Koran, The Dhammapada, The Gospel
 of Buddha, the Apocrypha, The Analects, The Upanishads, Jesus the Son of Man, the Bhagavad Gita, The Madman, The Forerunner, Heart of
 Darkness, Frankenstein, Tao Te Ching, the Yoga Sutras, Hebraic Literature, Little Women, Anne of Green Gables). In the eighteen the
@@ -222,6 +222,13 @@ of Heaven and Hell, Songs of Kabir, Gitanjali, De Profundis. Sentences with spee
 Windermere's Fan had none, the Meditations none). Of the feed's 67 quotes in them the two readings named the same voice for 63 before
 the names were settled and for 66 after; the one left is Mr. Dumby asking back Lord Darlington's words, which the feed files at the
 echo. The text of Cymbeline lacks Acts III and IV (noted by its reader). 59 books are read, 149,227 sentences with speech.
+The twenty-three of round 227, the speaking books with the most feed quotes for each sheet: Huxley's Aphorisms, Goethe's Maxims,
+Pascal's Pensées, La Rochefoucauld's Maxims, Franklin's and Darwin's Autobiographies, Pierre Curie, Saint Augustine's Confessions,
+the Narrative of Sojourner Truth, The Light of Asia, Lucretius, Pope's Essay on Man and Essay on Criticism, Shakespeare's Sonnets,
+Wordsworth's Poems in Two Volumes, Keats, Dickinson, Dunbar, Traherne, Teasdale, Stray Birds, Ancient Nahuatl Poetry. These are
+books mostly in one voice: sentences with speech went from 725 to 4,150. Of the feed's 201 quotes in them the two readings name the
+same voice for 198; the three left differ only in scale (the feed files the urn's five words, the reading the poet's whole sentence).
+82 books are read, 153,377 sentences with speech.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
