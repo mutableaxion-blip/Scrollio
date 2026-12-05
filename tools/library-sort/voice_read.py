@@ -578,12 +578,14 @@ if __name__ == "__main__":
         # before it, is speech with no tag at all ("Not a word here or I'll... brain you!"); a title or a phrase has no stop before the mark
         dq = len(re.findall(r'["“”]', t)); dbl = dq >= len(S) / 40 and dq >= len(re.findall(r"‘|(?<!\w)'(?=\w)", t))
         OPEN = re.compile(r'^[\s_(\[]*["“](?=[\w¿¡])'); SHUT = re.compile(r'[.!?…—-]["”][\s_)\]]*$'); MARK = re.compile(r'["“”]')
+        CRY = re.compile(r'^[\s_(\[]*["“][^"“”]*\w[^"“”]*[!?]["”]\s+[a-z(]')
         def bare(x):
             if not dbl: return False
             k = len(MARK.findall(x))
             if OPEN.search(x) and SHUT.search(x) and k == 2 and len(x.split()) >= 3: return True          # a whole speech
             if OPEN.search(x) and k == 1 and len(x.split()) >= 4: return True                             # a speech opens and runs on
-            return bool(SHUT.search(x)) and k == 1 and len(x.split()) >= 3                                # a speech closes
+            if SHUT.search(x) and k == 1 and len(x.split()) >= 3: return True                             # a speech closes
+            return bool(CRY.search(x))                                                                    # a cry or a question, then telling with no word of saying
         # a tale a character tells at length is filed under the teller as the voice that tells, each paragraph opening with a mark:
         # the bare marks count only where the book's own main teller is telling
         tot = collections.Counter(); tells = {}

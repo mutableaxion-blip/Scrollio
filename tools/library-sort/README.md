@@ -293,6 +293,29 @@ passenger has a name, Mr Brink. Reading the whole sheet first and writing the an
 A test sheet is hidden in every tranche from now on (`voice_read.py control`): a sheet of a gold novel under a plain tag, read as one
 more book and scored afterwards.
 
+The forty-eight of round 230: The Emerald City of Oz, Childe Harold's Pilgrimage, Pinocchio, A Christmas Carol, Ethan Frome, Hedda
+Gabler, The First Book of Adam and Eve, The Song of Roland, Pygmalion, The Time Machine, Mary Wollstonecraft's love letters, Herland,
+Sophocles' three Theban plays, Undine, Just So Stories, The Four Million, The Sorrows of Young Werther, Siddhartha, An Enemy of the
+People, A Study in Scarlet, O Pioneers!, The Jungle Book, Uncle Remus, Hopkins's poems, The Duchess of Malfi, Captains Courageous, The
+Call of the Wild, The Turn of the Screw, Confessions of an English Opium-Eater, The School for Scandal, Hiawatha, Beowulf, Peter Pan,
+Andersen's Fairy Tales, The Island of Doctor Moreau, Faust part 1, Spoon River Anthology, Cyrano de Bergerac, Love and Freindship,
+Kwaidan, Aesop's Fables, Carmilla, The House on the Borderland, North and South, Ball's History of Mathematics, Madame Bovary, The
+Story of My Life, The Devil's Dictionary. 41 of the 98 sheets had been read by the reader of before when the hours ran out; the other
+57 were read by the reader of round 230, sheet after sheet with the cast. The test sheet hidden among them (The Age of Innocence 2,
+389 quotations): every quotation given a speaker, 97.4% right. The names show the cast at work: 11 joins by rule in the 48 books, five
+of them in Madame Bovary, read before the cast (Homais and Monsieur Homais on different sheets). Three were settled by hand: the boy
+Morten is not his grandfather Morten Kiil, Charles and Charlemagne are one king, King Roquat is the Nome King.
+One fault was the rules' own. An older line gave a sentence that tells and then speaks to the speaker "when the speech is half of
+it or more"; the rule of round 228 says any spoken words make it speech. Readers and checkers followed the older line. It is struck
+out ("there is no measure of half"), and a checker went over the 33 books once more: of 342 places listed, 107 were given.
+`quiet` learned two more things here: a main teller whose own tale stands in marks is telling inside them (The Time Machine, 176
+sentences listed in error), and a cry or a question followed by telling with no word of saying (`"Oh!" he said` is caught already;
+`"Hold him!" and the grey-faced creature appeared` was not). The readers met 546 faults of the text, kept in `text-faults.tsv`
+(furniture 100, garbled 96, heading 80, cut 73, other 48, joined 45, label 42, missing 31, foreign 30, twice 1); none is mended yet.
+The 48 have 70,434 sentences with speech. Of the feed's 1,246 quotes in the 210 books the reading names the same voice for 1,229.
+210 books are read, 287,795 sentences with speech. In the 162 books of before, the wider `quiet` lists some 720 sentences more than
+were read: still to check.
+
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
 A gap in a sentence list may carry `~n`: that sentence and the n after it. Books not yet read keep their rule-made lines.

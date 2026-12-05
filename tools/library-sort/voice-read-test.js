@@ -1,4 +1,4 @@
-// rounds 223-229: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-230: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -178,5 +178,14 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await at('12116', 9); ok('12f the opening verse of Struwwelpeter is Heinrich Hoffmann, a poem (the feed agrees)', v && v.who === 'Heinrich Hoffmann' && v.sort === 'poem', v);
   v = await at('442', 281); ok('12g "I said, My youth is gone" in Teasdale is the poet\'s own words, speech (the teller rule)', v && v.who === 'Sara Teasdale' && !v.base, v);
   v = await at('8774', 411); ok('12h "God," said I, "be my help and stay secure" is Wordsworth\'s own words, speech (the teller rule)', v && v.who === 'William Wordsworth' && !v.base, v);
+  // 13. the eighth tranche (48 books), the first read by the reader of round 230: the cast first, the reader's own check, no measure of half
+  v = await at('2446', 567); ok('13a the boy Morten in An Enemy of the People is not joined to his grandfather Morten Kiil', v && v.who === 'Morten', v);
+  v = await at('391', 1595); ok('13b Charles in the second half of the Song of Roland is Charlemagne (one king, two names on two sheets)', v && v.who === 'Charlemagne', v);
+  v = await at('2413', 1213); ok('13c Homais in Madame Bovary is Monsieur Homais', v && v.who === 'Monsieur Homais', v);
+  v = await at('2413', 6425); ok('13d Old Rouault is Monsieur Rouault', v && v.who === 'Monsieur Rouault', v);
+  v = await at('1597', 1184); ok('13e "...the old woman shook her head and said, A-hem! a-hem!..." is the old woman, however long the telling (no measure of half)', v && v.who === 'the old woman' && !v.base, v);
+  v = await at('159', 1075); ok('13f "Oh!" he said, and his bright, restless eyes travelled over me... is the ape-man (a cry, then telling)', v && v.who === 'the ape-man' && !v.base, v);
+  v = await at('35', 399); ok('13g the Time Traveller\'s own tale is his telling, not speech', v && v.who === 'the Time Traveller' && v.base, v);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '46' })); ok('13h A Christmas Carol is read: Scrooge speaks most, and Marley is there', r.read.includes('46') && /Scrooge/.test(r.speakers.find(s => s.sort === 'character').name) && r.speakers.some(s => /Marley/.test(s.name)), r.speakers.slice(0, 5).map(s => s.name + ' ' + s.n));
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();
