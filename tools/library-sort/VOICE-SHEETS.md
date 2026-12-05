@@ -9,17 +9,26 @@ pattern to decide who speaks. The marks around speech differ from book to book: 
 
 ## How to work
 
-You are given two paths: the sheet to read and the answer file to write.
+You are given the sheet to read, the answer file to write, the book's folder and the number of your sheet. `VR` below stands for
+`python3 -I /home/user/Scrollio/tools/library-sort/voice_read.py` and `WORKS` for `/home/user/Scrollio/android/app/src/main/assets/works`.
 
-1. Read the sheet to its end line. The Read tool returns only part of a long file in one call, so keep reading with the offset until
+1. If the book's folder holds a file `cast.txt`, read it first: it is the cast the sheets before yours have named (see "Names").
+2. Read the sheet to its end line. The Read tool returns only part of a long file in one call, so keep reading with the offset until
    you have seen `=== END OF THE SHEET ===`. Read every line yourself. Do not hand the reading to anyone else.
-2. Work in passes so that nothing is skipped: read a few hundred lines, add the SPEECH lines for the sentences you have just read,
+3. Work in passes so that nothing is skipped: read a few hundred lines, add the SPEECH lines for the sentences you have just read,
    then read on. Start the answer file with the heading line `SPEECH` (Write tool) and add later lines with Bash
    (`cat >> "answer file" <<'EOF2'` … `EOF2`). When the sheet is finished, add the BASE part and the CAST part at the end of the same
    file. The parts may stand in the order SPEECH, BASE, CAST. Each heading appears once.
-3. Before you finish, check the file: every name under SPEECH has a line under CAST, the sentence numbers rise, and BASE covers 1 to
-   the last sentence of the sheet. A script may check the file's form. It may not decide who speaks.
-4. Reply as told under "What you send back".
+4. Check your own answer before you leave: `VR check WORKS <book's folder> <sheet number>`. It says whether the file is in form and
+   lists the places where readers before you have gone wrong, each kind with its question: speech left out, telling swallowed by a
+   speech, a reply given to the one who spoke before, a long speech stopped early, a tag on the page that names someone else. Go back
+   to the sheet and read each listed place again. A flag is a question, not a verdict: the script cannot read, and you decide. Where
+   your answer was wrong, correct it:
+   `VR give <book's folder> <sheet>:<sentence> "Name" sort` hands a sentence to its speaker (`<sheet>:<first>-<last>` for a stretch);
+   `VR untell <book's folder> <sheet>:<sentence> ...` takes sentences of telling out of a speech. You may also edit the file.
+   Then run the check once more. Places you have read again and found right may stay listed. Two runs are enough.
+5. Write the faults of the text you met, if any, as told under "What you send back".
+6. Reply as told there.
 
 ## The answer
 
@@ -33,9 +42,9 @@ A plain text file with three parts, each under its own heading line.
     9 | Mrs. Bennet
     14 | Mr. Darcy | ?
     CAST
-    Mrs. Bennet | character
-    Mr. Bennet | character
-    Mr. Darcy | character
+    Mrs. Bennet | character | | the mother of the five Bennet girls
+    Mr. Bennet | character | | her husband
+    Mr. Darcy | character | | Bingley's rich friend
 
 ### BASE: the voice that tells
 
@@ -111,7 +120,7 @@ Do not skip. Every sentence of speech in the sheet is listed, to the last page. 
 
 ### CAST: every speaker once
 
-One line for each name used under SPEECH: `who | sort | how`.
+One line for each name used under SPEECH: `who | sort | how | who they are`.
 
 - `sort` is one of `character` `person` `narrator` `author` `poem` `personified` `body` `book` `saying` `editor` `other`.
   An invented person, a god or a creature speaking in a story or a play: `character`. A real person whose words are told or quoted
@@ -120,8 +129,18 @@ One line for each name used under SPEECH: `who | sort | how`.
   The teller of the story speaking aloud inside a scene (`"Call me Ishmael"` is telling, `"Aye," said I` is speech): their name, `character`.
 - `how` is empty for a character. `told` when the base voice reports what a real person said (Jesus in a gospel, Socrates in Plato).
   `quoted` when the base voice brings in another's words as a quotation (Euripides in Seneca, a poet cited in an essay).
+- `who they are` is a few words for the reader of the next sheet, so that they know the speaker when they meet them again: `Ellen |
+  character | | Linda's daughter`, `Mr. Jaggers | character | | the lawyer, Pip's guardian`, `Tertullian | person | quoted | a Church
+  father whose Apology Draper retells`. Leave `how` empty between the bars when it is empty. Write it for every speaker with more than
+  a line or two; a passing voice (`a sailor`) needs none.
 
 ## Names
+
+- THE CAST SO FAR. A book is read sheet after sheet, each by another reader. When the task names a cast file, it lists every speaker and
+  every telling voice the sheets before yours have named, with a few words on who each is. When one of them speaks on your sheet, use
+  that name exactly as it stands there, letter for letter, and the same telling voice under BASE when the same voice tells. Give a new
+  name only to a speaker the cast does not have. If the cast itself is at fault (one person under two names, two people under one), keep
+  to the name with more sentences and say so in one line of the faults file with the kind `other`.
 
 - One person, one spelling, through the whole sheet. Use the name the book mostly uses, made full enough that it cannot be mistaken:
   `Elizabeth Bennet`, `Mr. Darcy`, `Mrs. Bennet`, `Sherlock Holmes`, `Father Zossima`. The line "NAMES THE BOOK USES MOST" shows spellings.
@@ -139,9 +158,25 @@ One line for each name used under SPEECH: `who | sort | how`.
 
 ## What you send back
 
-Write the answer file where the task says. If you met anything wrong with the text itself while reading (a garbled or missing passage,
-a mark `⟨n⟩` that cuts a sentence in the wrong place, a heading that names the wrong book, the same passage twice, a translator's
-or editor's pages filed as the author's), write it in at most six lines to a notes file beside the answer: the answer's own name
-with `ans-` changed to `notes-`. Write no notes file when there is nothing to say.
+Write the answer file where the task says.
 
-Then reply with one line only: `done: <SPEECH lines> speech lines, <speakers> speakers, <how many ?> unsure`.
+Faults of the text. You are the only one who reads every line of this book, so note what is wrong with the text itself where you meet
+it. Do not hunt for faults and do not let them slow the reading: note the ones you see. Write them to a faults file beside the answer,
+the answer's own name with `ans-` changed to `faults-`, one line for each: `sentence | kind | note` or `first-last | kind | note`.
+The sentence is the number of the mark on your sheet. The note says in a few words what is wrong, with the wrong words quoted.
+`kind` is one of:
+
+- `cut`: a mark `⟨n⟩` cuts one sentence in two (`⟨46⟩"Where to?" ⟨47⟩I asked.` is not a fault, a name cut as `T. W. ⟨5⟩Higginson` is).
+- `joined`: two or more sentences stand under one mark.
+- `heading`: a heading is broken over two marks, run into the text, or names the wrong book or chapter.
+- `garbled`: a misprint or a scanning error (`oone` for `one`, `WlND` for `WIND`).
+- `missing`: text is missing: the page jumps, a passage breaks off.
+- `twice`: the same passage stands twice.
+- `furniture`: not the book's own text: a page number, a running head, a picture's caption or file name, a transcriber's note.
+- `foreign`: a translator's or an editor's pages or notes stand inside the author's text.
+- `label`: a play's speaker label is wrong or missing.
+- `other`: anything else worth knowing, the cast file's faults among them.
+
+Write no faults file when you met none.
+
+Then reply with one line only: `done: <SPEECH lines> speech lines, <speakers> speakers, <how many ?> unsure, <faults> faults of the text`.

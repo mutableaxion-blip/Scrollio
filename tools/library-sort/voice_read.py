@@ -13,6 +13,12 @@
 #   python3 -I voice_read.py shifts <works> <dir>                              a reply with no tag inside one speaker's run: read each one
 #   python3 -I voice_read.py give <dir> <sheet:a[-b]> <who> [sort]             hand those sentences to the speaker who says them
 #   python3 -I voice_read.py look <works> <dir> <sheet:sentence | @place> [n]  the sentences around a place with the voice each was read as
+#   python3 -I voice_read.py check <works> <dir> <sheet>                       a reader's own check of one sheet's answer: its form, every fault the checks know, the cast file
+#   python3 -I voice_read.py cast <dir>                                        write <dir>/cast.txt: the speakers the sheets read so far have named, for the next reader
+#   python3 -I voice_read.py named-prep <rule layer> <dir>                     write <dir>/named.json: the sentences whose speaker the page itself names ("said X"), by the old rules
+#   python3 -I voice_read.py named <works> <dir>                               where the reading and the page's own "said X" disagree: read each one
+#   python3 -I voice_read.py faults <dir> [<dir> ...]                          the faults of the text the readers met (faults-NNN.txt), gathered
+#   python3 -I voice_read.py control <pdnc clone> <novel> <dir> <tag> [size]   sheets of a gold novel under a plain tag, for a test sheet hidden in a tranche
 #   python3 -I voice_read.py keep <reads dir> <out dir>                        every finished reading as <out dir>/<key>.json.gz
 #   python3 -I voice_read.py layer <reads dir> <old layer> <new layer>         write works/library-speakers.units.gzt: read books from <reads dir>/<key>/, the rest as they were
 # A sheet is a stretch of the book with a mark ⟨n⟩ before every sentence, the last pages before it for context, the headings it stands
@@ -41,6 +47,20 @@ def works_units(works, k):
         if len(f) > 4 and f[4] == "h": H.append(len(S) - 1)      # the library's own headings
     return S, H
 def works_text(works, k): return gzip.open(os.path.join(works, k + ".txt.gzt"), "rt", encoding="utf-8", errors="ignore").read()
+def book_src(works, d):
+    """the sentence units, the headings and the text of the book whose sheets lie in d: the library's own, or, for a book that is
+    not in the library (a novel of the gold corpus), the text file its index names, cut as its sheets were cut"""
+    ix = json.load(open(os.path.join(d, "index.json")))
+    if ix.get("text"): t = open(ix["text"], encoding="utf-8").read(); return split_units(t), [], t
+    S, H = works_units(works, ix["tag"]); return S, H, works_text(works, ix["tag"])
+def unpack(s):
+    """the sentence numbers of a packed list (see pack)"""
+    out = []; prev = 0; D = "0123456789abcdefghijklmnopqrstuvwxyz"; n36 = lambda x: sum(D.index(c) * 36 ** i for i, c in enumerate(reversed(x)))
+    for g in s.split(","):
+        if not g: continue
+        a, _, r = g.partition("~"); prev += n36(a); out.append(prev)
+        for _ in range(n36(r) if r else 0): prev += 1; out.append(prev)
+    return out
 def split_units(t):
     """sentence units for a text that has none of its own (the gold corpus): paragraphs, cut after a stop that a capital follows"""
     S = []; at = 0; paras = []
@@ -100,7 +120,7 @@ def make_sheets(t, S, meta, out, size, tag, H=None):
     return index
 def parse_answer(path, n):
     """one sheet's answer: ({base: [(a, b, name, sort)], runs: [(a, b, name)], cast: {name: (sort, how)}}, faults)"""
-    part = None; base = []; runs = []; cast = {}; faults = []
+    part = None; base = []; runs = []; cast = {}; faults = []; notes = {}
     for ln in open(path, encoding="utf-8").read().split("\n"):
         s = ln.strip()
         if not s or s.startswith("#"): continue
@@ -108,7 +128,9 @@ def parse_answer(path, n):
         f = [x.strip() for x in s.split("|")]
         if part == "CAST":
             if len(f) < 2 or f[1] not in SORTS or (len(f) > 2 and f[2] not in HOWS): faults.append("cast line: " + s[:80]); continue
-            cast[f[0]] = (f[1], f[2] if len(f) > 2 else ""); continue
+            cast[f[0]] = (f[1], f[2] if len(f) > 2 else "")
+            if len(f) > 3 and f[3]: notes[f[0]] = f[3][:90]
+            continue
         m = re.match(r"^(\d+)(?:\s*-\s*(\d+))?$", f[0])
         if not m or len(f) < 2 or not f[1]: faults.append((part or "?") + " line: " + s[:80]); continue
         a = int(m.group(1)); b = int(m.group(2) or a)
@@ -128,7 +150,7 @@ def parse_answer(path, n):
         if a <= last: faults.append("speech overlaps at %d" % a)
         last = b
         if nm not in cast: faults.append("no cast line for: " + nm)
-    return {"base": base, "runs": runs, "cast": cast}, sorted(set(faults))
+    return {"base": base, "runs": runs, "cast": cast, "notes": notes}, sorted(set(faults))
 def gather(d, only=None):
     ix = json.load(open(os.path.join(d, "index.json"))); base = []; runs = []; cast = collections.defaultdict(collections.Counter); done = []; bad = {}
     for sh in ix["sheets"]:
@@ -288,6 +310,69 @@ def book_lines(book):
     for (nm, so), ix in sorted(base.items(), key=lambda x: -len(x[1])):
         if ix: L.append("\t".join([book["key"], nm, pack(ix), pack(ix), so, "base"]))
     return L
+FAULT_KINDS = {"cut": "a mark ⟨n⟩ cuts one sentence in two", "joined": "two or more sentences under one mark", "heading": "a heading broken, split, or run into the text",
+               "garbled": "a misprint or a scanning error", "missing": "text is missing: a jump, a passage cut off", "twice": "the same passage stands twice",
+               "furniture": "not the book's text: a page number, a running head, a picture's caption, a transcriber's note",
+               "foreign": "a translator's or editor's pages or notes inside the author's text", "label": "a play's speaker label that is wrong or missing", "other": "anything else"}
+def parse_faults(path, n):
+    """a reader's faults of the text for one sheet: ([(a, b, kind, note)], lines that are not in form)"""
+    out = []; bad = []
+    for ln in open(path, encoding="utf-8").read().split("\n"):
+        x = ln.strip()
+        if not x or x.startswith("#"): continue
+        f = [y.strip() for y in x.split("|")]; m = re.match(r"^(\d+)(?:\s*-\s*(\d+))?$", f[0])
+        if not m or len(f) < 3 or f[1] not in FAULT_KINDS or not f[2]: bad.append(x[:90]); continue
+        a = int(m.group(1)); b = int(m.group(2) or a)
+        if not (1 <= a <= b <= n): bad.append("out of range: " + x[:80]); continue
+        out.append((a, b, f[1], " | ".join(f[2:])[:300]))
+    return out, bad
+def write_cast(d):
+    """<d>/cast.txt: every speaker and every telling voice the sheets read so far have named, most heard first, with the few words
+    a reader wrote on who they are. The next reader of the book uses these names, so one person keeps one name through the book."""
+    ix = json.load(open(os.path.join(d, "index.json"))); cnt = collections.Counter(); sort = {}; note = {}; base = collections.Counter(); done = []
+    for sh in ix["sheets"]:
+        p = os.path.join(d, "ans-%03d.txt" % sh["sheet"])
+        if not os.path.exists(p): continue
+        r, faults = parse_answer(p, sh["n"])
+        if faults: continue
+        done.append(sh["sheet"])
+        for a, b, nm, q in r["runs"]: cnt[nm] += b - a + 1; sort.setdefault(nm, r["cast"].get(nm, ("character", "")))
+        for nm, x in r["notes"].items(): note.setdefault(nm, x)
+        for a, b, nm, so in r["base"]: base[nm + " | " + so] += b - a + 1
+    if not done: return 0
+    L = ["CAST SO FAR: " + ix["meta"]["title"] + " · from sheet" + ("s " if len(done) > 1 else " ") + ", ".join(str(x) for x in done) + " of " + str(len(ix["sheets"])),
+         "THE VOICES THAT TELL (name | sort · sentences): " + " ; ".join("%s · %d" % kv for kv in base.most_common(12)),
+         "THE SPEAKERS (name | sort | who they are · sentences so far):"]
+    for nm, v in cnt.most_common(160): L.append("%s | %s | %s · %d" % (nm, sort[nm][0], note.get(nm, ""), v))
+    open(os.path.join(d, "cast.txt"), "w", encoding="utf-8").write("\n".join(L) + "\n"); return len(cnt)
+NOTNAME = {"mr", "mrs", "miss", "ms", "dr", "the", "sir", "lady", "lord", "a", "an", "old", "young", "little", "king", "queen", "st", "saint", "captain", "father", "mother", "aunt", "uncle",
+           "of", "and", "madame", "monsieur", "mademoiselle", "m", "mme", "mlle", "colonel", "major", "general", "prince", "princess", "count", "countess", "don", "master", "brother", "sister", "professor", "inspector"}
+def name_words(n): return {w for w in norm(n).replace("-", " ").split() if w not in NOTNAME}
+def named_diffs(d, book, S, t):
+    """where the reading and the page's own tag disagree: [(sentence, read as or None, the page names)]. The page's tags come from
+    named.json, written by named-prep from the old rule layer (the sentences where "said X" or a play's label names the speaker; the
+    rules were right there 94 times in 100). Names are one when they share a word that is not a title ("Emma", "Emma Bovary")."""
+    p = os.path.join(d, "named.json")
+    if not os.path.exists(p): return []
+    named = {int(k): v for k, v in json.load(open(p)).items()}; who = {}; read = set(); out = []
+    hand = {n: x.lstrip("=") for n, x in json.load(open(os.path.join(d, "names.json"))).items()} if os.path.exists(os.path.join(d, "names.json")) else {}
+    ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+    for sh in ix:
+        if sh["sheet"] in book["sheets"]: read.update(range(sh["first"], sh["first"] + sh["n"]))
+    for a, b, nm, q in book["runs"]:
+        for i in range(a, b + 1): who[i] = nm
+    tells = {}
+    for a, b, nm, so in book["base"]:
+        for i in range(a, b + 1): tells[i] = nm
+    for i, y in sorted(named.items()):
+        if i not in read or not y[:1].isupper(): continue
+        x = who.get(i); yw = name_words(y)
+        if x is None:
+            if yw & name_words(tells.get(i, "")): continue                       # the teller's own "said I"
+            out.append((i, None, y)); continue
+        xs = name_words(x) | name_words(hand.get(x, x))
+        if not (xs & yw) and yw: out.append((i, x, y))
+    return out
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "sheets":
@@ -301,6 +386,18 @@ if __name__ == "__main__":
         au = next((r for r in csv.DictReader(open(os.path.join(pd, "PDNC-Author-Index.csv"), encoding="utf-8")) if r.get("Author Code") == row.get("Author Code")), {})
         meta = {"title": row.get("Novel Title") or re.sub(r"(?<=[a-z])(?=[A-Z])", " ", nov), "author": ((au.get("Given Name(s)") or "").strip() + " " + (au.get("Surname(s)") or "").strip()).strip(), "genre": "novel"}
         ix = make_sheets(t, split_units(t), meta, out, size, nov); print(nov, meta, len(ix), "sheets", [s["n"] for s in ix][:12])
+        j = json.load(open(os.path.join(out, "index.json"))); j["text"] = os.path.abspath(os.path.join(pd, "data", nov, "novel_text.txt")); json.dump(j, open(os.path.join(out, "index.json"), "w"))
+    elif cmd == "control":
+        # a test sheet hidden in a tranche: a novel of the gold corpus cut into sheets under a plain tag, its text kept apart, so that
+        # a reader meets it as one more book. Scored afterwards with pdnc-score; the tag-to-novel list is kept by the one who runs the round.
+        pd, nov, out, tag = sys.argv[2:6]; size = int(sys.argv[6]) if len(sys.argv) > 6 else SIZE; import csv
+        t = open(os.path.join(pd, "data", nov, "novel_text.txt"), encoding="utf-8").read()
+        row = next((r for r in csv.DictReader(open(os.path.join(pd, "PDNC-Novel-Index.csv"), encoding="utf-8")) if nov in r.values()), {})
+        au = next((r for r in csv.DictReader(open(os.path.join(pd, "PDNC-Author-Index.csv"), encoding="utf-8")) if r.get("Author Code") == row.get("Author Code")), {})
+        meta = {"title": row.get("Novel Title") or re.sub(r"(?<=[a-z])(?=[A-Z])", " ", nov), "author": ((au.get("Given Name(s)") or "").strip() + " " + (au.get("Surname(s)") or "").strip()).strip(), "genre": "novel"}
+        ix = make_sheets(t, split_units(t), meta, out, size, tag); keep = os.path.join(os.path.dirname(os.path.abspath(out)), ".texts"); os.makedirs(keep, exist_ok=True)
+        open(os.path.join(keep, tag + ".txt"), "w", encoding="utf-8").write(t)
+        j = json.load(open(os.path.join(out, "index.json"))); j["text"] = os.path.join(keep, tag + ".txt"); json.dump(j, open(os.path.join(out, "index.json"), "w")); print(tag, meta["title"], len(ix), "sheets")
     elif cmd == "gather":
         book, bad = gather(sys.argv[2]); json.dump(book, open(os.path.join(sys.argv[2], "book.json"), "w"), ensure_ascii=False)
         said = sum(r[1] - r[0] + 1 for r in book["runs"]); print(book["key"], "sheets read", len(book["sheets"]), "of", book["of"], "· sentences with speech", said, "· speakers", len(book["cast"]), "· faults", bad or "none")
@@ -341,7 +438,7 @@ if __name__ == "__main__":
     elif cmd == "stops":
         # the one fault the readers were caught in: a long speech cut short (the Sermon on the Mount stopped a chapter early). Every long
         # speech that is followed by a long stretch with no speech is listed with the two sentences after it, for a person to read.
-        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); who = {}
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d); who = {}
         ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; show = lambda u: re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:110] if u < len(S) else ""
         for a, b, nm, q in book["runs"]:
             for i in range(a, b + 1): who[i] = nm
@@ -361,7 +458,7 @@ if __name__ == "__main__":
         # the second fault of the reading: two readers of one book name the telling voice differently (The Gospel of Buddha: "the narrator"
         # on one sheet, the compiler on the next). Every sheet seam where the base voice changes is listed with the sentence after the seam,
         # and the book's base voices with their sentence counts, for a person to settle in the answers or in names.json.
-        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"])
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d)
         ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; show = lambda u: re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:90] if u < len(S) else ""
         at = {}; tot = collections.Counter()
         for a, b, nm, so in book["base"]:
@@ -376,7 +473,7 @@ if __name__ == "__main__":
         # the third fault of the reading: a run of one speaker carried over another speaker's turn (the Analects: twenty sayings of the
         # Master in one run, and "Tsz-kung put to him the question, ..." in the middle of it). Every sentence inside a run that opens by
         # naming another speaker of the book with a word of speaking is listed, for a person to read with `look`.
-        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"])
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d)
         ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; found = 0
         TITLE = {"mr", "mrs", "miss", "the", "sir", "lady", "dr", "a", "an", "old", "young", "king", "queen", "lord", "st", "saint", "rabbi", "captain", "father", "mother", "master", "of", "and", "one", "who", "his", "her"}
         VERB = r"\b(said|says|saith|asked|asks|replied|answered|cried|inquired|enquired|rejoined|exclaimed|returned|observed|remarked|added|whispered|murmured|shouted|interrupted|demanded|spake|spoke|put to him|put the question|questioned)\b"
@@ -410,7 +507,7 @@ if __name__ == "__main__":
         # in marks, a sentence with no mark at all, after a sentence that closed a speech and before one that opens a speech, is telling.
         # Each is listed for a person to read; `untell` takes the true ones out. (About one sentence in two thousand; a speech that quotes
         # inside itself gives a false one now and then, so nothing is taken out unread.)
-        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
         sent = lambda i: t[S[i][0]:S[i][0] + S[i][1]].strip()
         dq = len(re.findall(r'["“”]', t)); sq = len(re.findall(r"[‘’]", t)) + len(re.findall(r"(?<!\w)'|'(?!\w)", t)); found = []
         if dq >= len(S) / 40 or sq >= len(S) / 40:
@@ -437,7 +534,7 @@ if __name__ == "__main__":
         # ¶ "Razumihin told me just now that you think Nikolay guilty...." both read as Porfiry). Print sets a speaker's own next
         # paragraph without closing the one before, so inside one run a sentence that closes its speech, then a new paragraph that
         # opens a speech with no tag of its own, is most often the other person answering. Each is listed for a person to read.
-        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
         sent = lambda i: t[S[i][0]:S[i][0] + S[i][1]].strip()
         dq = len(re.findall(r'["“”]', t)); sq = len(re.findall(r"[‘’]", t)) + len(re.findall(r"(?<!\w)'|'(?!\w)", t)); found = []
         if dq >= len(S) / 40 or sq >= len(S) / 40:
@@ -466,19 +563,105 @@ if __name__ == "__main__":
         # sir.”") left out of the speech, as if the telling at its head made the whole sentence the teller's. Listed are sentences no
         # run holds where a word of saying stands next to a quotation mark. A name, a title or a word called something ("called “the
         # Cruel”") is listed too and stays as it is; the rest are given to the one who speaks.
-        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
         sent = lambda i: re.sub(r"\s+", " ", t[S[i][0]:S[i][0] + S[i][1]].strip())
         held = set(); found = []
         for a, b, nm, q in book["runs"]: held.update(range(a, b + 1))
-        SAY = r"(?:said|says|say|saying|cried|cries|asked|asks|answered|answers|replied|replies|exclaimed|shouted|whispered|called|muttered|added|spake|quoth|began|continued|repeated|remarked|declared)"
+        SAY = r"(?:said|says|say|saying|cried|cries|asked|asks|answered|answers|replied|replies|exclaimed|shouted|whispered|called|muttered|added|spake|quoth|began|continued|repeated|remarked|declared" \
+              r"|retorted|returned|inquired|enquired|murmured|murmuring|observed|rejoined|interrupted|demanded|shrieked|screamed|sighed|groaned|sobbed|yelled|roared|responded|urged|pleaded|begged|protested|insisted|announced" \
+              r"|resumed|pursued|stammered|faltered|gasped|growled|snapped|whispering|crying|asking|adding|exclaiming|shouting|answering|replying|the words|for answer)"
         Q = re.compile(r"(?:\b" + SAY + r"\b[^\"“”‘’]{0,25}[\"“‘][^\"“”]{6,}|[\"“‘][^\"“”]{4,}[,!?—-][\"”’]\s*(?:\w+\s){0,3}" + SAY + r"\b)")
+        # in a book that sets its speech in double marks, a sentence that stands wholly inside them, or that closes a speech begun
+        # before it, is speech with no tag at all ("Not a word here or I'll... brain you!"); a title or a phrase has no stop before the mark
+        dq = len(re.findall(r'["“”]', t)); dbl = dq >= len(S) / 40 and dq >= len(re.findall(r"‘|(?<!\w)'(?=\w)", t))
+        OPEN = re.compile(r'^[\s_(\[]*["“](?=[\w¿¡])'); SHUT = re.compile(r'[.!?…—-]["”][\s_)\]]*$'); MARK = re.compile(r'["“”]')
+        def bare(x):
+            if not dbl: return False
+            k = len(MARK.findall(x))
+            if OPEN.search(x) and SHUT.search(x) and k == 2 and len(x.split()) >= 3: return True          # a whole speech
+            if OPEN.search(x) and k == 1 and len(x.split()) >= 4: return True                             # a speech opens and runs on
+            return bool(SHUT.search(x)) and k == 1 and len(x.split()) >= 3                                # a speech closes
+        # a tale a character tells at length is filed under the teller as the voice that tells, each paragraph opening with a mark:
+        # the bare marks count only where the book's own main teller is telling
+        tot = collections.Counter(); tells = {}
+        for a, b, nm, so in book["base"]:
+            tot[nm] += b - a + 1
+            for i in range(a, b + 1): tells[i] = nm
+        main = tot.most_common(1)[0][0] if tot else None
         for i in range(len(S)):
-            if i in held or i in H: continue
-            if Q.search(sent(i)): found.append(i)
+            if i in held or i in H or i not in tells: continue
+            x = sent(i)
+            if Q.search(x) or (tells[i] == main and bare(x)): found.append(i)
         for u in found:
             sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
             print("%d:%d · %s" % (sh["sheet"], u - o, sent(u)[:220]))
         print(book["key"], len(found), "quiet speech to read")
+    elif cmd == "cast":
+        print(sys.argv[2], write_cast(sys.argv[2]), "speakers in cast.txt")
+    elif cmd == "named-prep":
+        # the old rule layer's fourth column for this book: the sentences whose speaker the page names there
+        layer, d = sys.argv[2:4]; j = json.load(open(os.path.join(d, "index.json"))); k = j["tag"]; named = {}
+        # the rules name speakers well only in prose that tags its speech: in plays, verse and scripture they were too often wrong to ask by
+        if j["meta"].get("genre") in ("play", "poem", "scripture", "maxim"): print(k, "no named places kept for a", j["meta"].get("genre")); sys.exit(0)
+        for ln in gzip.open(layer, "rt", encoding="utf-8").read().split("\n")[1:]:
+            f = ln.split("\t")
+            if len(f) > 3 and f[0] == k and (len(f) < 6 or f[5] != "base"):
+                for i in unpack(f[3]): named[i] = f[1]
+        json.dump(named, open(os.path.join(d, "named.json"), "w"), ensure_ascii=False); print(k, len(named), "sentences the page names")
+    elif cmd == "named":
+        # the seventh check: the reading against the page's own "said X". Each disagreement is listed for a person to read.
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H, t = book_src(works, d); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; D = named_diffs(d, book, S, t)
+        for u, x, y in D:
+            sh = next(z for z in ix if z["first"] <= u < z["first"] + z["n"])
+            print("%d:%d · %s · the page names %s · %s" % (sh["sheet"], u - sh["first"] + 1, ("read as " + x) if x else "left with the telling", y, re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:170]))
+        print(book["key"], len(D), "named places to read")
+    elif cmd == "faults":
+        # the faults of the text the readers met, gathered: book, sheet, sentences of the book (counted from 0), kind, note
+        tot = collections.Counter()
+        for d in sys.argv[2:]:
+            if not os.path.exists(os.path.join(d, "index.json")): continue
+            ix = json.load(open(os.path.join(d, "index.json")))
+            for sh in ix["sheets"]:
+                p = os.path.join(d, "faults-%03d.txt" % sh["sheet"])
+                if not os.path.exists(p): continue
+                F, bad = parse_faults(p, sh["n"])
+                for a, b, kind, note in F: tot[kind] += 1; print("\t".join([ix["tag"], str(sh["sheet"]), "%d-%d" % (a, b), "%d-%d" % (sh["first"] + a - 1, sh["first"] + b - 1), kind, note]))
+                for x in bad: tot["not in form"] += 1; print("\t".join([ix["tag"], str(sh["sheet"]), "", "", "not in form", x]))
+        print("faults of the text:", sum(tot.values()), "·", " · ".join("%s %d" % kv for kv in tot.most_common()))
+    elif cmd == "check":
+        # a reader's own check of the sheet just answered, before leaving it: the form of the answer, then every place the fault checks
+        # of this file would list in it, each with its question. The reader reads each place again and corrects the answer where it is
+        # wrong. A flag is a question, not a verdict. When the form is sound the book's cast file is written for the next reader.
+        import subprocess
+        works, d, n = sys.argv[2], sys.argv[3], int(sys.argv[4]); ix = json.load(open(os.path.join(d, "index.json"))); sh = next(x for x in ix["sheets"] if x["sheet"] == n)
+        p = os.path.join(d, "ans-%03d.txt" % n)
+        if not os.path.exists(p): print("NO ANSWER FILE:", p); sys.exit(1)
+        r, form = parse_answer(p, sh["n"]); fp = os.path.join(d, "faults-%03d.txt" % n)
+        if os.path.exists(fp): form += ["faults file, line not in form (sentence | kind | note; kinds: " + ", ".join(sorted(FAULT_KINDS)) + "): " + x for x in parse_faults(fp, sh["n"])[1]]
+        if form:
+            print("THE ANSWER IS NOT IN FORM. Put these right first, then run the check again:")
+            for x in form: print("  " + x)
+            sys.exit(0)
+        ASK = {"quiet": "QUIET: no speech is listed here, yet a word of saying stands beside quotation marks. If someone's words are spoken in it, give it to the speaker; a name, a title or a quoted phrase stays as it is.",
+               "tells": "TELLING: listed as speech, yet it has no marks and stands between two speeches. If it is the telling (a tag cut off, `I said.`), take it out.",
+               "shifts": "SHIFT: a new paragraph opens a speech with no tag inside one speaker's run. If it is the other person answering, give it to them.",
+               "turns": "TURN: inside one speaker's run the page names another speaker with a word of saying. If the other one speaks here, give it to them.",
+               "stops": "STOP: a long speech ends here and a long unspoken stretch follows. Read the next sentences: if the speaker goes on, lengthen the run."}
+        flags = []
+        for c in ("quiet", "tells", "shifts", "turns", "stops"):
+            out = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), c, works, d], capture_output=True, text=True).stdout.split("\n")
+            mine = [x for x in out if x.startswith("%d:" % n) or x.startswith("sheet %d sentence " % n)]
+            if mine: flags.append((ASK[c], [re.sub(r"^(?:%d:|sheet %d sentence )" % (n, n), "", x) for x in mine]))
+        book, bad = gather(d, {n}); S, H, t = book_src(works, d); D = [(u, x, y) for u, x, y in named_diffs(d, book, S, t)]
+        if D: flags.append(("NAMED: the page's own tag (said X, a play's label) seems to name another speaker than your answer. The tag is found by rule and is wrong about one time in twenty: read the place and keep your answer if it is right.",
+                            ["%d · %s · the page names %s · %s" % (u - sh["first"] + 1, ("you: " + x) if x else "you: no speech", y, re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:150]) for u, x, y in D]))
+        tot = sum(len(x[1]) for x in flags); said = sum(b - a + 1 for a, b, nm, q in r["runs"])
+        print("SHEET %d: the answer is in form · %d sentences with speech · %d speakers · %d places to read again" % (n, said, len(r["cast"]), tot))
+        for ask, L in flags:
+            print("\n" + ask)
+            for x in L: print("  " + x)
+        if tot: print("\nEach line begins with the sentence number. Read each place on the sheet. Correct the answer where it is wrong, leave it where it is right. A flag is a question, not a verdict.")
+        write_cast(d)
     elif cmd == "untell":
         # voice_read.py untell <sheets folder> 2:509 5:174 ...   takes those sentences (sheet:sentence) out of the speech runs of the answers
         d = sys.argv[2]; by = collections.defaultdict(set)
@@ -530,7 +713,7 @@ if __name__ == "__main__":
         # `@173392` is a place in the text (as the feed's quotes are filed)
         import bisect
         works, d, where = sys.argv[2:5]; span = int(sys.argv[5]) if len(sys.argv) > 5 else 4
-        book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        book, bad = gather(d); S, H, t = book_src(works, d); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
         if where.startswith("@"): u = max(0, bisect.bisect_right([a for a, l in S], int(where[1:])) - 1)
         else: sh, n = where.split(":"); u = next(s for s in ix if s["sheet"] == int(sh))["first"] + int(n) - 1
         who = {}
