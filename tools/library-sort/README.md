@@ -148,6 +148,10 @@ The reading also found eight quotes that are a translator's or an editor's own w
     python3 -I voice_read.py names <dir>                                  # the names used, and which the rules join
     python3 -I voice_read.py stops <works> <dir>                          # long speeches that stop before a long unspoken stretch
     python3 -I voice_read.py seams <works> <dir>                          # sheet seams where the telling voice changes
+    python3 -I voice_read.py turns <works> <dir>                          # a run of one speaker that opens another speaker's turn
+    python3 -I voice_read.py tells <works> <dir>                          # telling swallowed by a run of speech
+    python3 -I voice_read.py untell <dir> <sheet:sentence> ...            # take those sentences out of the speech runs
+    python3 -I voice_read.py look <works> <dir> <sheet:sentence | @place> # the sentences around a place, each with its voice as read
     python3 -I voice_read.py quotes <works> <reads dir> <places.json>     # against the feed's quote voices (voices.js places)
     python3 -I voice_read.py keep <reads dir> voice-reads                 # every finished reading as voice-reads/<key>.json.gz
     python3 -I voice_read.py layer voice-reads <old layer> <new layer>    # write library-speakers.units.gzt from the kept readings
@@ -179,14 +183,30 @@ Faults found in the reading itself, and what guards against them:
   it; the rulebook now says the teller of a long tale is the telling voice.
 - A scripture's own voice named four ways by eight readers (the Koran: "the Koran", "The Koran", "God", and "SAY:" as Muhammad's).
   The rulebook now names it. In `names.json` a name kept as `=X` is X, and where X tells that very sentence it is no speech at all.
+- A run of one speaker carried over another's turn (the Analects: "Tsz-kung put to him the question, ..." inside sixty sentences of
+  the Master; Tobit: the young man's answer given to the angel). `turns` lists every sentence inside a run that opens by naming
+  another speaker with a word of speaking. Most of what it lists is right as read (a speaker telling what another said), so it is a
+  list to read with `look`, not a mend: 2 true faults in 41 books.
+- Telling swallowed by a run of speech (`"Good," ⟨n⟩I said. ⟨n+1⟩"Now go."` all given to the speaker; "Other sayings of the
+  Master:--" as the Master's). `tells` lists, in a book that sets speech in marks, every sentence with no mark between a speech that
+  closed and a speech that opens; `untell` takes the true ones out. 66 listed in 41 books, 58 true: about one spoken sentence in two
+  thousand. A speech that quotes inside itself gives a false one now and then, so nothing is taken out unread.
+- A surname alone joined to the woman of that name ("Watson", 396 sentences, into "Mrs. Watson", 8; "Toller" the groom into "Mrs.
+  Toller"). The rules no longer join a lone surname into a Mrs., Miss or Lady.
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
 
-Read so far (27 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
+Read so far (41 books): the nine of round 223 (King James Bible, Pride and Prejudice, Hamlet, David Copperfield, Ulysses, Le Morte
 d'Arthur, The Iliad, The Republic, Seneca's letters) and the eighteen of round 224 (The Prophet, The Koran, The Dhammapada, The Gospel
 of Buddha, the Apocrypha, The Analects, The Upanishads, Jesus the Son of Man, the Bhagavad Gita, The Madman, The Forerunner, Heart of
 Darkness, Frankenstein, Tao Te Ching, the Yoga Sutras, Hebraic Literature, Little Women, Anne of Green Gables). In the eighteen the
 sentences with speech went from 11,251 to 26,966. Of the feed's 413 quotes that lie in them, the two readings named the same voice
 for 377 before the names and telling voices were settled by hand and for 410 after.
+The fourteen of round 225: Gulliver's Travels, Flatland, Chinese Literature (Analects, Mencius, Shi King, Fa-hien, The Sorrows of
+Han), The Imitation of Christ, Chuang Tzu, Great Expectations, The Importance of Being Earnest, Through the Looking-Glass, Emma, The
+Picture of Dorian Gray, Candide, The Adventures of Sherlock Holmes, Jane Eyre, The Sign of the Four. Sentences with speech went from
+19,847 to 39,979 (Gulliver, Flatland, Chinese Literature and the Imitation had none). Of the feed's 71 quotes in them the two
+readings named the same voice for 67 before the names were settled and for 70 after; the one left is a sentence of Gulliver's with
+two voices in it.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.

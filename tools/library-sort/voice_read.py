@@ -7,6 +7,10 @@
 #   python3 -I voice_read.py names <dir>                                       the names a book's readers used, and which the rules join
 #   python3 -I voice_read.py stops <works> <dir>                               long speeches that stop before a long unspoken stretch: read each one
 #   python3 -I voice_read.py seams <works> <dir>                               sheet seams where the telling voice changes: read each one
+#   python3 -I voice_read.py turns <works> <dir>                               a run of one speaker that opens another speaker's turn: read each one
+#   python3 -I voice_read.py tells <works> <dir>                               telling swallowed by a run of speech: read each one
+#   python3 -I voice_read.py untell <dir> <sheet:sentence> ...                 take those sentences out of the speech runs
+#   python3 -I voice_read.py look <works> <dir> <sheet:sentence | @place> [n]  the sentences around a place with the voice each was read as
 #   python3 -I voice_read.py keep <reads dir> <out dir>                        every finished reading as <out dir>/<key>.json.gz
 #   python3 -I voice_read.py layer <reads dir> <old layer> <new layer>         write works/library-speakers.units.gzt: read books from <reads dir>/<key>/, the rest as they were
 # A sheet is a stretch of the book with a mark ⟨n⟩ before every sentence, the last pages before it for context, the headings it stands
@@ -194,6 +198,7 @@ TITLE = r"(?:Mr|Mrs|Miss|Ms|Dr|Lady|Sir|Lord|Captain|Capt|Colonel|Col|General|Ma
 MALE = {"Mr", "Sir", "Lord", "Captain", "Capt", "Colonel", "Col", "General", "Major", "Uncle", "Monsieur", "M", "Father", "Brother", "Count", "Baron", "Prince", "King", "Don"}
 FEMALE = {"Mrs", "Miss", "Ms", "Lady", "Aunt", "Madame", "Mme", "Mademoiselle", "Mlle", "Mother", "Sister", "Countess", "Princess", "Queen", "Donna"}
 PARTICLE = {"de", "du", "la", "le", "von", "van", "der", "da", "di"}
+HERS = {"Mrs", "Miss", "Ms", "Lady", "Madame", "Mme", "Mademoiselle", "Mlle", "Aunt", "Mother", "Sister", "Countess", "Princess", "Queen"}
 def join_names(cnt, by_hand=None, spelling_only=False):
     """one person, one name across the sheets of a book: {name as read: name kept}. The rules join little, since families share names
     ("Mr. Peggotty", "Ham Peggotty" and "Peggotty" are three people): the same name written two ways, a lone first name into the one fuller
@@ -216,7 +221,8 @@ def join_names(cnt, by_hand=None, spelling_only=False):
         t, w = P[n]
         if t or len(w) != 1: continue
         first = {find(m) for m in proper if find(m) != find(n) and not P[m][0] and len(P[m][1]) >= 2 and P[m][1][0] == w[0]}
-        last = {find(m) for m in proper if find(m) != find(n) and len(P[m][1]) >= 1 and P[m][1][-1] == w[0] and (P[m][0] or len(P[m][1]) >= 2)}
+        # a surname alone is not the woman of that name ("Watson" is not "Mrs. Watson", "Toller" the groom is not "Mrs. Toller")
+        last = {find(m) for m in proper if find(m) != find(n) and len(P[m][1]) >= 1 and P[m][1][-1] == w[0] and (P[m][0] or len(P[m][1]) >= 2) and P[m][0] not in HERS}
         if len(first) == 1 and not last: par[find(n)] = find(first.pop())
         elif len(last) == 1 and not first: par[find(n)] = find(last.pop())
     for n in proper:                                        # "Lady Catherine" into the one longer name that begins with it
@@ -356,6 +362,100 @@ if __name__ == "__main__":
             f = sh["first"]; x, y = at.get(f - 1), at.get(f)
             if x and y and x != y: found += 1; print("sheet %d begins with %s · the sheet before ended with %s · %s" % (sh["sheet"], y, x, show(f - 1)))
         print(book["key"], found, "seams to read · base voices:", " · ".join("%s %d" % kv for kv in tot.most_common()))
+    elif cmd == "turns":
+        # the third fault of the reading: a run of one speaker carried over another speaker's turn (the Analects: twenty sayings of the
+        # Master in one run, and "Tsz-kung put to him the question, ..." in the middle of it). Every sentence inside a run that opens by
+        # naming another speaker of the book with a word of speaking is listed, for a person to read with `look`.
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"])
+        ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; found = 0
+        TITLE = {"mr", "mrs", "miss", "the", "sir", "lady", "dr", "a", "an", "old", "young", "king", "queen", "lord", "st", "saint", "rabbi", "captain", "father", "mother", "master", "of", "and", "one", "who", "his", "her"}
+        VERB = r"\b(said|says|saith|asked|asks|replied|answered|cried|inquired|enquired|rejoined|exclaimed|returned|observed|remarked|added|whispered|murmured|shouted|interrupted|demanded|spake|spoke|put to him|put the question|questioned)\b"
+        toks = lambda nm: {w for w in re.findall(r"[A-Za-z][A-Za-z'’-]+", nm) if w.lower() not in TITLE and len(w) > 2}
+        cast = {nm: toks(nm) for nm in book["cast"]}; marks = len(re.findall(r"[\"“]", t)) > len(S) / 40      # a book that marks its speech
+        GOD = {"God", "Lord", "LORD"}; own = collections.defaultdict(list)
+        for o, w in cast.items():
+            for x in w: own[x].append(o)
+        for a, b, nm, q in book["runs"]:
+            if b == a: continue
+            mine = cast.get(nm, set()) | toks(nm)
+            if mine & GOD or nm in ("Jesus", "Christ"): mine = mine | GOD
+            for i in range(a + 1, b + 1):
+                s = t[S[i][0]:S[i][0] + S[i][1]]; m = re.search(r"[\"“‘](?=\w)", s)                # a mark that opens a speech
+                if marks and not m: continue                                                   # no speech opens in it: the speaker is telling
+                head = s[:min(90, m.start() if m else 90)]
+                if len(head) < 8 or not re.search(VERB, head): continue
+                hit = None
+                for x in set(re.findall(r"[A-Za-z][A-Za-z'’-]+", head)) & set(own) - mine:
+                    e = re.escape(x)
+                    if re.search(r"\b" + e + r"\b(?:\s+[\w'’-]+){0,2}\s+" + VERB[2:], head) or re.search(VERB[:-2] + r"\s+(?:the\s+)?" + e + r"\b", head):
+                        if not re.search(r"\b(to|unto|of|by|with|addressing|for|from|about|concerning)\s+(?:[\w'’-]+\s+){0,2}" + e + r"\b", head): hit = next((o for o in own[x] if o != nm), None)
+                    if hit: break
+                if hit:
+                    sh = next(s2 for s2 in ix if s2["first"] <= i < s2["first"] + s2["n"]); found += 1
+                    print("%d:%d · read as %s (%d-%d) · names %s · %s" % (sh["sheet"], i - sh["first"] + 1, nm, a - sh["first"] + 1, b - sh["first"] + 1, hit, re.sub(r"\s+", " ", s)[:130]))
+        print(book["key"], found, "turns to read")
+    elif cmd == "tells":
+        # the fourth fault of the reading: telling swallowed by a run of speech ("Good," ⟨n⟩I said. ⟨n+1⟩"Now go." all given to the
+        # speaker; in the Analects "Tsz-kung asked how to become philanthropic." inside a run of the Master). In a book that sets its speech
+        # in marks, a sentence with no mark at all, after a sentence that closed a speech and before one that opens a speech, is telling.
+        # Each is listed for a person to read; `untell` takes the true ones out. (About one sentence in two thousand; a speech that quotes
+        # inside itself gives a false one now and then, so nothing is taken out unread.)
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        sent = lambda i: t[S[i][0]:S[i][0] + S[i][1]].strip()
+        dq = len(re.findall(r'["“”]', t)); sq = len(re.findall(r"[‘’]", t)) + len(re.findall(r"(?<!\w)'|'(?!\w)", t)); found = []
+        if dq >= len(S) / 40 or sq >= len(S) / 40:
+            dbl = dq >= len(re.findall(r"‘|(?<!\w)'(?=\w)", t))                                 # which mark is the outer one
+            CLOSE = r'["”][\s_)\]]*$' if dbl else r"[’'][\s_)\]]*$"; ANY = r'["“”]' if dbl else r"[‘’]|(?<!\w)'|'(?!\w)"
+            def opens(x):
+                m = re.search(ANY, x)
+                return bool(m) and re.match(r"\w", x[m.end():]) is not None and (m.start() == 0 or not x[m.start() - 1].isalnum())
+            for a, b, nm, q in book["runs"]:
+                if not opens(sent(a)): continue                                                  # this speech is not set in marks: nothing to go by
+                i = a + 1
+                while i <= b:
+                    if re.search(ANY, sent(i)) or not re.search(CLOSE, sent(i - 1)): i += 1; continue
+                    j = i
+                    while j + 1 <= b and not re.search(ANY, sent(j + 1)): j += 1
+                    if j + 1 <= b and opens(sent(j + 1)): found += [(u, a, b, nm) for u in range(i, j + 1)]
+                    i = j + 1
+        for u, a, b, nm in found:
+            sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
+            print("%d:%d · read as %s (%d-%d) · %s" % (sh["sheet"], u - o, nm, a - o, b - o, re.sub(r"\s+", " ", sent(u))[:130]))
+        print(book["key"], len(found), "tellings to read")
+    elif cmd == "untell":
+        # voice_read.py untell <sheets folder> 2:509 5:174 ...   takes those sentences (sheet:sentence) out of the speech runs of the answers
+        d = sys.argv[2]; by = collections.defaultdict(set)
+        for w in sys.argv[3:]: sh, n = w.split(":"); by[int(sh)].add(int(n))
+        for sh, drop in sorted(by.items()):
+            p = os.path.join(d, "ans-%03d.txt" % sh); out = []; part = None; done = 0
+            for ln in open(p, encoding="utf-8").read().split("\n"):
+                x = ln.strip(); m = re.match(r"^(\d+)(?:\s*-\s*(\d+))?\s*\|(.*)$", x)
+                if x.upper() in ("BASE", "SPEECH", "CAST"): part = x.upper(); out.append(ln); continue
+                if part != "SPEECH" or not m: out.append(ln); continue
+                a = int(m.group(1)); b = int(m.group(2) or a); i = a
+                if not any(a <= u <= b for u in drop): out.append(ln); continue
+                while i <= b:
+                    if i in drop: i += 1; done += 1; continue
+                    j = i
+                    while j + 1 <= b and j + 1 not in drop: j += 1
+                    out.append(("%d |%s" % (i, m.group(3))) if i == j else ("%d-%d |%s" % (i, j, m.group(3)))); i = j + 1
+            open(p, "w", encoding="utf-8").write("\n".join(out)); print("sheet", sh, "· taken out", done, "of", len(drop))
+    elif cmd == "look":
+        # the sentences around one place with the voice each was read as, for settling a fault by hand: `3:515` is sheet 3 sentence 515,
+        # `@173392` is a place in the text (as the feed's quotes are filed)
+        import bisect
+        works, d, where = sys.argv[2:5]; span = int(sys.argv[5]) if len(sys.argv) > 5 else 4
+        book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"]); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        if where.startswith("@"): u = max(0, bisect.bisect_right([a for a, l in S], int(where[1:])) - 1)
+        else: sh, n = where.split(":"); u = next(s for s in ix if s["sheet"] == int(sh))["first"] + int(n) - 1
+        who = {}
+        for a, b, nm, so in book["base"]:
+            for i in range(a, b + 1): who[i] = "· " + nm
+        for a, b, nm, q in book["runs"]:
+            for i in range(a, b + 1): who[i] = nm + (" ?" if q else "")
+        for i in range(max(0, u - span), min(len(S), u + span + 1)):
+            sh = next(s for s in ix if s["first"] <= i < s["first"] + s["n"])
+            print("%s%d:%d  [%s]  %s" % (">" if i == u else " ", sh["sheet"], i - sh["first"] + 1, who.get(i, "not read"), re.sub(r"\s+", " ", t[S[i][0]:S[i][0] + S[i][1]])[:260]))
     elif cmd == "quotes":
         import bisect
         works, reads, places = sys.argv[2:5]; Q = collections.defaultdict(list); n = same = 0; diff = []

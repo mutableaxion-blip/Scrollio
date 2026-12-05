@@ -1,4 +1,4 @@
-// rounds 223-224: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-225: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -75,5 +75,29 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   t = await top('2017'); ok('7q the Dhammapada tells itself, a saying', t.r.speakers.some(s => s.base && s.name === 'the Dhammapada' && s.sort === 'saying'), t.r.speakers);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '2701' })); ok('7r 27 books are read', (await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '84' }))).read.includes('84') && !r.read.length, r.read);
   ok('6 no page errors', errs.length === 0, errs);
+  // 8. the third tranche (14 books): novels, a play, sayings; and the faults the new checks found (turns, tells)
+  const S3 = {"1400": {"name": 1}, "1260": {"bird": 4766, "reader": 9384}, "158": {"first": 4}, "174": {"temptation": 487, "preface": 4}, "1661": {"observe": 68, "woman": 15}, "2097": {"impossible": 956},
+    "844": {"parent": 776}, "12": {"queen": 803, "boat": 1885}, "19942": {"garden": 1776}, "829": {"race": 1213}, "201": {"flatland": 85}, "10056": {"ask": 1371, "reciprocity": 1372}, "59709": {"butterfly": 1038}, "124": {"tobias": 3105}};
+  const who8 = async (k, n) => at(k, S3[k][n]);
+  v = await who8('1400', 'name'); ok('8a Great Expectations is told by Pip', v && v.who === 'Pip' && v.base, v);
+  v = await who8('1260', 'bird'); ok('8b "I am no bird; and no net ensnares me" is Jane Eyre speaking', v && v.who === 'Jane Eyre' && !v.base, v);
+  v = await who8('1260', 'reader'); ok('8c "Reader, I married him" is Jane Eyre telling', v && v.who === 'Jane Eyre' && v.base, v);
+  v = await who8('158', 'first'); ok('8d the first sentence of Emma is the narrator', v && v.who === 'the narrator' && v.base, v);
+  v = await who8('174', 'temptation'); ok('8e "The only way to get rid of a temptation is to yield to it" is Lord Henry Wotton', v && v.who === 'Lord Henry Wotton', v);
+  v = await who8('174', 'preface'); ok('8f the preface of Dorian Gray is Oscar Wilde, an author', v && v.who === 'Oscar Wilde' && v.sort === 'author' && v.base, v);
+  v = await who8('1661', 'observe'); ok('8g "You see, but you do not observe" is Sherlock Holmes', v && v.who === 'Sherlock Holmes', v);
+  v = await who8('1661', 'woman'); ok('8h "To Sherlock Holmes she is always the woman" is Dr. Watson telling, not Mrs. Watson', v && v.who === 'Dr. Watson' && v.base, v);
+  v = await who8('2097', 'impossible'); ok('8i "when you have eliminated the impossible" is Sherlock Holmes', v && v.who === 'Sherlock Holmes', v);
+  v = await who8('844', 'parent'); ok('8j "To lose one parent ..." is Lady Bracknell', v && v.who === 'Lady Bracknell', v);
+  v = await who8('12', 'queen'); ok('8k "six impossible things before breakfast" is the White Queen', v && v.who === 'the White Queen', v);
+  v = await who8('12', 'boat'); ok('8l the closing poem of Through the Looking-Glass is Lewis Carroll, a poem', v && v.who === 'Lewis Carroll' && v.sort === 'poem' && v.base, v);
+  v = await who8('19942', 'garden'); ok('8m "we must cultivate our garden" is Candide', v && v.who === 'Candide', v);
+  v = await who8('829', 'race'); ok('8n "the most pernicious race of little odious vermin" is the King of Brobdingnag', v && v.who === 'the King of Brobdingnag', v);
+  v = await who8('201', 'flatland'); ok('8o Flatland is told by A Square', v && v.who === 'A Square' && v.base, v);
+  v = await who8('10056', 'ask'); ok('8p the question inside the Master\'s sayings is Tsz-kung (found by the turns check)', v && v.who === 'Tsz-kung', v);
+  v = await who8('10056', 'reciprocity'); ok('8q "Is not Reciprocity such a word?" is Confucius', v && v.who === 'Confucius', v);
+  v = await who8('59709', 'butterfly'); ok('8r the butterfly dream is Zhuangzi', v && v.who === 'Zhuangzi', v);
+  v = await who8('124', 'tobias'); ok('8s "Then the young man answered the angel" is Tobias, not Raphael (found by the turns check)', v && v.who === 'Tobias', v);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '1400' })); ok('8t 41 books are read', r.read.includes('1400') && r.speakers.some(s => s.name === 'Magwitch') && !r.speakers.some(s => s.name === 'Provis'), r.speakers.slice(0, 6).map(s => s.name));
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();
