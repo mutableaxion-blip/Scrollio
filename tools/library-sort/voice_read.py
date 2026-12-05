@@ -6,6 +6,7 @@
 #   python3 -I voice_read.py quotes <works> <reads dir> <places.json>          the feed's quotes, each read on its own page (voices.js), against the book's reading
 #   python3 -I voice_read.py names <dir>                                       the names a book's readers used, and which the rules join
 #   python3 -I voice_read.py stops <works> <dir>                               long speeches that stop before a long unspoken stretch: read each one
+#   python3 -I voice_read.py seams <works> <dir>                               sheet seams where the telling voice changes: read each one
 #   python3 -I voice_read.py layer <reads dir> <old layer> <new layer>         write works/library-speakers.units.gzt: read books from <reads dir>/<key>/, the rest as they were
 # A sheet is a stretch of the book with a mark ⟨n⟩ before every sentence, the last pages before it for context, the headings it stands
 # under and the names the book uses most. A reader answers in three parts (see VOICE-SHEETS.md): BASE, the voice that tells each stretch;
@@ -320,6 +321,21 @@ if __name__ == "__main__":
                 print("sheet %d sentence %d · %s · %d sentences, then %d unspoken · %s || %s" % (sh["sheet"], j - sh["first"] + 2, who[i], j - i + 1, g - j - 1, show(j + 1), show(j + 2)))
             i = j + 1
         print(book["key"], found, "places to read")
+    elif cmd == "seams":
+        # the second fault of the reading: two readers of one book name the telling voice differently (The Gospel of Buddha: "the narrator"
+        # on one sheet, the compiler on the next). Every sheet seam where the base voice changes is listed with the sentence after the seam,
+        # and the book's base voices with their sentence counts, for a person to settle in the answers or in names.json.
+        works, d = sys.argv[2:4]; book, bad = gather(d); S, H = works_units(works, book["key"]); t = works_text(works, book["key"])
+        ix = json.load(open(os.path.join(d, "index.json")))["sheets"]; show = lambda u: re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:90] if u < len(S) else ""
+        at = {}; tot = collections.Counter()
+        for a, b, nm, so in book["base"]:
+            tot[nm + " | " + so] += b - a + 1
+            for i in (a, b): at[i] = nm + " | " + so
+        found = 0
+        for sh in ix[1:]:
+            f = sh["first"]; x, y = at.get(f - 1), at.get(f)
+            if x and y and x != y: found += 1; print("sheet %d begins with %s · the sheet before ended with %s · %s" % (sh["sheet"], y, x, show(f - 1)))
+        print(book["key"], found, "seams to read · base voices:", " · ".join("%s %d" % kv for kv in tot.most_common()))
     elif cmd == "quotes":
         import bisect
         works, reads, places = sys.argv[2:5]; Q = collections.defaultdict(list); n = same = 0; diff = []

@@ -147,6 +147,7 @@ The reading also found eight quotes that are a translator's or an editor's own w
     python3 -I voice_read.py gather <dir>                                 # check the answers, write <dir>/book.json
     python3 -I voice_read.py names <dir>                                  # the names used, and which the rules join
     python3 -I voice_read.py stops <works> <dir>                          # long speeches that stop before a long unspoken stretch
+    python3 -I voice_read.py seams <works> <dir>                          # sheet seams where the telling voice changes
     python3 -I voice_read.py quotes <works> <reads dir> <places.json>     # against the feed's quote voices (voices.js places)
     python3 -I voice_read.py layer <reads dir> <old layer> <new layer>    # write library-speakers.units.gzt
     python3 -I voice_read.py pdnc-sheets | pdnc-score …                   # the same for a novel of the gold corpus
@@ -169,6 +170,8 @@ Faults found in the reading itself, and what guards against them:
   The rulebook now tells the reader to read on past the end of a long run.
 - Names joined wrongly across sheets ("Jesus" into "Mary the mother of Jesus"). A name with a small word in it is a description and
   nothing is joined into it. A scripture joins spellings only. `<dir>/names.json` settles the rest by hand.
+- Two readers of one book naming the telling voice differently (The Gospel of Buddha: "the narrator" on one sheet, the compiler on
+  the next). `seams` lists every sheet seam where the telling voice changes, and the book's telling voices with their counts.
 - One name for two people across a whole Bible (Saul the king, Saul of Tarsus). Not solved: the layer keeps one name for each book key.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
