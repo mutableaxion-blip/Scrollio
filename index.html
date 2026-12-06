@@ -1423,7 +1423,7 @@ eBook #29765. Public domain.
   #squares.sq-in { animation: pp-in .45s ease both; }
   #squares.sq-going { transition: opacity .36s ease, transform .36s ease; opacity: 0; transform: scale(1.04); }
   #squares button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #squares .sq-top { flex: none; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; }
+  #squares .sq-top { position: relative; flex: none; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; }
   #squares .sq-up { width: 32px; height: 32px; font-size: 22px; line-height: 1; opacity: .7; }
   #squares .sq-crumb { flex: 1; min-width: 0; margin: 0; font-size: 12px; letter-spacing: .04em; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   #squares .sq-hid { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 6px 8px; border-radius: 3px; opacity: .8; white-space: nowrap; }
@@ -1453,6 +1453,11 @@ eBook #29765. Public domain.
   #squares .sq-t.short.kids::after { display: none; }        /* too short for the inside-mark and the clock both */
   #squares .sq-clk i { font-style: normal; font-size: 10.5px; }
   #squares .sq-clk b { font-weight: 600; font-size: 9px; letter-spacing: .02em; }
+  /* round 235: the touched drop's name, in the header between Feed and the buttons */
+  #squares .sq-pname { position: absolute; left: 64px; right: 150px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; text-align: center;
+    font-size: 15px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .18s ease; }
+  #squares .sq-pname.on { opacity: 1; }
+  #squares .sq-pname i { font-style: normal; font-weight: 400; opacity: .6; margin-left: .5em; }
   /* round 234: the Pool, one open lava pool filling the board */
   #squares .sq-pool { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: stretch; touch-action: none; cursor: grab; }
   #squares .sq-pool[hidden] { display: none; }
@@ -11840,7 +11845,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (SQ.el) return SQ.el;
     const el = document.createElement("div"); el.id = "squares"; el.hidden = true;
     el.setAttribute("role", "dialog"); el.setAttribute("aria-label", SQUARES.TITLE);
-    el.innerHTML = '<div class="sq-top"><button type="button" class="sq-up"><span aria-hidden="true">‹</span></button><p class="sq-crumb"></p><button type="button" class="sq-hid" hidden></button><button type="button" class="sq-reset"></button></div>'
+    el.innerHTML = '<div class="sq-top"><button type="button" class="sq-up"><span aria-hidden="true">‹</span></button><p class="sq-crumb"></p><button type="button" class="sq-hid" hidden></button><button type="button" class="sq-reset"></button><span class="sq-pname" aria-hidden="true"></span></div>'
       + '<div class="sq-board"></div><p class="sq-hint" aria-live="polite"></p><button type="button" class="sq-enter"><span></span></button>';
     el.querySelector(".sq-up").setAttribute("aria-label", SQUARES.UP); el.querySelector(".sq-reset").textContent = SQUARES.RESET;
     el.querySelector(".sq-enter span").textContent = SQUARES.ENTER; el.querySelector(".sq-hint").textContent = SQUARES.HINT;
@@ -12452,6 +12457,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const line = (x1, y1, x2, y2, stroke, dash, op, w) => { let e = G.free.line[cnt.line]; if (!e) e = G.free.line[cnt.line] = poolEl("line", {}, G.lines); cnt.line++;
       e.setAttribute("x1", f1(x1)); e.setAttribute("y1", f1(y1)); e.setAttribute("x2", f1(x2)); e.setAttribute("y2", f1(y2)); e.setAttribute("stroke", stroke); e.setAttribute("stroke-dasharray", dash); e.setAttribute("opacity", op); e.setAttribute("stroke-width", w); e.style.display = ""; };
     const touched = S.touch && performance.now() < S.touchUntil ? S.touch : null;
+    const pn = SQ.el && SQ.el.querySelector(".sq-pname");                  // round 235: its name, in the header, while it is touched
+    if (pn) { const nd = touched && touched.nd, key = nd ? nd.key + "|" + sqPct(sqShare(nd)) + sqF(nd) + sqHid.has(nd.key) : "";
+      if (pn.dataset.k !== key) { pn.dataset.k = key; if (nd) { pn.textContent = nd.name; const i = document.createElement("i"); i.textContent = sqHid.has(nd.key) ? SQUARES.HIDDEN_TAG : sqF(nd) === 0 ? SQUARES.OFF : sqPct(sqShare(nd)); pn.appendChild(i); } }
+      pn.classList.toggle("on", !!nd); }
     for (const b of S.bodies) {
       if (!b.on) { if (b.zero || (b.hid && SQ.revealing)) ring(b.x, b.y, Math.max(10, (b.lastR || 14) * 0.7), b.base, 1.4, "3 5", 0.7); continue; }
       const grp = b.kind === "dig" ? "F" : b.fam;
@@ -12518,6 +12527,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const [x, y] = poolPt(e), b = poolHit(x, y); if (!b) return;
     try { poolSt.el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     const nd = b.nd; poolSt.touch = b; poolSt.touchUntil = performance.now() + POOL.TIE_MS;
+    if (poolStill()) { poolDraw(); setTimeout(poolDraw, POOL.TIE_MS + 60); }
     sqSay(nd.name + " · " + (sqHid.has(nd.key) ? SQUARES.HIDDEN_TAG : sqF(nd) === 0 ? SQUARES.OFF : sqPct(sqShare(nd))));
     poolSt.press = { b, key: b.key, x0: e.clientX, y0: e.clientY, ox: b.x - x, oy: b.y - y, t0: performance.now(), lt: performance.now(), vx: 0, vy: 0, moved: false, held: false, iv: 0,
       tm: b.on ? setTimeout(() => { const p = poolSt.press; if (!p || p.moved) return; p.held = true; sqShrink(p.key);

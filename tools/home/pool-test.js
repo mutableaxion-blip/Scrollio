@@ -38,8 +38,9 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   // tap grows
   let [x, y] = await at(rel.key); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.up();
   await pg.waitForTimeout(600); ok('10 a tap grows the drop', await f(rel.key) > 1, await f(rel.key));
+  ok('11a its name shows in the header, between Feed and the buttons', await pg.evaluate(() => { const n = document.querySelector('#squares .sq-pname'), r = n.getBoundingClientRect(), c = document.querySelector('#squares .sq-reset').getBoundingClientRect(); return n.classList.contains('on') && /^Relational truth/.test(n.textContent) && r.right <= c.left + 1 && r.width > 80; }));
   ok('11 its name and share show for a moment', await pg.evaluate(() => /Relational truth · /.test(document.querySelector('#squares .sq-hint').textContent)));
-  await pg.waitForTimeout(500);
+  await pg.waitForTimeout(4200); ok('11b the name fades when the touch is over', await pg.evaluate(() => !document.querySelector('#squares .sq-pname').classList.contains('on')));
   // hold shrinks
   const sen = s.pool.drops.find(d => d.kind === 'sen'); [x, y] = await at(sen.key); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.waitForTimeout(1300); await pg.mouse.up();
   ok('12 a hold shrinks it', await f(sen.key) < 1, await f(sen.key));

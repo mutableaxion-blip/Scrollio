@@ -9,4 +9,6 @@ lava pool in which every family of lines is a drop of wax, its size its share of
   throw it out of the glass to hide it. A touched drop's name and share show for a moment, with threads to the drops it acts on.
 - The sizes are the Squares' own (`sq.f`, hidden, clocks), so the feed is drawn the same way whichever look is on.
 
-`pool-test.js` opens the app in Chromium and checks the pool and its gestures (28 checks). Pass a path to save a screenshot.
+`pool-test.js` opens the app in Chromium and checks the pool and its gestures (30 checks). Pass a path to save a screenshot.
+
+Round 235: while a drop is touched (tap, hold or drag), its name and share show in the header between Feed and the buttons, and fade a few seconds after the touch ends.
