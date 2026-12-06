@@ -116705,8 +116705,8 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
 (function () {
   'use strict';
   if (window.ReadfeedWeaver) return;
-  var wrap = null, fr = null, ready = false, queue = [], opts = {}, isOpen = false, html = null, wantExport = [], pushed = false, dockH = 0, wantMode = null, modeT = 0, readerT = 0, fitH = 0;   /* fitH (0.27): the height the docked Weaver asks for */
-  var DOCK = { MIN: 240, SHORT: 499, TALL_FITS: 640, FIT_MIN: 90, FIT_ROOM: 120,   /* 0.27: a docked Weaver that asks for its height ('fit') gets it, at least FIT_MIN, and FIT_ROOM of the page stays above it */
+  var wrap = null, fr = null, ready = false, queue = [], opts = {}, isOpen = false, html = null, wantExport = [], pushed = false, dockH = 0, wantMode = null, modeT = 0, readerT = 0, fitH = 0, rfit = 0, rfitT = 0, rfitAt = 0, rdSeen = false;   /* fitH (0.27): the height the docked Weaver asks for */
+  var DOCK = { MIN: 240, SHORT: 499, TALL_FITS: 640, FIT_MIN: 90, FIT_ROOM: 120, BARE_MS: 6000,   /* 201: how long the reader may take to show its book before the blank under the line is cut away */   /* 0.27: a docked Weaver that asks for its height ('fit') gets it, at least FIT_MIN, and FIT_ROOM of the page stays above it */
     MODE_TRIES: 30, MODE_MS: 140, EDGE: 'box-shadow:0 -12px 26px -20px rgba(71,46,10,.5)',
     ROWS_FIRST: ['words', 'phrases', 'clauses', 'sentences'], BG: '#C9AD86', KEY_LOOK: 'readfeed-weaver-look', COLOR: /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%\/]+\)|color\(srgb [\d\s.e\/-]+\))$/i,
     CSS: 'html.rf-docked body.lr-on #page{flex:0 0 0!important;height:0!important;min-height:0!important;padding:0!important;border:0!important;overflow:hidden!important}' +
@@ -116715,6 +116715,7 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
       'html.rf-reader #lrows,html.rf-reader #lib,html.rf-reader #ww-wrap,html.rf-reader #page,html.rf-reader #wd-pips,html.rf-reader #wd-keys>.wd-row,html.rf-reader #wd-tray,' +
       'html.rf-reader .wd-feed .wf-fams,html.rf-reader .wd-feed .wf-krow,html.rf-reader .wd-feed .wf-rb,html.rf-reader .wd-feed .wf-back{display:none!important}' +
       'html.wvd.rf-reader #wd-keys,html.wvd.rf-reader.wd-no-keys #wd-keys,html.wvd.rf-reader.wd-letters #wd-keys{display:block!important;flex:1 1 auto!important;min-height:0!important}' +
+      'html.rf-bare #wd-keys,html.wvd.rf-bare #wd-keys,html.wvd.rf-bare.wd-no-keys #wd-keys,html.wvd.rf-bare.wd-letters #wd-keys{flex:0 0 auto!important}html.rf-bare #app{justify-content:flex-start!important}' +
       'html.wvd.rf-reader .sw-compose{flex:0 0 auto}html.rf-reader #note-content.sw-line.empty::before{content:"Your line: double-tap a sentence to bring it here"!important}' };
   var look = null; try { look = JSON.parse(localStorage.getItem(DOCK.KEY_LOOK) || 'null'); } catch (e) { look = null; }
   function lookMsg() { return { source: 'readfeed', type: 'look', roles: (look && look.roles) || {}, keys: (look && look.keys) || null }; }
@@ -116723,11 +116724,11 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
     if (!l || typeof l !== 'object') return false; look = { roles: l.roles && typeof l.roles === 'object' ? l.roles : {}, keys: l.keys === 'a' || l.keys === 'b' ? l.keys : null };
     try { localStorage.setItem(DOCK.KEY_LOOK, JSON.stringify(look)); } catch (e) {}
     if (fr) { post(lookMsg()); try { wrap.style.background = bg(); fr.style.background = bg(); } catch (e) {} } return true; }
-  function dress() { try { var d = fr.contentDocument; if (!d || !d.head) return; d.documentElement.classList.toggle('rf-docked', !!dockH); d.documentElement.classList.toggle('rf-reader', !!(isOpen && opts.reader)); if (d.getElementById('rf-dock')) return; var st = d.createElement('style'); st.id = 'rf-dock'; st.textContent = DOCK.CSS; d.head.appendChild(st); } catch (e) {} }
+  function dress() { try { var d = fr.contentDocument; if (!d || !d.head) return; d.documentElement.classList.toggle('rf-docked', !!dockH); d.documentElement.classList.toggle('rf-reader', !!(isOpen && opts.reader)); if (!(isOpen && opts.reader)) d.documentElement.classList.remove('rf-bare'); if (d.getElementById('rf-dock')) return; var st = d.createElement('style'); st.id = 'rf-dock'; st.textContent = DOCK.CSS; d.head.appendChild(st); } catch (e) {} }
   function libNow() {                                         /* are the rows from the books showing? (before the Weaver is up: the two modes that open on them) */
     try { var b = fr.contentDocument.body; if (ready && b) return b.classList.contains('lr-on'); } catch (e) {} return DOCK.ROWS_FIRST.indexOf(wantMode) >= 0; }   /* Weaver 0.23: every mode opens on its rows */
   function place() { var h = Math.round(+opts.dock || 0), was = dockH; h = h >= DOCK.MIN && h < innerHeight ? h : 0;   /* docked over the lower part of the screen, or the whole screen */
-    dockH = !h ? 0 : opts.reader ? h : fitH > 0 ? Math.max(DOCK.FIT_MIN, Math.min(fitH, innerHeight - DOCK.FIT_ROOM)) : libNow() || h < 500 || h >= DOCK.TALL_FITS ? h : Math.min(h, DOCK.SHORT);   /* 0.27: the height of what is open */
+    dockH = !h ? 0 : opts.reader ? (rfit > 0 ? Math.max(DOCK.FIT_MIN, Math.min(h, rfit)) : h) : fitH > 0 ? Math.max(DOCK.FIT_MIN, Math.min(fitH, innerHeight - DOCK.FIT_ROOM)) : libNow() || h < 500 || h >= DOCK.TALL_FITS ? h : Math.min(h, DOCK.SHORT);   /* 0.27: the height of what is open */
     wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:' + bg() + ';display:block;' + (dockH ? 'height:' + dockH + 'px;' + (fitH > 0 ? '' : DOCK.EDGE) : 'top:0'); dress(); return dockH !== was; }   /* 0.27: a Weaver whose line is its top edge meets the page with no seam */
   function watchView() { try { var b = fr.contentDocument.body; if (!b || b.__rfDock) return; b.__rfDock = 1; new MutationObserver(function () { if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); }).observe(b, { attributes: true, attributeFilter: ['class'] }); } catch (e) {} }
   function setMode(m, tries) {                                /* through the Weaver's own switch; asked again until the switch shows it (its library part wakes a moment after the rest) */
@@ -116833,6 +116834,12 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
   addEventListener('popstate', function () { if (isOpen && pushed) { pushed = false; close(true); } });
   /* Readfeed 199 · the mini reader alone: ReadfeedWeaver.open({ dock: px, reader: { key, title, author, a } }) — the Weaver's reader and its line, none of the glyph keys.
      A ✕ in the reader closes the Weaver. Without a book it goes on where the Weaver's reader left off, else at the first book. */
+  /* Readfeed 201 (Jordan: "cut this entire portion out"): with the reader's book not showing, the blank where its text would be is cut away: the dock shrinks to the line and the foot's keys, and grows back when a book opens */
+  function readerFit() {
+    try { if (!isOpen || !opts.reader || !ready) return; var d = fr.contentDocument, D = fr.contentWindow.WeaverDock, f = D && D.feed && D.feed(), rd = !!(f && f.rd && f.rd.key); if (rd) rdSeen = true;
+      var bare = !rd && (rdSeen || Date.now() - rfitAt > DOCK.BARE_MS), cl = d.documentElement.classList, n = 0; if (cl.contains('rf-bare') !== bare) cl.toggle('rf-bare', bare);
+      if (bare) { var app = d.getElementById('app'); if (app) [].forEach.call(app.children, function (c) { if (getComputedStyle(c).display !== 'none') n += c.offsetHeight; }); n = n > 0 ? Math.ceil(n) : 0; }
+      if (n !== rfit) { rfit = n; if (+opts.dock && place()) fire('dock', { h: dockH }); } } catch (e) {} }
   function readerGo(tries) {
     clearTimeout(readerT); if (!isOpen || !opts.reader) return; var D = null, k = null, d = null;
     try { var w = fr.contentWindow; D = w && w.WeaverDock; d = fr.contentDocument; k = d && d.querySelector('#wd-keys .wd-row .wd-key'); } catch (e) {}
@@ -116846,7 +116853,7 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
   }
   function open(o) {
     var was = opts && opts.reader; opts = o || {}; if (!wrap) build();
-    if (was && !opts.reader && ready) { try { fr.contentWindow.WeaverDock.feedClose(); } catch (e) {} }   /* the Weaver after the reader: its feed shut */ wantMode = opts.mode || null; isOpen = true; place();
+    if (was && !opts.reader && ready) { try { fr.contentWindow.WeaverDock.feedClose(); } catch (e) {} }   /* the Weaver after the reader: its feed shut */ wantMode = opts.mode || null; isOpen = true; clearInterval(rfitT); rfit = 0; rdSeen = false; rfitAt = Date.now(); if (opts.reader) rfitT = setInterval(readerFit, 450); place();
     if (opts.history !== false) try { history.pushState({ weaver: 1 }, ''); pushed = true; } catch (e) {}
     send('wake'); if (ready) { watchView(); if (wantMode) setMode(wantMode); place(); dress(); } if (opts.reader) readerGo(60);
     if (opts.seed && opts.seed.text) send('seed', { text: opts.seed.text, ref: opts.seed.ref || null });
@@ -116854,7 +116861,7 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
   }
   function close(fromBack) {
     if (!wrap || !isOpen) return; try { if (document.activeElement === fr) fr.blur(); } catch (e) {}   /* its focus given up now, not a frame later (what comes up from under the Weaver can take the focus at once) */
-    wrap.style.display = 'none'; isOpen = false; clearTimeout(modeT); clearTimeout(readerT); try { fr.contentDocument.documentElement.classList.remove('rf-reader'); } catch (e) {} wantMode = null; send('sleep');
+    wrap.style.display = 'none'; isOpen = false; clearTimeout(modeT); clearTimeout(readerT); clearInterval(rfitT); rfit = 0; try { fr.contentDocument.documentElement.classList.remove('rf-reader'); fr.contentDocument.documentElement.classList.remove('rf-bare'); } catch (e) {} wantMode = null; send('sleep');
     if (pushed && !fromBack) { pushed = false; try { history.back(); } catch (e) {} }
     fire('close', null);
   }
