@@ -166,13 +166,40 @@ def gather(d, only=None):
     return {"key": ix["tag"], "meta": ix["meta"], "units": ix["units"], "sheets": done, "of": len(ix["sheets"]), "base": base, "runs": runs,
             "cast": {nm: list(c.most_common(1)[0][0]) for nm, c in cast.items()}}, bad
 def norm(n): return re.sub(r"\s+", " ", re.sub(r"[.’']", "", str(n))).strip().lower()
-def pdnc_score(pd, nov, d, only=None, quiet=False):
+def pdnc_score(pd, nov, d, only=None, quiet=False, works=None):
     import csv, ast, bisect
     csv.field_size_limit(10 ** 9); dd = os.path.join(pd, "data", nov); t = open(os.path.join(dd, "novel_text.txt"), encoding="utf-8").read(); S = split_units(t)
+    remap = None; lost = 0
+    if works:
+        # the library's own copy of a novel of the gold corpus: another edition, so each quotation is found again in the library's
+        # text by its letters with the letters around it (the marks and the spacing differ between editions, the words seldom)
+        S, _, lt = book_src(works, d)
+        def squeeze(x):
+            pos = [i for i, c in enumerate(x) if c.isalnum()]; return "".join(x[i].lower() for i in pos), pos
+        gs, gp = squeeze(t); ls, lp = squeeze(lt); gstart = {q: i for i, q in enumerate(gp)}
+        def remap(a, b):
+            i = bisect.bisect_left(gp, a); j = bisect.bisect_left(gp, b)
+            if j <= i: return None
+            for c in (40, 20, 8):
+                x = gs[max(0, i - c):j + c]; k = ls.find(x)
+                if k >= 0 and ls.find(x, k + 1) < 0:
+                    k += i - max(0, i - c); return lp[k], lp[min(len(lp) - 1, k + j - i - 1)] + 1
+            if j - i >= 30:
+                k = ls.find(gs[i:j])
+                if k >= 0 and ls.find(gs[i:j], k + 1) < 0: return lp[k], lp[k + j - i - 1] + 1
+            return None
     book, bad = gather(d, only); ix = json.load(open(os.path.join(d, "index.json"))); read = set()
     for sh in ix["sheets"]:
         if sh["sheet"] in book["sheets"]: read.update(range(sh["first"], sh["first"] + sh["n"]))
     who = {}
+    # a character who tells a tale of their own for pages (Griffin to Kemp, Jonathan Small to Holmes) is read as a telling voice
+    # there: the corpus marks the same pages as that character's quotation, so the telling voice answers where no speech is read
+    tl = collections.Counter()
+    for a, b, nm, _ in book["base"]: tl[nm] += b - a + 1
+    main = tl.most_common(1)[0][0] if tl else None
+    for a, b, nm, _ in book["base"]:
+        if nm != main:
+            for i in range(a, b + 1): who[i] = nm
     for a, b, nm, _ in book["runs"]:
         for i in range(a, b + 1): who[i] = nm
     cid = collections.defaultdict(set); full = []
@@ -203,6 +230,9 @@ def pdnc_score(pd, nov, d, only=None, quiet=False):
     alias = json.load(open(os.environ["PDNC_ALIASES"])).get(nov, {}) if os.environ.get("PDNC_ALIASES") else {}
     for r in csv.DictReader(open(os.path.join(dd, "quotation_info.csv"), encoding="utf-8")):
         spans = ast.literal_eval(r["quoteByteSpans"]); got = collections.Counter(); inside = False
+        if remap:
+            spans = [x for x in (remap(a, b) for a, b in spans) if x]
+            if not spans: lost += 1; continue
         for a, b in spans:
             i = max(0, bisect.bisect_right(starts, a) - 1)
             while i < len(S) and S[i][0] < b:
@@ -212,13 +242,23 @@ def pdnc_score(pd, nov, d, only=None, quiet=False):
                 i += 1
         if not inside or norm(r["speaker"]).strip("_") == "unknowable": continue      # the corpus itself could not say who speaks
         n += 1
-        if not got: missed.append(r["quoteText"][:60].replace("\n", " ")); continue
+        if not got:
+            missed.append(r["quoteText"][:60].replace("\n", " "))
+            if os.environ.get("EV") == "2":
+                u = max(0, bisect.bisect_right(starts, spans[0][0]) - 1); sh = next(z for z in ix["sheets"] if z["first"] <= u < z["first"] + z["n"])
+                print("%d:%d · left with the telling · the corpus says %s · %s" % (sh["sheet"], u - sh["first"] + 1, r["speaker"], r["quoteText"][:110].replace("\n", " ")))
+            continue
         pred = alias.get(got.most_common(1)[0][0], got.most_common(1)[0][0]); hit += 1; gold = cid.get(norm(r["speaker"]), {"?" + r["speaker"]}); ok = bool(resolve(pred) & gold)
         if ok: right += 1
-        else: wrong[(pred, r["speaker"])] += 1
+        else:
+            wrong[(pred, r["speaker"])] += 1
+            if os.environ.get("EV") == "2":
+                u = max(0, bisect.bisect_right(starts, spans[0][0]) - 1); sh = next(z for z in ix["sheets"] if z["first"] <= u < z["first"] + z["n"])
+                print("%d:%d · read as %s · the corpus says %s · %s" % (sh["sheet"], u - sh["first"] + 1, pred, r["speaker"], r["quoteText"][:110].replace("\n", " ")))
     if not quiet:
         print(f"{nov:28s} sheets {book['sheets']}  quotations {n:5d}  given a speaker {hit / max(1, n):6.1%}  of those right {right / max(1, hit):6.1%}  right of all {right / max(1, n):6.1%}")
         if bad: print("  faults:", bad)
+        if lost: print("  quotations not found again in this edition:", lost)
         if os.environ.get("EV"): print("  wrong:", wrong.most_common(14)); print("  missed:", missed[:8])
     return n, hit, right, wrong
 TITLE = r"(?:Mr|Mrs|Miss|Ms|Dr|Lady|Sir|Lord|Captain|Capt|Colonel|Col|General|Major|Aunt|Uncle|Madame|Mme|Monsieur|M|Mademoiselle|Mlle|Father|Mother|Sister|Brother|Professor|Prof|Inspector|Count|Countess|Baron|Prince|Princess|King|Queen|Saint|St|Rev|Don|Donna|Old|Young|Little)"
@@ -405,7 +445,7 @@ if __name__ == "__main__":
         book, bad = gather(sys.argv[2]); json.dump(book, open(os.path.join(sys.argv[2], "book.json"), "w"), ensure_ascii=False)
         said = sum(r[1] - r[0] + 1 for r in book["runs"]); print(book["key"], "sheets read", len(book["sheets"]), "of", book["of"], "· sentences with speech", said, "· speakers", len(book["cast"]), "· faults", bad or "none")
     elif cmd == "pdnc-score":
-        only = set(int(x) for x in sys.argv[5].split(",")) if len(sys.argv) > 5 else None; pdnc_score(sys.argv[2], sys.argv[3], sys.argv[4], only)
+        only = set(int(x) for x in sys.argv[5].split(",")) if len(sys.argv) > 5 else None; pdnc_score(sys.argv[2], sys.argv[3], sys.argv[4], only, works=os.environ.get("WORKS"))
     elif cmd == "names":
         book, bad = gather(sys.argv[2]); cnt = collections.Counter()
         for a, b, nm, q in book["runs"]: cnt[nm] += b - a + 1
@@ -579,8 +619,31 @@ if __name__ == "__main__":
         dq = len(re.findall(r'["“”]', t)); dbl = dq >= len(S) / 40 and dq >= len(re.findall(r"‘|(?<!\w)'(?=\w)", t))
         OPEN = re.compile(r'^[\s_(\[]*["“](?=[\w¿¡])'); SHUT = re.compile(r'[.!?…—-]["”][\s_)\]]*$'); MARK = re.compile(r'["“”]')
         CRY = re.compile(r'^[\s_(\[]*["“][^"“”]*\w[^"“”]*[!?]["”]\s+[a-z(]')
+        # a book that sets its speech in single marks (the library's Alice): the same questions with those marks. An apostrophe
+        # looks like one of them, so the mark that opens must stand before a word and after none, and the one that closes after a stop
+        sq = len(re.findall(r"(?<![\w’'])['‘](?=[A-Z_])", t)); sgl = not dbl and sq >= len(S) / 40
+        Q1 = re.compile(r"(?:\b" + SAY + r"\b[^\"“”‘’']{0,25}(?<![\w’'])['‘](?=[\w_])[^\"“”]{4,}|(?<![\w’'])['‘](?=[\w_])[^\"“”‘]{2,}?[,!?—-]['’]\s*(?:\w+\s){0,3}" + SAY + r"\b)")
+        OPEN1 = re.compile(r"^[\s_(\[]*['‘](?=[\w¿¡])"); SHUT1 = re.compile(r"[.!?…—-]['’][\s_)\]]*$"); INNER1 = re.compile(r"[,.!?…—-]['’](?:\s|$)"); CRY1 = re.compile(r"^[\s_(\[]*['‘][^‘]*?\w[!?]['’]\s+[a-z(]")
+        def bare1(x):
+            o, c = OPEN1.search(x), SHUT1.search(x)
+            if o and c and len(x.split()) >= 3: return True                                               # a whole speech, or one that opens and closes with telling between
+            if o and not INNER1.search(x) and len(x.split()) >= 4: return True                            # a speech opens and runs on
+            if c and not o and not re.search(r"(?<![\w’'])['‘](?=\w)", x) and len(x.split()) >= 3: return True   # a speech closes
+            return bool(CRY1.search(x))
+        # words in marks set inside a sentence of telling with no word of saying near ("the quiet transition which Mr. Knightley
+        # made to “What does Weston think of the weather; shall we have rain?” convinced her"): a speech keeps its stop inside the
+        # marks, a title or a word called something seldom does. Found by scoring the library's own copies of eight novels against
+        # the gold corpus (round 231): of the quotations left with the telling, the checks before listed one in three.
+        SP = re.compile(r'["“]([^"“”]{2,}?[.!?,;—-])["”]'); SP1 = re.compile(r"(?<![\w’'])['‘]([^‘“”\"]{2,}?[.!?,;—-])['’](?![\w])")
+        def inset(x):
+            for m in (SP1 if sgl else SP).finditer(x) if (sgl or dbl) else ():
+                w = m.group(1).split()
+                if re.match(r"[_(\[]*[A-Z¿¡]", m.group(1)) or len(w) >= 4: return True
+            return False
         def bare(x):
+            if sgl: return bare1(x) or inset(x)
             if not dbl: return False
+            if inset(x): return True
             k = len(MARK.findall(x))
             if OPEN.search(x) and SHUT.search(x) and k == 2 and len(x.split()) >= 3: return True          # a whole speech
             if OPEN.search(x) and k == 1 and len(x.split()) >= 4: return True                             # a speech opens and runs on
@@ -595,12 +658,15 @@ if __name__ == "__main__":
         main = tot.most_common(1)[0][0] if tot else None
         # ... and not where the main teller's own tale is itself set in marks (The Time Machine: the Time Traveller tells nearly all of
         # it, every paragraph opening with a mark): a voice whose bare marks are many is telling inside them
-        loose = [i for i in range(len(S)) if i not in held and i not in H and tells.get(i) == main]; nb = sum(1 for i in loose if bare(sent(i)))
+        def opens(x):                                           # a paragraph of a told tale: a mark opens it and none closes it
+            if sgl: return bool(OPEN1.search(x)) and not INNER1.search(x) and len(x.split()) >= 4
+            return dbl and bool(OPEN.search(x)) and len(MARK.findall(x)) == 1 and len(x.split()) >= 4
+        loose = [i for i in range(len(S)) if i not in held and i not in H and tells.get(i) == main]; nb = sum(1 for i in loose if opens(sent(i)))
         marked_tale = nb > 40 and nb > len(loose) / 25
         for i in range(len(S)):
             if i in held or i in H or i not in tells: continue
             x = sent(i)
-            if Q.search(x) or (tells[i] == main and not marked_tale and bare(x)): found.append(i)
+            if Q.search(x) or (sgl and Q1.search(x)) or (tells[i] == main and not marked_tale and bare(x)): found.append(i)
         for u in found:
             sh = next(x for x in ix if x["first"] <= u < x["first"] + x["n"]); o = sh["first"] - 1
             print("%d:%d · %s" % (sh["sheet"], u - o, sent(u)[:220]))
@@ -651,7 +717,7 @@ if __name__ == "__main__":
             print("THE ANSWER IS NOT IN FORM. Put these right first, then run the check again:")
             for x in form: print("  " + x)
             sys.exit(0)
-        ASK = {"quiet": "QUIET: no speech is listed here, yet a word of saying stands beside quotation marks. If someone's words are spoken in it, give it to the speaker; a name, a title or a quoted phrase stays as it is.",
+        ASK = {"quiet": "QUIET: no speech is listed here, yet words stand in quotation marks: beside a word of saying, or a whole sentence in marks, or words in marks with their stop inside. If someone's words are spoken in it, give it to the speaker, however long the telling around them; a name, a title or a quoted phrase stays as it is.",
                "tells": "TELLING: listed as speech, yet it has no marks and stands between two speeches. If it is the telling (a tag cut off, `I said.`), take it out.",
                "shifts": "SHIFT: a new paragraph opens a speech with no tag inside one speaker's run. If it is the other person answering, give it to them.",
                "turns": "TURN: inside one speaker's run the page names another speaker with a word of saying. If the other one speaks here, give it to them.",
@@ -690,10 +756,10 @@ if __name__ == "__main__":
                     out.append(("%d |%s" % (i, m.group(3))) if i == j else ("%d-%d |%s" % (i, j, m.group(3)))); i = j + 1
             open(p, "w", encoding="utf-8").write("\n".join(out)); print("sheet", sh, "· taken out", done, "of", len(drop))
     elif cmd == "give":
-        # voice_read.py give <sheets folder> 5:854 "Jane Eyre" [sort]   or   5:519-520 "Elizabeth Bennet"
+        # voice_read.py give <sheets folder> 5:854 "Jane Eyre" [sort [how]]   or   5:519-520 "Elizabeth Bennet"
         # hands a sentence or a stretch of one sheet to the speaker who truly says it: taken out of the runs it stood in, set down as
         # a run of its own, and the speaker added to the sheet's CAST when the sheet did not have them (sort `character` unless given)
-        d, where, who = sys.argv[2:5]; sort = sys.argv[5] if len(sys.argv) > 5 else "character"
+        d, where, who = sys.argv[2:5]; sort = sys.argv[5] if len(sys.argv) > 5 else "character"; how = sys.argv[6] if len(sys.argv) > 6 else ""
         sh, r = where.split(":"); lo, hi = (int(x) for x in (r.split("-") if "-" in r else (r, r))); drop = set(range(lo, hi + 1))
         p = os.path.join(d, "ans-%03d.txt" % int(sh)); out = []; part = None; put = False; cast = set()
         mine = ("%d | %s" % (lo, who)) if lo == hi else ("%d-%d | %s" % (lo, hi, who))
@@ -715,8 +781,28 @@ if __name__ == "__main__":
                 out.append(("%d |%s" % (i, m.group(3))) if i == j else ("%d-%d |%s" % (i, j, m.group(3)))); i = j + 1
         if not put: out.insert(max(i for i, ln in enumerate(out) if ln.strip().upper() == "SPEECH") + 1, mine)
         while out and not out[-1].strip(): out.pop()
-        if who not in cast: out.append("%s | %s" % (who, sort))
+        if who not in cast: out.append(("%s | %s | %s" % (who, sort, how)) if how else ("%s | %s" % (who, sort)))
         open(p, "w", encoding="utf-8").write("\n".join(out) + "\n"); print("sheet", sh, "·", mine, "" if who in cast else "· new in the cast as " + sort)
+    elif cmd == "asks":
+        # voice_read.py asks <works> <sheets folder> quiet [sheets]   every place one check lists in a book (or in the sheets named,
+        # `2,3`), each with the sentence before and after it and the voice each was read as: for a checker who settles a whole
+        # book's list of one kind in one sitting
+        import subprocess
+        works, d, c = sys.argv[2:5]; only = set(sys.argv[5].split(",")) if len(sys.argv) > 5 else None; book, bad = gather(d); S, H, t = book_src(works, d); ix = json.load(open(os.path.join(d, "index.json")))["sheets"]
+        who = {}
+        for a, b, nm, so in book["base"]:
+            for i in range(a, b + 1): who[i] = "· " + nm
+        for a, b, nm, q in book["runs"]:
+            for i in range(a, b + 1): who[i] = nm + (" ?" if q else "")
+        out = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), c, works, d], capture_output=True, text=True).stdout.split("\n"); k = 0
+        for ln in out:
+            m = re.match(r"^(\d+):(\d+) · ", ln)
+            if not m or (only and m.group(1) not in only): continue
+            u = next(z for z in ix if z["sheet"] == int(m.group(1)))["first"] + int(m.group(2)) - 1; k += 1
+            print("%s:%s" % (m.group(1), m.group(2)))
+            for i in (u - 1, u, u + 1):
+                if 0 <= i < len(S): print("  %s [%s]  %s" % (">" if i == u else " ", who.get(i, "not read"), re.sub(r"\s+", " ", t[S[i][0]:S[i][0] + S[i][1]])[:700 if i == u else 240]))
+        print(book["key"], k, "places")
     elif cmd == "look":
         # the sentences around one place with the voice each was read as, for settling a fault by hand: `3:515` is sheet 3 sentence 515,
         # `@173392` is a place in the text (as the feed's quotes are filed)
