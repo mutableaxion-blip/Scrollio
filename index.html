@@ -945,6 +945,15 @@ eBook #29765. Public domain.
     -webkit-user-select: text; user-select: text; touch-action: auto; }
   #sheet .search-hits button { display: block; width: 100%; text-align: left; appearance: none; -webkit-appearance: none; background: none; border: 0; border-top: 1px solid rgba(245,245,247,.1); color: inherit; font: inherit; font-size: 13px; line-height: 1.3; padding: 9px 2px; cursor: pointer; }
   #sheet .search-hits small { display: block; opacity: .6; font-size: 11px; }
+  #sheet .search-hits .search-sec { margin: 10px 0 2px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .55; }   /* round 232: characters, then lines */
+  #sheet .search-hits button[data-who-key] { font-weight: 600; }
+  #sheet .search-hits button[data-who-key] small { font-weight: 400; }
+  #reader .rd-voice { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 5px 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); font: 600 12px/1.2 system-ui, sans-serif; }   /* round 232: whose speeches the book was opened for, and the steps between them */
+  #reader .rd-voice[hidden] { display: none; }
+  #reader .rd-voice span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #reader .rd-voice button { flex: none; width: 44px; height: 30px; border-radius: 15px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: none; color: inherit; font: 400 17px/1 system-ui, sans-serif; padding: 0; cursor: pointer; touch-action: manipulation; }
+  #reader .rd-col mark.rd-v { color: inherit; background: none; box-shadow: inset 0 -2px 0 color-mix(in srgb, currentColor 30%, transparent); border-radius: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }   /* round 232: every speech of the character the book was opened by */
+  #reader .rd-col mark.rd-v.here { background: color-mix(in srgb, currentColor 13%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, currentColor 60%, transparent); }
   /* ---- definitions on a pull; strip size (added 2026-11-12) ---- */
   .slide .defs-hint { display: none; }
   body.strips .slide > .defs-hint { display: block; text-align: center; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--st-muted); opacity: .7; margin-top: 8px; }
@@ -1728,7 +1737,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 <button id="auto-btn" type="button" aria-pressed="false" aria-label="Auto roll" title="Auto roll"><svg class="play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.6v10.8L13.2 8z"/></svg><svg class="pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.8 2.8h3v10.4h-3zM9.2 2.8h3v10.4h-3z"/></svg></button>
 <div id="hist-btns" hidden role="group" aria-label="Back and forward"><button type="button" data-hist="-1" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.8 2.5 6.8l3 3"/><path d="M2.5 6.8h7a3.3 3.3 0 0 1 0 6.6H8"/></svg></button><button type="button" data-hist="1" aria-label="Forward" title="Forward"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.8l3 3-3 3"/><path d="M13.5 6.8h-7a3.3 3.3 0 0 0 0 6.6H8"/></svg></button></div>
 <div id="auto-pick" role="radiogroup" aria-label="Auto roll speed" hidden></div>
-<div id="reader" hidden role="dialog" aria-label="The whole work"><div class="rd-h"><button type="button" class="rd-back" aria-label="Back to the feed">‹</button><div class="rd-t"><b></b><span></span></div><button type="button" class="rd-out" aria-label="Open this place on Gutenberg">↗</button></div><div class="rd-body"><div class="rd-col"></div></div></div>
+<div id="reader" hidden role="dialog" aria-label="The whole work"><div class="rd-h"><button type="button" class="rd-back" aria-label="Back to the feed">‹</button><div class="rd-t"><b></b><span></span></div><button type="button" class="rd-out" aria-label="Open this place on Gutenberg">↗</button></div><div class="rd-voice" hidden><button type="button" data-v="-1" aria-label="The speech before">‹</button><span></span><button type="button" data-v="1" aria-label="The next speech">›</button></div><div class="rd-body"><div class="rd-col"></div></div></div>
 <div class="st-pbar top" id="st-pt" hidden style="display:none !important;"><i></i></div><div class="st-pbar bot" id="st-pb" hidden role="progressbar" aria-label="How far through this strip" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <div id="st-gust" hidden aria-hidden="true"></div>
 <div id="seal-tray" hidden role="group" aria-label="Seals: file this scroll in a folder"></div>
@@ -4884,7 +4893,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function holyLeaf(e) { const p = holyPath(e); return p ? p[p.length - 1] : null; }
   ENTRIES.forEach(e => { const p = holyPath(e); if (!p) return; let node = TOUR.TREE.literature[HOLY.ROOT], trail = genrePaths[HOLY.ROOT]; p.forEach(k => { node = node[k] = node[k] || {}; trail = trail.concat(k); genrePaths[k] = trail; }); });
   // ---- kinds and search in the menu: both narrow the feed, and work with the word lock and the people lock ----
-  const SEARCH = { DEBOUNCE_MS: 220, HITS: 8, SNIP: 70, PLACEHOLDER: "a word, a name, a book", NONE: "nothing found", CLEAR: "Clear", NOTE: count => count + (count === 1 ? " line" : " lines") + " · the feed now holds only these" };
+  const SEARCH = { DEBOUNCE_MS: 220, HITS: 8, SNIP: 70, PLACEHOLDER: "a word, a name, a character, a book", LINES: "Lines", NONE: "nothing found", CLEAR: "Clear", NOTE: count => count + (count === 1 ? " line" : " lines") + " · the feed now holds only these" };
+  const WHO = { ON: true, HITS: 6, BASE: true, READ_FIRST: true, LABEL: "Characters", ONLY: n => "no line in the feed \u00b7 " + n + (n === 1 ? " character" : " characters"), ALSO: n => " \u00b7 " + n + (n === 1 ? " character" : " characters"),
+    LINES: n => n.toLocaleString() + (n === 1 ? " sentence" : " sentences"), TELLS: "tells the book", QUOTED: "quoted", PLACE: (name, k, n) => name + " \u00b7 speech " + k.toLocaleString() + " of " + n.toLocaleString(), NEXT: "next speech", PREV: "previous speech", NONE: "no more speeches this way" };
   function searchHit(e, q) { const hay = ((e.text || "") + " " + (e.author || "") + " " + (e.speaker || "") + " " + (e.work || "") + " " + (e.loc || "") + " " + (e.translator || "")).toLowerCase(); return q.split(/\s+/).every(t => hay.includes(t)); }
   const searchIn = sheet.querySelector("[data-search]"), searchNote = sheet.querySelector("[data-search-note]"), searchHits = sheet.querySelector(".search-hits"), kindBox = sheet.querySelector(".kind-box");
   function filterMatches() {
@@ -4910,8 +4921,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     searchHits.replaceChildren();
     if (active) { const c = document.createElement("button"); c.type = "button"; c.dataset.searchClear = "1"; c.textContent = SEARCH.CLEAR; searchHits.appendChild(c); }
     if (strip.q.trim()) hits.slice(0, SEARCH.HITS).forEach(e => { const b = document.createElement("button"); b.type = "button"; b.dataset.go = e.id; b.append(e.text.length > SEARCH.SNIP ? e.text.slice(0, SEARCH.SNIP) + "…" : e.text);
-      b.appendChild(Object.assign(document.createElement("small"), { textContent: [e.speaker, e.author, e.work].filter(Boolean).join(" · ") })); searchHits.appendChild(b); });
+      b.appendChild(Object.assign(document.createElement("small"), { textContent: [e.speaker, e.author, e.work].filter(Boolean).join(" · ") })); searchHits.appendChild(b); });    const gen = ++whoGen, ask = strip.q.trim();              // round 232: the characters who answer to the name, above the lines
+    if (ask && WHO.ON) unCharacters({ q: ask, limit: WHO.HITS }).then(L => { if (gen !== whoGen || !L.length) return;
+      const at = searchHits.querySelector("[data-go]"), put = n => searchHits.insertBefore(n, at || null);
+      put(Object.assign(document.createElement("p"), { className: "search-sec", textContent: WHO.LABEL }));
+      L.forEach(c => { const b = document.createElement("button"); b.type = "button"; b.dataset.whoKey = c.key; b.dataset.whoName = c.name; b.append(c.name);
+        b.appendChild(Object.assign(document.createElement("small"), { textContent: [c.title, c.author, WHO.LINES(c.n), c.base ? WHO.TELLS : c.how === "quoted" ? WHO.QUOTED : ""].filter(Boolean).join(" \u00b7 ") })); put(b); });
+      if (at) put(Object.assign(document.createElement("p"), { className: "search-sec", textContent: SEARCH.LINES }));
+      searchNote.textContent = hits.length ? searchNote.textContent + WHO.ALSO(L.length) : WHO.ONLY(L.length); }, () => {});
   }
+  let whoGen = 0;
   function applyFilter() { current = 0; render(); replayEntrance(); drawKinds(); syncFilter(); }
   function setSearch(q) { strip.q = String(q || ""); if (searchIn && searchIn.value !== strip.q) searchIn.value = strip.q; applyFilter(); syncSearchBtn(); return filterMatches().length; }
   // round 48 (Jordan): the search button (end of the bottom row) opens the menu at Search, the box ready to type in; lit while a search narrows the feed
@@ -4934,6 +4953,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     ["keydown", "keyup", "keypress"].forEach(ev => searchIn.addEventListener(ev, e => { e.stopPropagation(); if (ev === "keydown" && e.key === "Enter") { clearTimeout(t); setSearch(searchIn.value); searchIn.blur(); } }));
     searchHits.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.searchClear) { strip.kinds = []; setSearch(""); return; }
+      if (b.dataset.whoKey) { closeSheet(); openVoice(b.dataset.whoKey, b.dataset.whoName); return; }   // round 232: a character: their book, at their first speech
       const id = b.dataset.go; closeSheet(); render(id); replayEntrance(); });
   }
   if (kindBox) kindBox.addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (!b) return; const g = b.dataset.kind;
@@ -6278,7 +6298,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function rrSentence(dir) {                                 // round 43: the levers in the whole work: the next (dir +1) or previous (-1) sentence
     let first = false;
     if (rr.p < 0) {                                          // nothing lit yet: the sentence you are at (the quote you came in on, or the paragraph in view)
-      const m = rdCol.querySelector("mark.rd-q.here"), br = rdBody.getBoundingClientRect();
+      const m = rdCol.querySelector(rd.voice ? "mark.rd-v.here" : "mark.rd-q.here") || rdCol.querySelector("mark.rd-q.here"), br = rdBody.getBoundingClientRect();   // round 232: or the speech of the character the book was opened by
       if (m && m.getBoundingClientRect().bottom > br.top && m.getBoundingClientRect().top < br.bottom) { const pEl = m.closest("p[data-i]"), ws = rrWords(pEl); rr.p = +pEl.dataset.i; rr.w = Math.max(0, ws.indexOf(m.querySelector(".rw"))); }
       else { const ps = [...rdCol.querySelectorAll("p[data-i]")], p = ps.find(x => x.getBoundingClientRect().bottom > br.top + rdBody.clientHeight * 0.25) || ps[0]; if (!p) return false; rr.p = +p.dataset.i; rr.w = 0; }
       rr.n = 0; first = true;
@@ -6370,7 +6390,24 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const span = Math.max(1, rdBody.scrollHeight - rdBody.clientHeight), f = rdBody.scrollTop / span, at = rd.lo + (rd.hi - rd.lo) * f;
     return { p: Math.min(1, at / rd.paras.length), done: rd.hi >= rd.paras.length && rdBody.scrollTop >= span - 2 };
   }
+  function rdVoiceShow() { const m = rdCol.querySelector("mark.rd-v.here"); if (m) { const r = m.getBoundingClientRect(), br = rdBody.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - rdBody.clientHeight * 0.32; } return m; }
+  function rdVoiceJump(dir) {                                // round 232: opened by a character's name, the levers step through that character's speeches
+    const V = rd.voice, k = V.at + dir; if (k < 0 || k >= V.runs.length) { buzz(FOCUS.HAPTIC_EDGE); popup(WHO.NONE, null); return false; }
+    V.at = k; const i = rdFind(V.runs[k][0]); rdRender(Math.max(0, i - READ.CHUNK), Math.min(rd.paras.length, i + READ.CHUNK));
+    if (!rdVoiceShow()) { const m = rrPara(i); if (m) { const r = m.getBoundingClientRect(), br = rdBody.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - rdBody.clientHeight * 0.32; } }
+    const lit = rr.p >= 0; rr.p = -1; rdVoiceBar();
+    if (roll.on) rrStart(); else if ((typeof oneOn === "function" && oneOn()) || lit) rrSentence(1); else buzz(HISTORY.HAPTIC_STEP);   // the sentence view, or a lit sentence, moves with the step
+    return true;
+  }
+  function rdVoiceBar() { const V = rd.voice && rd.voice.key === rd.key ? rd.voice : null, el = rd.el.querySelector(".rd-voice"); el.hidden = !V; if (V) el.querySelector("span").textContent = WHO.PLACE(V.name, V.at + 1, V.runs.length); }
+  function rdVoiceCuts(a, b, kept) {                         // the character's speeches inside one paragraph, as cuts; a speech that crosses a marked quote keeps the quote's mark only
+    const V = rd.voice, R = V.runs, out = []; let lo = 0, hi = R.length - 1, x = R.length;
+    while (lo <= hi) { const md = (lo + hi) >> 1; if (R[md][1] > a) { x = md; hi = md - 1; } else lo = md + 1; }
+    for (; x < R.length && R[x][0] < b; x++) { const ra = Math.max(a, R[x][0]), rb = Math.min(b, R[x][1]); if (rb <= ra || kept.some(q => q[0] < rb && q[1] > ra)) continue; out.push([ra - a, x === V.at ? "\uE004" : "\uE005"], [rb - a, "\uE006"]); }
+    return out;
+  }
   function rdJump(dir) {                                     // the levers in the whole work: the previous or the next harvested quote in it
+    if (rd.voice && rd.voice.key === rd.key) return rdVoiceJump(dir);
     const qs = rdQuotes.get(rd.key) || []; if (!qs.length) return false;
     const at = qs.findIndex(q => q[2] === rd.uid);
     const inPara = at >= 0 && rr.p >= 0 && qs[at][0] >= rd.paras[rr.p][0] && qs[at][0] < rd.paras[rr.p][1];
@@ -6387,6 +6424,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return true;
   }
   const rdCol = rd.el.querySelector(".rd-col"), rdBody = rd.el.querySelector(".rd-body");
+  rd.el.querySelector(".rd-voice").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if (b && rd.voice) { ev.stopPropagation(); rdVoiceJump(+b.dataset.v); } });   // round 232
   // round 47 (Jordan): TOP: the auto-roll (top left) and menu (top right) buttons hide away; a small arrow at the top, above the text,
   // brings them round, and tapped again sends them away. TUCK: they start hidden.
   const TOP = { TUCK: true, HAPTIC: 8 };
@@ -6476,13 +6514,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const kept = [];                                         // quotes that overlap: the one you came from wins, else the first
     qs.forEach((q, k) => { const last = kept[kept.length - 1]; if (last && q[0] < last[1]) { if (q[2] === rd.uid) kept[kept.length - 1] = [q[0], q[1], k]; return; } kept.push([q[0], q[1], k]); });
     kept.forEach(([qa, qb, k]) => { cuts.push([Math.max(0, qa - a), "\uE000" + k + "\uE001"], [Math.min(b - a, qb - a), "\uE002"]); });
-    cuts.sort((p, q) => p[0] - q[0] || (p[1] === "\uE002" ? -1 : 1));
+    if (rd.voice && rd.voice.key === rd.key) cuts = cuts.concat(rdVoiceCuts(a, b, kept));   // round 232
+    cuts.sort((p, q) => p[0] - q[0] || (p[1] === "\uE002" || p[1] === "\uE006" ? -1 : 1));
     for (let k = cuts.length - 1; k >= 0; k--) raw = raw.slice(0, cuts[k][0]) + cuts[k][1] + raw.slice(cuts[k][0]);
     const lines = raw.split("\n"), verse = lines.length > 1 && lines.every(l => l.trim().length < 58);
     let h = ESC(verse ? lines.map(l => l.trim()).join("\u2028") : raw.replace(/\n(?=\d{1,3}:\d{1,3} )/g, "\uE003").replace(/\s*\n\s*/g, " ")).replace(/\s*\uE003\s*/g, "\u2028");   // a verse number at a line's start begins its own line
     h = h.replace(/_([^_\n]+)_/g, "<i>$1</i>");
     const W = rdWordsRe(); if (W) h = h.replace(/(^|>)([^<]+)/g, (m0, g, txt) => g + txt.replace(W, '<em class="use">$1</em>'));
-    h = h.replace(/\uE000(\d+)\uE001/g, (m0, k) => { const uid = qs[+k][2], e = rdEntry.get(uid); return '<mark class="rd-q' + (uid === rd.uid ? " here" : "") + '" data-uid="' + uid + '" style="--glow:' + ESC((e && e.glow) || "#22c3a6") + '">'; }).replace(/\uE002/g, "</mark>").replace(/\u2028/g, "<br>");
+    h = h.replace(/\uE000(\d+)\uE001/g, (m0, k) => { const uid = qs[+k][2], e = rdEntry.get(uid); return '<mark class="rd-q' + (uid === rd.uid ? " here" : "") + '" data-uid="' + uid + '" style="--glow:' + ESC((e && e.glow) || "#22c3a6") + '">'; }).replace(/\uE002/g, "</mark>").replace(/\uE004/g, '<mark class="rd-v here">').replace(/\uE005/g, '<mark class="rd-v">').replace(/\uE006/g, "</mark>").replace(/\u2028/g, "<br>");
     let fx = "";
     qs.forEach(q => { if (q[0] < a || q[0] >= b) return; const e = rdEntry.get(q[2]); if (!e) return;
       const d = fxData(e), tags = d.tf.map(c => fxKeyLabel("t:" + c)).concat(sentenceMoods(e).map(m => m));
@@ -8695,7 +8734,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!oneOn() || rr.p < 0) return;
     const pEl = rrPara(rr.p); if (!pEl) return; const ws = rrWords(pEl), ss = rrSentences(ws), k = Math.max(0, ss.findIndex(x => rr.w >= x[0] && rr.w < x[1])), s = ss[k];
     const key = rr.p + ":" + s[0], txt = oneText(ws, s[0], s[1]);
-    one.el.style.top = rd.el.querySelector(".rd-h").offsetHeight + "px";
+    { const vb = rd.el.querySelector(".rd-voice"); one.el.style.top = rd.el.querySelector(".rd-h").offsetHeight + (vb && !vb.hidden ? vb.offsetHeight : 0) + "px"; }   // round 232: under the character's bar when it shows
     if (key !== one.key) {
       const dir = one.key ? (rr.p > +one.key.split(":")[0] || (rr.p === +one.key.split(":")[0] && s[0] > +one.key.split(":")[1]) ? 1 : -1) : 0; one.key = key;
       one.sent.textContent = ""; one.map = new Map();           /* round 93: the sentence as words, each standing for its word on the page beneath */
@@ -8735,6 +8774,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const q = e && e.uid ? SCROLIO.qpos[e.uid] : null;
     if (!READ.ON || !q) return false;
     const [key, a] = q, W = SCROLIO.works[key] || [null, "", ""];
+    rd.voice = e.vo || null; rdVoiceBar();                    // round 232: opened by a character's name
     const slide = slots[current - winStart], sent = slide && slide.querySelector(":scope > .sentence");
     const cs = getComputedStyle(slide || document.body), ss = sent ? getComputedStyle(sent) : cs;
     rd.el.style.setProperty("--rd-page", cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" ? cs.backgroundColor : getComputedStyle(document.body).backgroundColor);
@@ -18589,6 +18629,31 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   window.ReadfeedVoiceAt = unVoiceAt;
   window.ReadfeedWeaverSpeakers = unSpeakers;
+  // ================= round 232 (Readfeed 195): the characters by name =================
+  // Jordan: "add to the search function to be able to search by character name". unCharacters answers a name with who speaks under it:
+  // every word of the ask must stand in the name, the book's title or its author, and one at least in the name. A whole name first, then a
+  // name that begins with the ask, then whoever speaks most. WHO: HITS: how many the search shows; BASE: the voice that tells a book is
+  // found too (Watson tells, and speaks); READ_FIRST: the books read in order come before the ones sorted by rule, whose speakers are less sure.
+  async function unCharacters(d) {                           // { q, limit } -> [{ key, name, n, sort, how, base, read, title, author }] · n: the sentences in that voice · base: it tells the book
+    await unSpkLoad(); const T = String(d && d.q || "").toLowerCase().split(/\s+/).filter(Boolean), out = [], ask = T.join(" "); if (!T.length) return out;
+    un.spk.forEach((L, key) => { const W = SCROLIO.works[key]; if (!W) return; const book = ((W[1] || "") + " " + (W[2] || "")).toLowerCase(), by = new Map();
+      L.forEach(s => { if (s.base && !WHO.BASE) return; const nm = s.name.toLowerCase(); if (!T.some(t => nm.includes(t)) || !T.every(t => nm.includes(t) || book.includes(t))) return;
+        const o = by.get(s.name) || { key, name: s.name, n: 0, sort: s.sort, how: s.how, base: false, read: un.spkRead.has(key), title: W[1] || "", author: W[2] || "", rank: nm === ask ? 0 : nm.indexOf(ask) === 0 ? 1 : new RegExp("(^|[^a-z])" + ask.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)").test(nm) ? 2 : 3 };
+        o.n += s.n; if (s.base) o.base = true; else if (s.sort) o.sort = s.sort; if (s.how) o.how = s.how; by.set(s.name, o); });   // base: this voice tells the book (and may speak in it too)
+      by.forEach(o => out.push(o)); });
+    out.sort((x, y) => (WHO.READ_FIRST ? (y.read ? 1 : 0) - (x.read ? 1 : 0) : 0) || x.rank - y.rank || y.n - x.n || (x.title < y.title ? -1 : 1));
+    return out.slice(0, Math.max(1, +(d && d.limit) || WHO.HITS)).map(o => { delete o.rank; return o; });
+  }
+  async function openVoice(key, name) {                      // the book opens at the character's first speech; the bar under the title steps through the speeches
+    await unSpkLoad(); const U = await unBook(String(key)), set = unSpkSet(String(key), name), W = SCROLIO.works[key]; if (!U || !set || !set.size || !W) return false;
+    const L = [...set].filter(i => i >= 0 && i < U.n).sort((x, y) => x - y), runs = []; L.forEach(i => { const r = runs[runs.length - 1]; if (r && i === r[2] + 1) { r[1] = U.S0[i] + U.SL[i]; r[2] = i; } else runs.push([U.S0[i], U.S0[i] + U.SL[i], i]); });
+    if (!runs.length) return false;
+    const uid = "V:" + key + ":" + name, e = { id: "v:" + key + ":" + name, uid, kind: "work", text: "", author: W[2] || "", work: W[1] || "", vo: { key: String(key), name, runs, at: 0 } };
+    SCROLIO.qpos[uid] = [String(key), runs[0][0]]; const ok = await openReader(e);
+    if (ok && rd.voice === e.vo) { rd.el.querySelector(".rd-t span").textContent = ""; rdVoiceBar(); rdVoiceShow(); }
+    return ok;
+  }
+  window.ReadfeedCharacters = unCharacters; window.ReadfeedOpenVoice = openVoice;
   function unAnyRe(words) { const W = [].concat(words || []).map(w => String(w).trim()).filter(Boolean); if (!W.length) return null;
     return new RegExp("(?<![\\p{L}\\p{N}])(?:" + W.map(w => lqEsc(w.toLowerCase()).replace(/\s+/g, "\\s+").replace(/'/g, "['’]")).sort((a, b) => b.length - a.length).join("|") + ")(?:s|es|'s|’s)?(?![\\p{L}\\p{N}])", "iu"); }
   function unAnyKeys(q) { if (!UNITS.WHERE.ON || !un.where || !q.any || !q.any.length) return null; let out = new Set();   // the books holding any of the words (a word not in the index: no narrowing)

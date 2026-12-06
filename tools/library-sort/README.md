@@ -348,6 +348,25 @@ joined 101, other 81, label 48, foreign 41, missing 39, twice 1). None is mended
 counts by.
 235 books are read, 353,966 sentences with speech. Of the feed's 1,281 quotes in them the reading names the same voice for 1,262.
 
+**Round 232: 272 books, the told tale, the doubted places, search by character.** Three more tranches (37 books) are folded in:
+272 books, 426,645 sentences with speech, 1,890 faults of the text in `text-faults.tsv`. Of the feed's 1,317 quotes in them the
+reading names the same voice for 1,294. The hidden sheets: The Man Who Was Thursday 98.3%, A Passage to India 94.6% (a third sheet,
+read without the two before it).
+Puck of Pook's Hill showed a fault of the rule: the knight and the centurion who tell their tales aloud were read as speaking every
+sentence, and the people inside the tales had no lines. `VOICE-SHEETS.md` now says the people inside a told tale speak for
+themselves, and the reader's own NAMED check asks about it. The book was read again: De Aquila, Hugh, Maximus, Pertinax and Allo
+have their lines. No other book of the 272 had the fault.
+The doubted places (`doubts`, `DOUBT-TASK.md`): for the ten read books that are also novels of the gold corpus, every place where
+the corpus names another speaker was read again from the page by a checker who was told only that a second reading differs, not
+which is right. 179 places: 23 were faults of our reading and are mended, 156 stood. Most of those were one person under two names,
+one sentence holding two speakers, or the corpus itself mistaken. A Room with a View, scored whole on its first reading: 96.7%
+right of all 1,634 quotations; 42 of its 54 differences stood on the page. `VR asks WORKS BOOK doubts` lists a book's `doubts.txt`.
+Search by character (Readfeed 195, `index.html`): the menu's Search answers a name with the characters who carry it, above the
+lines. `ReadfeedCharacters({ q, limit })` gives `[{ key, name, n, sort, how, base, read, title, author }]`: every word of the ask
+must stand in the name, the title or the author, and one at least in the name; books read in order come first. A tap opens the
+book at the character's first speech (`ReadfeedOpenVoice(key, name)`), every speech of theirs is underlined, and a bar under the
+title steps from speech to speech. `node tools/library-sort/characters-test.js` checks it in the browser.
+
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
 A gap in a sentence list may carry `~n`: that sentence and the n after it. Books not yet read keep their rule-made lines.
