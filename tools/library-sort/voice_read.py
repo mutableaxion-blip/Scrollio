@@ -806,10 +806,15 @@ if __name__ == "__main__":
             m = re.match(r"^(\d+):(\d+) · ", ln)
             if not m or (only and m.group(1) not in only): continue
             u = next(z for z in ix if z["sheet"] == int(m.group(1)))["first"] + int(m.group(2)) - 1; k += 1
-            print("%s:%s" % (m.group(1), m.group(2)))
-            for i in (u - 1, u, u + 1):
+            print("%s:%s%s" % (m.group(1), m.group(2), ln[m.end() - 3:] if c == "doubts" else ""))
+            for i in ((u - 2, u - 1, u, u + 1, u + 2) if c == "doubts" else (u - 1, u, u + 1)):
                 if 0 <= i < len(S): print("  %s [%s]  %s" % (">" if i == u else " ", who.get(i, "not read"), re.sub(r"\s+", " ", t[S[i][0]:S[i][0] + S[i][1]])[:700 if i == u else 240]))
         print(book["key"], k, "places")
+    elif cmd == "doubts":
+        # voice_read.py doubts <works> <sheets folder>   the places of a book where a second reading names another speaker than this
+        # one (the file `doubts.txt` in the folder: `sheet:sentence · a second reading: Name · the words`), for `asks` to show
+        f = os.path.join(sys.argv[3], "doubts.txt"); L = [x for x in open(f, encoding="utf-8").read().split("\n") if re.match(r"^\d+:\d+ · ", x)] if os.path.exists(f) else []
+        print("\n".join(L)); print("doubts", len(L))
     elif cmd == "look":
         # the sentences around one place with the voice each was read as, for settling a fault by hand: `3:515` is sheet 3 sentence 515,
         # `@173392` is a place in the text (as the feed's quotes are filed)

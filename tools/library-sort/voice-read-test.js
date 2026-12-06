@@ -1,4 +1,4 @@
-// rounds 223-231: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-232: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -195,5 +195,8 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await at('8492', 1282); ok('14e Sylvia of The Yellow Sign is not Sylvia Trent of another tale in The King in Yellow', v && v.who === 'Sylvia', v);
   v = await at('767', 667); ok('14f Brown the maid in Agnes Grey is not the cottager Nancy Brown', v && v.who === 'Brown', v);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '6688' })); ok('14g The Mill on the Floss is read: Maggie Tulliver speaks most', r.read.includes('6688') && /Maggie/.test(r.speakers.find(s => !s.base).name), r.speakers.slice(0, 3));
+  v = await at('557', 529); ok('14h inside the tale Sir Richard tells in Puck of Pook\'s Hill, "A plague on my sword," said he. is Hugh, not the teller', v && v.who === 'Hugh' && !v.base, v);
+  v = await at('557', 2139); ok('14i inside the tale Parnesius tells, "You have seen it," said Maximus. is Maximus', v && v.who === 'Maximus' && !v.base, v);
+  v = await at('2852', 326); ok('14j "Mr. Holmes, they were the footprints of a gigantic hound!" is Dr. Mortimer', v && v.who === 'Dr. Mortimer' && !v.base, v);
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();

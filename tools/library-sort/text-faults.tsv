@@ -1286,17 +1286,12 @@ book	sheet	sentences on the sheet	sentences of the book	kind	note
 57426	3	400-509	2207-2316	furniture	publisher's advertisements and press notices after the book's end
 57426	3	509-509	2316-2316	furniture	rule line "------"
 57426	3	510-523	2317-2330	furniture	transcriber's notes
-557	1	628-628	627-627	joined	Hugh's speech and the three men's "'None," said they all." under one mark with stray quote marks
-557	1	935-935	934-934	joined	Hugh's question and Witta's reply ("'Swim to England or France," said Witta) under one mark
-557	1	1051-1051	1050-1050	joined	"sea-cunning than I. Witta gave him charge" two sentences under one mark
-557	1	1304-1304	1303-1303	garbled	"jehan" for "Jehan" (also 1334, 1409, 1563, 1590, 1666, 1671, 1759, 1385, 1392)
-557	1	1332-1332	1331-1331	joined	Hugh's question and De Aquila's "Me" under one mark
-557	1	1553-1553	1552-1552	joined	"...at Salisbury." and the speech "How did I tell you?" under one mark
-557	1	1671-1671	1670-1670	joined	Fulke's "Go!" and De Aquila's "Thy only son!" under one mark
-557	2	300-301	2211-2212	cut	"(A.D. ⟨301⟩406)" a mark cuts the date in two
-557	2	477-477	2388-2388	garbled	"'I see, said Puck" the closing quote after "see," is missing
-557	2	761-761	2672-2672	joined	"Bless your heart, no. Wait till tomorrow." two sentences under one mark
-557	2	1659-1659	3570-3570	missing	"see you've not forgot" opening quote and the word "I" are lost after the mark break
+557	1	1-14	0-13	furniture	title page and contents: titles and songs run together under single marks (e.g. "Weland's Sword Puck's Song A Tree Song")
+557	1	1805-1805	1804-1804	other	verse from Lays of Ancient Rome quoted without author named; assigned to Macaulay
+557	1	1553-1553	1552-1552	joined	narration, Fulke's summons and De Aquila's reply stand under one mark
+557	1	1332-1332	1331-1331	joined	Hugh's speech and De Aquila's reply "Me," stand under one mark
+557	2	300-301	2211-2212	cut	the date "(A.D. 406)" is cut by a mark
+557	2	1659-1659	3570-3570	missing	the speech opens mid-way: "see you've not forgot your way" has lost its "I" and opening quote mark
 550	2	548-548	1464-1464	joined	"...bitterness towards Godfrey. _He_ was well off" two sentences under one mark
 550	2	593-593	1509-1509	joined	"...wonderment. _Was_ it a dream?" two sentences under one mark
 5343	1	4-4	3-3	furniture	online-edition credit line ("This book has been put on-line as part of the BUILD-A-BOOK Initiative...") with rule of underscores
@@ -1648,3 +1643,249 @@ book	sheet	sentences on the sheet	sentences of the book	kind	note
 308	3	521-521	3207-3207	furniture	"[Picture: Lady in skirt]" is a picture caption
 308	3	522-522	3208-3208	furniture	footnote marker "{311}" stands in the text
 308	3	554-554	3240-3240	furniture	"[Picture: Neptune drinking a toast]" is a picture caption
+289	1	5-14	4-13	heading	contents list run together in one paragraph with marks cut into it: "CHAPTER I. THE RIVER BANK II. ⟨6⟩THE OPEN ROAD III."
+289	1	251-252	250-251	heading	chapter heading broken over two marks: "II." / "THE OPEN ROAD"
+289	1	511-512	510-511	heading	chapter heading broken over two marks: "III." / "THE WILD WOOD"
+289	1	751-752	750-751	heading	chapter heading broken over two marks: "IV." / "MR. BADGER"
+289	1	1229-1230	1228-1229	heading	chapter heading broken over two marks: "VI." / "MR. TOAD"
+289	1	202-202	201-201	garbled	stray apostrophe: "unpacking' the basket"
+289	1	737-737	736-736	joined	two sentences under one mark: "No. Some people would have been quite satisfied"
+289	1	1285-1285	1284-1284	other	Badger's speech continues with no opening quote mark: "You've disregarded all the warnings"
+289	2	15-16	1466-1467	heading	chapter heading "VII." and its title split over two marks
+289	2	194-195	1645-1646	heading	chapter heading "VIII." and "TOAD'S ADVENTURES" split over two marks
+289	2	342-342	1793-1793	garbled	opening quote missing: "And the engine is crowded" continues the driver's speech
+289	2	383-384	1834-1835	heading	chapter heading "IX." and "WAYFARERS ALL" split over two marks
+289	2	464-464	1915-1915	garbled	opening quote missing before "that you are the only living thing"
+289	2	929-929	2380-2380	garbled	opening quote missing before "O, my!' he gasped"
+289	2	953-954	2404-2405	heading	chapter heading "XI." and its title split over two marks
+289	2	1008-1008	2459-2459	garbled	opening quote missing before "What, the Wild Wooders?'"
+289	2	1305-1306	2756-2757	heading	chapter heading "XII." and "THE RETURN OF ULYSSES" split over two marks
+289	2	1370-1370	2821-2821	garbled	stray quote: "'Mole,' he said,' 'you're the best of fellows!"
+2870	1	1-1	0-0	furniture	"[Picture: Book cover]" is not book text
+2870	1	4-6	3-5	furniture	title-page imprint and copyright lines ("MACMILLAN AND CO., LIMITED", "COPYRIGHT", "First published in 1881")
+2870	1	212-212	211-211	joined	two sentences under one mark: "...unobserved." and "“_We_ will talk,” the young man had said; ..."
+2870	1	429-429	428-428	garbled	stray comma in "infinite, modesty"
+2870	1	1338-1338	1337-1337	joined	"...no." and "But we shall see..." under one mark
+2870	1	1350-1350	1349-1349	joined	"So am I." and "But she will get over it." under one mark
+2870	2	1301-1301	2930-2930	joined	two sentences under one mark: "as well as I. What I wish is simply"
+2870	2	1394-1394	3023-3023	joined	two sentences under one mark: "ten pairs of shoes, etc. My dear friend"
+2870	2	1403-1403	3032-3032	joined	two sentences under one mark: "railroad things. _Tell me what you think of this plan_."
+2870	2	1732-1732	3361-3361	garbled	stray quote marks: ‘“for I had foretold it!
+2852	1	346-346	345-345	garbled	closing quote is a single mark: “What sort of night was it?’
+2852	2	28-29	1824-1825	cut	a mark cuts the dateline "Oct. ⟨29⟩15th."
+2852	2	534-534	2330-2330	garbled	"ten o clock" lacks the apostrophe and the quotation is never closed
+2852	2	841-842	2637-2638	cut	"Frankland v. ⟨842⟩Morland" cut at the abbreviation
+2852	2	851-852	2647-2648	cut	"Frankland v. ⟨852⟩Regina" cut at the abbreviation
+2852	2	917-918	2713-2714	cut	"Frankland v. ⟨918⟩Regina" cut at the abbreviation
+2814	1	12-12	11-11	garbled	contents entry "Couterparts" for Counterparts
+2814	1	128-128	127-127	joined	"But no. When we rose" two sentences under one mark
+2814	1	355-355	354-354	joined	"how many had I. I answered that I had none"
+2814	1	465-465	464-464	joined	"yes or no. It would be a splendid bazaar"
+2814	1	1398-1398	1397-1397	joined	"red and green wine-glasses The bar seemed" missing stop, two sentences under one mark
+2814	2	311-311	2235-2235	heading	headline run into one mark: "DEATH OF A LADY AT SYDNEY PARADE A PAINFUL CASE"
+2814	2	425-425	2349-2349	heading	card heading run together: "MUNICIPAL ELECTIONS ————— ROYAL EXCHANGE WARD —————"
+2814	2	462-462	2386-2386	garbled	full stop where a comma belongs: "said Mr Hynes. advancing into the light"
+2814	2	1154-1154	3078-3078	garbled	full stop before the tag: "rights.” she said"
+2814	2	1394-1394	3318-3318	garbled	full stop before the tag: "Mucus.” said Mr M’Coy"
+2814	2	1935-1935	3859-3859	garbled	missing comma before the speech: "exclaimed her sister “Goodness me"
+2726	1	378-378	377-377	joined	two sentences under one mark: "no one will grieve over them more bitterly than I. It is my fault that I am a stranger to you"
+2726	1	383-383	382-382	other	a line break inside the sentence: "Will she / believe this and try?"
+2726	1	1100-1100	1099-1099	other	a line break inside the sentence: "as no / second batch had ever followed the first"
+2726	2	159-159	1496-1496	garbled	quote marks swapped at the end: "Stormy Petrel!”'"
+2726	2	250-250	1587-1587	garbled	quote marks swapped: "'queer chicken.”'"
+2726	2	497-497	1834-1834	garbled	speech ends with a full stop before the tag: "lovely.” cried Miss Blish"
+2726	3	121-121	2581-2581	garbled	doubled closing quote "easy,''"
+2726	3	161-161	2621-2621	joined	a line break splits the sentence ("a great satisfaction to him / to see her run")
+2726	3	193-193	2653-2653	other	cook is called "Dolly" here, "Debby" in the cast; one person, kept as Debby
+271	1	3-3	2-2	heading	the contents of Part I run as one mark, headings "Chapter 01 My Early Home 02 The Hunt ..." joined
+271	1	5-5	4-4	heading	contents of Part II run as one mark
+271	1	7-7	6-6	heading	contents of Part III run as one mark
+271	1	9-9	8-8	heading	contents of Part IV run as one mark
+271	1	469-469	468-468	other	the master (Squire Gordon) is called "Mr. Douglas" here, elsewhere Gordon
+271	2	3-13	1228-1238	other	cast has "the first man" and "the second man" for the two finders; here they are named Robert and Ned, so Robert (the first man) is used
+271	2	548-548	1773-1773	furniture	footnote "* A few years since the annual charge for a cab license..." stands as a sentence inside the text
+269	1	300-301	299-300	cut	"2s. ⟨301⟩6d." splits one amount across two marks
+269	2	431-431	1706-1706	garbled	"extragavance" for "extravagance"
+269	2	487-487	1762-1762	garbled	"Bebberley" for "Bebberly" Cumble
+269	2	750-750	2025-2025	garbled	stray "that," in "said the young woman, that, “I should be able"
+269	2	773-773	2048-2048	garbled	"who your were" for "who you were"
+269	2	937-937	2212-2212	garbled	"Madame Adnré Blusset" for "André"
+269	2	1153-1153	2428-2428	garbled	"predicement" for "predicament"
+269	2	1100-1101	2375-2376	cut	sentence "betook himself once more across" runs into the verse line set as its own sentence
+269	2	1189-1189	2464-2464	other	cast's "Egbert" (Amanda's husband) and Janetta's husband here are different people under one name; kept "Egbert"
+269	3	82-82	2616-2616	garbled	stray opening quote mark before "There was a scraping and shuffling"
+269	3	221-221	2755-2755	garbled	stray closing single quote after "seasonable gifts.’”"
+2667	1	16-87	15-86	cut	contents numbers stand as marks of their own ("CONTENTS 1. ⟨17⟩The description...", "⟨18⟩2. ⟨19⟩Family misfortunes"); chapters 4-5 and 17-18 share one mark (25, 56)
+2667	1	54-54	53-53	missing	"The Family use art, which is opposed with still greater" breaks off (cunning missing)
+2667	1	893-893	892-892	missing	"Family use art, which is opposed with, still greater" breaks off
+2667	1	507-507	506-506	garbled	stray closing mark after "country dances.'"
+2667	1	686-686	685-685	garbled	opening quote missing before "I now see it is no easy matter"
+2667	1	667-667	666-666	garbled	"Anielia" for "Amelia"
+2667	1	729-729	728-728	garbled	stray full stop after closing quote: "company.'."
+2667	1	780-780	779-779	garbled	stray closing mark after "dog kennel.'"
+2667	1	840-840	839-839	garbled	stray comma in "All, Mr Burchell's villainy" (contents has none)
+2667	1	950-950	949-949	garbled	full stop missing: "injustice And I have my reasons"
+2667	1	977-977	976-976	garbled	opening quote missing before "then let us have it"
+2667	2	3-3	998-998	other	stray closing quote after "every night." with no opening quote
+2667	2	21-21	1016-1016	garbled	`“is this your fortitude?’` mixed quote marks
+2667	2	126-126	1121-1121	other	closing quote after "Levellers." although the speech goes on
+2667	2	129-129	1124-1124	joined	"of tyrants. The generality of mankind" two sentences under one mark
+2667	2	202-202	1197-1197	joined	"than I. The less kind I found fortune" two sentences under one mark
+2667	2	341-341	1336-1336	garbled	ends "I overlooked it" without a full stop
+2667	2	376-376	1371-1371	joined	"better than I. He was heir to a fortune" two sentences under one mark
+2667	2	428-428	1423-1423	other	closing quote after "himself." although the hostess goes on in 429
+2667	3	231-231	2216-2216	garbled	speech "‘And now, gentlemen,’ continued he, I find you" has the closing mark misplaced
+2662	1	1-1	0-0	heading	title page run together: "UNDER THE GREENWOOD TREE or THE MELLSTOCK QUIRE A RURAL PAINTING OF THE DUTCH SCHOOL by Thomas Hardy"
+2662	1	984-984	983-983	furniture	footnote marker "{1}" in "like chips in porridge, {1} Leaf"
+2662	2	1785-1786	2940-2941	furniture	author's footnote "{1}" stands at the end with no marker {1} in the text above
+2641	1	6-7	5-6	heading	contents entry "II. In Santa Croce with No Baedeker" cut in two by a mark
+2641	1	8-9	7-8	heading	contents entry "III." cut from its title
+2641	1	10-11	9-10	heading	contents entry "IV." cut from its title
+2641	1	13-14	12-13	heading	contents entry "VI." cut from its title
+2641	1	15-16	14-15	heading	contents entry "VII." cut from its title
+2641	1	18-19	17-18	heading	contents entry "VIII." cut from its title
+2641	1	20-21	19-20	heading	contents entry "IX." cut from its title
+2641	1	23-24	22-23	heading	contents entry "XI." cut from its title
+2641	1	25-26	24-25	heading	contents entry "XII." cut from its title
+2641	1	27-28	26-27	heading	contents entry "XIII." cut from its title
+2641	1	29-30	28-29	heading	contents entry "XIV." cut from its title
+2641	1	31-32	30-31	heading	contents entry "XV." cut from its title
+2641	1	33-34	32-33	heading	contents entry "XVI." cut from its title
+2641	1	35-36	34-35	heading	contents entry "XVII." cut from its title
+2641	1	37-38	36-37	heading	contents entry "XVIII." cut from its title
+2641	1	39-40	38-39	heading	contents entry "XIX." cut from its title
+2641	1	41-42	40-41	heading	contents entry "XX." cut from its title
+2641	1	344-344	343-343	garbled	stray line break in "One of the little / boys fell down"
+2641	1	480-480	479-479	garbled	stray line break in "she was full / of originality"
+2641	1	762-762	761-761	garbled	stray line break in "things were / going extraordinarily"
+2641	1	847-847	846-846	garbled	stray line break in "my little / Victorier"
+2641	1	867-867	866-866	garbled	stray line break in "about modern / Italy"
+2641	1	904-904	903-903	garbled	stray line break in "Needless to say, I / refused"
+2641	1	942-942	941-941	garbled	stray line break in "knew nothing about / them"
+2641	1	985-985	984-984	garbled	stray line break in "written to / illustrate"
+2641	1	994-994	993-993	garbled	stray line break in "happy, not / because"
+2641	1	1143-1143	1142-1142	garbled	stray line break in "a man had died; / something had happened"
+2641	1	1416-1416	1415-1415	garbled	stray line break in "You shall / go with"
+2641	1	1486-1486	1485-1485	garbled	stray line break in "she had made / this expedition"
+2641	1	1607-1607	1606-1606	garbled	stray line break in "where exactly had he / stood?"
+2641	2	672-672	2851-2851	garbled	Mr. Beebe's speech 669-672 never closed: no closing quotation mark after "this morning."
+2641	2	927-927	3106-3106	joined	"etc. That was a great misfortune" two sentences under one mark
+2641	2	1337-1337	3516-3516	joined	"C. O. S. When cross he was always elaborate" two sentences under one mark
+2641	2	1363-1363	3542-3542	joined	"No. It is the same with Cecil all over." two sentences under one mark
+2641	2	1838-1838	4017-4017	joined	"No more do I. That's settled." two sentences under one mark
+2641	2	2320-2320	4499-4499	joined	"No. He was apparently content." two sentences under one mark
+2641	2	2348-2348	4527-4527	joined	"a good chap. It's Floyd's last day." two sentences under one mark
+242	1	4-7	3-6	heading	contents list broken over several marks: "BOOK II. ⟨5⟩The Hired Girls BOOK III. ⟨6⟩Lena Lingard"
+242	1	28-28	27-27	joined	"etc. I am never able to believe" two sentences under one mark
+242	1	50-50	49-49	joined	"knew her much better than I. I was ready, however" two sentences under one mark
+242	1	389-389	388-388	garbled	stray quote mark in "‘about the ring"
+242	1	608-608	607-607	joined	"like a letter ‘W.’ He twitched and began to coil" two sentences under one mark
+242	1	1160-1160	1159-1159	joined	"a letter ‘S.’ I saw grandmother" two sentences under one mark
+242	1	1191-1191	1190-1190	joined	"he shake his head no. Some days he take" two sentences under one mark
+242	2	298-299	1900-1901	heading	"BOOK II. ⟨299⟩The Hired Girls" heading broken over two marks
+242	2	653-653	2255-2255	garbled	"though she was I retail trade,’" quote and words broken (should be 'in the retail trade')
+242	2	924-924	2526-2526	joined	"Johnnie shook his head. ‘’S a fact, boys,’" two sentences under one mark
+242	2	956-956	2558-2558	joined	"...whether they will or no. That is what their elders are always forgetting." two sentences under one mark
+242	2	1187-1187	2789-2789	garbled	"the I privacy’" for ‘privacy’
+242	3	90-90	3366-3366	garbled	"the excitement He could arouse" capital He mid-sentence
+242	3	167-167	3443-3443	garbled	"his own little I country’;" stray "I" for an opening quote mark
+242	3	280-280	3556-3556	missing	"appreciative gave a favourable interpretation" a word or "that" is missing
+242	3	723-723	3999-3999	garbled	"I turned in at the gate it was with a feeling" punctuation or words lost
+242	3	1418-1418	4694-4694	garbled	"‘We’ll only have a lunch at noon,’ Antonia said, and cook the geese" quotation marks misplaced; the speech runs on
+242	3	1257-1257	4533-4533	other	Antonia's speech ends "Think of that, Jim!" with no closing quote, the next paragraph continues it
+223	1	6-18	5-17	cut	contents list: marks cut the numbers from their titles ("1. ⟨7⟩The Absence of Mr Glass 2. ⟨8⟩...")
+223	1	270-270	269-269	other	"inquired Mrs MacNab sternly": the speaker seems to be Maggie, as the book has it
+223	1	322-322	321-321	garbled	"an old but forgotten friend name Ezza" for "named"
+223	1	980-980	979-979	garbled	"very pate" for "very pale"
+223	1	990-990	989-989	garbled	"to bide his skull" for "to hide"
+223	1	1025-1025	1024-1024	garbled	"high silk hat--, yet" stray dash and comma
+223	1	1212-1212	1211-1211	garbled	"when an eyes had been torn away" for "when all eyes"
+223	1	1250-1250	1249-1249	garbled	"The third, witness" stray comma
+223	2	12-12	1416-1416	garbled	"within half a hundred yards of me--, then" stray dash and comma
+223	2	127-127	1531-1531	garbled	"write his own, initials" stray comma
+223	2	201-201	1605-1605	other	"Mr Greenwood Usher" where the cast names Greywood Usher
+223	2	347-347	1751-1751	garbled	"long or wild--, but" stray dash and comma
+223	2	450-450	1854-1854	garbled	"three people for blackmail" closing quote or stop missing
+223	2	561-561	1965-1965	garbled	"fit for public print--, such as" stray dash and comma
+223	2	1136-1136	2540-2540	garbled	"from the shore--, but a glint" stray dash and comma
+223	3	168-168	2882-2882	garbled	"a half--, then he stepped" stray comma after dash
+223	3	310-310	3024-3024	garbled	"he cried--, “I’ll mix you" stray comma after dash
+223	3	409-409	3123-3123	garbled	"publicity--, he was not only" stray comma after dash
+223	3	505-505	3219-3219	garbled	"brow--, but he did not" stray comma after dash
+223	3	514-514	3228-3228	garbled	"gruffly--, “but here come" stray comma after dash
+21300	1	1-1	0-0	furniture	transcriber's notes, not the book's text
+21300	1	1-2	0-1	cut	"(Mus. ⟨2⟩Not.)" split by a mark
+21300	1	7-8	6-7	twice	title "COWBOY SONGS / AND OTHER FRONTIER BALLADS" repeats 3-4
+21300	1	313-314	312-313	twice	title repeats a third time
+21300	1	175-176	174-175	heading	"U.S.A. ⟨176⟩RECRUIT, THE" heading cut in two
+21300	1	193-194	192-193	cut	"G.L. ⟨194⟩Kittredge" name cut
+21300	1	301-302	300-301	cut	"G.L. ⟨302⟩Kittredge" name cut
+21300	1	303-304	302-303	cut	"A.H. ⟨304⟩Belo" name cut
+21300	1	304-305	303-304	cut	"Mrs. M.B. ⟨305⟩Wight" name cut
+21300	1	305-306	304-305	cut	"Dr. L.W. ⟨306⟩Payne" name cut
+21300	1	306-307	305-306	cut	"R.C. ⟨307⟩Lomax" name cut
+21300	1	339-340	338-339	cut	"(Mus. ⟨340⟩Not.)" split
+21300	1	361-362	360-361	cut	"(Mus. ⟨362⟩Not.)" split
+21300	1	457-458	456-457	cut	"(Mus. ⟨458⟩Not.)" split
+21300	1	503-504	502-503	cut	"(Mus. ⟨504⟩Not.)" split
+21300	1	620-621	619-620	cut	"(Mus. ⟨621⟩Not.)" split
+21300	1	757-758	756-757	cut	"C.W. ⟨758⟩King" name cut
+21300	1	797-798	796-797	cut	"(Mus. ⟨798⟩Not.)" split
+21300	1	841-842	840-841	cut	"(Mus. ⟨842⟩Not.)" split
+21300	1	994-995	993-994	cut	"(Mus. ⟨995⟩Not.)" split
+21300	1	1005-1006	1004-1005	cut	"A.J. ⟨1006⟩Stinson" name cut
+21300	1	1134-1135	1133-1134	cut	"(Mus. ⟨1135⟩Not.)" split
+21300	1	1179-1180	1178-1179	cut	"(Mus. ⟨1180⟩Not.)" split
+21300	1	1214-1215	1213-1214	cut	"(Mus. ⟨1215⟩Not.)" split
+21300	1	1251-1252	1250-1251	cut	"(Mus. ⟨1252⟩Not.)" split
+21300	1	1216-1218	1215-1217	garbled	musical text of Little Joe scrambled ("rode up to our herd" inserted) and breaks off "It was late in the eve-ning he"
+21300	1	1218-1218	1217-1217	missing	text breaks off mid-sentence
+21300	1	1199-1200	1198-1199	missing	gap marked "* * * * *" in Macaffie's Confession
+21300	1	1132-1132	1131-1131	twice	lines repeat the end of 1131
+21300	2	71-72	1344-1345	cut	"(Mus. ⟨72⟩Not.)" a mark splits the music heading
+21300	2	152-153	1425-1426	cut	"(Mus. ⟨153⟩Not.)" a mark splits the music heading
+21300	2	248-249	1521-1522	cut	"(Mus. ⟨249⟩Not.)" a mark splits the music heading
+21300	2	371-372	1644-1645	cut	"(Mus. ⟨372⟩Not.)" a mark splits the music heading
+21300	2	523-524	1796-1797	cut	"(Mus. ⟨524⟩Not.)" a mark splits the music heading
+21300	2	561-562	1834-1835	cut	"(Mus. ⟨562⟩Not.)" a mark splits the music heading
+21300	2	250-253	1523-1526	garbled	music-score text interleaved: "Some REFRAIN.--Half-past four the ... noi-sy cook will roar," runs verse and refrain together
+21300	2	932-933	2205-2206	twice	last two lines of the verse stand again as a separate sentence
+21300	2	935-936	2208-2209	twice	"what began so well" lines stand twice with variant wording
+21300	2	939-940	2212-2213	twice	"God's ways are strange" lines stand twice
+21300	2	987-988	2260-2261	heading	"FRECKLES. A FRAGMENT" split over two marks
+21300	2	1237-1238	2510-2511	heading	"BRIGHAM YOUNG. ⟨1238⟩I." heading broken over two marks
+21300	2	1258-1259	2531-2532	heading	"BRIGHAM YOUNG. ⟨1259⟩II." heading broken over two marks
+21300	2	842-843	2115-2116	cut	"G.P. ⟨843⟩Putnam's Sons" cut by a mark
+21300	2	127-128	1400-1401	missing	". . . . . . . . . . . ." a line of the verse is left out
+21300	2	998-999	2271-2272	missing	"* * * * *" the fragment Freckles breaks off
+21300	2	1099-1099	2372-2372	furniture	footnote marker "[9]" stands in the text
+21300	2	1128-1128	2401-2401	furniture	footnote markers "[10]" "[11]" "[12]" stand in the text
+21300	2	766-766	2039-2039	furniture	footnote marker "[5]" in the heading
+21300	2	777-777	2050-2050	furniture	footnote marker "[6]" in the heading
+204	1	195-195	194-194	garbled	opening quote missing before "Tell us about it," (the text has "Indeed?” ⟨195⟩Tell us")
+204	1	1153-1153	1152-1152	garbled	stray comma in "said the, colonel"
+204	2	106-106	1567-1567	garbled	stray closing quote at end of Laura's speech: "as shortly as I can.’”"
+204	2	402-402	1863-1863	joined	two lines of verse under one mark: "Ogilvies" rhyme "Simmer trees Is red gold"
+204	2	677-677	2138-2138	joined	two lines of verse run together under one mark: "simmer trees Is red gold"
+204	3	563-563	3478-3478	joined	two sentences under one mark: "or no. The things you call disgrace"
+204	3	873-873	3788-3788	other	tag reads "said Paul" but the speaker is Father Brown
+19481	1	1-2	0-1	furniture	illustration caption "[Illustration: POETS ARE THE TRUMPETS ... SHELLEY]" not the book's text
+19481	1	5-5	4-4	furniture	"[Illustration: EVERY MAN I WILL GO WITH THEE ...]" a picture caption
+19481	1	199-200	198-199	cut	"St. ⟨200⟩George" cut at the abbreviation
+19481	1	210-211	209-210	cut	"Th. ⟨211⟩Wright" cut at the abbreviation
+19481	1	218-219	217-218	cut	"trans. ⟨219⟩A. W. Jackson" cut after abbreviation
+19481	1	233-233	232-232	furniture	footnote marker "[7]" in the text (many markers like [8] [9] [10] stand through the sheet)
+19481	1	356-356	355-355	label	a stray speaker label "_Kindred._" stands inside Cousin's speech
+19481	1	412-412	411-411	garbled	speaker label "Goods-Deeds" for Good-Deeds
+19481	1	521-522	520-521	cut	label "_Discretion. ⟨522⟩Everyman_" cut across two marks
+19481	1	529-530	528-529	cut	label "_Five-wits. ⟨530⟩Everyman_" cut across two marks
+19481	1	543-544	542-543	cut	label "_Good-Deeds_." stands alone as a sentence, then the speech
+19481	1	657-657	656-656	label	Noah's speech has no speaker label after the stage direction
+19481	1	1204-1204	1203-1203	label	Angel's speech has no speaker label after the stage direction
+19481	1	1332-1332	1331-1331	label	Joseph's speech has no label after the stage direction
+19481	1	1356-1356	1355-1355	label	speech after the stage direction has no label, speaker uncertain
+19481	2	365-365	1809-1809	other	stage direction "[_They go to Pilate._" stands inside the 3rd Torturer's speech
+19481	2	438-438	1882-1882	joined	two speakers under one mark: "...For the people of the world _Mary, Mother of James._ I cannot see..."
+19481	2	647-647	2091-2091	cut	label "_Jesus." cut from its speech "Attolite portas" by mark 648
+19481	2	1182-1183	2626-2627	cut	"[_St. ⟨1183⟩George and the Dragon fight" a name cut in two
+19481	2	1310-1403	2754-2847	cut	in the play lists a numeral is cut from its title by a mark (e.g. "II. ⟨1311⟩Mactatio Abel"), from 1310 to 1403 and on
