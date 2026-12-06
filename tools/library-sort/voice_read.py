@@ -733,7 +733,7 @@ if __name__ == "__main__":
             mine = [x for x in out if x.startswith("%d:" % n) or x.startswith("sheet %d sentence " % n)]
             if mine: flags.append((ASK[c], [re.sub(r"^(?:%d:|sheet %d sentence )" % (n, n), "", x) for x in mine]))
         book, bad = gather(d, {n}); S, H, t = book_src(works, d); D = [(u, x, y) for u, x, y in named_diffs(d, book, S, t)]
-        if D: flags.append(("NAMED: the page's own tag (said X, a play's label) seems to name another speaker than your answer. The tag is found by rule and is wrong about one time in twenty: read the place and keep your answer if it is right.",
+        if D: flags.append(("NAMED: the page's own tag (said X, a play's label) seems to name another speaker than your answer. The tag is found by rule and is wrong about one time in twenty: read the place and keep your answer if it is right. One name may be another name of the same person (a title, a disguise): that is no fault. But inside a tale that a character tells aloud, the people of the tale speak for themselves: if your answer gives their words to the teller of the tale, give them to the one the page names.",
                             ["%d · %s · the page names %s · %s" % (u - sh["first"] + 1, ("you: " + x) if x else "you: no speech", y, re.sub(r"\s+", " ", t[S[u][0]:S[u][0] + S[u][1]])[:150]) for u, x, y in D]))
         tot = sum(len(x[1]) for x in flags); said = sum(b - a + 1 for a, b, nm, q in r["runs"])
         print("SHEET %d: the answer is in form · %d sentences with speech · %d speakers · %d places to read again" % (n, said, len(r["cast"]), tot))

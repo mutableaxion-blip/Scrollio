@@ -71,7 +71,10 @@ together cover every sentence of the sheet, from 1 to the last, with no gap.
   the poet, `poem`. A book whose opening sets up a teller for all of it ("You ask me how I became a madman"): that teller, `narrator`.
 - A tale told aloud by a person of the story over many pages (Marlow in Heart of Darkness, Victor Frankenstein to Walton): from where
   the tale begins that teller is the BASE (`Marlow | narrator`), not SPEECH. The frame's own teller keeps only the sentences where the
-  frame breaks in ("He paused.").
+  frame breaks in ("He paused."). The people inside the tale speak for themselves, as in any telling: when Sir Richard tells the
+  children of the fight, `"A plague on my sword," said he. "It has lost me my first fight."` is Hugh's, not Sir Richard's, and a book
+  of several such tales (Puck of Pook's Hill, a ship's company each telling a yarn) changes its BASE with each teller. A listener who
+  puts in a question (`"What did you do?" said Dan`) is SPEECH inside that stretch.
 - Scripture outside the Bible: the text's own voice bears the scripture's name, `book` (`the Koran | book`, `the Upanishads | book`,
   `the Bhagavad Gita | book`); a collection of sayings is `saying` (`the Dhammapada | saying`, `the Talmud | saying`). In the Koran the
   "We" passages and the "SAY:" passages are the Koran's own voice; `God` is a speaker only where the text reports God speaking in a scene.

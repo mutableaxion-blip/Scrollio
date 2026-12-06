@@ -1132,3 +1132,519 @@ book	sheet	sentences on the sheet	sentences of the book	kind	note
 62	2	695-695	1596-1596	furniture	"[Illustration: The old man sat and talked with me for hours.]" caption
 619	1	5-22	4-21	cut	contents list cut by marks in mid-line ("II. ⟨6⟩The Barchester Reformer III. ⟨7⟩...")
 619	1	382-382	381-381	garbled	petition signature marks run together ("his his his Abel X Handy, ... mark mark mark")
+6133	1	4-11	3-10	joined	table of contents run together, several titles under one mark: "I. The Arrest of Arsène Lupin II. ..."
+6133	1	312-313	311-312	heading	chapter heading "II." split from its title over two marks
+6133	1	862-863	861-862	heading	chapter heading "III." split from its title over two marks
+6133	1	1391-1392	1390-1391	heading	chapter heading "IV." split from its title over two marks
+6133	1	688-688	687-687	other	speech opened with a quote mark never closed: "To what do I owe the honor of this visit?"
+6133	1	1887-1888	1886-1887	cut	tag name cut by a mark: "asked Mon. ⟨1888⟩Valorbe."
+6133	1	1927-1928	1926-1927	cut	tag name cut by a mark: "replied Mon. ⟨1928⟩Valorbe."
+6133	1	961-962	960-961	cut	name cut by a mark: "cried Mon. ⟨962⟩Dudouis"
+6133	1	1473-1474	1472-1473	other	paragraph break missing between sentences 1473 and 1474
+6133	2	291-292	2379-2380	cut	"Mon. ⟨292⟩Dudouis" abbreviation cut
+6133	2	312-312	2400-2400	furniture	stray line of dashes "---------------"
+6133	2	315-316	2403-2404	cut	"Mon. ⟨316⟩Andermatt"
+6133	2	322-324	2410-2412	cut	"Mon. ⟨323⟩Andermatt" "Mon. ⟨324⟩Dudouis"
+6133	2	326-327	2414-2415	cut	"Mon. ⟨327⟩Andermatt"
+6133	2	349-350	2437-2438	cut	"Mon. ⟨350⟩Andermatt"
+6133	2	381-382	2469-2470	cut	"Mon. ⟨382⟩Andermatt"
+6133	2	383-384	2471-2472	cut	"Mon. ⟨384⟩Andermatt"
+6133	2	385-386	2473-2474	cut	"Mon. ⟨386⟩Andermatt’s"
+6133	2	402-403	2490-2491	cut	"Mon. ⟨403⟩Andermatt"
+6133	2	407-408	2495-2496	cut	"Mon. ⟨408⟩Andermatt"
+6133	2	417-418	2505-2506	cut	"Mon. ⟨418⟩Andermatt"
+6133	2	421-422	2509-2510	cut	"Mon. ⟨422⟩Andermatt"
+6133	2	466-467	2554-2555	cut	"Mon. ⟨467⟩Andermatt"
+6133	2	499-500	2587-2588	cut	"Mon. ⟨500⟩Andermatt"
+6133	2	530-531	2618-2619	cut	"Mon. ⟨531⟩Andermatt"
+6133	2	540-541	2628-2629	cut	"Mon. ⟨541⟩Andermatt’s"
+6133	2	555-556	2643-2644	cut	"Mon. ⟨556⟩Andermatt"
+6133	2	663-664	2751-2752	cut	"Mon. ⟨664⟩Andermatt"
+6133	2	687-688	2775-2776	cut	"Mon. ⟨688⟩Andermatt"
+6133	2	696-697	2784-2785	cut	"Mon. ⟨697⟩Andermatt"
+6133	2	701-702	2789-2790	cut	"Mon. ⟨702⟩Andermatt"
+6133	2	708-709	2796-2797	cut	"Mon. ⟨709⟩Andermatt"
+6133	2	721-722	2809-2810	cut	"Mon. ⟨722⟩Andermatt"
+6133	2	736-737	2824-2825	cut	"Mon. ⟨737⟩Andermatt"
+6133	2	745-746	2833-2834	cut	"Mon. ⟨746⟩Andermatt"
+6133	2	765-766	2853-2854	cut	"Mon. ⟨766⟩Andermatt"
+6133	2	771-772	2859-2860	cut	"Mon. ⟨772⟩Andermatt"
+6133	2	776-777	2864-2865	cut	"Mon. ⟨777⟩Andermatt"
+6133	2	827-828	2915-2916	cut	"Mon. ⟨828⟩Andermatt"
+6133	2	833-834	2921-2922	cut	"Mon. ⟨834⟩Andermatt"
+6133	2	894-895	2982-2983	cut	"Mon. ⟨895⟩Andermatt"
+6133	2	906-907	2994-2995	cut	"Mon. ⟨907⟩Andermatt"
+6133	2	997-998	3085-3086	cut	"Mon. ⟨998⟩Andermatt"
+6133	2	1068-1069	3156-3157	cut	"Mon. ⟨1069⟩Andermatt"
+6133	2	1104-1105	3192-3193	cut	"Mon. ⟨1105⟩Imbert"
+6133	2	1108-1109	3196-3197	cut	"Mon. ⟨1109⟩Imbert"
+6133	2	1132-1133	3220-3221	cut	"Mon. ⟨1133⟩Ludovic"
+6133	2	1134-1135	3222-3223	cut	"Mon. ⟨1135⟩Imbert"
+6133	2	1159-1160	3247-3248	cut	"Mon. ⟨1160⟩Imbert"
+6133	2	1177-1178	3265-3266	cut	"Mon. ⟨1178⟩Imbert’s"
+6133	2	1180-1181	3268-3269	cut	"Mon. ⟨1181⟩Imbert’s"
+6133	2	1185-1186	3273-3274	cut	"Mon. ⟨1186⟩Imbert’s"
+6133	2	1193-1194	3281-3282	cut	"Mon. ⟨1194⟩Imbert’s"
+6133	2	1243-1244	3331-3332	cut	"Mon. ⟨1244⟩Imbert"
+6133	2	1265-1266	3353-3354	cut	"Mon. ⟨1266⟩Imbert"
+6133	2	1281-1282	3369-3370	cut	"Mon. ⟨1282⟩Imbert"
+6133	2	1284-1285	3372-3373	cut	"Mon. ⟨1285⟩Imbert"
+6133	2	1092-1092	3180-3180	other	line break inside the sentence after "a kick from a boot;"
+6133	2	1206-1206	3294-3294	garbled	"said, “I made a mistake" subject missing
+6133	2	1259-1259	3347-3347	garbled	"that of the of Imbert’s office"
+6133	2	1359-1360	3447-3448	cut	"Mon. ⟨1360⟩Imbert"
+6133	2	1364-1365	3452-3453	other	line break inside sentence "what an / experience"
+6133	2	1437-1438	3525-3526	other	line break inside sentence "profound / silence"
+6133	2	1450-1450	3538-3538	furniture	stray "-------" after "covered with leather." and line break inside sentence
+6133	2	1525-1525	3613-3613	other	line break inside sentence "These / are matters"
+6133	2	1550-1550	3638-3638	other	line break inside sentence "Who had / made"
+6133	2	1748-1748	3836-3836	other	line break inside sentence "In my opinion, / that"
+6133	2	1782-1782	3870-3870	other	line break inside sentence "Fais ce que / veulx"
+6133	2	1432-1432	3520-3520	garbled	"even had had the countess been awake"
+6133	2	1725-1725	3813-3813	garbled	"the back pearl" for "black pearl"
+6133	2	1826-1826	3914-3914	garbled	"The he continued" for "Then he continued"
+6133	2	1839-1840	3927-3928	cut	"Mon. ⟨1840⟩Devanne"
+6133	2	1841-1842	3929-3930	cut	"Mon. ⟨1842⟩Devanne"
+6133	2	1858-1859	3946-3947	cut	"Mon. ⟨1859⟩Devanne"
+6133	2	1865-1866	3953-3954	cut	"Mon. ⟨1866⟩Devanne"
+6133	2	1929-1930	4017-4018	cut	"Mon. ⟨1930⟩Devanne"
+6133	2	1990-1991	4078-4079	cut	"Mon. ⟨1991⟩Devanne"
+6133	2	2009-2010	4097-4098	cut	"Mon. ⟨2010⟩Devanne"
+6133	2	2054-2055	4142-4143	cut	"Mon. ⟨2055⟩Devanne"
+6133	2	2158-2159	4246-4247	cut	"Mon. ⟨2159⟩Devanne"
+6133	2	2330-2331	4418-4419	cut	"Mon. ⟨2331⟩Devanne"
+6133	2	2334-2335	4422-4423	cut	"Mon. ⟨2335⟩Velmont"
+6133	2	2341-2342	4429-4430	cut	"Mon. ⟨2342⟩Devanne"
+6133	2	1864-1864	3952-3952	garbled	"Father Gèlis" for "Gélis"
+61168	1	19-19	18-18	joined	two sentences under one mark: "bizarre _décors._ In a swirl of blue and orange draperies"
+61168	1	245-245	244-244	garbled	"to-aay" for "to-day"
+61168	1	355-356	354-355	cut	"£87, 17s. ⟨356⟩4d." cut inside a sum of money
+61168	1	512-513	511-512	other	facsimile placeholder "[Indistinct cursive script ...]" cut by a mark at "1 7 . ⟨513⟩1 2 2"
+61168	1	840-840	839-839	joined	two sentences under one mark: "books of reference. _Who’s Who_, Whitaker..."
+61168	1	1076-1077	1075-1076	cut	"in faltering voice (genuine this time!) ⟨1077⟩I murmured:" cut by a mark
+61168	1	1541-1542	1540-1541	cut	"No. 17 ... they could have Nos. ⟨1542⟩13 and 28" cut at an abbreviation
+61168	1	1812-1813	1811-1812	cut	"N.B. ⟨1813⟩Find out" cut at an abbreviation
+61168	2	875-875	3359-3359	joined	"Surfing looks perfectly easy. _It isn't._ I say no more." three sentences under one mark
+61168	2	1299-1299	3783-3783	joined	"_Edgar_ says——” And all the time you are perfectly aware" two sentences under one mark
+61168	2	1389-1389	3873-3873	garbled	"Paggett" for "Pagett"
+61168	2	1634-1634	4118-4118	joined	"Sir Eustace stared, and so did I. There was something" two sentences under one mark
+61168	2	1729-1729	4213-4213	joined	"etc. I know how these things are done." two sentences under one mark
+61168	2	2277-2277	4761-4761	other	speech "“No, no." left without its closing quotation mark
+61168	2	2545-2545	5029-5029	joined	"my friend and I. We had our love" two sentences under one mark
+61168	3	668-668	5776-5776	joined	"_en route._ I was awfully surprised" two sentences under one mark
+61168	3	852-852	5960-5960	joined	"_Kilmorden._ It was about a roll of films" two sentences under one mark
+61168	3	1095-1095	6203-6203	joined	"_him._ It never occurred to him" two sentences under one mark
+61168	3	1314-1314	6422-6422	joined	"_me!_ I don't like the way" two sentences under one mark
+61168	3	1470-1470	6578-6578	joined	"perhaps. _I've got the diamonds._ And here goes" three sentences under one mark
+61168	3	1487-1487	6595-6595	joined	"no. You don't know what you're saying" two sentences under one mark
+61168	3	1735-1735	6843-6843	joined	"So did I. And yet the future" two sentences under one mark
+61168	3	1244-1244	6352-6352	garbled	letter ends "Not a word to any one.”" with a stray closing quote
+61168	3	1018-1018	6126-6126	other	cast has Edward Chichester and Miss Pettigrew as separate; the text says both are Arthur Minks (1521); named Minks here
+58866	1	384-384	383-383	garbled	"Bolougne" for "Boulogne"
+58866	1	2545-2545	2544-2544	garbled	"M. le judge" for "M. le juge"
+58866	2	65-65	2728-2728	joined	"_Eh bien!_ Proceed, monsieur." two sentences under one mark
+58866	2	80-80	2743-2743	joined	"_O jeunesse, jeunesse!_" And he sighed sentimentally. run together
+58866	2	194-194	2857-2857	joined	"importance! _We shall see!_ In common fairness I gave him a hint." run together
+58866	2	352-352	3015-3015	joined	"_cooked!_ The great criminal is simple" run together
+58866	2	628-628	3291-3291	garbled	speech closes with a stray single quote: "Geneviève?'"
+58866	2	1572-1572	4235-4235	garbled	"able bring myself" for "able to bring myself"
+58866	2	1796-1796	4459-4459	garbled	"Now is this case" for "Now in this case"
+58866	2	1872-1872	4535-4535	garbled	"Mademoiselle Dabreuil" for Daubreuil
+58866	2	1935-1935	4598-4598	garbled	"The occurs immediately" for "The first occurs immediately"
+58866	2	1945-1945	4608-4608	garbled	"that was Georges Conneau" for "that it was"
+58866	2	2377-2377	5040-5040	joined	"_Mon Dieu!_ no. Am I Giraud?" two sentences under one mark
+58866	3	755-755	5966-5966	garbled	"_Mille tenerres!_" for "Mille tonnerres"
+58866	3	836-836	6047-6047	garbled	"_garde-malad_" for "garde-malade"
+57426	1	1-2	0-1	furniture	"[Illustration:" caption of the frontispiece split over two marks
+57426	1	16-16	15-15	furniture	line of dashes, not text
+57426	1	258-258	257-257	furniture	"[Illustration: DEPARTURE FROM CASTLE TRUMP.]" picture caption
+57426	1	430-430	429-429	furniture	picture caption in the text
+57426	1	539-539	538-538	furniture	picture caption in the text
+57426	1	648-648	647-647	furniture	picture caption in the text
+57426	1	748-748	747-747	furniture	picture caption in the text
+57426	1	856-856	855-855	furniture	picture caption in the text
+57426	1	978-978	977-977	furniture	picture caption in the text
+57426	1	957-958	956-957	garbled	stray opening quotation mark before "I had now but a few hours to act" and closing mark after "a full hour"; it is the narrator's telling
+57426	2	103-103	1097-1097	furniture	picture caption in square brackets
+57426	2	184-184	1178-1178	furniture	picture caption in square brackets
+57426	2	253-253	1247-1247	furniture	picture caption in square brackets
+57426	2	367-367	1361-1361	furniture	picture caption in square brackets
+57426	2	495-495	1489-1489	furniture	picture caption in square brackets
+57426	2	592-592	1586-1586	furniture	picture caption in square brackets
+57426	2	687-687	1681-1681	furniture	picture caption in square brackets
+57426	2	799-799	1793-1793	furniture	picture caption in square brackets
+57426	2	740-740	1734-1734	garbled	"simply he madness" for "simply be madness"
+57426	2	111-111	1105-1105	garbled	"from left to light" for "left to right"
+57426	3	117-117	1924-1924	furniture	picture caption "[Illustration: THE BARON’S FLIGHT TO THE ICE PALACE.]"
+57426	3	164-164	1971-1971	furniture	picture caption "[Illustration: DEATH OF FUFFCOOJAH.]"
+57426	3	197-197	2004-2004	furniture	picture caption "[Illustration: KOLTYKWERPIAN QUARRYMEN HEWING ...]"
+57426	3	212-212	2019-2019	furniture	picture caption "[Illustration: THE WONDERFUL RIDE ON THE BLOCK OF ICE.]"
+57426	3	249-249	2056-2056	furniture	picture caption "[Illustration: THE TROPICS OF THE UNDER WORLD.]"
+57426	3	280-280	2087-2087	furniture	picture caption "[Illustration: THROUGH THE REVOLVING DOOR.]"
+57426	3	312-312	2119-2119	furniture	picture caption "[Illustration: CAUGHT UP IN THE ARMS OF THE TORRENT.]"
+57426	3	357-357	2164-2164	furniture	picture caption "[Illustration: HURLED OUT IN THE SUNSHINE.]"
+57426	3	400-509	2207-2316	furniture	publisher's advertisements and press notices after the book's end
+57426	3	509-509	2316-2316	furniture	rule line "------"
+57426	3	510-523	2317-2330	furniture	transcriber's notes
+557	1	628-628	627-627	joined	Hugh's speech and the three men's "'None," said they all." under one mark with stray quote marks
+557	1	935-935	934-934	joined	Hugh's question and Witta's reply ("'Swim to England or France," said Witta) under one mark
+557	1	1051-1051	1050-1050	joined	"sea-cunning than I. Witta gave him charge" two sentences under one mark
+557	1	1304-1304	1303-1303	garbled	"jehan" for "Jehan" (also 1334, 1409, 1563, 1590, 1666, 1671, 1759, 1385, 1392)
+557	1	1332-1332	1331-1331	joined	Hugh's question and De Aquila's "Me" under one mark
+557	1	1553-1553	1552-1552	joined	"...at Salisbury." and the speech "How did I tell you?" under one mark
+557	1	1671-1671	1670-1670	joined	Fulke's "Go!" and De Aquila's "Thy only son!" under one mark
+557	2	300-301	2211-2212	cut	"(A.D. ⟨301⟩406)" a mark cuts the date in two
+557	2	477-477	2388-2388	garbled	"'I see, said Puck" the closing quote after "see," is missing
+557	2	761-761	2672-2672	joined	"Bless your heart, no. Wait till tomorrow." two sentences under one mark
+557	2	1659-1659	3570-3570	missing	"see you've not forgot" opening quote and the word "I" are lost after the mark break
+550	2	548-548	1464-1464	joined	"...bitterness towards Godfrey. _He_ was well off" two sentences under one mark
+550	2	593-593	1509-1509	joined	"...wonderment. _Was_ it a dream?" two sentences under one mark
+5343	1	4-4	3-3	furniture	online-edition credit line ("This book has been put on-line as part of the BUILD-A-BOOK Initiative...") with rule of underscores
+5343	1	5-5	4-4	furniture	web address "http://digital.library.upenn.edu/women/"
+5343	1	6-6	5-5	furniture	"Reformatted by Ben Crowder" with rule of underscores
+5343	1	12-45	11-44	cut	contents list run together on one line, marks cut it in the middle of entries ("II. ⟨13⟩Sheer Gossip III.")
+5343	1	15-15	14-14	garbled	contents "The Advent of Mary Vanse" for Vance
+5343	1	117-118	116-117	heading	chapter heading broken over two marks ("CHAPTER II." / "SHEER GOSSIP"); same for every chapter heading
+5343	1	145-146	144-145	missing	speech "he has no common sense!" never closed and the next line "How was it you called him, then?" has no tag; text seems missing
+5343	1	177-177	176-176	joined	two sentences under one mark ("said Susan. “‘How many children have you got?’")
+5343	1	362-362	361-361	joined	"No. They are going on a trip" stands under one mark
+5343	1	419-419	418-418	joined	"chap. He never broke a promise." under one mark
+5343	1	694-694	693-693	joined	"CAN'T. Father said in his sermon" under one mark
+5343	1	903-903	902-902	joined	"burned. _I_ know what it's like." under one mark
+5343	1	996-996	995-995	joined	"COULDN'T. Why, He's kind and good." under one mark
+5343	1	1029-1029	1028-1028	joined	"Do you? So do I. I could see it" under one mark
+5343	1	1099-1099	1098-1098	garbled	"I'm GLAD stuck my tongue out" (word "I" missing)
+5343	1	1668-1668	1667-1667	garbled	"she confessed “Aunt Martha never makes any" (closing quote and full stop missing)
+5343	1	1800-1800	1799-1799	garbled	"On, how dreadful it would be" for "Oh"
+5343	2	154-154	2225-2225	garbled	"made made" doubled
+5343	2	161-161	2232-2232	garbled	"not not" doubled
+5343	2	345-345	2416-2416	garbled	"millenniun" for millennium
+5343	2	419-419	2490-2490	garbled	"as it it" for "as if it"
+5343	2	452-452	2523-2523	garbled	"antagonisn" for antagonism
+5343	2	818-818	2889-2889	garbled	"The are" for "They are"
+5343	2	852-852	2923-2923	garbled	"hear" for "bear"
+5343	2	1079-1079	3150-3150	garbled	"lit" for "it"
+5343	2	1216-1216	3287-3287	garbled	"gain" for "again"
+5343	2	1483-1483	3554-3554	garbled	"not one Let Mary" missing full stop
+5343	2	1974-1974	4045-4045	garbled	"The later" for "The latter"
+5343	3	402-402	4491-4491	garbled	"says it is, She says" capital S after comma
+5343	3	502-502	4591-4591	garbled	"Faith stated in horror" for "stared"
+5343	3	1196-1196	5285-5285	garbled	"get by breath all back" for "my breath"
+53419	1	99-99	98-98	furniture	picture caption "[Illustration: “_One night, returning home much intoxicated._”]"
+53419	1	135-137	134-136	cut	one sentence cut in two by an illustration caption: "for the" / "startling fact just detailed"
+53419	1	136-136	135-135	furniture	picture caption "[Illustration: “_Because I knew that it had loved me._”]"
+53419	1	164-166	163-165	cut	one sentence cut in two by an illustration caption: "and which" / "constituted the sole visible difference"
+53419	1	165-165	164-164	furniture	picture caption "[Illustration: “_The figure of a gigantic cat._”]"
+53419	1	197-199	196-198	cut	one sentence cut in two by an illustration caption: "Having" / "procured mortar, sand and hair"
+53419	1	198-198	197-197	furniture	picture caption "[Illustration: “_An extraordinary cat._”]"
+53419	1	448-448	447-447	joined	two sentences under one mark: "etc. Then I looked out of the window"
+53419	1	1220-1220	1219-1219	joined	two sentences under one mark: "etc. Every day about four o’clock"
+53419	1	1395-1395	1394-1394	garbled	speech opens with a stray single mark inside the double: "“‘Commerdations fer the night"
+53419	1	1430-1430	1429-1429	joined	two sentences under one mark: "an honest chap. Say, do you b’lieve in ghosts?"
+53419	1	1588-1589	1587-1588	cut	one sentence cut in two at an abbreviation: "Sault Ste." / "Marie"
+53419	2	492-494	2099-2101	cut	sentence "I was shown everything on the ground floor" is cut by an illustration caption at 493
+53419	2	493-493	2100-2100	furniture	picture caption "[Illustration: Losing much time on a detestable branch line.]"
+53419	2	561-561	2168-2168	furniture	picture caption "[Illustration: Who are you?]"
+53419	2	614-616	2221-2223	cut	sentence "not far from the chalk-pit you remarked on yesterday" is cut by an illustration caption at 615
+53419	2	615-615	2222-2222	furniture	picture caption "[Illustration: He and the keeper buried the body.]"
+53419	2	1037-1039	2644-2646	cut	sentence "He tried to evade him" is cut by an illustration caption at 1038
+53419	2	1038-1038	2645-2645	furniture	picture caption "[Illustration: They left him alone with the dead.]"
+53419	2	1053-1053	2660-2660	furniture	picture caption "[Illustration: He showed her the prints.]"
+53419	2	1415-1415	3022-3022	furniture	picture caption "[Illustration]"
+53419	2	172-172	1779-1779	garbled	"doppeigangers" for "doppelgangers"
+53419	2	426-426	2033-2033	joined	two sentences under one mark: "...no more did I. It was the uncanniest job I ever undertook."
+53419	2	1391-1391	2998-2998	garbled	"thet" for "that"
+53419	2	1413-1428	3020-3035	foreign	publisher's advertisement for True Ghost Stories stands after the last story
+5265	1	2-3	1-2	cut	name cut as "G.K. ⟨3⟩Chesterton"
+5265	1	5-5	4-4	joined	the contents list runs several chapter titles under one mark (also 15-22 style runs)
+5265	1	1203-1204	1202-1203	cut	"What?... ⟨1204⟩What?" one speech cut in two
+5265	1	1533-1534	1532-1533	cut	"but... ⟨1534⟩I always thought" one sentence cut in two
+5265	1	1460-1460	1459-1459	joined	"_Vae Victis!_ Down, down, down with the defeated!" stands under the same mark as the sentence before
+5265	1	1454-1454	1453-1453	joined	"My name is Wimpey, Morrice Wimpey." and "I had a Fellowship at Magdalen." run on across a paragraph break (mark 1455 follows within the line)
+5265	1	1534-1535	1533-1534	missing	a line like "Agreed with what?" asked Turnbull seems lost before "With all that about doing as one likes"
+5265	2	358-358	2021-2021	garbled	"four of five fixed nails" for "four or five"
+5265	2	540-540	2203-2203	garbled	"as on which he would be likely" for "one which"
+5265	2	735-735	2398-2398	garbled	"red bear" for "red beard"
+5265	2	803-803	2466-2466	garbled	"Ye he was" for "Yet he was"
+5265	2	839-839	2502-2502	garbled	"Camille Burt" for "Camille Bert"
+5265	2	1082-1082	2745-2745	garbled	"quit right" for "quite right"
+5265	2	1278-1278	2941-2941	garbled	"for he frightfully cunning" for "he is frightfully cunning"
+5265	3	208-208	3188-3188	garbled	"unerring egotistic eye on of the company" is broken
+5265	3	225-226	3205-3206	heading	chapter heading "XV." and title stand under two marks
+5265	3	298-298	3278-3278	garbled	"had no difficult in knowing"
+5265	3	360-361	3340-3341	heading	chapter heading "XVI." and title stand under two marks
+5265	3	566-567	3546-3547	heading	chapter heading "XVII." and title stand under two marks
+5265	3	760-760	3740-3740	garbled	"Al Turnbull's" for "All"
+5265	3	831-832	3811-3812	heading	chapter heading "XVIII." and title stand under two marks
+5265	3	1038-1038	4018-4018	garbled	"rhododendrus" for "rhododendron"
+5265	3	1054-1055	4034-4035	heading	chapter heading "XIX." and title stand under two marks
+5265	3	1083-1083	4063-4063	garbled	"taken is yacht" for "his yacht"
+5265	3	1239-1240	4219-4220	heading	chapter heading "XX." and title stand under two marks
+5265	3	1319-1319	4299-4299	garbled	"Mr. Whimpey" for Wimpey
+5265	3	1443-1443	4423-4423	garbled	"The are lost" for "They are lost"
+5265	3	1084-1084	4064-4064	other	cast names this speaker "the young lady"; the sheet names her Beatrice Drake at 1052, kept as cast says
+512	1	5-5	4-4	joined	contents list run together in one sentence without separators
+512	1	317-317	316-316	garbled	"Alymer" for "Aylmer"
+512	1	444-444	443-443	joined	"from a cloud of night There was one voice" two sentences, missing full stop
+512	1	548-548	547-547	heading	heading runs on with "[From the Writings of Aubepine.]" in the same mark
+512	1	899-899	898-898	garbled	"Giovanni groaned and hid his face" lacks closing full stop
+512	1	1014-1014	1013-1013	joined	"But it was not I. Not for a world of bliss" two sentences under one mark
+512	2	41-41	1196-1196	joined	"stomach The reader of John Bunyan" two sentences run together
+512	2	88-88	1243-1243	garbled	"said my companion "The keeper" missing comma or full stop
+512	2	192-192	1347-1347	other	"Mr. Stick-to-the-truth" but the same pilgrim was named Stick-to-the-right at 187
+512	2	221-221	1376-1376	garbled	"Smooth-itaway" hyphen lost
+512	2	233-233	1388-1388	garbled	"Smoothit--away" misplaced hyphen
+512	3	222-222	2449-2449	garbled	stray dash and quote: "--sighing, however, ...,-"it is now twenty years"
+512	3	261-261	2488-2488	garbled	missing stop: "pain and sorrow Roger Malvin's hands were uplifted"
+512	3	381-381	2608-2608	garbled	"even animals cars express their dying agony" (cars for can)
+479	2	1126-1126	2690-2690	heading	the letter's heading is run into the opening: "“DORINCOURT CASTLE” My dear Mr. Hobbs"
+479	2	1106-1106	2670-2670	garbled	"_I_tali-un" has stray underscores from italic markup
+479	2	1558-1558	3122-3122	other	"Lady Lorredaile" spelled differently from "Lady Lorridaile" elsewhere
+479	2	1601-1601	3165-3165	other	"Erlesboro" spelled differently from "Erleboro" elsewhere
+4761	1	1331-1331	1330-1330	garbled	"Lukishka" for "Lukashka"
+4761	1	585-585	584-584	garbled	"Nazirka" for "Nazarka"
+4761	1	670-670	669-669	garbled	"Til watch" for "I'll watch"
+4761	1	747-747	746-746	other	closing quote misplaced: "'Shut up, you devil!' whispered Lukashka, grinding his teeth. 'abreks!'"
+4761	1	1106-1106	1105-1105	garbled	opening quote missing before "That is Tartar for"
+4761	1	1221-1221	1220-1220	joined	"'No. The master is young" two sentences under one mark
+4761	1	1795-1795	1794-1794	garbled	"Lukishka" for "Lukashka"
+4761	2	130-130	1968-1968	garbled	quote mark missing: "Eh, eh, eh! answered the old man."
+4761	2	598-598	2436-2436	other	Lukashka's speech and Olenin's reply run in one paragraph under one quote ("...to you.' 'That's all right, thank you!")
+4761	2	725-725	2563-2563	furniture	markup "<i>'C'est prêt</i>," stands in the text
+4761	2	753-753	2591-2591	garbled	closing punctuation missing: "'Come now, don't pretend'"
+4761	2	787-787	2625-2625	garbled	stray quote: "afraid of being' seriously carried away"
+4761	2	1062-1063	2900-2901	cut	speech cut by a mark: "said, ⟨1063⟩"Choose what you like!""
+4761	2	1130-1130	2968-2968	garbled	misprint "bethrothal"
+4761	2	1157-1157	2995-2995	garbled	closing quote missing: "where did you get your balalayka asked Olenin"
+4761	2	1274-1274	3112-3112	furniture	markup "<i>chikhir</i>" in the text
+4761	2	1297-1297	3135-3135	furniture	markup "<i>beshmet</i>" in the text
+4761	2	1298-1299	3136-3137	cut	sentence broken across marks: "yet ⟨1299⟩she felt unbearably hot"
+4761	2	1372-1373	3210-3211	other	two speakers' turns in one paragraph (Maryanka, then Ustenka)
+4761	2	1780-1780	3618-3618	garbled	opening quote missing: "ALLAH BIRDY' he said"
+4761	3	20-21	3694-3695	cut	"How d'you do. ⟨21⟩Mother?" one sentence cut in two
+4761	3	54-54	3728-3728	garbled	speech opens without its quotation mark: "Till we've had a bit of fun."
+4761	3	354-354	4028-4028	garbled	misprint "Lukaskha" for Lukashka
+468	1	727-727	726-726	other	stray closing quote mark after "a good and holy life.'" with no opening
+468	1	1076-1076	1075-1075	furniture	footnote marker "[1]" in "the Mystics[1]"
+468	1	1106-1106	1105-1105	furniture	footnote marker "[2]" in "a Jansenist[2]"; closing quote missing before 1107
+468	2	140-140	1288-1288	other	tale of des Grieux goes on after closing quote at 139 ("...escape.\"") with no opening quote
+468	2	360-360	1508-1508	garbled	quotes mismatched: 'Incomprehensible girl!" said I
+468	2	434-434	1582-1582	other	M. de T----'s speech has no closing quote
+468	2	746-747	1894-1895	heading	heading "X" stands without a sentence mark between 746 and 747
+468	2	905-905	2053-2053	furniture	footnote marker "[1]" in the text
+468	2	1092-1093	2240-2241	other	guardsman's speech has no closing quote, narration at 1093 runs on from it
+468	3	71-71	2358-2358	garbled	"Sunt hie etiam" for "hic"
+468	3	87-87	2374-2374	garbled	stray opening quote mark "'After a passage" inside the tale
+468	3	172-172	2459-2459	garbled	"Alas I do I say defeated?" for "Alas! do I say"
+468	3	235-235	2522-2522	garbled	stray opening quote "'Urgent as this apprehension" with no speech
+468	3	168-168	2455-2455	furniture	footnote marker "[1]" inside the text
+468	3	344-344	2631-2631	foreign	translator's footnote stands as a sentence
+4540	1	4-4	3-3	furniture	"JTABLEA 10 31 1" is not the book's text
+4540	1	493-493	492-492	garbled	"glanced at k hurriedly" for "at it"
+4540	1	479-479	478-478	garbled	"had not a understood" for "had not understood"
+4540	1	622-622	621-621	garbled	"one one of the few" repeated word
+4540	1	626-626	625-625	garbled	"better holier" for "better, holier"
+4540	1	1605-1605	1604-1604	garbled	"did not know we enough" for "know well enough"
+4540	1	1727-1727	1726-1726	garbled	"con version" for "conversion"
+4540	1	1507-1507	1506-1506	garbled	"some large city ." stray space before the stop
+4540	2	591-591	2317-2317	other	the quotation opened at 590 is never closed: "He's the leader! shouted a rough voice."
+4540	2	749-749	2475-2475	garbled	"Thee were sitting" for "They were sitting"
+4540	2	824-824	2550-2550	joined	two sentences under one mark: "I told him no. I have not seen him since."
+4540	2	1007-1007	2733-2733	cut	a mark cuts "What would Jesus do?" in two
+4540	2	1085-1085	2811-2811	other	"hearing him above the noise around them, But she knew" stray capital
+4540	3	113-113	3378-3378	garbled	"She shocked her head" for "shook"
+4540	3	235-235	3500-3500	garbled	stray quote marks at end: "yours."'
+4540	3	561-561	3826-3826	garbled	"money an a good deal" for "and"
+4540	3	754-754	4019-4019	garbled	"red open the crust" for "rend"
+4540	3	1403-1403	4668-4668	garbled	"for is very thing" for "for this very thing"
+4540	3	1457-1457	4722-4722	furniture	"THE END" is not the book's text
+421	1	56-56	55-55	other	contents: "XVIIII" for XVIII, chapter XXV missing from the list, whole list run together under one mark
+421	1	861-861	860-860	garbled	stray closing quote after "“No, sir,” said I.”"
+421	2	1237-1237	2549-2549	missing	footnote marker "play;*" has no footnote text
+421	3	401-401	2950-2950	joined	footnote "* Commercial traveller." runs into the text after "public inn."
+421	3	1069-1069	3618-3618	cut	"(do you know?)" cut off from "⟨1070⟩I think it would be needless"
+394	1	1-1	0-0	furniture	"[Picture: ...]" caption stands as a sentence
+394	1	4-4	3-3	furniture	"[Picture: Picture of lady pouring tea]"
+394	1	6-6	5-5	furniture	"[Picture: Decorative graphic]"
+394	1	8-10	7-9	cut	names cut: "J. ⟨9⟩M. Dent", "E. ⟨10⟩P. Dutton"
+394	1	12-12	11-11	joined	whole contents list under one mark
+394	1	14-19	13-18	cut	list of illustrations cut by marks mid-entry ("? ⟨15⟩Frontispiece", "⟨16⟩33")
+394	1	20-20	19-19	furniture	printer's note about the three-colour blocks
+394	1	35-35	34-34	furniture	"[Picture: A magnificent family red silk umbrella]"
+394	1	88-88	87-87	furniture	"[Picture: Meekly going to her pasture]"
+394	1	161-161	160-160	furniture	"[Picture: Endeavouring to beguile her into conversation]"
+394	1	275-275	274-274	furniture	"[Picture: She brought the affrighted carter...]"
+394	1	355-355	354-354	garbled	"come time" for "some time"
+394	1	387-387	386-386	furniture	"[Picture: ...]" caption
+394	1	533-533	532-532	furniture	"[Picture: Mr Holbrook . . . bade us good-bye]"
+394	1	601-601	600-600	furniture	"[Picture: Now, what colour are ash-buds in March]"
+394	1	807-808	806-807	cut	"M. ⟨808⟩T. Ciceronis Epistolæ" cut
+394	1	827-827	826-826	furniture	"[Picture: ...]" caption
+394	1	905-905	904-904	furniture	"[Picture: Confound the woman]"
+394	1	1081-1081	1080-1080	garbled	stray closing mark in "“Where?’"
+394	2	86-86	1202-1202	furniture	"[Picture: The temptation of the comfortable arm-chair had been too much for her]" is an illustration caption
+394	2	219-219	1335-1335	furniture	"[Picture: Mr Mulliner]" is an illustration caption
+394	2	322-322	1438-1438	furniture	"[Picture: We gave her a teaspoonful of current-jelly]" is an illustration caption
+394	2	451-451	1567-1567	furniture	"[Picture: Afraid of matrimonial reports]" is an illustration caption
+394	2	506-506	1622-1622	furniture	"[Picture: Asked him to take care of us]" is an illustration caption
+394	2	576-576	1692-1692	furniture	"[Picture: Slaughterous and indiscriminate directions]" is an illustration caption
+394	2	675-675	1791-1791	furniture	"[Picture: Would stretch out their little arms]" is an illustration caption
+394	2	756-756	1872-1872	furniture	"[Picture: What do you think, Miss Matty]" is an illustration caption
+394	2	849-849	1965-1965	furniture	"[Picture: Standing over him like a bold dragoon]" is an illustration caption
+394	2	867-867	1983-1983	other	stray closing single quote after "at once!" with no matching opening
+394	3	12-12	2059-2059	furniture	picture caption "[Picture: You must give me your note, Mr Dobson, if you please]"
+394	3	172-172	2219-2219	furniture	picture caption "[Picture: Please, ma'am, he wants to marry me off-hand]"
+394	3	271-271	2318-2318	furniture	picture caption "[Picture: Miss Matty and I sat assenting to accounts]"
+394	3	319-319	2366-2366	furniture	picture caption "[Picture: Smiling glory . . . and becoming blushes]"
+394	3	379-379	2426-2426	furniture	picture caption "[Picture: I went to call Miss Matty]"
+393	1	6-13	5-12	heading	contents lines run together with broken marks ("II. ⟨7⟩UNDER THE STARS III. ⟨8⟩")
+393	1	697-698	696-697	cut	ship's name and port cut by a mark: "_Shenandoah_. ⟨698⟩Martha's Vineyard."
+393	1	1390-1390	1389-1389	furniture	"[Illustration: A bad drawing of an elephant]"
+393	1	1399-1399	1398-1398	garbled	drawing rendered as characters "l l <[ ]> / \"
+393	1	1404-1404	1403-1403	garbled	drawing rendered as characters "=== l l l <[ ]> / \"
+393	3	401-404	3377-3380	furniture	transcriber's note and introduction header ("Transcriber's Note #1", "by Edward A. Malone", "University of Missouri-Rolla") stand after THE END
+393	3	446-446	3422-3422	joined	one sentence broken by a line break: "because he / was able to experience"
+393	3	453-453	3429-3429	joined	line break inside sentence: "unexpectedly / expelled"
+393	3	466-466	3442-3442	joined	line break inside sentence: "write his / name"
+393	3	278-278	3254-3254	joined	line break inside sentence: "right / enough"
+393	3	475-475	3451-3451	joined	the sentence "Published in January 1908 ... public." and the reviewer's quotation stand under one mark
+3922	1	956-956	955-955	garbled	"Lyer" for the senator's name; the book elsewhere has "Loyer"
+3922	1	1639-1639	1638-1638	garbled	"Madame Marniet" for "Madame Marmet"
+3922	1	1802-1802	1801-1801	garbled	"chosen arms-bells and cymbals" (dash run into a hyphen: "arms--bells")
+3922	1	1868-1868	1867-1867	garbled	"She next day" for "The next day"
+3922	1	953-953	952-952	garbled	opening quotation mark missing before "Madame, to have fine horses"
+3922	2	257-258	2243-2244	heading	chapter number and title split over two marks: "CHAPTER XI." / "THE DAWN OF FAITH AND LOVE"
+3922	2	322-323	2308-2309	heading	chapter number and title split over two marks
+3922	2	464-464	2450-2450	garbled	stray comma: "He, apologized"
+3922	2	523-524	2509-2510	heading	chapter number and title split over two marks
+3922	2	617-618	2603-2604	heading	chapter number and title split over two marks
+3922	2	619-619	2605-2605	garbled	"She next day she said" for "The next day she said"
+3922	2	683-684	2669-2670	heading	chapter number and title split over two marks
+3922	2	686-686	2672-2672	garbled	"where, she painted, and wearing a wig" garbled
+3922	2	752-753	2738-2739	heading	chapter number and title split over two marks
+3922	2	950-951	2936-2937	heading	chapter number and title split over two marks
+3922	2	1039-1040	3025-3026	heading	chapter number and title split over two marks
+3922	2	1097-1098	3083-3084	heading	chapter number and title split over two marks
+3922	2	1277-1278	3263-3264	heading	chapter number and title split over two marks
+3922	2	1343-1344	3329-3330	heading	chapter number and title split over two marks
+3922	2	1436-1436	3422-3422	furniture	page number "180" inside the sentence: "in such 180 cases"
+3922	2	1260-1260	3246-3246	garbled	stray comma: "understand, her prolonged absence"
+3922	2	1621-1621	3607-3607	garbled	stray comma: "kind to, me"
+3922	2	1661-1661	3647-3647	garbled	"near-them" for "near them"
+3922	2	1691-1692	3677-3678	heading	chapter number and title split over two marks
+3922	2	1904-1906	3890-3892	heading	"BOOK 3." and chapter number and title in three marks
+3922	2	2071-2072	4057-4058	heading	chapter number and title split over two marks
+3922	2	2082-2082	4068-4068	garbled	"Resole" for "Fiesole"
+3922	2	2166-2167	4152-4153	heading	chapter number and title split over two marks
+3922	3	56-57	4224-4225	heading	"CHAPTER XXVI." and "IN DECHARTRE'S STUDIO" split over two marks
+3922	3	243-244	4411-4412	heading	"CHAPTER XXVII." and "THE PRIMROSE PATH" split over two marks
+3922	3	333-334	4501-4502	heading	"CHAPTER XXVIII." and "NEWS OF LE MENIL" split over two marks
+3922	3	510-511	4678-4679	heading	"CHAPTER XXIX." and "JEALOUSY" split over two marks
+3922	3	643-644	4811-4812	heading	"CHAPTER XXX." and "A LETTER FROM ROBERT" split over two marks
+3922	3	749-750	4917-4918	heading	"CHAPTER XXXI." and "AN UNWELCOME APPARITION" split over two marks
+3922	3	1023-1024	5191-5192	heading	"CHAPTER XXXII." and "THE RED LILY" split over two marks
+3922	3	1296-1297	5464-5465	heading	"CHAPTER XXXIII." and "A WHITE NIGHT" split over two marks
+3922	3	1440-1441	5608-5609	heading	"CHAPTER XXXIV." and the title split over two marks
+3922	3	777-777	4945-4945	garbled	"Garin" for Garain
+3922	3	818-818	4986-4986	garbled	"Garam" for Garain
+3922	3	837-837	5005-5005	garbled	"Gamin" for Garain
+3922	3	724-724	4892-4892	other	"Prince Eusebia Albertinelli" but 1062 has "Eusebio"
+3922	3	1140-1140	5308-5308	garbled	"Martin--Belleme" double hyphen
+3922	3	1033-1033	5201-5201	garbled	"had, undertaken" stray comma
+3922	3	1030-1030	5198-5198	garbled	"panther--like" double hyphen
+36	1	8-55	7-54	heading	the contents are broken by marks inside the lines ("II. ⟨9⟩THE FALLING STAR", "III. ⟨11⟩ON HORSELL COMMON") and run together
+36	1	44-44	43-43	garbled	contents lists "VI." for the chapter THE DEATH OF THE CURATE; it should be IV
+36	1	527-527	526-526	joined	"so haggard was I. I went into the dining room" two sentences under one mark
+36	1	1310-1311	1309-1310	cut	a mark cuts the title "_St. ⟨1311⟩James's Gazette_"
+36	2	820-820	2332-2332	heading	chapter heading reads "VI." but follows III; should be IV (THE DEATH OF THE CURATE)
+3289	2	1191-1191	3140-3140	joined	two sentences under one mark: "old chap. It was his idea"
+3289	2	1822-1822	3771-3771	joined	two sentences under one mark: "so did I. I chanced into the telegraph bureau"
+3289	2	2099-2189	4048-4138	other	cast names Mrs. Douglas for Ettie and John Douglas for McMurdo/Birdy Edwards; this sheet's book names are Ettie Shafter and Jack McMurdo, used here for the Part 2 scenes
+325	1	8-8	7-7	joined	list of illustrations run together under one mark, with a line break in the middle
+325	1	28-29	27-28	cut	"z. ⟨29⟩B." abbreviation cut across two marks
+325	1	615-615	614-614	garbled	"It saw down on the ground" for "I sat down"
+325	1	931-931	930-930	garbled	"pain fill thoughts" for "painful thoughts"
+325	1	992-993	991-992	cut	one sentence "A light, a glory, a fair luminous cloud, Enveloping the Earth" cut in two
+325	1	1119-1119	1118-1118	garbled	"the in dwelling woman" for "the indwelling woman"
+325	3	109-109	2567-2567	garbled	stray closing quote mark after "holy hands."
+325	3	118-118	2576-2576	garbled	closing quote without opening in song
+325	3	108-108	2566-2566	other	stanza numeral "I" run into text ("I The king sat"), and "II" at 120
+325	3	324-324	2782-2782	garbled	"cheeky" for "cheek"
+325	3	531-531	2989-2989	joined	two sentences under one mark: "than I. I tended his horse"
+325	3	642-642	3100-3100	missing	sentence ends "woods" with no full stop
+325	3	667-669	3125-3127	other	quote marks misplaced: opens at 667, closes after "composed?" and stray close at 669
+325	3	696-696	3154-3154	missing	"all about me hastened home" lacks punctuation, words missing
+325	3	711-711	3169-3169	joined	two sentences under one mark: "no or. I have never"
+325	3	712-712	3170-3170	joined	two sentences under one mark: "as I. I have a strange feeling"
+308	1	5-5	4-4	furniture	"[Picture: Decorative graphic]" is an illustration marker
+308	1	12-12	11-11	furniture	"[Picture: Graphic of three men in a rowing boat]" illustration marker
+308	1	24-24	23-23	furniture	"[Picture: Man reading book]" runs into the text
+308	1	60-60	59-59	furniture	"[Picture: Man with walking stick]" runs into the text
+308	1	157-157	156-156	furniture	"[Picture: Man feeling ill]" runs into the text
+308	1	207-207	206-206	furniture	"[Picture: Montmorency]" runs into the text
+308	1	226-226	225-225	furniture	"[Picture: River scene]" illustration marker
+308	1	236-236	235-235	furniture	"[Picture: Mermaid]" runs into the text
+308	1	315-315	314-314	furniture	"[Picture: Candle]" runs into the text
+308	1	319-319	318-318	furniture	"[Picture: Nails etc.]" runs into the text
+308	1	347-347	346-346	furniture	"[Picture: Uncle Podger admiring his work]" illustration marker
+308	1	378-378	377-377	furniture	"[Picture: Tent]" runs into the text
+308	1	385-385	384-384	furniture	"[Picture: Sea-side scene]" runs into the text
+308	1	469-469	468-468	furniture	"[Picture: Railway carriage]" illustration marker
+308	1	578-578	577-577	furniture	"[Picture: Boot]" runs into the text
+308	1	645-645	644-644	furniture	"[Picture: Luggage with dog on top]" illustration marker
+308	1	648-648	647-647	furniture	"[Picture: Mrs. Poppets]" runs into the text
+308	1	664-664	663-663	furniture	"[Picture: George snoring]" runs into the text
+308	1	688-688	687-687	furniture	"[Picture: Two dogs and umbrella]" runs into the text
+308	1	747-747	746-746	furniture	"[Picture: The luggage]" illustration marker
+308	1	883-883	882-882	furniture	"[Picture: China dog]" runs into the text
+308	1	933-933	932-932	furniture	"[Picture: People at Hampton Maze]" runs into the text
+308	1	1005-1005	1004-1004	furniture	"[Picture: Young lady]" runs into the text
+308	1	1044-1044	1043-1043	furniture	"[Picture: Washing up]" illustration marker
+308	1	1104-1104	1103-1103	furniture	"[Picture: Graves]" runs into the text
+308	1	1205-1205	1204-1204	furniture	"[Picture: Harris]" runs into the text
+308	1	1368-1368	1367-1367	furniture	"[Picture: George and the banjo]" illustration marker
+308	1	1379-1379	1378-1378	furniture	"[Picture: Dog wrapped in tow-line]" runs into the text
+308	1	293-293	292-292	garbled	"to- make it better" stray hyphen and space
+308	1	436-436	435-435	garbled	"again-except" dash missing a second hyphen
+308	1	814-815	813-814	cut	quotation "What Ferry, ho!" split by a mark between sentences inside one speech
+308	2	36-36	1421-1421	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	50-50	1435-1435	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	93-93	1478-1478	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	184-184	1569-1569	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	216-216	1601-1601	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	263-263	1648-1648	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	395-395	1780-1780	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	529-529	1914-1914	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	655-655	2040-2040	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	664-664	2049-2049	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	703-703	2088-2088	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	712-712	2097-2097	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	735-735	2120-2120	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	820-820	2205-2205	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	882-882	2267-2267	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	924-924	2309-2309	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	1010-1010	2395-2395	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	1115-1115	2500-2500	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	1143-1143	2528-2528	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	1259-1259	2644-2644	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	1274-1274	2659-2659	furniture	picture caption "[Picture: ...]" is not the book's text
+308	2	1089-1089	2474-2474	joined	"serious. it was now past midnight." two sentences under one mark, second begins lower-case
+308	2	1263-1263	2648-2648	joined	two sentences under one mark: the reply and the trailing "_Now_ we shall be all right."
+308	3	16-16	2702-2702	furniture	"[Picture: Bathing]" is a picture caption
+308	3	116-116	2802-2802	furniture	"[Picture: Woman in the water]" is a picture caption
+308	3	132-132	2818-2818	furniture	"[Picture: Washing line]" is a picture caption
+308	3	215-215	2901-2901	furniture	"[Picture: The trout]" is a picture caption
+308	3	289-289	2975-2975	furniture	footnote marker "{287}" stands in the text
+308	3	324-324	3010-3010	furniture	"[Picture: The photograph]" is a picture caption
+308	3	363-363	3049-3049	garbled	"Culhalm Lock" for Culham
+308	3	378-378	3064-3064	furniture	"[Picture: River scene]" is a picture caption
+308	3	400-400	3086-3086	twice	"[Picture: Man at the lock]" stands twice, a picture caption
+308	3	403-403	3089-3089	furniture	"[Picture: Dog running]" is a picture caption
+308	3	406-406	3092-3092	furniture	"[Picture: Dogs fighting]" is a picture caption
+308	3	410-410	3096-3096	furniture	"[Picture: Dog running]" is a picture caption
+308	3	418-418	3104-3104	furniture	"[Picture: Dog]" is a picture caption
+308	3	424-424	3110-3110	furniture	"[Picture: The Pride of the Thames]" is a picture caption
+308	3	458-458	3144-3144	furniture	"[Picture: The boat in the rain]" is a picture caption
+308	3	521-521	3207-3207	furniture	"[Picture: Lady in skirt]" is a picture caption
+308	3	522-522	3208-3208	furniture	footnote marker "{311}" stands in the text
+308	3	554-554	3240-3240	furniture	"[Picture: Neptune drinking a toast]" is a picture caption
