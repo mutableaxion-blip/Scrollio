@@ -25,6 +25,7 @@ The page is one page of about 680 `<script>` and `<style>` blocks, laid down lay
 | `BLOCKS.md` | The block map. Generated: `node tools/leeriana/blocks.js map <page> tools/leeriana/BLOCKS.md`. |
 | `CHAPTER-MODE.md` | The buildable spec of Chapter mode in the Chop Shop (block `lr-v467`): tokens, parts, the three touch surfaces, gestures, hooks, checks. |
 | `chapter-test.js` | The checks of that spec, in a real browser with touch input. Needs Playwright. |
+| `roles-test.js` | Where a book's marks begin (preface, else first chapter, else first prose after the contents), the object's own line under the predicate's, and the counts on the S, P and O letters. Needs Playwright. |
 | `page-glyphs-test.js` | v0.512, ✎ Glyphs as I write: the Chop Shop's marks forming on the writing page as you type, inside Readfeed (18 checks). Needs Playwright. |
 
 ## Changing a block
