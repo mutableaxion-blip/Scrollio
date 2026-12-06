@@ -1688,7 +1688,9 @@ eBook #29765. Public domain.
 <body>
 <script>
 /* round 84 (Jordan): "Turn the haptic off for now". HAPTICS.ON false: the phone never vibrates; true: as before */
-var HAPTICS = { ON: false };
+/* round 223 (Jordan): "give it epic haptic" when a blob is swiped off the home screen: BURST keeps that one buzz alive while everything else stays off */
+var HAPTICS = { ON: false, BURST: true };
+window.__vibrateReal = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
 if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "vibrate", { value: function () { return true; }, configurable: true }); } catch (err) { /* fine */ } }
 /* round 73: if Readfeed ever fails to start, it says so (instead of a black screen), with the reason, and offers to try again */
 (function () { var errs = []; window.addEventListener("error", function (e) { errs.push((e && e.message) || String(e)); });
@@ -12149,6 +12151,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      inside, drag a drop into the others to see what it does, throw it out of the glass to hide it. A touched drop's name and share show
      for a moment in the hint line, with the threads to the drops it is acting on. With reduced motion the pool is drawn once and stays. */
   const POOL = { ON: true, W: 384, FPS: 40, FILL: 0.22, MIN_R: 7, GOO: 8, OUT: 6, THROW: 650, TIE_MS: 3500,
+    BURST: { ON: true, DROPS: 44, MS: [700, 1300], FLASH_MS: 420, RINGS: [[360, 3.4, 5], [560, 5.2, 3], [820, 7.8, 2]], SHAKE: 8, SHAKE_MS: 340, REACH: [90, 320], SIZE: [0.12, 0.42], LIGHT: 0.5,   // round 223: a drop thrown out of the glass bursts at the rim: a flash, two rings, droplets that fly in a fan, the glass jolts
+      HAPTIC: [8, 40, 10, 34, 14, 28, 20, 22, 28, 16, 36, 12, 340, 50, 70, 26, 44, 30, 30, 34, 20, 38, 12, 44, 8, 50, 6] },   // a swell that quickens, one long hard hit, then it crackles away (a page cannot set strength: only how long and how often)
     DENS: { T: 0.68, M: 0.3, O: 0.5 },
     HINT: "Tap grows · hold shrinks · double-tap opens · drag a drop into the others · throw it out of the glass to hide it",
     KIND: { RE: "rel", CO: "cor", MO: "mor", EX: "exi", RV: "rev", PH: "phe", DE: "dev", EC: "eco", CH: "coh", NA: "nar", AE: "tab", CN: "con", PG: "pra", PF: "per",
@@ -12584,9 +12588,33 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sqSay(nd.name + " · " + sqPct(sqShare(nd)));
   }
   function poolCancel() { const p = poolSt.press; if (!p) return; clearTimeout(p.tm); clearInterval(p.iv); poolSt.press = null; }
+  function poolEpic() {                                         // round 223: the burst's own buzz, through the real vibrate (the page's others stay off)
+    const B = POOL.BURST; if (!B.ON || !HAPTICS.BURST || !window.__vibrateReal || !hapticUnlocked) return;
+    try { window.__vibrateReal(B.HAPTIC); } catch (err) { /* not allowed just now */ }
+  }
+  function poolBurst(b) {                                       // round 223: the drop bursts where it left the glass
+    const B = POOL.BURST; poolEpic(); if (!B.ON || noMotion() || !poolSt.svg || !poolSt.el) return;
+    const el = poolSt.el, r = poolSt.svg.getBoundingClientRect(), s = (r.width || POOL.W) / POOL.W, W = POOL.W, H = poolSt.H || 480;
+    const gr = Math.max(10, b.R || b.cr || 24), x = Math.max(gr * 0.5, Math.min(W - gr * 0.5, b.x)), y = Math.max(gr * 0.5, Math.min(H - gr * 0.5, b.y)), R = gr * s, col = b.base || "#FF7A2E", lite = poolMix(col, "#FFF6DC", B.LIGHT);
+    const layer = document.createElement("div"); layer.className = "sq-burst"; layer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:6"; el.appendChild(layer);
+    const px = x * s, py = y * s, base = Math.atan2(H / 2 - y, W / 2 - x), rnd = Math.random, anims = [];
+    const put = (css, frames, opt) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;left:0;top:0;border-radius:50%;will-change:transform,opacity;" + css; layer.appendChild(d); anims.push(d.animate(frames, Object.assign({ fill: "forwards" }, opt))); return d; };
+    const at = (k) => "translate(" + (px - R * k) + "px," + (py - R * k) + "px)";
+    put("width:" + 2 * R + "px;height:" + 2 * R + "px;background:radial-gradient(circle,#fff 0%,#fff 30%," + lite + " 52%," + col + " 72%,transparent 74%);filter:blur(1px);", [{ transform: at(1) + " scale(.3)", opacity: 1 }, { transform: at(1) + " scale(3)", opacity: 1, offset: .25 }, { transform: at(1) + " scale(4.6)", opacity: 0 }], { duration: B.FLASH_MS, easing: "cubic-bezier(.1,.7,.2,1)" });
+    B.RINGS.forEach(([ms, k, w]) => put("width:" + 2 * R + "px;height:" + 2 * R + "px;border:" + w + "px solid " + lite + ";box-shadow:0 0 14px " + col + ",inset 0 0 12px " + col + ";", [{ transform: at(1) + " scale(.3)", opacity: .95 }, { transform: at(1) + " scale(" + k + ")", opacity: 0 }], { duration: ms, easing: "cubic-bezier(.12,.8,.3,1)" }));
+    for (let i = 0; i < B.DROPS; i++) {
+      const ang = base + (rnd() - 0.5) * 3.6, reach = (B.REACH[0] + rnd() * (B.REACH[1] - B.REACH[0])) * s, z = R * (B.SIZE[0] + rnd() * (B.SIZE[1] - B.SIZE[0])), ms = B.MS[0] + rnd() * (B.MS[1] - B.MS[0]);
+      const dx = Math.cos(ang) * reach, dy = Math.sin(ang) * reach, fall = 40 * s * (0.5 + rnd()), c = rnd() < 0.35 ? lite : col, tx = (k, u) => "translate(" + (px - z + dx * k) + "px," + (py - z + dy * k + u) + "px)";
+      put("width:" + 2 * z + "px;height:" + 2 * z + "px;background:" + c + ";box-shadow:0 0 " + Math.round(z * 1.4) + "px " + col + ";mix-blend-mode:screen;", [
+        { transform: tx(0, 0) + " scale(1.1)", opacity: 1 }, { transform: tx(0.62, -fall * 0.3) + " scale(.9)", opacity: 1, offset: .35 }, { transform: tx(1, fall) + " scale(.15)", opacity: 0 }], { duration: ms, easing: "cubic-bezier(.15,.7,.35,1)" });
+    }
+    const sk = B.SHAKE * s, j = (m) => "translate(" + ((rnd() - 0.5) * 2 * sk * m).toFixed(1) + "px," + ((rnd() - 0.5) * 2 * sk * m).toFixed(1) + "px)";
+    try { poolSt.svg.animate([{ transform: "none" }, { transform: j(1) }, { transform: j(0.9) }, { transform: j(0.6) }, { transform: j(0.3) }, { transform: "none" }], { duration: B.SHAKE_MS, easing: "linear" }); } catch (err) { /* fine */ }
+    setTimeout(() => layer.remove(), B.MS[1] + 200);
+  }
   function poolHide(b) {                                        // thrown out of the glass: hidden, as a square flicked off the board
-    b.thrown = 0; b.vx = 0; b.vy = 0; b.x = Math.max(20, Math.min(POOL.W - 20, b.x)); b.y = Math.max(20, Math.min(poolSt.H - 20, b.y));
-    buzz(SQUARES.HAPTIC_HIDE); sqHideKey(b.key); sqLater(); sqPlace(null); sqSay(b.nd.name + " · " + SQUARES.HIDDEN_TAG);
+    poolBurst(b); b.thrown = 0; b.vx = 0; b.vy = 0; b.x = Math.max(20, Math.min(POOL.W - 20, b.x)); b.y = Math.max(20, Math.min(poolSt.H - 20, b.y));
+    sqHideKey(b.key); sqLater(); sqPlace(null); sqSay(b.nd.name + " · " + SQUARES.HIDDEN_TAG);
   }
   function poolState() { return { on: poolMode(), level: poolSt.level ? poolSt.level.key : null, H: poolSt.H, t: poolSt.t, running: !!poolSt.raf,
     drops: poolSt.bodies.map(b => ({ key: b.key, kind: b.kind, fam: b.fam, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.R * 10) / 10, target: Math.round(b.tR * 10) / 10, share: b.share, hidden: b.hid, off: b.zero })),

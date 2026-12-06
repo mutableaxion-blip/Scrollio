@@ -2,7 +2,7 @@
 
 Made by `node tools/names.js index.html tools/NAMING-INDEX.md`. Do not edit by hand. Look one up: `node tools/names.js index.html --find lift`.
 
-12328 names in 448 scripts. Found by reading: public globals, and functions and constants kept at the top of a block or script.
+12331 names in 448 scripts. Found by reading: public globals, and functions and constants kept at the top of a block or script.
 
 ## How to name (see tools/NAMING.md)
 
@@ -42,11 +42,11 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `last` | 26 | `lastNote` `last` `lastOpen` `lastSeek` `lastCoreShift` `lastRingSel` |
 | `hook` | 18 | `hookDocumentButton` `hookReaderButtons` `hookTheme` `hook` `hookScrolleer` `hookEntrances` |
 | `ensure` | 14 | `ensurePsychologyFolio` `ensureDockChrome` `ensure` `ensureLayer` `ensureBar` `ensureDoc` |
+| `pool` | 35 | `pool` `poolSave208` `poolList208` `poolPlay208` `POOL` `poolSt` |
 | `start` | 25 | `startSound` `startRelate` `startNodes` `startFill` `startReviewOverlay` `startWheel` |
 | `install` | 13 | `installAxisTriggers` `installFunctionSyncHooks` `installPsychologyHooks` `installGlobalDismissal` `install` `installNavButton` |
 | `word` | 27 | `word` `wordRoles` `wordGroups` `wordRequest` `wordDefinitions` `wordP` |
 | `n` | 30 | `N` `nArch` `nArchPick` `nPersona` `nChar` `nWord` |
-| `pool` | 33 | `pool` `poolSave208` `poolList208` `poolPlay208` `POOL` `poolSt` |
 | `readfeed` | 30 | `__readfeedFramed` `ReadfeedWeaverPage` `ReadfeedSpm` `ReadfeedWeaverQuotes` `ReadfeedWeaverBooks` `ReadfeedWeaverArrange` |
 | `load` | 16 | `loadGadget` `loadState` `load` `loadStarBag` `loadCtx` `loadSaved` |
 | `wire` | 18 | `wire` `wireEditW` `wireEdit` `wireSticky` `wireDock` `wireNote` |
@@ -693,14 +693,14 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `__book281` | `lr-lensrec281` | 25 |
 | `__cultivationReady` | `cultivation-script` | 20 |
 | `__dws` | `lb-dws-script` | 630 |
-| `__earEvent` | `readfeed-script-2` | 19138 |
+| `__earEvent` | `readfeed-script-2` | 19164 |
 | `__gfrLoaded` | `gfr-script` | 5 |
 | `__grMetal242` | `lr-gamer221` | 900 |
 | `__kb239keys` | `lr-gamer221` | 815 |
 | `__leerianaLastSaveError` | `wayfinder-core-script` | 4308 |
 | `__leerianaStorageRecovery` | `wayfinder-core-script` | 4265 |
 | `__lensVoicePaint` | `lr-voice306` | 7 |
-| `__lexicon` | `readfeed-script-2` | 12041 |
+| `__lexicon` | `readfeed-script-2` | 12067 |
 | `__lexiconDictMs` | `readfeed-script-2` | 828 |
 | `__lkWoke` | `lk-keys` | 647 |
 | `__lkx` | `lr-lkx288` | 846 |
@@ -715,24 +715,25 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `__quiet273` | `lr-gamer221` | 416 |
 | `__quiet273` | `lr-lensrec281` | 26 |
 | `__readfeedFramed` | `lr-readfeed-early` | 6 |
-| `__rfAudLv` | `readfeed-script-2` | 14852 |
-| `__rfAudMsg` | `readfeed-script-2` | 14914 |
-| `__rfAudPaint` | `readfeed-script-2` | 14891 |
-| `__rfDrumRender` | `readfeed-script-2` | 18034 |
-| `__rfkHide` | `readfeed-script-2` | 18230 |
-| `__rfkSeed` | `readfeed-script-2` | 18223 |
-| `__rfOmRender` | `readfeed-script-2` | 17962 |
-| `__rfOmVoiceRender` | `readfeed-script-2` | 18089 |
+| `__rfAudLv` | `readfeed-script-2` | 14878 |
+| `__rfAudMsg` | `readfeed-script-2` | 14940 |
+| `__rfAudPaint` | `readfeed-script-2` | 14917 |
+| `__rfDrumRender` | `readfeed-script-2` | 18060 |
+| `__rfkHide` | `readfeed-script-2` | 18256 |
+| `__rfkSeed` | `readfeed-script-2` | 18249 |
+| `__rfOmRender` | `readfeed-script-2` | 17988 |
+| `__rfOmVoiceRender` | `readfeed-script-2` | 18115 |
 | `__rfSeen` | `lr-readfeed-early` | 8 |
-| `__rfVoiceEnd` | `readfeed-script-2` | 15286 |
-| `__rfVoicePace` | `readfeed-script-2` | 15287 |
-| `__rfVoiceWord` | `readfeed-script-2` | 15281 |
+| `__rfVoiceEnd` | `readfeed-script-2` | 15312 |
+| `__rfVoicePace` | `readfeed-script-2` | 15313 |
+| `__rfVoiceWord` | `readfeed-script-2` | 15307 |
 | `__ringsReaderGuard` | `genoba-rings-script` | 1733 |
 | `__scrollioBack` | `readfeed-script-2` | 6949 |
 | `__ssLibraryIntent` | `wayfinder-core-script` | 4876 |
 | `__ssLibraryIntent` | `ss-reading-cover-next` | 19 |
+| `__vibrateReal` | `readfeed-script-1` | 5 |
 | `__wayfinderV291PatchInstalled` | `wayfinder-v291-axis-psychology-script` | 7 |
-| `__weaverEnter` | `readfeed-script-2` | 18222 |
+| `__weaverEnter` | `readfeed-script-2` | 18248 |
 | `__wfSaveFailed` | `wayfinder-core-script` | 4307 |
 | `__wtBypass` | `wt-script` | 5437 |
 | `__wtOpts` | `lo-script` | 630 |
@@ -906,7 +907,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaUnitPicker` | `lup-script` | 167 |
 | `LeerianaVacuum` | `lr-vacuum333` | 162 |
 | `LeerianaViewOnly` | `lr-viewonly114` | 19 |
-| `LeerianaVoice` | `readfeed-script-2` | 18231 |
+| `LeerianaVoice` | `readfeed-script-2` | 18257 |
 | `LeerianaWand` | `lr-wand107` | 69 |
 | `LeerianaWeave` | `lr-weave404` | 739 |
 | `LeerianaWeaveLayer` | `lr-v467` | 38 |
@@ -943,38 +944,38 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `onload` | `wayfinder-core-script` | 5204 |
 | `openNestEditor` | `lb-nests-js` | 94 |
 | `printCurrentWhite` | `gfr-script` | 312 |
-| `ReadfeedBookNav` | `readfeed-script-2` | 17181 |
-| `ReadfeedCharacters` | `readfeed-script-2` | 17276 |
-| `ReadfeedLibrary` | `readfeed-script-2` | 17342 |
-| `ReadfeedOpenBook` | `readfeed-script-2` | 19244 |
-| `ReadfeedOpenVoice` | `readfeed-script-2` | 17276 |
-| `ReadfeedSpm` | `readfeed-script-2` | 15265 |
-| `ReadfeedVoiceAt` | `readfeed-script-2` | 17246 |
+| `ReadfeedBookNav` | `readfeed-script-2` | 17207 |
+| `ReadfeedCharacters` | `readfeed-script-2` | 17302 |
+| `ReadfeedLibrary` | `readfeed-script-2` | 17368 |
+| `ReadfeedOpenBook` | `readfeed-script-2` | 19270 |
+| `ReadfeedOpenVoice` | `readfeed-script-2` | 17302 |
+| `ReadfeedSpm` | `readfeed-script-2` | 15291 |
+| `ReadfeedVoiceAt` | `readfeed-script-2` | 17272 |
 | `ReadfeedWeaver` | `readfeed-weaver` | 186 |
-| `ReadfeedWeaverArrange` | `readfeed-script-2` | 16877 |
-| `ReadfeedWeaverBooks` | `readfeed-script-2` | 16397 |
+| `ReadfeedWeaverArrange` | `readfeed-script-2` | 16903 |
+| `ReadfeedWeaverBooks` | `readfeed-script-2` | 16423 |
 | `ReadfeedWeaverBooks` | `readfeed-weaver` | 11 |
 | `ReadfeedWeaverCount` | `readfeed-weaver` | 12 |
-| `ReadfeedWeaverFeed` | `readfeed-script-2` | 18399 |
-| `ReadfeedWeaverFeedClose` | `readfeed-script-2` | 18399 |
-| `ReadfeedWeaverFeedDo` | `readfeed-script-2` | 18405 |
+| `ReadfeedWeaverFeed` | `readfeed-script-2` | 18425 |
+| `ReadfeedWeaverFeedClose` | `readfeed-script-2` | 18425 |
+| `ReadfeedWeaverFeedDo` | `readfeed-script-2` | 18431 |
 | `ReadfeedWeaverFetchBook` | `readfeed-weaver` | 13 |
-| `ReadfeedWeaverFind` | `readfeed-script-2` | 17026 |
-| `ReadfeedWeaverGloss` | `readfeed-script-2` | 19236 |
-| `ReadfeedWeaverKinds` | `readfeed-script-2` | 19505 |
-| `ReadfeedWeaverMeanings` | `readfeed-script-2` | 19505 |
+| `ReadfeedWeaverFind` | `readfeed-script-2` | 17052 |
+| `ReadfeedWeaverGloss` | `readfeed-script-2` | 19262 |
+| `ReadfeedWeaverKinds` | `readfeed-script-2` | 19531 |
+| `ReadfeedWeaverMeanings` | `readfeed-script-2` | 19531 |
 | `ReadfeedWeaverPage` | `readfeed-script-2` | 4949 |
-| `ReadfeedWeaverQuotes` | `readfeed-script-2` | 16393 |
+| `ReadfeedWeaverQuotes` | `readfeed-script-2` | 16419 |
 | `ReadfeedWeaverQuotes` | `readfeed-weaver` | 9 |
-| `ReadfeedWeaverRead` | `readfeed-script-2` | 16890 |
-| `ReadfeedWeaverReadings` | `readfeed-script-2` | 19505 |
-| `ReadfeedWeaverResort` | `readfeed-script-2` | 19636 |
-| `ReadfeedWeaverSpeakers` | `readfeed-script-2` | 17247 |
-| `ReadfeedWeaverToc` | `readfeed-script-2` | 16989 |
-| `ReadfeedWeaverUnits` | `readfeed-script-2` | 19636 |
+| `ReadfeedWeaverRead` | `readfeed-script-2` | 16916 |
+| `ReadfeedWeaverReadings` | `readfeed-script-2` | 19531 |
+| `ReadfeedWeaverResort` | `readfeed-script-2` | 19662 |
+| `ReadfeedWeaverSpeakers` | `readfeed-script-2` | 17273 |
+| `ReadfeedWeaverToc` | `readfeed-script-2` | 17015 |
+| `ReadfeedWeaverUnits` | `readfeed-script-2` | 19662 |
 | `ReadfeedWeaverUnits` | `readfeed-weaver` | 14 |
-| `ReadfeedWeaverUnitsCat` | `readfeed-script-2` | 19636 |
-| `ReadfeedWeaverWordAt` | `readfeed-script-2` | 19635 |
+| `ReadfeedWeaverUnitsCat` | `readfeed-script-2` | 19662 |
+| `ReadfeedWeaverWordAt` | `readfeed-script-2` | 19661 |
 | `requestAnimationFrame` | `lr-governor` | 80 |
 | `requestAnimationFrame` | `lr-head309` | 14 |
 | `RingSphere` | `genoba-rings-script` | 690 |
@@ -1216,6 +1217,6 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 - `lr-v472` (leeriana): `SPLIT` `st` `busy` `apply` `mo` `watch`
 - `lr-readfeed-bridge` (leeriana): `CFG` `post` `$` `cur` `list` `state` `bare` `hash` `stampN` `caret` `setCaret` `unwrap` `cut` `moveOut` `composing` `tidy` `tidySoon` `add` `saved` `run` `check` `weaver` `typeAt` `earFan` `weaverOn` `flat` `caretAt` `pageNow` `caretTo` `pageDo` …31
 - `readfeed-script-1` (readfeed): `HAPTICS`
-- `readfeed-script-2` (readfeed): `boot` `SIDES` `SIDES_PANE` `sidesShim` `FULL_DICTIONARY` `MOODS` `MOOD_GLOW` `NEUTRAL_GLOW` `UNTAGGED` `POS_LABEL` `ARCHETYPES` `SOURCES` `DEFAULT_SOURCE` `SOURCE_KEYS` `sourceOf` `sourcesOff` `sourceOn` `FACET_DIMENSIONS` `FACET_KEYS` `facetsOf` `facetToken` `activeFacets` `facetOk` `facetSummary` `SENTENCE_SORT` `MINE` `mine` `verAt` `saveMine` `mineEntry` …2250
+- `readfeed-script-2` (readfeed): `boot` `SIDES` `SIDES_PANE` `sidesShim` `FULL_DICTIONARY` `MOODS` `MOOD_GLOW` `NEUTRAL_GLOW` `UNTAGGED` `POS_LABEL` `ARCHETYPES` `SOURCES` `DEFAULT_SOURCE` `SOURCE_KEYS` `sourceOf` `sourcesOff` `sourceOn` `FACET_DIMENSIONS` `FACET_KEYS` `facetsOf` `facetToken` `activeFacets` `facetOk` `facetSummary` `SENTENCE_SORT` `MINE` `mine` `verAt` `saveMine` `mineEntry` …2252
 - `readfeed-script-3` (readfeed): `music` `startMusic`
 - `readfeed-weaver` (readfeed): `wrap` `DOCK` `look` `lookMsg` `bg` `setLook` `dress` `libNow` `place` `watchView` `setMode` `ctxInto` `weaverHtml` `post` `send` `quotes` `fire` `build` `hostCall` `PCCORE` `hostCount` `hostFetch` `readerGo` `open` `close` `unload` `exportNow`

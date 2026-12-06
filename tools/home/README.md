@@ -11,4 +11,6 @@ lava pool in which every family of lines is a drop of wax, its size its share of
 
 `pool-test.js` opens the app in Chromium and checks the pool and its gestures (30 checks). Pass a path to save a screenshot.
 
+`burst-test.js` (Readfeed 201): a drop thrown out of the pool bursts (a flash, three rings, 44 droplets and a jolt of the glass) and the phone gives the epic buzz: a swell that quickens, one 340 ms hit, a crackle that dies away (7 checks). The page keeps every other haptic off (`HAPTICS.ON false`); `HAPTICS.BURST` lets this one through, and `POOL.BURST` holds the look and the pattern.
+
 Round 235: while a drop is touched (tap, hold or drag), its name and share show in the header between Feed and the buttons, and fade a few seconds after the touch ends.
