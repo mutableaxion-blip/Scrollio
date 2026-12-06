@@ -18308,6 +18308,30 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", weaveInit); else setTimeout(weaveInit, 0);
   Object.assign(window.__lexicon, { WEAVE, weaveInit });
+  // ================= round 221 (Readfeed 199; Jordan, 2026-12-06: “Make the mini reader a separate button from weaver, no key glyphs with it, just what it looks like when it's showing actual text along with the text box”) =================
+  // MINIREAD: an orb of its own, beside the Weaver's: the Weaver's mini reader alone over the lower part of the screen — the book's text, its header (contents, search, Page), the
+  // line the words are woven into and the foot's keys; none of the rows or glyph keys. It opens the book being read in Readfeed (else where the mini reader left off, else the first
+  // book). A second tap, or its ✕, closes it. HEIGHT is the share of the screen. Off: ON false.
+  var MINIREAD = { ON: true, AFTER: "weave", GEM: "#2a9d8f", LABEL: "Reader", HEIGHT: 0.62,
+    ICON: '<path d="M10 5.2C8.4 4 5.6 3.6 3 4v10.6c2.6-.4 5.4 0 7 1.2 1.6-1.2 4.4-1.6 7-1.2V4c-2.6-.4-5.4 0-7 1.2z"/><path d="M10 5.2v10.6"/>' };
+  function miniReadOpen() {
+    const W = window.ReadfeedWeaver; if (!MINIREAD.ON || !W) return false;
+    if (W.isOpen() && W.reading && W.reading()) { W.close(); return true; }
+    let u = {}; if (!rd.el.hidden && rd.key) { const w = SCROLIO.works[rd.key] || []; u = { key: rd.key, title: w[1] || rd.key, author: w[2] || "" }; }
+    try { alStop(); } catch (err) { /* nothing reading aloud */ }
+    W.open({ history: false, mode: "words", dock: Math.round(innerHeight * MINIREAD.HEIGHT), reader: u.key ? u : true }); return true;
+  }
+  (function miniOrb(tries) {
+    if (!MINIREAD.ON) return; if (!bar.el || !bar.el.querySelector('[data-item="' + MINIREAD.AFTER + '"]')) { if (tries < 80) setTimeout(() => miniOrb(tries + 1), 250); return; }
+    if (bar.el.querySelector('[data-item="miniread"]')) return;
+    BAR.GEMS.miniread = MINIREAD.GEM; BAR.LABELS.miniread = MINIREAD.LABEL; BAR.ICONS.miniread = MINIREAD.ICON;
+    const b = document.createElement("button"); b.type = "button"; b.className = "b-it"; b.dataset.item = "miniread"; b.setAttribute("aria-label", MINIREAD.LABEL);
+    b.innerHTML = barOrb("miniread", barIcon("miniread")); bar.el.querySelector('[data-item="' + MINIREAD.AFTER + '"]').after(b);
+    b.addEventListener("pointerdown", e => e.stopPropagation(), true);
+    b.addEventListener("click", e => { e.stopPropagation(); miniReadOpen(); try { barChose(); } catch (err) { /* the bar stays */ } });
+  })(0);
+  Object.assign(window.__lexicon, { MINIREAD, miniReadOpen });
+  // ================= end of round 221 =================
   // ================= end of round 141 =================
   // ================= round 142 · UNITS + WEAVEASK =================
   // UNITS: the whole library sorted ahead of time (offline, by rules, no AI): every sentence, clause and phrase of every book, with
@@ -116629,12 +116653,17 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
 (function () {
   'use strict';
   if (window.ReadfeedWeaver) return;
-  var wrap = null, fr = null, ready = false, queue = [], opts = {}, isOpen = false, html = null, wantExport = [], pushed = false, dockH = 0, wantMode = null, modeT = 0, fitH = 0;   /* fitH (0.27): the height the docked Weaver asks for */
+  var wrap = null, fr = null, ready = false, queue = [], opts = {}, isOpen = false, html = null, wantExport = [], pushed = false, dockH = 0, wantMode = null, modeT = 0, readerT = 0, fitH = 0;   /* fitH (0.27): the height the docked Weaver asks for */
   var DOCK = { MIN: 240, SHORT: 499, TALL_FITS: 640, FIT_MIN: 90, FIT_ROOM: 120,   /* 0.27: a docked Weaver that asks for its height ('fit') gets it, at least FIT_MIN, and FIT_ROOM of the page stays above it */
     MODE_TRIES: 30, MODE_MS: 140, EDGE: 'box-shadow:0 -12px 26px -20px rgba(71,46,10,.5)',
     ROWS_FIRST: ['words', 'phrases', 'clauses', 'sentences'], BG: '#C9AD86', KEY_LOOK: 'readfeed-weaver-look', COLOR: /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%\/]+\)|color\(srgb [\d\s.e\/-]+\))$/i,
     CSS: 'html.rf-docked body.lr-on #page{flex:0 0 0!important;height:0!important;min-height:0!important;padding:0!important;border:0!important;overflow:hidden!important}' +
-      'html.rf-docked #lrows{flex:1 1 auto!important;max-height:none!important}html.rf-docked #lrows .lr-win{flex:1 1 auto}' };
+      'html.rf-docked #lrows{flex:1 1 auto!important;max-height:none!important}html.rf-docked #lrows .lr-win{flex:1 1 auto}' +
+      /* Readfeed 199 (the mini reader on a button of its own): no rows, no glyph keys, no tabs — the reader's text and the line it weaves into, with the foot's keys */
+      'html.rf-reader #lrows,html.rf-reader #lib,html.rf-reader #ww-wrap,html.rf-reader #page,html.rf-reader #wd-pips,html.rf-reader #wd-keys>.wd-row,html.rf-reader #wd-tray,' +
+      'html.rf-reader .wd-feed .wf-fams,html.rf-reader .wd-feed .wf-krow,html.rf-reader .wd-feed .wf-rb,html.rf-reader .wd-feed .wf-back{display:none!important}' +
+      'html.wvd.rf-reader #wd-keys,html.wvd.rf-reader.wd-no-keys #wd-keys,html.wvd.rf-reader.wd-letters #wd-keys{display:block!important;flex:1 1 auto!important;min-height:0!important}' +
+      'html.wvd.rf-reader .sw-compose{flex:0 0 auto}html.rf-reader #note-content.sw-line.empty::before{content:"Your line: double-tap a sentence to bring it here"!important}' };
   var look = null; try { look = JSON.parse(localStorage.getItem(DOCK.KEY_LOOK) || 'null'); } catch (e) { look = null; }
   function lookMsg() { return { source: 'readfeed', type: 'look', roles: (look && look.roles) || {}, keys: (look && look.keys) || null }; }
   function bg() { var c = look && look.roles && look.roles['--editor-surface-b']; return c && DOCK.COLOR.test(String(c)) ? c : DOCK.BG; }
@@ -116642,11 +116671,11 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
     if (!l || typeof l !== 'object') return false; look = { roles: l.roles && typeof l.roles === 'object' ? l.roles : {}, keys: l.keys === 'a' || l.keys === 'b' ? l.keys : null };
     try { localStorage.setItem(DOCK.KEY_LOOK, JSON.stringify(look)); } catch (e) {}
     if (fr) { post(lookMsg()); try { wrap.style.background = bg(); fr.style.background = bg(); } catch (e) {} } return true; }
-  function dress() { try { var d = fr.contentDocument; if (!d || !d.head) return; d.documentElement.classList.toggle('rf-docked', !!dockH); if (d.getElementById('rf-dock')) return; var st = d.createElement('style'); st.id = 'rf-dock'; st.textContent = DOCK.CSS; d.head.appendChild(st); } catch (e) {} }
+  function dress() { try { var d = fr.contentDocument; if (!d || !d.head) return; d.documentElement.classList.toggle('rf-docked', !!dockH); d.documentElement.classList.toggle('rf-reader', !!(isOpen && opts.reader)); if (d.getElementById('rf-dock')) return; var st = d.createElement('style'); st.id = 'rf-dock'; st.textContent = DOCK.CSS; d.head.appendChild(st); } catch (e) {} }
   function libNow() {                                         /* are the rows from the books showing? (before the Weaver is up: the two modes that open on them) */
     try { var b = fr.contentDocument.body; if (ready && b) return b.classList.contains('lr-on'); } catch (e) {} return DOCK.ROWS_FIRST.indexOf(wantMode) >= 0; }   /* Weaver 0.23: every mode opens on its rows */
   function place() { var h = Math.round(+opts.dock || 0), was = dockH; h = h >= DOCK.MIN && h < innerHeight ? h : 0;   /* docked over the lower part of the screen, or the whole screen */
-    dockH = !h ? 0 : fitH > 0 ? Math.max(DOCK.FIT_MIN, Math.min(fitH, innerHeight - DOCK.FIT_ROOM)) : libNow() || h < 500 || h >= DOCK.TALL_FITS ? h : Math.min(h, DOCK.SHORT);   /* 0.27: the height of what is open */
+    dockH = !h ? 0 : opts.reader ? h : fitH > 0 ? Math.max(DOCK.FIT_MIN, Math.min(fitH, innerHeight - DOCK.FIT_ROOM)) : libNow() || h < 500 || h >= DOCK.TALL_FITS ? h : Math.min(h, DOCK.SHORT);   /* 0.27: the height of what is open */
     wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:' + bg() + ';display:block;' + (dockH ? 'height:' + dockH + 'px;' + (fitH > 0 ? '' : DOCK.EDGE) : 'top:0'); dress(); return dockH !== was; }   /* 0.27: a Weaver whose line is its top edge meets the page with no seam */
   function watchView() { try { var b = fr.contentDocument.body; if (!b || b.__rfDock) return; b.__rfDock = 1; new MutationObserver(function () { if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); }).observe(b, { attributes: true, attributeFilter: ['class'] }); } catch (e) {} }
   function setMode(m, tries) {                                /* through the Weaver's own switch; asked again until the switch shows it (its library part wakes a moment after the rest) */
@@ -116675,7 +116704,7 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
     if (d.type === 'look') { if (look) post(lookMsg()); return; }
     if (d.type === 'haptic') { try { if (window.ScrollioBridge && window.ScrollioBridge.haptic) window.ScrollioBridge.haptic(String(d.kind || 'heavy')); else if (navigator.vibrate) navigator.vibrate(Math.max(5, Math.min(60, +d.ms || 24))); } catch (e) {} fire('haptic', { kind: d.kind }); return; }   /* 0.28: a key's hard click */
     if (d.type === 'fit') { fitH = Math.max(0, Math.round(+d.h || 0)); if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); return; }   /* 0.27: the docked Weaver's own height */   /* the Weaver asks which look to wear */
-    if (d.type === 'ready') { ready = true; if (look) post(lookMsg()); var q = quotes(); if (q) post({ source: 'readfeed', type: 'quotes', version: q.version || null, map: q.map || {} }); var Q = queue; queue = []; Q.forEach(post); dress(); watchView(); if (wantMode) setMode(wantMode); if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); fire('ready', d); }
+    if (d.type === 'ready') { ready = true; if (isOpen && opts.reader) readerGo(60); if (look) post(lookMsg()); var q = quotes(); if (q) post({ source: 'readfeed', type: 'quotes', version: q.version || null, map: q.map || {} }); var Q = queue; queue = []; Q.forEach(post); dress(); watchView(); if (wantMode) setMode(wantMode); if (isOpen && +opts.dock && place()) fire('dock', { h: dockH }); fire('ready', d); }
     else if (d.type === 'insert') fire('insert', d.sentence);
     else if (d.type === 'close') close();
     else if (d.type === 'count') hostCount(d);
@@ -116750,22 +116779,36 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
   }
   /* the phone's back button closes the Weaver first (one history step while it is open) */
   addEventListener('popstate', function () { if (isOpen && pushed) { pushed = false; close(true); } });
+  /* Readfeed 199 · the mini reader alone: ReadfeedWeaver.open({ dock: px, reader: { key, title, author, a } }) — the Weaver's reader and its line, none of the glyph keys.
+     A ✕ in the reader closes the Weaver. Without a book it goes on where the Weaver's reader left off, else at the first book. */
+  function readerGo(tries) {
+    clearTimeout(readerT); if (!isOpen || !opts.reader) return; var D = null, k = null, d = null;
+    try { var w = fr.contentWindow; D = w && w.WeaverDock; d = fr.contentDocument; k = d && d.querySelector('#wd-keys .wd-row .wd-key'); } catch (e) {}
+    if (!D || !k || !D.on || !D.on()) { if (tries > 0) readerT = setTimeout(function () { readerGo(tries - 1); }, DOCK.MODE_MS); return; }
+    try { if (!d.documentElement.classList.contains('rf-reader')) dress(); var f = D.feed && D.feed(), u = opts.reader === true ? {} : opts.reader;
+      if (!f) { D.feedOpen(k.closest('.wd-row').dataset.row, k.dataset.code); f = D.feed(); } if (!f) return;
+      if (f.rd && f.rd.key && !u.key) return;                       /* already reading */
+      var at = D.state && D.state.readAt, r = u.key ? u : at && at.key ? at : { key: '84', title: 'Frankenstein', author: 'Mary Shelley' };
+      D.readOpen(r); } catch (e) {}
+    if (!d.__rfRx) { d.__rfRx = 1; d.addEventListener('click', function (e) { if (isOpen && opts.reader && e.target.closest && e.target.closest('.wd-feed .wf-x')) { e.stopPropagation(); e.preventDefault(); close(); } }, true); }
+  }
   function open(o) {
-    opts = o || {}; if (!wrap) build(); wantMode = opts.mode || null; isOpen = true; place();
+    var was = opts && opts.reader; opts = o || {}; if (!wrap) build();
+    if (was && !opts.reader && ready) { try { fr.contentWindow.WeaverDock.feedClose(); } catch (e) {} }   /* the Weaver after the reader: its feed shut */ wantMode = opts.mode || null; isOpen = true; place();
     if (opts.history !== false) try { history.pushState({ weaver: 1 }, ''); pushed = true; } catch (e) {}
-    send('wake'); if (ready) { watchView(); if (wantMode) setMode(wantMode); place(); }
+    send('wake'); if (ready) { watchView(); if (wantMode) setMode(wantMode); place(); dress(); } if (opts.reader) readerGo(60);
     if (opts.seed && opts.seed.text) send('seed', { text: opts.seed.text, ref: opts.seed.ref || null });
     try { fr.focus(); } catch (e) {} fire('open', null);
   }
   function close(fromBack) {
     if (!wrap || !isOpen) return; try { if (document.activeElement === fr) fr.blur(); } catch (e) {}   /* its focus given up now, not a frame later (what comes up from under the Weaver can take the focus at once) */
-    wrap.style.display = 'none'; isOpen = false; clearTimeout(modeT); wantMode = null; send('sleep');
+    wrap.style.display = 'none'; isOpen = false; clearTimeout(modeT); clearTimeout(readerT); try { fr.contentDocument.documentElement.classList.remove('rf-reader'); } catch (e) {} wantMode = null; send('sleep');
     if (pushed && !fromBack) { pushed = false; try { history.back(); } catch (e) {} }
     fire('close', null);
   }
   function unload() { if (isOpen) close(); if (wrap) wrap.remove(); wrap = fr = null; ready = false; queue = []; }
   function exportNow(cb) { if (!fr) build(); wantExport.push(cb); send('export'); }
-  window.ReadfeedWeaver = { open: open, close: function () { close(); }, unload: unload, isOpen: function () { return isOpen; }, exportNow: exportNow, send: send, mode: setMode, docked: function () { return isOpen ? dockH : 0; }, look: setLook, lookNow: function () { return look; }, DOCK: DOCK, version: '0.47' };
+  window.ReadfeedWeaver = { open: open, close: function () { close(); }, unload: unload, isOpen: function () { return isOpen; }, exportNow: exportNow, send: send, mode: setMode, docked: function () { return isOpen ? dockH : 0; }, reading: function () { return !!(isOpen && opts.reader); }, look: setLook, lookNow: function () { return look; }, DOCK: DOCK, version: '0.47' };
 })();
 </script>
 <!-- ===== /Weaver drop-in ===== -->
