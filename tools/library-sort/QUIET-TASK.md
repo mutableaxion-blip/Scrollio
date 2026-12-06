@@ -27,7 +27,8 @@ and `WORKS` for `/home/user/Scrollio/android/app/src/main/assets/works`.
    says). Name a speaker exactly as the book's reading already names them: the cast file and the square brackets show the names.
    Use a new name only for a speaker the reading does not have, with its sort as the rules list them under CAST (`character` for an
    invented person, `person` for a real one); a quoted writer new to the cast: `VR give BOOK 2:31 "Tacitus" person quoted`.
-   Several gives can go in one command line, one after another.
+   One give hands one place to one speaker. Several go in one command line as whole commands joined with `&&`:
+   `VR give BOOK 2:749 "Jimmy Glover" && VR give BOOK 2:766 "Ruby Gillis"`.
 5. Change nothing else. Do not edit files by hand, do not use git, do not touch books you were not given.
 6. Finish each book with `VR gather BOOK` and see that its last line says `faults none`.
 

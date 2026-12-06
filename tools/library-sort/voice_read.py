@@ -760,6 +760,8 @@ if __name__ == "__main__":
         # hands a sentence or a stretch of one sheet to the speaker who truly says it: taken out of the runs it stood in, set down as
         # a run of its own, and the speaker added to the sheet's CAST when the sheet did not have them (sort `character` unless given)
         d, where, who = sys.argv[2:5]; sort = sys.argv[5] if len(sys.argv) > 5 else "character"; how = sys.argv[6] if len(sys.argv) > 6 else ""
+        if len(sys.argv) > 7 or how not in ("", "told", "quoted") or re.match(r"\d+:\d", sort):
+            print("NOT DONE: one give hands one place to one speaker: give <folder> <sheet>:<sentence> \"Name\" [sort [told|quoted]]. For several, run it once for each, joined with `&&`."); sys.exit(1)
         sh, r = where.split(":"); lo, hi = (int(x) for x in (r.split("-") if "-" in r else (r, r))); drop = set(range(lo, hi + 1))
         p = os.path.join(d, "ans-%03d.txt" % int(sh)); out = []; part = None; put = False; cast = set()
         mine = ("%d | %s" % (lo, who)) if lo == hi else ("%d-%d | %s" % (lo, hi, who))
