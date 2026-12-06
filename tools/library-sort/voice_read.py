@@ -249,7 +249,8 @@ def pdnc_score(pd, nov, d, only=None, quiet=False, works=None):
                 u = max(0, bisect.bisect_right(starts, spans[0][0]) - 1); sh = next(z for z in ix["sheets"] if z["first"] <= u < z["first"] + z["n"])
                 print("%d:%d · left with the telling · the corpus says %s · %s" % (sh["sheet"], u - sh["first"] + 1, r["speaker"], r["quoteText"][:110].replace("\n", " ")))
             continue
-        pred = alias.get(got.most_common(1)[0][0], got.most_common(1)[0][0]); hit += 1; gold = cid.get(norm(r["speaker"]), {"?" + r["speaker"]}); ok = bool(resolve(pred) & gold)
+        pred = alias.get(got.most_common(1)[0][0], got.most_common(1)[0][0]); hit += 1; gold = cid.get(norm(r["speaker"]), {"?" + r["speaker"]})
+        ok = any(resolve(x) & gold for x in (pred if isinstance(pred, list) else [pred])); pred = pred if isinstance(pred, str) else got.most_common(1)[0][0]   # one name as read may be two of the corpus ("the waiter": its "A Waiter" and its "The Waiter")
         if ok: right += 1
         else:
             wrong[(pred, r["speaker"])] += 1

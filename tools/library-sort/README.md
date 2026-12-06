@@ -314,7 +314,39 @@ sentences listed in error), and a cry or a question followed by telling with no 
 (furniture 100, garbled 96, heading 80, cut 73, other 48, joined 45, label 42, missing 31, foreign 30, twice 1); none is mended yet.
 The 48 have 70,434 sentences with speech. Of the feed's 1,246 quotes in the 210 books the reading names the same voice for 1,229.
 210 books are read, 287,795 sentences with speech. In the 162 books of before, the wider `quiet` lists some 720 sentences more than
-were read: still to check.
+were read: checked in round 231.
+
+**Round 231: the library's own copies against the gold corpus, and the quiet places.** Ten books of the library are also novels of
+the gold corpus. `WORKS=<works> pdnc-score` finds each gold quotation again in the library's edition by its letters and the letters
+around it, so a whole book the readers read is scored at no cost of reading (`EV=2` lists each place). It showed what a hidden
+sheet could not: where the readers named a speaker they were right (97 to 100%), but the older readings had left quotations with
+the telling, 51 of 695 in Alice, 29 of 1,593 in Emma. All were speech set inside a sentence of telling (`...was just in time to hear
+it say, as it turned a corner, 'Oh my ears and whiskers!'`), the fruit of the older rule of half. `quiet` listed one in three of
+them. It now knows a book that sets its speech in single marks, and words in marks that keep their stop inside (`inset`): 51 of 51
+in Alice, 28 of 29 in Emma. `asks <works> <dir> quiet` prints a book's list with the sentence before and after and the voice each
+was read as, and `QUIET-TASK.md` is the task of the one who reads the list. Over the 210 books 6,859 places were listed and 1,931
+given to a speaker (Great Expectations 81, Jane Eyre 61, Heart of Darkness 92; essays and commentary few, their marks hold
+citations). Right of all quotations, before and after: Alice 91.2 to 98.4%, Emma 97.7 to 99.3%, Anne of Green Gables 98.8 to 99.3%,
+Pride and Prejudice 99.3 to 99.5%, Dorian Gray 98.4 to 98.8%, The Sign of the Four 95.5 to 95.7% (its rest is Jonathan Small's
+tale, where the corpus gives the words of the people in the tale to Small), The Invisible Man 97.7%, Winnie-the-Pooh 77.0 to 77.7%
+(the corpus splits Christopher Robin in two; the readings do not).
+
+The ninth tranche, 25 books read by the reader of round 230: Leaves of Grass, The Voyage of the Beagle, Villette, The Mill on the
+Floss, Adam Bede, My Bondage and My Freedom, White Fang, The Mysterious Affair at Styles, The King in Yellow, The Black Arrow,
+Chekhov's plays (second series), Agnes Grey, English Fairy Tales, Tom Sawyer, Mrs. Dalloway, The Secret of Father Brown, The Big
+Four, The Murder of Roger Ackroyd, The Warlord of Mars, The Blue Castle, The Sun Also Rises, Grace Abounding, The Secret of
+Chimneys, A Princess of Mars, The Warden. 64,250 sentences with speech. Two of them are gold novels, scored whole: Styles 99.7% of
+1,846 quotations, The Sun Also Rises 99.1% of 2,576. The hidden sheet (Howards End 2, 679 quotations): 97.8%; the hidden sheet of
+round 230 is 98.5% with one name form settled (`gold-aliases.json`; one name as read may stand for two of the corpus). The quiet
+list of these books: 672 places, 111 given, a sixth of the rate of the older readings.
+The rule that joins names made three joins in the 25 books and all three were wrong: Mary, Tom Sawyer's cousin, into the
+schoolgirl Mary Austin; Brown the maid into Nancy Brown; one Sylvia of The King in Yellow into another. The readers had written
+who each was. Two names that each carry a "who they are" are now kept apart (`apart` in `join_names`): a reader with the cast
+before them uses a name as it stands there. One join by hand: the Coroner of Styles is Mr. Wells.
+The readers' faults of the text, both tranches: 1,133 in `text-faults.tsv` (garbled 289, cut 234, furniture 195, heading 104,
+joined 101, other 81, label 48, foreign 41, missing 39, twice 1). None is mended: a mended text moves the sentences every layer
+counts by.
+235 books are read, 353,966 sentences with speech. Of the feed's 1,281 quotes in them the reading names the same voice for 1,262.
 
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.

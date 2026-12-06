@@ -16,8 +16,14 @@
   "the man from Montana": "The Man",
   "the wife from Montana": "The Wife",
   "the innkeeper": "The Woman Who Ran The Inn",
-  "the waiter": "A Waiter",
+  "the waiter": [
+   "A Waiter",
+   "The Waiter"
+  ],
   "a Basque": "The Basque",
-  "the carabineer": "A Carabineer In His Cocked Hat"
+  "the carabineer": [
+   "A Carabineer In His Cocked Hat",
+   "The Carabineer"
+  ]
  }
 }

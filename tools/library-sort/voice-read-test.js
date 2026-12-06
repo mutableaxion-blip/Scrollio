@@ -1,4 +1,4 @@
-// rounds 223-230: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
+// rounds 223-231: the voice layer made by reading (v3) in the app: speakers with their sort, whose voice a sentence is, a speaker's sentences, a rule-read book still working
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = '/home/user/Scrollio', ASSETS = path.join(ROOT, 'android/app/src/main/assets'), ORIGIN = 'https://scrollio.test';
@@ -187,5 +187,13 @@ let pass = 0, fail = 0; const ok = (name, cond, extra) => { if (cond) { pass++; 
   v = await at('159', 1075); ok('13f "Oh!" he said, and his bright, restless eyes travelled over me... is the ape-man (a cry, then telling)', v && v.who === 'the ape-man' && !v.base, v);
   v = await at('35', 399); ok('13g the Time Traveller\'s own tale is his telling, not speech', v && v.who === 'the Time Traveller' && v.base, v);
   r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '46' })); ok('13h A Christmas Carol is read: Scrooge speaks most, and Marley is there', r.read.includes('46') && /Scrooge/.test(r.speakers.find(s => s.sort === 'character').name) && r.speakers.some(s => /Marley/.test(s.name)), r.speakers.slice(0, 5).map(s => s.name + ' ' + s.n));
+  // 14. round 231: the quiet places of the books read before (speech set inside a sentence of telling), and the ninth tranche (25 books)
+  v = await at('11', 45); ok('14a "...was just in time to hear it say, as it turned a corner, \'Oh my ears and whiskers...\'" is the White Rabbit (single marks, long telling)', v && v.who === 'White Rabbit' && !v.base, v);
+  v = await at('158', 1408); ok('14b Harriet could just answer, "Oh! dear, yes," before the gentleman joined them. is Harriet Smith', v && v.who === 'Harriet Smith' && !v.base, v);
+  v = await at('74', 486); ok('14c Mary, Tom Sawyer\'s cousin, is not joined to the schoolgirl Mary Austin (each has its own line in the cast)', v && v.who === 'Mary', v);
+  v = await at('863', 2325); ok('14d the Coroner of Styles is Mr. Wells ("He is also Coroner")', v && v.who === 'Mr. Wells', v);
+  v = await at('8492', 1282); ok('14e Sylvia of The Yellow Sign is not Sylvia Trent of another tale in The King in Yellow', v && v.who === 'Sylvia', v);
+  v = await at('767', 667); ok('14f Brown the maid in Agnes Grey is not the cottager Nancy Brown', v && v.who === 'Brown', v);
+  r = await pg.evaluate(() => window.ReadfeedWeaverSpeakers({ key: '6688' })); ok('14g The Mill on the Floss is read: Maggie Tulliver speaks most', r.read.includes('6688') && /Maggie/.test(r.speakers.find(s => !s.base).name), r.speakers.slice(0, 3));
   console.log('voice layer v3: ' + pass + ' passed, ' + fail + ' failed'); await b.close();
 })();
