@@ -399,3 +399,25 @@ Text faults mended on the way (Readfeed 223):
 Text faults seen and not mended yet: sentences cut after "H.M.S.", "Mr.", "B.C." and "VOL."; picture captions and title pages numbered
 as sentences; a speech tag cut off from its speech; the translator's introduction to The Republic filed as Plato's (the reading gives
 it to `the translator`).
+
+
+## An even thousand books (Readfeed 201)
+
+The shelf held 699 books (the texts besides 70 textbooks, 126 speeches and the feed's own works); 301 English books of Project Gutenberg join it, so the
+shelf counts 1,000 books and 1,196 works. Rules only, no reading by hand except the checks below.
+
+    python3 gutenberg.py pick  pg_catalog.csv <works> picks.json 400   # the catalog (gutenberg.org/cache/epub/feeds/pg_catalog.csv)
+    python3 gutenberg.py fetch picks.json <works> meta.json 301        # pg<N>.txt → works/<N>.txt.gzt, header and licence cut; meta.json holds the taggings
+    NLTK_DATA=… python3 sort_units.py <works> <out> acts.json <keys…> ; python3 add_units.py <out> <works> acts.json
+    python3 repeat_units.py <works> <works> ; python3 senses.py <nltk> <works>/library-words.units.gzt <works>/library-senses.units.gzt
+    node kinds.js index.html <works> kinds.json <works>/library-kinds.units.gzt
+    python3 speakers.py <works> books.json spk.gzt <keys,…>            # the rule layer for the new books, merged into library-speakers by hand
+    python3 shelf_add.py index.html <works> meta.json                  # MOREBOOKS.WORKS and OPEN: title, author, kind, year, glow, opening
+
+- Chosen: English texts of authors who died by 1950, ranked by the catalog's own shelves (Best Books Ever, Classics of Literature, Harvard Classics,
+  children's, myth, philosophy, mystery, science fiction, poetry, plays, travel, lives, essays), not on the shelf already by key or by title, at most
+  six to an author, none under 20,000 words. 19 picks were another edition of a book already held and were put back by hand.
+- Taggings: `meta.json` keeps the catalog's subjects and shelves for each new book; the shelf's kind comes from those shelves (a title that says
+  letters, scripture, maxims, a lecture or a play wins). The year is a near guess (the author's middle years), unlike the old books' first appearing.
+- Not done: the new books have no carved door picture (the door renderer is not in the repository) and so take the shelf's drawn door; their
+  speakers are the rule layer's (not the reading of `voice_read.py`); no quotes of their own in the feed yet.
