@@ -22,6 +22,7 @@ The page is one page of about 680 `<script>` and `<style>` blocks, laid down lay
 | `blocks.js` | Reads and writes the page's blocks inside `index.html`: list, get, put, all, map, rename. Moves the whole page out or in: unwrap, wrap. |
 | `governor.js` | The source of the page's first block, `lr-governor`. Edit it here, then put it into the page. |
 | `profile.js` | Measures the page inside Readfeed: load, idle, and shut. Needs Playwright. |
+| `../NAMING.md`, `../NAMING-INDEX.md` | The rules for naming, and a generated index of every name (`node tools/names.js index.html tools/NAMING-INDEX.md`; look one up with `--find word`). |
 | `BLOCKS.md` | The block map. Generated: `node tools/leeriana/blocks.js map <page> tools/leeriana/BLOCKS.md`. |
 | `CHAPTER-MODE.md` | The buildable spec of Chapter mode in the Chop Shop (block `lr-v467`): tokens, parts, the three touch surfaces, gestures, hooks, checks. |
 | `chapter-test.js` | The checks of that spec, in a real browser with touch input. Needs Playwright. |
