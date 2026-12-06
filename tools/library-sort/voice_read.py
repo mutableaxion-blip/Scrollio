@@ -152,7 +152,7 @@ def parse_answer(path, n):
         if nm not in cast: faults.append("no cast line for: " + nm)
     return {"base": base, "runs": runs, "cast": cast, "notes": notes}, sorted(set(faults))
 def gather(d, only=None):
-    ix = json.load(open(os.path.join(d, "index.json"))); base = []; runs = []; cast = collections.defaultdict(collections.Counter); done = []; bad = {}
+    ix = json.load(open(os.path.join(d, "index.json"))); base = []; runs = []; cast = collections.defaultdict(collections.Counter); done = []; bad = {}; notes = {}
     for sh in ix["sheets"]:
         if only and sh["sheet"] not in only: continue
         p = os.path.join(d, "ans-%03d.txt" % sh["sheet"])
@@ -163,8 +163,9 @@ def gather(d, only=None):
         base += [(a + o, b + o, nm, so) for a, b, nm, so in r["base"]]; runs += [(a + o, b + o, nm, q) for a, b, nm, q in r["runs"]]
         for a, b, nm, _ in r["runs"]:
             if nm in r["cast"]: cast[nm][r["cast"][nm]] += b - a + 1
+        for nm, x in r["notes"].items(): notes.setdefault(nm, x)
     return {"key": ix["tag"], "meta": ix["meta"], "units": ix["units"], "sheets": done, "of": len(ix["sheets"]), "base": base, "runs": runs,
-            "cast": {nm: list(c.most_common(1)[0][0]) for nm, c in cast.items()}}, bad
+            "cast": {nm: list(c.most_common(1)[0][0]) for nm, c in cast.items()}, "notes": notes}, bad
 def norm(n): return re.sub(r"\s+", " ", re.sub(r"[.’']", "", str(n))).strip().lower()
 def pdnc_score(pd, nov, d, only=None, quiet=False, works=None):
     import csv, ast, bisect
@@ -266,11 +267,13 @@ MALE = {"Mr", "Sir", "Lord", "Captain", "Capt", "Colonel", "Col", "General", "Ma
 FEMALE = {"Mrs", "Miss", "Ms", "Lady", "Aunt", "Madame", "Mme", "Mademoiselle", "Mlle", "Mother", "Sister", "Countess", "Princess", "Queen", "Donna"}
 PARTICLE = {"de", "du", "la", "le", "von", "van", "der", "da", "di"}
 HERS = {"Mrs", "Miss", "Ms", "Lady", "Madame", "Mme", "Mademoiselle", "Mlle", "Aunt", "Mother", "Sister", "Countess", "Princess", "Queen"}
-def join_names(cnt, by_hand=None, spelling_only=False):
+def join_names(cnt, by_hand=None, spelling_only=False, apart=()):
     """one person, one name across the sheets of a book: {name as read: name kept}. The rules join little, since families share names
     ("Mr. Peggotty", "Ham Peggotty" and "Peggotty" are three people): the same name written two ways, a lone first name into the one fuller
     name that begins with it ("Agnes" into "Agnes Wickfield"), and a lone surname into the one fuller name that ends with it when nobody
-    else bears it. The rest is settled by a reader who knows the book, in <dir>/names.json {name as read: name kept}; by_hand wins."""
+    else bears it. The rest is settled by a reader who knows the book, in <dir>/names.json {name as read: name kept}; by_hand wins.
+    `apart` holds the names the readers wrote a "who they are" for. A reader who has the cast before them uses a name as it stands
+    there, so two such names are two people ("Mary", Tom's cousin, and "Mary Austin", a schoolgirl): the rule joins neither into the other."""
     names = sorted(cnt, key=lambda n: (-cnt[n], n)); par = {n: n for n in names}
     def find(n):
         while par[n] != n: par[n] = par[par[n]]; n = par[n]
@@ -295,8 +298,9 @@ def join_names(cnt, by_hand=None, spelling_only=False):
         tot = collections.Counter()
         for m in names: tot[find(m)] += cnt[m]
         rare = lambda g: tot[g] * 50 < tot[find(n)]
-        if len(first) == 1 and not last and not rare(min(first)): par[find(n)] = find(first.pop())
-        elif len(last) == 1 and not first and not rare(min(last)): par[find(n)] = find(last.pop())
+        told = lambda g: n in apart and any(m in apart for m in names if find(m) == g)
+        if len(first) == 1 and not last and not rare(min(first)) and not told(min(first)): par[find(n)] = find(first.pop())
+        elif len(last) == 1 and not first and not rare(min(last)) and not told(min(last)): par[find(n)] = find(last.pop())
     for n in proper:                                        # "Lady Catherine" into the one longer name that begins with it
         longer = {find(m) for m in proper if find(m) != find(n) and norm(m).startswith(norm(n) + " ")}
         if len(norm(n).split()) >= 2 and len(longer) == 1: par[find(n)] = find(longer.pop())
@@ -339,7 +343,7 @@ def book_lines(book):
     for a, b, nm, so in book["base"]:
         for i in range(a, b + 1): tells[i] = hand.get(nm, nm)
     for a, b, nm, q in book["runs"]: cnt[nm] += b - a + 1
-    keep = join_names(cnt, hand, book["meta"].get("genre") == "scripture"); who = collections.defaultdict(list); sure = collections.defaultdict(list); sort = collections.defaultdict(collections.Counter); said = set()
+    keep = join_names(cnt, hand, book["meta"].get("genre") == "scripture", set(book.get("notes") or ())); who = collections.defaultdict(list); sure = collections.defaultdict(list); sort = collections.defaultdict(collections.Counter); said = set()
     for a, b, nm, q in book["runs"]:
         k = keep[nm]; ix = [i for i in range(a, b + 1) if not (nm in fold and tells.get(i) == k)]; who[k] += ix; said.update(ix)
         if not q: sure[k] += ix
@@ -449,7 +453,7 @@ if __name__ == "__main__":
     elif cmd == "names":
         book, bad = gather(sys.argv[2]); cnt = collections.Counter()
         for a, b, nm, q in book["runs"]: cnt[nm] += b - a + 1
-        keep = join_names(cnt, None, book["meta"].get("genre") == "scripture"); groups = collections.defaultdict(list)
+        keep = join_names(cnt, None, book["meta"].get("genre") == "scripture", set(book.get("notes") or ())); groups = collections.defaultdict(list)
         for n, k in keep.items(): groups[k].append(n)
         for k in sorted(groups, key=lambda k: -sum(cnt[n] for n in groups[k])): print("%5d  %s%s" % (sum(cnt[n] for n in groups[k]), k, ("   <- " + ", ".join("%s %d" % (n, cnt[n]) for n in groups[k] if n != k)) if len(groups[k]) > 1 else ""))
     elif cmd == "layer":
