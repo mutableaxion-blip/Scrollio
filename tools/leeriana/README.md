@@ -28,7 +28,7 @@ The page is one page of about 680 `<script>` and `<style>` blocks, laid down lay
 | `chapter-test.js` | The checks of that spec, in a real browser with touch input. Needs Playwright. |
 | `roles-test.js` | Where a book's marks begin (preface, else first chapter, else first prose after the contents), the object's own line under the predicate's, and the counts on the S, P and O letters. Needs Playwright. |
 | `toolbar-test.js` | v0.514, the keyboard's tool bar: the 📖 Reader tool, hold to arrange, drag to reorder, ✕ to take a tool off, ＋ to bring it back (10 checks). Needs Playwright. |
-| `lift-test.js` | v0.516 (was v0.515), the keys' suggestion line: it never ends (copies, put back by whole turns), a hold lifts a piece into the Wayfinder's cross (the piece in the middle; broader above, narrower below, more alike right, contrast left; a tap or a flick goes there), ＋ Insert sets it down (7 checks). Needs Playwright. |
+| `lift-test.js` | v0.516 (was v0.515), the keys' suggestion line: it never ends (copies, put back by whole turns), a hold lifts a piece into a Wayfinder row (contrast left, the piece, more alike right, and the toolbar's ↑ ↓ unit switch at the far left: broader above, narrower below; a tap or a flick goes there), ＋ Insert sets it down (7 checks). Needs Playwright. |
 | `page-glyphs-test.js` | v0.512, ✎ Glyphs as I write: the Chop Shop's marks forming on the writing page as you type, inside Readfeed (18 checks). Needs Playwright. |
 
 ## Changing a block
