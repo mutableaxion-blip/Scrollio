@@ -1453,6 +1453,10 @@ eBook #29765. Public domain.
   #squares .sq-t.short.kids::after { display: none; }        /* too short for the inside-mark and the clock both */
   #squares .sq-clk i { font-style: normal; font-size: 10.5px; }
   #squares .sq-clk b { font-weight: 600; font-size: 9px; letter-spacing: .02em; }
+  /* round 234: the Pool, one open lava pool filling the board */
+  #squares .sq-pool { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: stretch; touch-action: none; cursor: grab; }
+  #squares .sq-pool[hidden] { display: none; }
+  #squares .sq-pool-svg { display: block; width: 100%; height: 100%; border-radius: 22px; box-shadow: 0 18px 40px -22px rgba(60,20,10,.7), inset 0 0 0 1px rgba(255,220,180,.25); font-family: Inter, system-ui, sans-serif; }
   /* round 108: each square's lava lamp, above its name strip */
   #squares .sq-lava { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--foot, 15px)); pointer-events: none; }
   #squares .sq-clk.set > * { opacity: .9; }
@@ -1859,7 +1863,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     <div class="looks" role="group" aria-label="Open a gateway now"><button type="button" data-sqnow>Open the squares</button><button type="button" data-percnow>Open the portal</button></div>
     <div class="looks" role="radiogroup" aria-label="A square at zero"><button type="button" data-sqzero="hide">Zero hides its lines</button><button type="button" data-sqzero="draw">Zero only stops drawing</button></div>
     <div class="looks" role="radiogroup" aria-label="How the squares start"><button type="button" data-sqstart="natural">Start as the collection is</button><button type="button" data-sqstart="equal">Start all equal</button></div>
-    <div class="looks" role="radiogroup" aria-label="Squares layout"><button type="button" data-sqlay="squares">Squares</button><button type="button" data-sqlay="rows">Rows</button><button type="button" data-sqlay="mixed">Mixed</button></div>
+    <div class="looks" role="radiogroup" aria-label="Squares layout"><button type="button" data-sqlay="pool">Pool</button><button type="button" data-sqlay="squares">Squares</button><button type="button" data-sqlay="rows">Rows</button><button type="button" data-sqlay="mixed">Mixed</button></div>
     <p class="sheet-note">Squares: a square's size is its share of the feed, and the smaller squares inside it sit in its colour. Tap grows it, hold shrinks it to 1% and then off, double-tap opens it, and a flick off the board hides it ("hidden" at the top brings it back). Touch a square to scroll its name. Its clock, at the right of its foot, sets how long it keeps the size you gave it, and on a hidden square when it comes back. "Zero hides its lines" keeps out a line that also sits in another square; "only stops drawing" lets it come through that other square.</p>
     <p class="sheet-label">Invert gestures</p>
     <div class="looks" role="group" aria-label="Invert gestures"><button type="button" data-mirror="x">Left ↔ right</button><button type="button" data-mirror="y">Up ↔ down tosses</button></div>
@@ -11634,7 +11638,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // app next opens, a day, a week), then it goes back to its natural size. On a hidden square (shown dashed under "N hidden") it sets when
   // it COMES BACK (BACKS: never, at the next opening, in a day, a week, a month). Tap the clock to step through. HOLD / BACK: the starting
   // values for a square never set. The clock counts from the last change of size, or from the moment it was hidden.
-  const SQUARES = { ON: true, GATE: "squares", START: "natural", ZERO: "hide", LAYOUT: "squares", KEY: "lexicon-feed-squares",
+  const SQUARES = { ON: true, GATE: "squares", START: "natural", ZERO: "hide", LAYOUT: "pool", LAYOUT_V: 2, KEY: "lexicon-feed-squares",   // round 234: the Pool is the first look (LAYOUT_V: a look kept before it opens as the Pool once)
     NEST: true, FLOOR: 0.01, MINW: 22, MINH: 19, FOOT: 15, FOOT_PARENT: 16, PAD: 3, GAP: 2,
     SCROLL: { SPEED: 26, TIMES: 2, GAP: "  " },
     STEP: 1.5, MAX: 40, ZERO_AT: 0.08, REVIVE: 0.15, HOLD_MS: 450, HOLD_STEP_MS: 320, DOUBLE_MS: 320, DOUBLE_PX: 30, MOVE: 12,
@@ -11653,13 +11657,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       BACKS: [["never", "", "stays hidden"], ["opening", "↻", "comes back at the next opening"], ["day", "1d", "comes back in a day"], ["week", "7d", "comes back in a week"], ["month", "30d", "comes back in a month"]],
       MS: { day: 864e5, week: 6048e5, month: 2592e6 } } };
   var SQ = null;                                              // set up just below; the feed asks for it from the start, so a plain var
-  const sq = { gate: SQUARES.GATE, start: SQUARES.START, zero: SQUARES.ZERO, lay: SQUARES.LAYOUT, seen: false, f: {}, hid: [], t: {}, ts: {}, th: {} };   // t: each square's hold / back; ts: when its size last changed; th: when it was hidden
+  const sq = { gate: SQUARES.GATE, start: SQUARES.START, zero: SQUARES.ZERO, lay: SQUARES.LAYOUT, lv: SQUARES.LAYOUT_V, seen: false, f: {}, hid: [], t: {}, ts: {}, th: {} };   // t: each square's hold / back; ts: when its size last changed; th: when it was hidden
   try { const o = JSON.parse(localStorage.getItem(SQUARES.KEY) || "null");
         if (o && typeof o === "object") {
           if (o.gate === "squares" || o.gate === "portal") sq.gate = o.gate;
           if (o.start === "natural" || o.start === "equal") sq.start = o.start;
           if (o.zero === "hide" || o.zero === "draw") sq.zero = o.zero;
-          if (["squares", "rows", "mixed"].includes(o.lay)) sq.lay = o.lay;
+          if (["squares", "rows", "mixed", "pool"].includes(o.lay) && o.lv === SQUARES.LAYOUT_V) sq.lay = o.lay;
           sq.seen = !!o.seen;
           if (o.f && typeof o.f === "object") for (const k in o.f) { const v = +o.f[k]; if (isFinite(v) && v >= 0) sq.f[k] = Math.min(SQUARES.MAX, v); }
           if (Array.isArray(o.hid)) sq.hid = o.hid.filter(k => typeof k === "string");
@@ -11905,7 +11909,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el.style.setProperty("--fl", SQUARES.FLICK_MS + "ms"); el.classList.add("flick"); el.style.transform = "translate(" + (dx / L * far) + "px," + (dy / L * far) + "px)"; el.style.opacity = "0";
     setTimeout(() => { el.classList.remove("flick"); sqHideKey(nd.key); sqLater(); sqPlace(null); }, SQUARES.FLICK_MS);
   }
-  function sqSay(t) { if (!SQ.el) return; const h = SQ.el.querySelector(".sq-hint"); h.textContent = t || SQUARES.HINT; clearTimeout(sqSay.t); if (t) sqSay.t = setTimeout(() => { h.textContent = SQUARES.HINT; }, 1800); }
+  function sqSay(t) { if (!SQ.el) return; const h = SQ.el.querySelector(".sq-hint"), hint = () => poolMode() ? POOL.HINT : SQUARES.HINT; h.textContent = t || hint(); clearTimeout(sqSay.t); if (t) sqSay.t = setTimeout(() => { h.textContent = hint(); }, 1800); }
   function sqRunName(t) {                                     // a touched square's name scrolls along its foot, SCROLL.TIMES times, then stops
     const foot = t.querySelector(":scope > .sq-foot"), m = foot && foot.querySelector(".sq-m"); if (!m) return;
     m.textContent = m.dataset.t; const tw = m.scrollWidth, w = t.clientWidth;
@@ -11919,8 +11923,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return shift;
   }
   function sqPlace(_from, instant) {                          // every square to its place, and the smaller ones inside
-    const el = SQ.el, board = el.querySelector(".sq-board"), W = board.clientWidth, H = board.clientHeight;
-    const { outer, geo } = sqCompute(SQ.cur, W, H), seen = new Set();
+    const el = SQ.el, board = el.querySelector(".sq-board"), W = board.clientWidth, H = board.clientHeight, inPool = poolMode();
+    const { outer, geo } = inPool ? { outer: [], geo: null } : sqCompute(SQ.cur, W, H), seen = new Set();   // round 234: in the Pool the drops stand for the squares
+    board.classList.toggle("sq-pooled", inPool); if (poolSt.el) poolSt.el.hidden = !inPool;
     board.classList.toggle("sq-instant", !!instant || sqStill());
     const put = (nd, r, parentEl, isParent, i) => {
       let t = SQ.els.get(nd.key);
@@ -11952,13 +11957,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const hb = el.querySelector(".sq-hid"); hb.hidden = !nh; hb.textContent = SQ.revealing ? SQUARES.DONE : SQUARES.HIDDEN(nh); hb.setAttribute("aria-pressed", SQ.revealing ? "true" : "false");
     if (instant || sqStill()) { void board.offsetWidth; board.classList.remove("sq-instant"); }
     lavaSync();                                               // round 108: the lamps follow the squares
+    if (inPool) { poolSync(); if (squaresOpen()) poolGo(); } else poolStop();
   }
   function sqLevel(nd) { SQ.cur = nd; SQ.revealing = false; sqPlace(null, true); }
   function sqOpenInside(nd) {
     if (!sqKids(nd).length) { sqSay(SQUARES.LEAF(nd.name)); return; }
     buzz(SQUARES.HAPTIC_OPEN); sqLevel(nd);
   }
-  function sqUp() { if (!SQ.cur || !SQ.cur.parent) return; buzz(SQUARES.HAPTIC_TAP); sqLevel(SQ.cur.parent); }
+  function sqUp() { if (!SQ.cur || !SQ.cur.parent) return; buzz(SQUARES.HAPTIC_TAP); const to = SQ.cur.parent; sqLevel(poolMode() && to.parent === SQ.root ? SQ.root : to); }   // round 234: in the Pool the families sit in the whole pool
   function sqReset() {                                        // the board on screen, and everything inside it, back to how the squares start
     const pre = SQ.cur.key ? SQ.cur.key + "/" : "";
     Object.keys(sq.f).forEach(k => { if (k.startsWith(pre) && k !== SQ.cur.key) { delete sq.f[k]; delete sq.ts[k]; } });
@@ -11980,7 +11986,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sqLevel(SQ.root); sqSay(""); lavaGo();
     return true;
   }
-  function closeSquares() { sqCancel(); lavaStop(); if (SQ.el) { SQ.el.hidden = true; SQ.el.classList.remove("sq-going"); } }
+  function closeSquares() { sqCancel(); lavaStop(); poolStop(); if (SQ.el) { SQ.el.hidden = true; SQ.el.classList.remove("sq-going"); } }
   const squaresOpen = () => !!(SQ.el && !SQ.el.hidden);
   /* round 108 (Jordan): lava lamps. Each square on the opening board is a little lava lamp in its own colour, above its name strip.
      The wax behaves like a lava lamp's: it swells from the pool in slow domes, pulls free on a neck, rises as a teardrop, rests and
@@ -12098,6 +12104,459 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function lavaGo() { if (!LAVA.ON || lava.raf) return; if (sqStill()) { lavaDraw(performance.now()); return; } lava.raf = requestAnimationFrame(lavaTick); }
   function lavaStop() { if (lava.raf) cancelAnimationFrame(lava.raf); lava.raf = 0; }
+  /* round 234 (Readfeed 197): the Pool. The opening board as one open lava pool instead of squares (LAYOUT "pool", the Menu's first
+     look). Every family is a drop of wax whose size is its share of the feed, and each moves the way its kind of truth or meaning does, and
+     acts on the drops around it: Relational draws the nearest drop into its orbit; Correspondence moves with its mirror and shows a ghost
+     of what comes near; Moral rises and sinks straight and nothing moves it; Existential breathes alone and drops that stay near breathe
+     with it; Revealed falls from the light, lights what it passes and brings Mystery out; Phenomenological glows onto its neighbours;
+     Developmental buds drops that melt into a warm neighbour; Ecological threads the drops near it into a web; Coherence draws warm drops
+     and pushes cool ones; Narrative wanders the whole pool with a trail and strings the drops it meets; Truth and beauty takes the colour
+     of its nearest; Constitutive trades pieces of colour; Pragmatic hops toward what moves most; Performative beats ripples (soft near
+     Sense); Sense calms; Order lines drops up in its row; Mystery slips along the edge and dims; Significance swells mid-pool and draws;
+     Calling lifts what is under it; Belonging draws the lonely; Purpose parts what is ahead and is followed; Transience fades and leaves a
+     trace; Dignity never merges and keeps its ring; Words rise as bubbles that carry colour from drop to drop. Truth is a heavier warm wax
+     that sits low, Meaning a lighter cool one that floats; the two never merge, and trade heat where they touch.
+     No card: the movement says it. Tap grows, hold shrinks (to off: a dashed ring a tap brings back), double-tap opens the smaller drops
+     inside, drag a drop into the others to see what it does, throw it out of the glass to hide it. A touched drop's name and share show
+     for a moment in the hint line, with the threads to the drops it is acting on. With reduced motion the pool is drawn once and stays. */
+  const POOL = { ON: true, W: 384, FPS: 40, FILL: 0.22, MIN_R: 7, GOO: 8, OUT: 6, THROW: 650, TIE_MS: 3500,
+    DENS: { T: 0.68, M: 0.3, O: 0.5 },
+    HINT: "Tap grows · hold shrinks · double-tap opens · drag a drop into the others · throw it out of the glass to hide it",
+    KIND: { RE: "rel", CO: "cor", MO: "mor", EX: "exi", RV: "rev", PH: "phe", DE: "dev", EC: "eco", CH: "coh", NA: "nar", AE: "tab", CN: "con", PG: "pra", PF: "per",
+            SN: "sen", OR: "ord", MY: "mys", SG: "sig", CL: "cal", BE: "bel", PU: "pur", TR: "tra", DG: "dig", words: "wor", other: "oth" },
+    COLORS: { RE: "#FF6B3D", CO: "#F2A33A", MO: "#F5C451", EX: "#C93A24", RV: "#FFE08A", PH: "#FF8F5A", DE: "#E99A3C", EC: "#C9C24A", CH: "#F7B267", NA: "#E8774A",
+              AE: "#FFB3C1", CN: "#C9822F", PG: "#E0A030", PF: "#FF4F6D", SN: "#7FB6FF", OR: "#5C7CFA", MY: "#4A3A9A", SG: "#B07CFF", CL: "#C9A6FF", BE: "#E07CC8",
+              PU: "#8E6CFF", TR: "#9AD0E6", DG: "#6E5BD8", words: "#F3D27A", other: "#B8A898" },
+    HOME: { RE: [.29, .69], CO: [.29, .83], MO: [.51, .9], EX: [.14, .92], RV: [.78, .06], PH: [.86, .62], DE: [.13, .55], EC: [.49, .54], CH: [.78, .85], NA: [.08, .77],
+            AE: [.63, .62], CN: [.66, .5], PG: [.36, .87], PF: [.91, .76], SN: [.24, .23], OR: [.55, .13], MY: [1, .35], SG: [.16, .43], CL: [.51, .45], BE: [.76, .25],
+            PU: [.1, .31], TR: [.39, .31], DG: [.88, .19], words: [.9, .93], other: [.5, .7] },
+    CRF: { ord: 1.35, rel: 0.95, eco: 0.9, coh: 0.85, con: 0.85, dig: 0.75, pur: 0.9 },
+    SCRIPT: { mor: 1, rev: 1, nar: 1, ord: 1, mys: 1, sig: 1, cal: 1, pur: 1, exi: 1, wor: 1 },
+    TIES: { pull: ["#FFE9C8", "none"], push: ["#FFB4A0", "4 5"], web: ["#E6EE9A", "none"], chain: ["#FFD2B0", "2 5"], calm: ["#BFD8FF", "none"], align: ["#A9B8FF", "6 4"],
+            lift: ["#E2D2FF", "none"], reveal: ["#FFF2B8", "none"], glow: ["#FFB58A", "none"], sync: ["#FF9A86", "1 4"], harmony: ["#FFC8D2", "none"], trade: ["#F0B878", "3 3"],
+            aim: ["#F0C060", "2 4"], part: ["#C8B8FF", "4 4"], follow: ["#C8B8FF", "none"], kin: ["#E0D8FF", "1 5"], dim: ["#8A7FC0", "2 3"], carry: ["#F3D27A", "1 3"], trace: ["#B8E2F2", "2 4"] } };
+  const poolSt = { el: null, svg: null, g: null, level: null, bodies: [], byKey: new Map(), K: {}, H: 480, t: 0, raf: 0, last: 0, seed: 1206,
+    buds: [], ripples: [], bubbles: [], trail: [], trailT: 0, chain: [], ties: [], ghosts: [], revealM: false, conN: 0, press: null, touch: null, touchUntil: 0,
+    narPts: [[40, .875], [150, .625], [60, .42], [200, .25], [330, .42], [250, .69], [350, .92], [200, .83]] };
+  const poolMode = () => POOL.ON && sq.lay === "pool";
+  const poolNS = "http://www.w3.org/2000/svg";
+  function poolRnd() { poolSt.seed = (poolSt.seed * 16807) % 2147483647; return (poolSt.seed - 1) / 2147483646; }
+  const poolRgbC = {};
+  function poolRgb(h) { if (poolRgbC[h]) return poolRgbC[h];
+    let r = [184, 168, 152]; const m = /^#([0-9a-f]{6})$/i.exec(h); if (m) r = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+    else { const q = String(h).match(/hsl\(([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%\)/); if (q) r = lavaRgb(+q[1], +q[2], +q[3]); }
+    return (poolRgbC[h] = r); }
+  function poolMix(a, b, k) { k = k < 0 ? 0 : k > 1 ? 1 : k; if (!k) return a; const A = poolRgb(a), B = poolRgb(b), x = v => Math.round(v).toString(16).padStart(2, "0");
+    return "#" + x(A[0] + (B[0] - A[0]) * k) + x(A[1] + (B[1] - A[1]) * k) + x(A[2] + (B[2] - A[2]) * k); }
+  function poolEl(tag, attrs, parent) { const e = document.createElementNS(poolNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function poolBuild(board) {
+    if (poolSt.el) { if (poolSt.el.parentNode !== board) board.appendChild(poolSt.el); return poolSt.el; }
+    const el = document.createElement("div"); el.className = "sq-pool";
+    const svg = poolEl("svg", { class: "sq-pool-svg", role: "img", "aria-label": "The feed as one lava pool: each drop is a family of lines, its size its share of the feed" }, el);
+    const defs = poolEl("defs", {}, svg), stop = (g, o, c, a) => poolEl("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g);
+    let g = poolEl("linearGradient", { id: "pool-liquid", x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stop(g, 0, "#150A24", 1); stop(g, .55, "#2B1035", 1); stop(g, 1, "#5C1E1A", 1);
+    g = poolEl("radialGradient", { id: "pool-heat", cx: .5, cy: 1, r: .6 }, defs); stop(g, 0, "#FF7A2E", .55); stop(g, 1, "#FF7A2E", 0);
+    g = poolEl("radialGradient", { id: "pool-light", cx: .5, cy: 0, r: .55 }, defs); stop(g, 0, "#FFE9B8", .28); stop(g, 1, "#FFE9B8", 0);
+    g = poolEl("radialGradient", { id: "pool-phe", cx: .5, cy: .5, r: .5 }, defs); stop(g, 0, "#FFB27A", .55); stop(g, 1, "#FFB27A", 0);
+    g = poolEl("linearGradient", { id: "pool-glass", x1: 0, y1: 0, x2: 1, y2: 0 }, defs); stop(g, 0, "#fff", .1); stop(g, .12, "#fff", 0); stop(g, .88, "#fff", 0); stop(g, 1, "#fff", .06);
+    const f = poolEl("filter", { id: "pool-goo", x: "-10%", y: "-10%", width: "120%", height: "120%", "color-interpolation-filters": "sRGB" }, defs);
+    poolEl("feGaussianBlur", { in: "SourceGraphic", stdDeviation: POOL.GOO, result: "b" }, f);
+    poolEl("feColorMatrix", { in: "b", mode: "matrix", values: "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" }, f);
+    const bg = poolEl("g", {}, svg);
+    ["pool-liquid", "pool-heat", "pool-light"].forEach(id => poolEl("rect", { class: "pool-fill", x: 0, y: 0, width: POOL.W, height: 480, fill: "url(#" + id + ")" }, bg));
+    const G = { glow: poolEl("g", {}, svg), trail: poolEl("polyline", { fill: "none", stroke: "#E8774A", "stroke-width": 2, opacity: .4, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg),
+      T: poolEl("g", { filter: "url(#pool-goo)" }, svg), M: poolEl("g", { filter: "url(#pool-goo)" }, svg), O: poolEl("g", { filter: "url(#pool-goo)" }, svg), F: poolEl("g", {}, svg),
+      rings: poolEl("g", { fill: "none" }, svg), lines: poolEl("g", { "stroke-linecap": "round" }, svg), bub: poolEl("g", {}, svg), text: poolEl("g", { "font-size": 11, "letter-spacing": 2 }, svg) };
+    G.lab = [["#E8DCFF", .6, "start"], ["#FFE2C4", .65, "start"], ["#F3D27A", .6, "end"]].map(([c, o, a]) => poolEl("text", { fill: c, "fill-opacity": o, "text-anchor": a }, G.text));
+    G.glass = poolEl("rect", { class: "pool-fill", x: 0, y: 0, width: POOL.W, height: 480, fill: "url(#pool-glass)" }, svg);
+    G.free = { ell: [], ring: [], line: [], glow: [], bub: [] };
+    poolSt.el = el; poolSt.svg = svg; poolSt.g = G; board.appendChild(el);
+    el.addEventListener("pointerdown", poolDown); el.addEventListener("pointermove", poolMove);
+    el.addEventListener("pointerup", poolUp); el.addEventListener("pointercancel", poolCancel);
+    el.addEventListener("contextmenu", e => e.preventDefault());
+    return el;
+  }
+  function poolNodes() {                                        // the drops at this level: on the opening board every family, and Words and Other
+    const cur = SQ.cur || SQ.root, out = [];
+    if (cur === SQ.root) cur.kids.forEach(t => { if (t.kids.length) t.kids.forEach(f => out.push(f)); else out.push(t); });
+    else cur.kids.forEach(k => out.push(k));
+    return out.filter(nd => nd.n > 0);
+  }
+  function poolTop(nd) { let x = nd; while (x.parent && x.parent !== SQ.root) x = x.parent; return x; }
+  function poolSync() {                                         // the drops follow the squares: their sizes, and which are off or hidden
+    const board = SQ.el.querySelector(".sq-board"), el = poolBuild(board), bw = board.clientWidth || 360, bh = board.clientHeight || 480;
+    const W = POOL.W, H = poolSt.H = Math.max(200, Math.round(W * bh / bw)), svg = poolSt.svg;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.querySelectorAll(".pool-fill").forEach(r => r.setAttribute("height", H));
+    const cur = SQ.cur || SQ.root, root = cur === SQ.root;
+    if (poolSt.level !== cur) { poolClear(); poolSt.level = cur; }
+    const nodes = poolNodes(), base = root ? 1 : sqShare(cur) || 1, Kr = Math.sqrt(POOL.FILL * W * H / Math.PI), keep = new Set();
+    const pHex = root ? null : POOL.COLORS[cur.id] || POOL.COLORS[poolTop(cur).id] || "#C9A6FF";
+    nodes.forEach((nd, j) => {
+      keep.add(nd.key); let b = poolSt.byKey.get(nd.key);
+      if (!b) {
+        const top = poolTop(nd), fam = top.id === "truth" ? "T" : top.id === "meaning" ? "M" : "O", kind = root ? POOL.KIND[nd.id] || "plain" : "plain";
+        const r = lavaRand(nd.key), home = root && POOL.HOME[nd.id] ? POOL.HOME[nd.id] : [0.12 + 0.76 * r(), 0.15 + 0.7 * r()];
+        const col = root ? POOL.COLORS[nd.id] || poolMix(nd.col || "#B8A898", "#FFFFFF", 0) : poolMix(pHex || "#C9A6FF", j % 2 ? "#FFF3E0" : "#2A1030", 0.1 + 0.08 * (j % 3));
+        b = { key: nd.key, nd, kind, fam, base: col, x: home[0] * W, y: home[1] * H, hx: home[0] * W, hy: home[1] * H, vx: 0, vy: 0, ax: 0, ay: 0, R: 0, tR: 0, cr: 0, sc: 1, op: 1, on: false,
+          temp: home[1], ph: r(), dens: root ? POOL.DENS[fam] : 0.2 + 0.6 * r(), tint: null, tintAmt: 0, lit: 0, glowF: 0, dimF: 0, calmF: 0, syncF: 0, shiver: 0, nn: 999, press: 0,
+          dir: -1, tx: home[0] * W, stepDir: 1, next: 0, beat: -9, hop: -9, g: r(), c: 0, rot: 0, mode: "up", wait: 0, wp: 0, prev: 0, fade: 1, reveal: 0, glow: 0.6, ha: 0, hcol: null,
+          partner: null, pick: 0, cool: 0, touch: null, touchT: 0, left: null, leftT: 0, thrown: 0, lastR: 0, pc: [{ c: null, a: 0 }, { c: null, a: 0 }, { c: null, a: 0 }], els: [], ring: null };
+        poolSt.bodies.push(b); poolSt.byKey.set(nd.key, b);
+      }
+      const s = sqShare(nd) / base, hid = sqHid.has(nd.key), zero = sqF(nd) === 0;
+      b.nd = nd; b.hid = hid; b.zero = zero; b.share = s;
+      b.tR = hid || zero || !(s > 0) ? 0 : Math.max(POOL.MIN_R, Kr * Math.sqrt(s));
+      if (poolStill() || !b.R) b.R = b.tR;
+    });
+    poolSt.bodies = poolSt.bodies.filter(b => { if (keep.has(b.key)) return true; b.els.forEach(e => e.remove()); if (b.ring) b.ring.remove(); poolSt.byKey.delete(b.key); return false; });
+    poolSt.K = {}; if (root) poolSt.bodies.forEach(b => { poolSt.K[b.kind] = b; });
+    const G = poolSt.g, lab = (i, x, y, t) => { const e = G.lab[i]; e.setAttribute("x", x); e.setAttribute("y", y); e.textContent = t; e.style.display = t ? "" : "none"; };
+    if (root) { const tp = id => { const t = SQ.root.kids.find(k => k.id === id); return t ? sqPct(sqShare(t)).toUpperCase() : ""; };
+      lab(0, 18, 24, tp("meaning") && "MEANING " + tp("meaning")); lab(1, 18, H - 12, tp("truth") && "TRUTH " + tp("truth")); lab(2, W - 84, H - 12, SQ.words && SQ.words.n > 0 ? "WORDS " + tp("words") : ""); }
+    else { lab(0, 18, 24, ""); lab(1, 18, H - 12, ""); lab(2, 0, 0, ""); }
+    el.setAttribute("aria-label", "The feed as one lava pool: " + nodes.filter(nd => !sqHid.has(nd.key)).map(nd => nd.name + " " + (sqF(nd) === 0 ? SQUARES.OFF : sqPct(sqShare(nd)))).join(", "));
+    if (poolStill()) poolDraw();
+  }
+  function poolClear() {
+    poolSt.bodies.forEach(b => { b.els.forEach(e => e.remove()); if (b.ring) b.ring.remove(); });
+    poolSt.bodies = []; poolSt.byKey.clear(); poolSt.K = {}; poolSt.buds = []; poolSt.ripples = []; poolSt.trail = []; poolSt.chain = []; poolSt.bubbles = []; poolSt.touch = null;
+  }
+  const poolStill = () => sqStill();
+  function poolBubble(anywhere) {
+    const w = poolSt.K.wor, W = POOL.W, H = poolSt.H;
+    return { x: w ? w.x + (poolRnd() - 0.5) * 30 : 250 + poolRnd() * 120, y: anywhere ? poolRnd() * H : (w ? w.y : H + 6) + poolRnd() * 10,
+      vy: 28 + poolRnd() * 24, dx: -5 - poolRnd() * 12, r: 2.5 + poolRnd() * 2.5, ph: poolRnd() * 6, col: null, from: null, last: null }; }
+  function poolStep(dt) {
+    const S = poolSt, W = POOL.W, H = S.H, B = S.bodies, K = S.K, CRF = POOL.CRF, SCRIPT = POOL.SCRIPT;
+    const t = (S.t += dt);
+    S.ties = []; S.ghosts = []; S.revealM = false;
+    const tie = (a, b, kind, src) => S.ties.push({ a, b, kind, src });
+    for (const b of B) {
+      b.R += (b.tR - b.R) * Math.min(1, dt * 3);
+      b.on = b.R > 2;
+      if (b.on) b.lastR = b.R;
+      b.cr = b.R * (CRF[b.kind] || 0.8) * b.sc * (b.kind === "tra" ? Math.max(0.25, b.op) : 1);
+      b.ax = 0; b.ay = 0; b.glowF = 0; b.dimF = 0; b.calmF = 0; b.syncF = 0; b.nn = 999;
+      b.lit = Math.max(0, b.lit - dt * 0.7); b.tintAmt = Math.max(0, b.tintAmt - dt * 0.22); b.shiver = Math.max(0, b.shiver - dt * 2);
+    }
+    const L = B.filter(b => b.on);
+    const near = (b, rad) => { const r = []; for (const o of L) { if (o === b) continue; const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy); if (d < rad) r.push({ o, d, ux: dx / (d || 1), uy: dy / (d || 1) }); } return r; };
+    for (const b of L) {
+      b.temp += (b.y / H - b.temp) * 0.35 * dt;
+      if (!SCRIPT[b.kind]) { b.ay -= (b.temp - b.dens) * 120; b.ax += Math.sin(t * 0.37 + b.ph * 6.3) * 7; b.ay += Math.cos(t * 0.29 + b.ph * 4.1) * 5; }
+    }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, ux = dx / d, uy = dy / d, gap = d - a.cr - b.cr;
+      if (gap < a.nn) a.nn = gap; if (gap < b.nn) b.nn = gap;
+      const dig = a.kind === "dig" || b.kind === "dig", same = a.fam === b.fam && !dig;
+      const rest = dig ? a.cr + b.cr + 22 : (a.cr + b.cr) * (same ? 0.7 : 1.04);
+      if (d < rest) {
+        const f = (rest - d) * (dig ? 26 : same ? 5 : 13), wa = a.kind === "mor" ? 0 : 1, wb = b.kind === "mor" ? 0 : 1, s = (wa + wb) || 1;
+        a.ax -= ux * f * wa / s * 2; a.ay -= uy * f * wa / s * 2; b.ax += ux * f * wb / s * 2; b.ay += uy * f * wb / s * 2;
+        if (!same && !dig) { const m = (b.temp - a.temp) * 0.5 * dt; a.temp += m; b.temp -= m; }
+        if (dig) { const g = a.kind === "dig" ? a : b, o = g === a ? b : a; g.press = 1; tie(g, o, "push", g); }
+      } else if (same && d < rest * 1.4) { a.ax += ux * 3; a.ay += uy * 3; b.ax -= ux * 3; b.ay -= uy * 3; }
+    }
+    for (const b of L) {
+      switch (b.kind) {
+        case "rel": {
+          if (t > b.pick || !b.partner || !b.partner.on) { b.pick = t + 7; let best = null, bd = 1e9;
+            for (const n of near(b, 220)) if (n.o.kind !== "dig" && n.o !== b.partner && n.d < bd) { bd = n.d; best = n.o; } b.partner = best || b.partner; }
+          const p = b.partner;
+          if (p && p.on) { const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 230) { const f = (d - (b.cr + p.cr) * 1.25) * 0.9; p.ax -= dx / d * f; p.ay -= dy / d * f; b.ax += dx / d * f * 0.3; b.ay += dy / d * f * 0.3; p.ax += -dy / d * 16; p.ay += dx / d * 16; tie(b, p, "pull", b); }
+            else b.partner = null; }
+          break; }
+        case "cor": {
+          for (const n of near(b, 95)) if (n.o.kind !== "coh") S.ghosts.push(n.o);
+          const c = K.coh; if (c && c.on) { const dx = c.x - b.x, dy = c.y - b.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 180) { const f = (180 - d) * 0.35; c.ax += dx / d * f; c.ay += dy / d * f; b.ax -= dx / d * f; b.ay -= dy / d * f; tie(b, c, "push", b); } }
+          break; }
+        case "mor": {
+          if (b.y < 60) b.dir = 1; else if (b.y > H - 50) b.dir = -1;
+          for (const n of near(b, b.cr + 80)) { const o = n.o; if (o.kind === "dig") continue;
+            if (Math.abs(o.x - b.x) < b.cr + o.cr + 10 && (o.y - b.y) * b.dir > -10) { o.ax += Math.sign(o.x - b.x || 1) * 45; tie(b, o, "push", b); } }
+          const g = K.dig; if (g && g.on && Math.hypot(g.x - b.x, g.y - b.y) < 170) tie(b, g, "kin", b);
+          break; }
+        case "exi": {
+          b.ay += (H - 42 - b.y) * 0.9 - b.vy * 0.8; b.ax += (b.hx - b.x) * 0.25; b.sc = 1 + 0.09 * Math.sin(t * 0.9);
+          for (const n of near(b, 130)) { if (n.o.kind === "dig") continue; n.o.ax += n.ux * 8; n.o.ay += n.uy * 8; n.o.syncF = 1 - n.d / 130; tie(b, n.o, "sync", b); }
+          break; }
+        case "rev": {
+          b.ay += (20 - b.vy) * 1.5; b.ax += Math.sin(t * 0.3 + b.ph * 5) * 6;
+          if (b.y > H - 70) b.fade = Math.max(0, b.fade - dt * 0.6); else b.fade = Math.min(1, b.fade + dt * 0.5);
+          if (b.fade <= 0) { b.y = -10; b.x = 70 + poolRnd() * (W - 140); b.vy = 0; b.vx = 0; }
+          b.sc = 0.15 + 0.85 * b.fade;
+          for (const n of near(b, b.cr + 55)) n.o.lit = Math.max(n.o.lit, 1.3 - n.d / (b.cr + 55));
+          const m = K.mys; if (m && m.on && Math.hypot(m.x - b.x, m.y - b.y) < 190) { S.revealM = true; tie(b, m, "reveal", b); }
+          break; }
+        case "phe": {
+          b.glow = 0.6 + 0.4 * Math.sin(t * 0.9 + 1); b.sc = 0.92 + 0.1 * b.glow;
+          for (const n of near(b, 120)) { if (n.o.kind === "dig") continue; n.o.glowF = Math.max(n.o.glowF, (1 - n.d / 120) * 0.55 * b.glow); tie(b, n.o, "glow", b); }
+          break; }
+        case "dev": {
+          b.g += dt / 9;
+          if (b.g >= 1) { b.g = 0; let best = null, bd = 1e9;
+            for (const n of near(b, 400)) if (n.o.fam === "T" && n.d < bd) { bd = n.d; best = n.o; }
+            if (best) S.buds.push({ x: b.x + b.R * 0.7, y: b.y - b.R * 0.3, vx: 0, vy: 0, r: b.R * 0.4, to: best, life: 0, col: b.base, src: b }); }
+          b.sc = 0.78 + 0.4 * b.g;
+          break; }
+        case "eco": {
+          b.rot = t * 0.45; const nb = near(b, 120).filter(n => n.o.kind !== "dig");
+          for (const n of nb) { const f = (n.d - 95) * 0.3; n.o.ax -= n.ux * f; n.o.ay -= n.uy * f; b.ax += n.ux * f * 0.4; b.ay += n.uy * f * 0.4; tie(b, n.o, "web", b); }
+          for (let p = 0; p < nb.length; p++) for (let q = p + 1; q < nb.length; q++) { const P = nb[p].o, Q = nb[q].o, dx = Q.x - P.x, dy = Q.y - P.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 130) { const f = (d - 100) * 0.15; P.ax += dx / d * f; P.ay += dy / d * f; Q.ax -= dx / d * f; Q.ay -= dy / d * f; tie(P, Q, "web", b); } }
+          break; }
+        case "coh": {
+          b.c = (Math.sin(t * 0.6) + 1) / 2;
+          for (const n of near(b, 140)) { const o = n.o; if (o.kind === "dig" || o.kind === "cor") continue;
+            if (o.fam === b.fam) { o.ax -= n.ux * 12; o.ay -= n.uy * 12; tie(b, o, "pull", b); } else { o.ax += n.ux * 24; o.ay += n.uy * 24; tie(b, o, "push", b); } }
+          break; }
+        case "nar": {
+          const P = S.narPts[b.wp % S.narPts.length], px = P[0] / 384 * W, py = P[1] * H, dx = px - b.x, dy = py - b.y, d = Math.hypot(dx, dy) || 1;
+          if (d < 34) b.wp++;
+          b.ax += dx / d * 40 - b.vx * 0.6; b.ay += dy / d * 40 - b.vy * 0.6;
+          for (const n of near(b, b.cr + 60)) if (n.d < b.cr + n.o.cr + 14 && S.chain[S.chain.length - 1] !== n.o) S.chain = S.chain.filter(c => c !== n.o).concat([n.o]).slice(-4);
+          for (let c = 1; c < S.chain.length; c++) if (S.chain[c - 1].on && S.chain[c].on) tie(S.chain[c - 1], S.chain[c], "chain", b);
+          if (S.chain.length && S.chain[S.chain.length - 1].on) tie(S.chain[S.chain.length - 1], b, "chain", b);
+          S.trailT += dt; if (S.trailT > 0.15) { S.trailT = 0; S.trail.push([Math.round(b.x), Math.round(b.y)]); if (S.trail.length > 40) S.trail.shift(); }
+          break; }
+        case "tab": {
+          b.ax += Math.sin(t * 0.7 + b.ph * 6) * 16; let best = null, bd = 150;
+          for (const n of near(b, 150)) if (n.o.kind !== "dig" && n.d < bd) { bd = n.d; best = n.o; }
+          if (best) { b.hcol = best.base; tie(b, best, "harmony", b); }
+          b.ha += ((best ? 0.15 + 0.7 * (1 - bd / 150) : 0) - b.ha) * Math.min(1, dt * 2);
+          break; }
+        case "con": {
+          b.c = (Math.sin(t * 0.8) + 1) / 2; b.cool -= dt;
+          for (const p of b.pc) p.a = Math.max(0, p.a - dt / 6);
+          for (const n of near(b, b.cr + 50)) if (n.d < b.cr + n.o.cr + 10 && b.cool <= 0 && n.o.kind !== "dig") { const p = b.pc[S.conN++ % 3]; p.c = n.o.base; p.a = 1; b.cool = 1.5; b.touch = n.o; b.touchT = t + 2; }
+          if (b.touch && b.touch.on && t < b.touchT) tie(b, b.touch, "trade", b);
+          break; }
+        case "pra": {
+          b.vx *= Math.exp(-2.5 * dt); b.vy *= Math.exp(-2.5 * dt); let best = null, bs = 0;
+          for (const o of L) { if (o === b || o.kind === "dig") continue; const s = Math.hypot(o.vx, o.vy); if (s > bs) { bs = s; best = o; } }
+          if (best) tie(b, best, "aim", b);
+          if (t > b.next) { b.next = t + 0.9; if (best) { const dx = best.x - b.x, dy = best.y - b.y, d = Math.hypot(dx, dy) || 1;
+            if (d > b.cr + best.cr + 24) { b.vx += dx / d * 60; b.vy += dy / d * 60; b.hop = t; } } }
+          b.sc = 1 + 0.18 * Math.exp(-(t - b.hop) * 6);
+          break; }
+        case "per": {
+          const sen = K.sen, soft = !!(sen && sen.on && Math.hypot(sen.x - b.x, sen.y - b.y) < 150);
+          if (soft) tie(b, sen, "calm", b);
+          if (t > b.next) { b.next = t + 1.4; b.beat = t; const s = soft ? 0.3 : 1; S.ripples.push({ x: b.x, y: b.y, t0: t, s, c: b.base });
+            for (const n of near(b, 110)) { n.o.vx += n.ux * 32 * s; n.o.vy += n.uy * 32 * s; } }
+          b.sc = 1 + (soft ? 0.15 : 0.5) * Math.exp(-(t - b.beat) * 7);
+          break; }
+        case "sen": {
+          b.calmF += 1.5;
+          for (const n of near(b, 120)) { if (n.o.kind === "dig") continue; n.o.calmF = Math.max(n.o.calmF, 2.2 * (1 - n.d / 120)); tie(b, n.o, "calm", b); }
+          break; }
+        case "ord": {
+          if (t > b.next) { b.next = t + 2.2; b.tx += b.stepDir * 36; if (b.tx > W - 70 || b.tx < 70) { b.stepDir *= -1; b.tx = Math.max(70, Math.min(W - 70, b.tx)); } }
+          b.ax += (b.tx - b.x) * 2.2 - b.vx * 2; b.ay += (b.hy - b.y) * 1.2 - b.vy * 1.2;
+          for (const n of near(b, 125)) { if (n.o.kind === "dig" || n.o.kind === "mys") continue; n.o.ay += (b.y - n.o.y) * 0.7; n.o.ax += (b.vx - n.o.vx) * 0.9; tie(b, n.o, "align", b); }
+          break; }
+        case "mys": {
+          const shown = S.revealM, hx = shown ? W - 64 : W - b.R * 0.15;
+          b.ax += (hx - b.x) * 0.8 - b.vx * 0.8; b.ay += (b.hy - b.y) * 0.5 - b.vy * 0.6;
+          for (const n of near(b, 120)) { if (n.o.kind === "rev") continue; if (!shown) b.hy += Math.sign(b.y - n.o.y || 1) * 45 * dt; n.o.dimF = Math.max(n.o.dimF, 0.55 * (1 - n.d / 120)); tie(b, n.o, "dim", b); }
+          b.hy = Math.max(40, Math.min(H * 0.62, b.hy));
+          b.reveal += ((shown ? 1 : 0) - b.reveal) * Math.min(1, dt * 1.5);
+          b.sc = 0.92 + 0.08 * Math.sin(t * 2.3 + Math.sin(t * 0.7) * 2);
+          break; }
+        case "sig": {
+          const tx = W / 2 + (W / 2 - 46) * Math.sin(t * 0.11 + b.ph * 6);
+          b.ax += (tx - b.x) * 0.5 - b.vx * 0.7; b.ay += (b.hy - b.y) * 0.4 - b.vy * 0.6;
+          const c = Math.max(0, 1 - Math.abs(b.x - W / 2) / 130); b.sc = 0.8 + 0.55 * c;
+          if (c > 0.45) for (const n of near(b, 175)) { if (n.o.kind === "dig") continue; n.o.ax -= n.ux * 14 * c; n.o.ay -= n.uy * 14 * c; tie(b, n.o, "pull", b); }
+          break; }
+        case "cal": {
+          if (b.mode === "up") { b.ay -= 34; if (b.y < 46) { b.mode = "wait"; b.wait = t + 2.5; }
+            for (const n of near(b, 190)) { const o = n.o; if (o.kind !== "dig" && o.y > b.y && Math.abs(o.x - b.x) < 60) { o.ay -= 30; tie(b, o, "lift", b); } } }
+          else if (b.mode === "wait") { b.ay += (40 - b.y) * 0.5; if (t > b.wait) b.mode = "down"; }
+          else { b.ay += 16; if (b.y > H * 0.52) b.mode = "up"; }
+          b.ax += (b.hx - b.x) * 0.15 + Math.sin(t * 0.4) * 5;
+          break; }
+        case "bel": {
+          b.c = (Math.sin(t * 0.5) + 1) / 2;
+          for (const o of L) { if (o === b || o.kind === "dig" || o.kind === "mys" || o.kind === "wor" || o.nn <= 70) continue;
+            const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 300 && d > b.cr + o.cr) { o.ax += dx / d * 10; o.ay += dy / d * 10; tie(b, o, "pull", b); } }
+          break; }
+        case "pur": {
+          b.ax += (28 - b.vx) * 1.4; b.ay += (b.hy - b.y) * 0.5 - b.vy * 0.5;
+          if (b.x > W + b.R + 10) b.x = -b.R - 10;
+          for (const n of near(b, 120)) { const o = n.o, dx = o.x - b.x, dy = o.y - b.y; if (o.kind === "dig") continue;
+            if (dx > 0 && dx < 100 && Math.abs(dy) < 50) { o.ay += Math.sign(dy || 1) * 40; tie(b, o, "part", b); }
+            else if (dx < 0 && dx > -120 && Math.abs(dy) < 55) { o.ax += 16; o.ay -= dy * 0.4; tie(b, o, "follow", b); } }
+          break; }
+        case "tra": {
+          const ph = ((t + b.ph * 11) % 11) / 11;
+          if (ph < b.prev) { let best = null, bd = 1e9;
+            for (const n of near(b, 400)) if (n.d < bd && n.o.kind !== "dig") { bd = n.d; best = n.o; }
+            if (best) { best.tint = b.base; best.tintAmt = 1; b.left = { x: b.x, y: b.y, to: best }; b.leftT = t + 3; }
+            b.x = 50 + poolRnd() * (W - 100); b.y = 40 + poolRnd() * H * 0.35; b.vx = 0; b.vy = 0; }
+          b.prev = ph; b.op = Math.sin(Math.PI * ph); b.sc = 0.25 + 0.75 * b.op;
+          if (b.left && t < b.leftT && b.left.to.on) tie(b.left, b.left.to, "trace", b);
+          break; }
+        case "dig": b.press = Math.max(0, b.press - dt * 1.2); b.sc = 1 + 0.03 * Math.sin(t * 0.8); break;
+        case "wor": b.ax += (b.hx - b.x) * 0.6 - b.vx; b.ay += (b.hy - b.y) * 0.6 - b.vy; b.sc = 1 + 0.06 * Math.sin(t * 2.1); break;
+      }
+    }
+    S.buds = S.buds.filter(u => { u.life += dt; const o = u.to; if (!o.on || u.life > 14) return false;
+      const dx = o.x - u.x, dy = o.y - u.y, d = Math.hypot(dx, dy) || 1; u.vx += dx / d * 35 * dt; u.vy += dy / d * 35 * dt;
+      const k = Math.exp(-0.8 * dt); u.vx *= k; u.vy *= k; u.x += u.vx * dt; u.y += u.vy * dt;
+      if (d < o.cr * 0.7) { o.tint = u.col; o.tintAmt = 0.9; return false; }
+      tie(u, o, "carry", u.src); return true; });
+    const wb = K.wor, want = wb && wb.on && wb.share > 0 ? Math.max(2, Math.min(14, Math.round(wb.share * 400))) : 0;
+    while (S.bubbles.length < want) S.bubbles.push(poolBubble(S.bubbles.length < want / 2 && t < 1));
+    if (S.bubbles.length > want) S.bubbles.length = want;
+    for (const u of S.bubbles) {
+      u.y -= u.vy * dt; u.x += (Math.sin(t * 1.3 + u.ph) * 12 + u.dx) * dt;
+      if (u.y < -8 || u.x < -8) Object.assign(u, poolBubble(false));
+      for (const o of L) { if (o.kind === "dig" || o.kind === "wor") continue;
+        if (Math.hypot(o.x - u.x, o.y - u.y) < o.cr && u.last !== o) { if (u.col && u.from && u.from !== o) { o.tint = u.col; o.tintAmt = Math.max(o.tintAmt, 0.7); }
+          u.col = o.base; u.from = o; u.last = o; o.shiver = 1; } }
+      if (u.from && u.from.on && Math.hypot(u.from.x - u.x, u.from.y - u.y) < 160) tie(u.from, u, "carry", wb);
+    }
+    S.ripples = S.ripples.filter(r => t - r.t0 < 0.9);
+    const drag = S.press && S.press.moved ? S.press.b : null;
+    for (const b of L) {
+      if (b === drag) continue;
+      if (b.thrown && t < b.thrown) {                            // thrown: no glass to stop it; out past the glass, it is hidden
+        if (b.x < -b.cr || b.x > W + b.cr || b.y < -b.cr || b.y > H + b.cr) { b.thrown = 0; poolHide(b); continue; }
+      } else {
+        b.thrown = 0;
+        const m = b.cr * 0.9, left = b.kind === "pur" ? -1e9 : m, right = b.kind === "pur" ? 1e9 : b.kind === "mys" ? W + b.R * 0.45 : W - m, top = b.kind === "rev" ? -1e9 : m, bot = H - m;
+        if (b.x < left) b.ax += (left - b.x) * 22; if (b.x > right) b.ax -= (b.x - right) * 22;
+        if (b.y < top) b.ay += (top - b.y) * 22; if (b.y > bot) b.ay -= (b.y - bot) * 22;
+      }
+      if (b.kind === "mor") { b.ax = (b.hx - b.x) * 0.6 - b.vx * 2; b.ay = (b.dir * 18 - b.vy) * 2; }
+      b.vx += b.ax * dt; b.vy += b.ay * dt;
+      const damp = Math.exp(-((b.thrown ? 0.3 : 1.1) + b.calmF) * dt); b.vx *= damp; b.vy *= damp;
+      const cap = b.thrown ? 900 : 170, sp = Math.hypot(b.vx, b.vy); if (sp > cap) { b.vx *= cap / sp; b.vy *= cap / sp; }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+    }
+    for (const b of B) if (!b.on) { b.x = Math.max(20, Math.min(W - 20, b.x)); b.y = Math.max(20, Math.min(H - 20, b.y)); }   // off or hidden: it waits inside the glass
+  }
+  function poolDraw() {                                         // the drops, their parts, and what they do to each other, as SVG
+    const S = poolSt, G = S.g, W = POOL.W, t = S.t; if (!G) return;
+    const f1 = v => Math.round(v * 10) / 10, use = { T: 0, M: 0, O: 0, F: 0 }, cnt = { ring: 0, line: 0, glow: 0, bub: 0 };
+    const ell = (grp, x, y, rx, ry, fill) => { if (!(rx > 0.6)) return; const L = G.free.ell[grp] || (G.free.ell[grp] = []); let e = L[use[grp]];
+      if (!e) { e = L[use[grp]] = poolEl("ellipse", {}, G[grp]); } use[grp]++;
+      e.setAttribute("cx", f1(x)); e.setAttribute("cy", f1(y)); e.setAttribute("rx", f1(rx)); e.setAttribute("ry", f1(ry == null ? rx : ry)); e.setAttribute("fill", fill); e.style.display = ""; };
+    const ring = (x, y, r, stroke, w, dash, op) => { let e = G.free.ring[cnt.ring]; if (!e) e = G.free.ring[cnt.ring] = poolEl("circle", {}, G.rings); cnt.ring++;
+      e.setAttribute("cx", f1(x)); e.setAttribute("cy", f1(y)); e.setAttribute("r", f1(Math.max(0, r))); e.setAttribute("stroke", stroke); e.setAttribute("stroke-width", w); e.setAttribute("stroke-dasharray", dash); e.setAttribute("opacity", f1(op * 100) / 100); e.style.display = ""; };
+    const line = (x1, y1, x2, y2, stroke, dash, op, w) => { let e = G.free.line[cnt.line]; if (!e) e = G.free.line[cnt.line] = poolEl("line", {}, G.lines); cnt.line++;
+      e.setAttribute("x1", f1(x1)); e.setAttribute("y1", f1(y1)); e.setAttribute("x2", f1(x2)); e.setAttribute("y2", f1(y2)); e.setAttribute("stroke", stroke); e.setAttribute("stroke-dasharray", dash); e.setAttribute("opacity", op); e.setAttribute("stroke-width", w); e.style.display = ""; };
+    const touched = S.touch && performance.now() < S.touchUntil ? S.touch : null;
+    for (const b of S.bodies) {
+      if (!b.on) { if (b.zero || (b.hid && SQ.revealing)) ring(b.x, b.y, Math.max(10, (b.lastR || 14) * 0.7), b.base, 1.4, "3 5", 0.7); continue; }
+      const grp = b.kind === "dig" ? "F" : b.fam;
+      let c = b.base;
+      if (b.kind === "tab" && b.hcol) c = poolMix(c, b.hcol, b.ha);
+      if (b.kind === "mys") c = poolMix(poolMix(c, "#1A0F2E", 0.35 * (1 - b.reveal)), "#9A8CFF", 0.45 * b.reveal);
+      if (b.tint && b.tintAmt > 0) c = poolMix(c, b.tint, Math.min(0.75, b.tintAmt));
+      if (b.glowF > 0) c = poolMix(c, "#FFB27A", b.glowF);
+      if (b.lit > 0) c = poolMix(c, "#FFF4D6", Math.min(0.6, b.lit * 0.6));
+      if (b.dimF > 0) c = poolMix(c, "#1A0F2E", b.dimF);
+      const R = b.R * b.sc * (b.syncF > 0 ? 1 + 0.09 * Math.sin(t * 0.9) * b.syncF : 1);
+      const x = b.x + (b.shiver ? Math.sin(t * 47 + b.ph * 9) * 2.2 * b.shiver : 0), y = b.y;
+      switch (b.kind) {
+        case "rel": { const a = t * 0.55 + b.ph * 6, o = R * 0.5; ell(grp, x + Math.cos(a) * o, y + Math.sin(a) * o, R * 0.62, null, c); ell(grp, x - Math.cos(a) * o, y - Math.sin(a) * o, R * 0.62, null, c); break; }
+        case "cor": ell(grp, x, y, R * 0.85, null, c); ell(grp, W - x, y, R * 0.85, null, c); break;
+        case "eco": for (let q = 0; q < 4; q++) { const a = b.rot + q * Math.PI / 2; ell(grp, x + Math.cos(a) * R * 0.62, y + Math.sin(a) * R * 0.62, R * 0.42, null, c); } break;
+        case "coh": for (let q = 0; q < 3; q++) { const a = q * 2.094 + 0.5, o = R * (0.15 + 0.95 * b.c); ell(grp, x + Math.cos(a) * o, y + Math.sin(a) * o, R * 0.55, null, c); } break;
+        case "con": for (let q = 0; q < 3; q++) { const a = q * 2.094 - 0.4, o = R * (0.1 + 0.8 * b.c), p = b.pc[q]; ell(grp, x + Math.cos(a) * o, y + Math.sin(a) * o, R * 0.55, null, p.c ? poolMix(c, p.c, p.a * 0.85) : c); } break;
+        case "sen": { const w = Math.min(0.28, Math.hypot(b.vx, b.vy) / 90), wob = Math.sin(t * 7) * w; ell(grp, x, y, R * (1 + wob), R * (1 - wob), c); break; }
+        case "ord": for (let q = -1; q <= 1; q++) ell(grp, x + q * R * 0.95, y, R * 0.5, null, c); break;
+        case "bel": { const a = t * 0.3 + b.ph * 6, o = R * (0.35 + 1.1 * (1 - b.c)); ell(grp, x, y, R * 0.85, null, c); ell(grp, x + Math.cos(a) * o, y + Math.sin(a) * o, R * 0.42, null, c); break; }
+        case "pur": ell(grp, x, y, R * 1.15, R * 0.62, c); break;
+        case "dig": ell(grp, x, y, R * 0.55, R * 1.2, c); break;
+        default: ell(grp, x, y, R, null, c);
+      }
+      if (b.kind === "phe") { let e = G.free.glow[cnt.glow]; if (!e) e = G.free.glow[cnt.glow] = poolEl("circle", { fill: "url(#pool-phe)" }, G.glow); cnt.glow++;
+        e.setAttribute("cx", f1(x)); e.setAttribute("cy", f1(y)); e.setAttribute("r", f1(R * 2.7)); e.setAttribute("opacity", f1((0.3 + 0.5 * b.glow) * 100) / 100); e.style.display = ""; }
+      if (b.kind === "dig" && b.press > 0.05) ring(x, y, b.cr + 22 + b.R * 0.4, "#CFC4FF", 1.2, "3 5", 0.25 + 0.5 * b.press);
+      if (b === touched) { ring(b.x, b.y, b.cr * 1.35 + 8, "#FFF4E6", 1.4, "2 6", 0.8); if (b.kind === "cor") line(b.x, b.y, W - b.x, b.y, "#F7C98A", "1 6", 0.6, 1.2); }
+    }
+    for (const u of S.buds) ell("T", u.x, u.y, u.r, null, u.col);
+    for (const g of S.ghosts) ring(W - g.x, g.y, g.R * 0.8, g.base, 1.2, "3 4", 0.55);
+    for (const r of S.ripples) { const k = (t - r.t0) / 0.9; ring(r.x, r.y, 10 + k * 100, r.c, 1.5, "none", 0.6 * (1 - k) * r.s); }
+    if (touched) for (const q of S.ties) {
+      if (q.src !== touched) continue;
+      const st = POOL.TIES[q.kind] || ["#FFFFFF", "none"], dx = q.b.x - q.a.x, dy = q.b.y - q.a.y, d = Math.hypot(dx, dy) || 1;
+      const ra = (q.a.cr || q.a.r || 0) * 0.9, rb = (q.b.cr || q.b.r || 0) * 0.9; if (d < ra + rb + 6) continue;
+      line(q.a.x + dx / d * ra, q.a.y + dy / d * ra, q.b.x - dx / d * rb, q.b.y - dy / d * rb, st[0], st[1], 0.85, 1.6);
+    }
+    S.bubbles.forEach(u => { let e = G.free.bub[cnt.bub]; if (!e) e = G.free.bub[cnt.bub] = poolEl("circle", { opacity: .92 }, G.bub); cnt.bub++;
+      e.setAttribute("cx", f1(u.x)); e.setAttribute("cy", f1(u.y)); e.setAttribute("r", f1(u.r)); e.setAttribute("fill", u.col ? poolMix("#F3D27A", u.col, 0.6) : "#F3D27A"); e.style.display = ""; });
+    G.trail.setAttribute("points", poolSt.K.nar && poolSt.K.nar.on ? S.trail.map(p => p[0] + "," + p[1]).join(" ") : "");
+    for (const k of ["T", "M", "O", "F"]) (G.free.ell[k] || []).forEach((e, i) => { if (i >= use[k]) e.style.display = "none"; });
+    for (const k of ["ring", "line", "glow", "bub"]) G.free[k].forEach((e, i) => { if (i >= cnt[k]) e.style.display = "none"; });
+  }
+  function poolTick(now) {
+    poolSt.raf = 0; if (!squaresOpen() || !poolMode()) return;
+    const dt = poolSt.last ? Math.min(0.04, (now - poolSt.last) / 1000) : 0;
+    if (!poolSt.last || now - poolSt.last >= 1000 / POOL.FPS - 2) { poolSt.last = now; if (dt) poolStep(dt); poolDraw(); }
+    poolSt.raf = requestAnimationFrame(poolTick);
+  }
+  function poolGo() { if (!poolMode() || poolSt.raf) return; if (poolStill()) { poolDraw(); return; } poolSt.last = 0; poolSt.raf = requestAnimationFrame(poolTick); }
+  function poolStop() { if (poolSt.raf) cancelAnimationFrame(poolSt.raf); poolSt.raf = 0; poolCancel(); }
+  function poolPt(e) { const r = poolSt.svg.getBoundingClientRect(), s = POOL.W / (r.width || POOL.W); return [(e.clientX - r.left) * s, (e.clientY - r.top) * s]; }
+  function poolHit(x, y) {
+    let best = null, bd = 1e9;
+    for (const b of poolSt.bodies) { const ghost = !b.on; if (ghost && !(b.zero || (b.hid && SQ.revealing))) continue;
+      const rr = ghost ? Math.max(18, (b.lastR || 14) * 0.7 + 8) : Math.max(22, b.cr * 1.25 + 6), d = Math.hypot(b.x - x, b.y - y);
+      if (d < rr && d - rr < bd) { bd = d - rr; best = b; } }
+    return best;
+  }
+  function poolDown(e) {
+    if (e.button > 0) return; poolCancel();
+    const [x, y] = poolPt(e), b = poolHit(x, y); if (!b) return;
+    try { poolSt.el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+    const nd = b.nd; poolSt.touch = b; poolSt.touchUntil = performance.now() + POOL.TIE_MS;
+    sqSay(nd.name + " · " + (sqHid.has(nd.key) ? SQUARES.HIDDEN_TAG : sqF(nd) === 0 ? SQUARES.OFF : sqPct(sqShare(nd))));
+    poolSt.press = { b, key: b.key, x0: e.clientX, y0: e.clientY, ox: b.x - x, oy: b.y - y, t0: performance.now(), lt: performance.now(), vx: 0, vy: 0, moved: false, held: false, iv: 0,
+      tm: b.on ? setTimeout(() => { const p = poolSt.press; if (!p || p.moved) return; p.held = true; sqShrink(p.key);
+        p.iv = setInterval(() => { if (!poolSt.press || poolSt.press.moved || !sqShrink(p.key)) { clearInterval(p.iv); p.iv = 0; } }, SQUARES.HOLD_STEP_MS); }, SQUARES.HOLD_MS) : 0 };
+  }
+  function poolMove(e) {
+    const p = poolSt.press; if (!p) return;
+    if (!p.moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > SQUARES.MOVE) { if (p.held || !p.b.on) { poolCancel(); return; } p.moved = true; clearTimeout(p.tm); }
+    if (!p.moved) return;
+    const [x, y] = poolPt(e), now = performance.now(), s = Math.max(8, now - p.lt) / 1000, b = p.b, nx = x + p.ox, ny = y + p.oy;
+    p.vx = (nx - b.x) / s * 0.5 + p.vx * 0.5; p.vy = (ny - b.y) / s * 0.5 + p.vy * 0.5;
+    b.vx = p.vx; b.vy = p.vy; b.x = nx; b.y = ny; p.lt = now; poolSt.touchUntil = now + POOL.TIE_MS;
+    if (poolStill()) poolDraw();
+  }
+  function poolUp(e) {
+    const p = poolSt.press; if (!p) return; poolCancel();
+    const b = p.b, nd = b.nd, W = POOL.W, H = poolSt.H;
+    if (p.moved) {
+      const [x, y] = poolPt(e), o = POOL.OUT, out = x < -o || x > W + o || y < -o || y > H + o, sp = Math.hypot(p.vx, p.vy);
+      b.hx = b.x; b.hy = b.y; b.tx = b.x;
+      if (out) { poolHide(b); return; }
+      if (sp > POOL.THROW && !poolStill()) { b.vx = p.vx; b.vy = p.vy; b.thrown = poolSt.t + 0.8; return; }
+      const k = Math.min(1, 170 / (sp || 1)); b.vx = p.vx * k; b.vy = p.vy * k; return;
+    }
+    if (p.held) return;
+    if (sqHid.has(p.key)) { sqShowKey(p.key); sqLater(); buzz(SQUARES.HAPTIC_BACK); sqPlace(null); return; }   // a dashed one: back in the pool
+    const now = performance.now(), L = SQ.last;
+    if (L.key === p.key && now - L.t < SQUARES.DOUBLE_MS) { sqSetF(nd, L.prev); SQ.last = { key: "", t: 0, prev: 1, x: 0, y: 0 }; sqOpenInside(nd); return; }
+    SQ.last = { key: p.key, t: now, prev: sqF(nd), x: e.clientX, y: e.clientY }; sqGrow(nd);
+    sqSay(nd.name + " · " + sqPct(sqShare(nd)));
+  }
+  function poolCancel() { const p = poolSt.press; if (!p) return; clearTimeout(p.tm); clearInterval(p.iv); poolSt.press = null; }
+  function poolHide(b) {                                        // thrown out of the glass: hidden, as a square flicked off the board
+    b.thrown = 0; b.vx = 0; b.vy = 0; b.x = Math.max(20, Math.min(POOL.W - 20, b.x)); b.y = Math.max(20, Math.min(poolSt.H - 20, b.y));
+    buzz(SQUARES.HAPTIC_HIDE); sqHideKey(b.key); sqLater(); sqPlace(null); sqSay(b.nd.name + " · " + SQUARES.HIDDEN_TAG);
+  }
+  function poolState() { return { on: poolMode(), level: poolSt.level ? poolSt.level.key : null, H: poolSt.H, t: poolSt.t, running: !!poolSt.raf,
+    drops: poolSt.bodies.map(b => ({ key: b.key, kind: b.kind, fam: b.fam, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.R * 10) / 10, target: Math.round(b.tR * 10) / 10, share: b.share, hidden: b.hid, off: b.zero })),
+    bubbles: poolSt.bubbles.length }; }
   function sqEnter() {                                        // into the feed the squares drew
     if (!squaresOpen() || SQ.el.classList.contains("sq-going")) return;
     sq.seen = true; sqSave(); buzz(SQUARES.HAPTIC_ENTER);
@@ -12114,11 +12573,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     e.stopImmediatePropagation();
     if (!(onBtn && (e.key === "Enter" || e.key === " "))) e.preventDefault();
   }, true);
-  function sqState() { return { gate: sq.gate, start: sq.start, zero: sq.zero, lay: sq.lay, seen: sq.seen, f: Object.assign({}, sq.f), hid: [...sqHid], t: JSON.parse(JSON.stringify(sq.t)), ts: Object.assign({}, sq.ts), th: Object.assign({}, sq.th), at: SQ.cur ? SQ.cur.key : null, open: squaresOpen(), revealing: SQ.revealing }; }
+  function sqState() { return { pool: poolState(), gate: sq.gate, start: sq.start, zero: sq.zero, lay: sq.lay, seen: sq.seen, f: Object.assign({}, sq.f), hid: [...sqHid], t: JSON.parse(JSON.stringify(sq.t)), ts: Object.assign({}, sq.ts), th: Object.assign({}, sq.th), at: SQ.cur ? SQ.cur.key : null, open: squaresOpen(), revealing: SQ.revealing }; }
   function sqShareOf(key) { const nd = SQ.byKey.get(key); if (!nd) return null; sqCount(playlistBase(true)); return sqShare(nd); }
   function sqSet(key, v) { const nd = SQ.byKey.get(key); if (!nd) return false; sqSetF(nd, v); sqSave(); if (squaresOpen()) sqPlace(null); return true; }
   function sqSetHidden(key, on) { if (!SQ.byKey.has(key)) return false; if (on) sqHideKey(key); else sqShowKey(key); sqSave(); if (squaresOpen()) sqPlace(null); return true; }
-  function sqSetLayout(v) { if (!["squares", "rows", "mixed"].includes(v)) return sq.lay; sq.lay = v; sqSave(); if (squaresOpen()) sqPlace(null); return sq.lay; }
+  function sqSetLayout(v) { if (!["squares", "rows", "mixed", "pool"].includes(v)) return sq.lay; sq.lay = v; sqSave(); if (squaresOpen()) sqPlace(null); return sq.lay; }
   function sqHomeOf(id) { const i = ENTRY_INDEX.get(id); return i === undefined ? [] : sqHomes(ENTRIES[i]).map(nd => nd.key); }
   function sqUpHook() { sqUp(); }
   function sqTimeOf(key) { return { hold: sqHold(key), back: sqBack(key), changed: sq.ts[key] || null, hidden: sq.th[key] || null }; }
