@@ -2,7 +2,7 @@
 
 Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 
-684 blocks, 547 of them packed, 17560 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
+684 blocks, 547 of them packed, 17563 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
 
 | # | line | id | tag | kind | stored | source | opens with |
 | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
@@ -255,7 +255,7 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 247 | 2904 | `lk-style` | style | packed | 2230 | 6204 | LEERIANA-KEYS + CINEMA |
 | 248 | 2905 | `lk-lexicon` | script | packed, lazy (application/json) | 176224 | 360234 |  |
 | 249 | 2906 | `lk-cinema` | script | packed | 120703 | 279016 | LEERIANA-CINEMA: a cinematic text-motion engine. Any range of text (a word up to a paragraph) is lifted glyph  |
-| 250 | 2907 | `lk-keys` | script | packed | 51735 | 153772 | LEERIANA-KEYS: a keyboard native to Leeriana's writing page. Row 1 suggests words from what you are writing (a |
+| 250 | 2907 | `lk-keys` | script | packed | 54339 | 161718 | LEERIANA-KEYS: a keyboard native to Leeriana's writing page. Row 1 suggests words from what you are writing (a |
 | 251 | 2911 | `gwp-words` | script | packed | 7600 | 17568 | ! * Genoba word weight / personality (word-weight.js) * ------------------------------------------------------ |
 | 252 | 2913 | `gwp-style` | style | packed | 645 | 3680 | GENIO-WORDPOP-PATCH css: words on the Ring Reader wheel. CSS transforms only. |
 | 253 | 2914 | `gwp-script` | script | packed | 6206 | 13944 | GENIO-WORDPOP-PATCH: Ring Reader words pop toward the reader and sway, with personalities. CSS transforms only |

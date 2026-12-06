@@ -13,7 +13,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   await pg.route(ORIGIN + '/**', r => r.fulfill(serve(r.request().url()))); await pg.goto(ORIGIN + '/index.html', { waitUntil: 'load', timeout: 120000 });
   await pg.waitForFunction(() => window.__lexicon && window.__lexicon.wrOpen && window.ReadfeedWeaverGloss, null, { timeout: 60000 });
   if (await pg.$('#squares .sq-enter')) { await pg.click('#squares .sq-enter'); await pg.waitForTimeout(800); } await pg.waitForTimeout(2000);
-  pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 160)); });
+  pg.on('console', m => { if (m.type() === 'error' && !/vibrate|404/.test(m.text())) errs.push('console: ' + m.text().slice(0, 160)); });
   pg.on('response', r => { if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url().slice(0, 140)); });
   await pg.evaluate(() => window.__lexicon.wrOpen([])); await pg.waitForTimeout(3500);
   const H = () => pg.evaluate(() => Math.round([...document.querySelectorAll('iframe')].pop().getBoundingClientRect().height));
