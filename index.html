@@ -6837,8 +6837,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const W = window.ReadfeedWeaver; if (!WRITE.WEAVE || !W) return false;
     if (m.close) { if (wr.weave.on && W.isOpen()) W.close(); return true; }
     if (!wr.open) return false; const H = innerHeight, h = m.full ? 0 : Math.round(m.h > 0 && m.h < H ? m.h : H * WRITE.WEAVE_DOCK);
+    if (m.reader && W.isOpen() && W.reading && W.reading()) { W.close(); return true; }   /* round 222: the keys' Reader tool, a second tap closes it */
     try { alStop(); } catch (err) { /* nothing reading aloud */ }
-    W.open({ history: false, mode: m.mode || "words", dock: h, seed: m.seed ? { text: String(m.seed), ref: null } : null });
+    W.open({ history: false, mode: m.mode || "words", dock: m.reader && !m.full ? Math.round(H * (typeof MINIREAD !== "undefined" ? MINIREAD.HEIGHT : 0.62)) : h, seed: m.seed ? { text: String(m.seed), ref: null } : null, reader: m.reader ? true : undefined });
     wr.weave = { on: true, h: W.docked() || H, mode: m.mode || "words" }; wrPost({ type: "weaver-open", h: wr.weave.h, mode: wr.weave.mode }); return true;
   }
   addEventListener("weaver:close", () => { if (wr.weave.on) { wr.weave.on = false; wrPost({ type: "weaver-closed" }); } });
@@ -121632,7 +121633,7 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
   window.addEventListener('leeriana:guard', function (e) { var d = e.detail || {}; if (d.type === 'full') post({ type: 'full', space: d.space }); else if (d.type === 'thaw') post({ type: 'thaw', n: d.n, shown: d.shown, what: d.what, why: d.why, thaws: d.thaws }); });
   function check() { var E = window.__rfSeen || {}, G = window.LeerianaGuard443, r; try { r = G && G.check ? G.check() : { failedToCheck: 'this Leeriana carries no guard', showing: [], frozen: [] }; } catch (x) { r = { failedToCheck: String(x && x.message || x).slice(0, 90), showing: [], frozen: [] }; }
     r.downs = E.downs || 0; r.clicks = E.clicks || 0; r.errs = E.errs || 0; r.lastErr = E.last || ''; r.files = E.files || 0; r.file = E.file || ''; if (!('doc' in r)) r.doc = !!cur(); return r; }
-  function weaver(o) { o = o || {}; post({ type: 'weaver', mode: o.mode || 'words', seed: o.seed || '', h: o.h || 0, full: !!o.full, close: !!o.close }); }
+  function weaver(o) { o = o || {}; post({ type: 'weaver', mode: o.mode || 'words', seed: o.seed || '', h: o.h || 0, full: !!o.full, close: !!o.close, reader: !!o.reader }); }
   function typeAt(it) {                                      /* typed at the cursor, or over a selection, through the keyboard's own typing; a line from a book keeps where it came from */
     var W = window.LeerianaWeaver443, win = W && W.target ? W.target() : window, t = it && it.text ? String(it.text).replace(/\s+/g, ' ').trim() : ''; if (!t) return 0;
     if (win !== window || !(it.uid || it.src)) { if (W && W.typeAt) return W.typeAt(win, t) ? 1 : 0; }
@@ -121713,6 +121714,121 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
     get watch() { return (window.LeerianaGuard443 || {}).watch; }, get breath() { return (window.LeerianaGuard443 || {}).breath; }, thaw: function (why) { var G = window.LeerianaGuard443; return G && G.thaw ? G.thaw(why) : 0; },   /* the guard's own, under the names Readfeed 121 gave them */
     by: 'Readfeed 69 · Lil ol Ax · the page check: Readfeed 121 · the Weaver on the keys: Readfeed 122' };
   if (document.readyState === 'complete') setTimeout(ready, 60); else window.addEventListener('load', function () { setTimeout(ready, 60); });
+})();
+/* ── v0.514 · the keyboard's tool bar is yours to arrange (“Place the button so it's on the tool bar and make it so I can hold down to reorder the tools on the tool bar like moving
+   apps and add or remove tools from the tool bar for the keyboard”). The row of tools above the Leeriana keys (#lk-moves: ⌄ ⌃ 🎤 ⌘ ⇣ Word ▾ ＋ Gather, the motions, 🎬, ⚙ …) is drawn anew by the keys
+   each time something changes; this layer reads the row after every drawing and puts it in your order, without the tools you took off.
+     · HOLD a tool for HOLD_MS (not the ⌘ or ⇣, which have holds of their own): the tools wiggle and the same finger can carry the held one along the row; the row slides at its edges.
+       Let go to drop it where it is. In this arranging mode a tap does nothing but: ✕ at a tool's corner takes it off the bar, ＋ opens the tools that are off it (tap one to put it back),
+       ✓ ends it. ⚙ cannot be taken off. “Back as it was” in the ＋ list undoes everything.
+     · Two tools are new here: 📖 Reader (the Weaver's mini reader alone, over the lower part of the page: the book's text and the line, none of the glyph keys; it is on the bar) and
+       🧶 Weaver (the whole Weaver on its rows; it starts off the bar, in the ＋ list).
+   Kept in localStorage leeriana.toolbar.v1 as { order: [acts], hidden: [acts] }. Off: CFG.TOOLBAR.ON = false. ── */
+(function () {
+  'use strict';
+  var CFG = { ON: true, KEY: 'leeriana.toolbar.v1', HOLD_MS: 550, SLOP: 9, EDGE: 44, SCROLL: 9, BADGE: 20, NEVER_OFF: ['set', 'x:rdone', 'x:radd'], OWN_HOLD: ['x:cc', 'x:wf'],
+    EXTRA: [{ act: 'x:reader', label: '📖', aria: 'Reader: the mini reader, with your line', after: 'x:cc', off: false }, { act: 'x:weaver', label: '🧶', aria: 'Weaver: the rows from the books', after: 'x:reader', off: true }],
+    T: { done: '✓', add: '＋', back: 'Back as it was', none: 'Every tool is on the bar', tray: 'Tools off the bar', on: 'Arrange the tools: drag to move, ✕ to take off, ＋ to bring back, ✓ when done.' } };
+  window.LeerianaToolbar = { cfg: CFG };
+  if (!CFG.ON) return;
+  var S = { order: [], hidden: null }, row = null, mo = null, busy = false, edit = false, drag = null, press = null, tray = null, auto = 0;
+  try { var j = JSON.parse(localStorage.getItem(CFG.KEY) || 'null'); if (j && typeof j === 'object') { S.order = Array.isArray(j.order) ? j.order.filter(function (x) { return typeof x === 'string'; }) : []; S.hidden = Array.isArray(j.hidden) ? j.hidden.filter(function (x) { return typeof x === 'string'; }) : null; } } catch (e) {}
+  function save() { try { localStorage.setItem(CFG.KEY, JSON.stringify({ order: S.order, hidden: S.hidden || [] })); } catch (e) {} }
+  function hidden() { if (S.hidden) return S.hidden; return CFG.EXTRA.filter(function (x) { return x.off; }).map(function (x) { return x.act; }); }
+  function offSet() { var h = hidden(), o = {}; h.forEach(function (a) { o[a] = 1; }); return o; }
+  function hap(ms) { try { if (window.ScrollioBridge && window.ScrollioBridge.haptic) window.ScrollioBridge.haptic('heavy'); else if (navigator.vibrate) navigator.vibrate(ms || 18); } catch (e) {} }
+  function tools() { return [].filter.call(row.children, function (c) { return c.dataset && c.dataset.act && !c.classList.contains('lkt-ctl'); }); }
+  function shown() { return tools().filter(function (c) { return !c.classList.contains('lkt-off'); }); }
+  function mk(label, cls, act, aria) { var c = document.createElement('div'); c.className = 'lk-chip ' + cls; c.dataset.act = act; c.setAttribute('role', 'button'); c.setAttribute('aria-label', aria || label); c.appendChild(document.createTextNode(label)); return c; }
+
+  /* the row, after each drawing: the extra tools in, the order, the ones off, the arranging adornments */
+  function adorn() {
+    if (!row || busy) return; busy = true;
+    try {
+      var have = {}; tools().forEach(function (c) { have[c.dataset.act] = c; });
+      CFG.EXTRA.forEach(function (x) { if (have[x.act]) return; var c = mk(x.label, 'unit lkx-pin lkt-extra', x.act, x.aria), at = have[x.after]; if (at) at.after(c); else { var set = have.set; if (set) row.insertBefore(c, set); else row.appendChild(c); } have[x.act] = c; });
+      var O = S.order, idx = {}; O.forEach(function (a, i) { idx[a] = i; });
+      if (O.length) { var cs = tools(), prev = -1, run = 0, rk = cs.map(function (c, i) { var a = c.dataset.act; if (a in idx) { prev = idx[a]; run = 0; return { c: c, r: prev, i: i }; } return { c: c, r: prev + 0.0001 * (++run), i: i }; });
+        rk.sort(function (a, b) { return a.r - b.r || a.i - b.i; }); var ctl = [].filter.call(row.children, function (c) { return c.classList.contains('lkt-ctl'); }); rk.forEach(function (x) { row.appendChild(x.c); }); ctl.forEach(function (c) { row.appendChild(c); }); }
+      var off = offSet(); tools().forEach(function (c) { c.classList.toggle('lkt-off', !!off[c.dataset.act] && CFG.NEVER_OFF.indexOf(c.dataset.act) < 0); });
+      row.classList.toggle('lkt-edit', edit); row.parentNode && row.parentNode.classList.toggle('lkt-editing', edit);
+      var old = [].slice.call(row.querySelectorAll('.lkt-ctl')); old.forEach(function (c) { c.remove(); });
+      if (edit) { var d = mk(CFG.T.done, 'unit lkt-ctl lkt-done', 'x:rdone', 'Done arranging'); row.insertBefore(d, row.firstChild); row.appendChild(mk(CFG.T.add, 'unit lkt-ctl lkt-add', 'x:radd', 'Tools you can put on the bar'));
+        shown().forEach(function (c) { var nv = CFG.NEVER_OFF.indexOf(c.dataset.act) >= 0; c.classList.toggle('lkt-fixed', nv); }); }
+      if (drag && !drag.chip.isConnected) { var n = have[drag.act]; if (n) { drag.chip = n; n.classList.add('lkt-lift'); } else endDrag(false); }
+    } finally { busy = false; if (mo) mo.takeRecords(); }
+  }
+  function remember() { S.order = tools().map(function (c) { return c.dataset.act; }); save(); }
+
+  /* hit tests (in arranging mode the chips take no pointer events: the row takes them all) */
+  function chipAt(x, y) { var cs = [].filter.call(row.children, function (c) { return c.dataset && c.dataset.act && !c.classList.contains('lkt-off'); }), best = null;
+    cs.forEach(function (c) { var r = c.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6) best = c; }); return best; }
+  function lift(c, e) { var r = c.getBoundingClientRect(); drag = { chip: c, act: c.dataset.act, id: e.pointerId, grab: e.clientX - (r.left + r.width / 2), x: e.clientX, moved: false }; c.classList.add('lkt-lift'); try { row.setPointerCapture(e.pointerId); } catch (x) {} startAuto(); place(); }
+  function place() { if (!drag) return; var c = drag.chip; c.style.transform = 'none'; var b = c.getBoundingClientRect(), want = drag.x - drag.grab, mid = b.left + b.width / 2;
+    c.style.transform = 'translateX(' + (want - mid) + 'px) scale(1.08)';
+    var others = shown().filter(function (o) { return o !== c; }), before = null; for (var i = 0; i < others.length; i++) { var r = others[i].getBoundingClientRect(); if (want < r.left + r.width / 2) { before = others[i]; break; } }
+    var cur = c.nextElementSibling; while (cur && (cur.classList.contains('lkt-off'))) cur = cur.nextElementSibling;
+    var addc = row.querySelector('.lkt-add'), tgt = before || addc;
+    if (tgt && cur !== tgt && c !== tgt) { busy = true; row.insertBefore(c, tgt); busy = false; if (mo) mo.takeRecords(); c.style.transform = 'none'; var b2 = c.getBoundingClientRect(); c.style.transform = 'translateX(' + (want - (b2.left + b2.width / 2)) + 'px) scale(1.08)'; drag.moved = true; hap(6); } }
+  function startAuto() { clearInterval(auto); auto = setInterval(function () { if (!drag) return; var r = row.getBoundingClientRect(); if (drag.x > r.right - CFG.EDGE) row.scrollLeft += CFG.SCROLL; else if (drag.x < r.left + CFG.EDGE) row.scrollLeft -= CFG.SCROLL; else return; place(); }, 16); }
+  function endDrag(keep) { clearInterval(auto); if (!drag) return; var c = drag.chip, moved = drag.moved; try { row.releasePointerCapture(drag.id); } catch (e) {} c.classList.remove('lkt-lift'); c.style.transform = ''; drag = null; if (keep && moved) { remember(); hap(10); } }
+
+  /* the ＋ list: what is off the bar */
+  function closeTray() { if (tray) { tray.remove(); tray = null; } }
+  function openTray() { closeTray(); var off = tools().filter(function (c) { return c.classList.contains('lkt-off'); }); tray = document.createElement('div'); tray.id = 'lkt-tray'; tray.setAttribute('role', 'dialog'); tray.setAttribute('aria-label', CFG.T.tray);
+    var h = document.createElement('div'); h.className = 'lkt-th'; h.textContent = CFG.T.tray; tray.appendChild(h); var box = document.createElement('div'); box.className = 'lkt-tb'; tray.appendChild(box);
+    if (!off.length) { var n = document.createElement('div'); n.className = 'lkt-none'; n.textContent = CFG.T.none; box.appendChild(n); }
+    off.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'lkt-pill'; b.dataset.act = c.dataset.act; b.textContent = (c.textContent || c.dataset.act).trim() + (c.getAttribute('aria-label') && c.getAttribute('aria-label') !== c.textContent ? '  ' + c.getAttribute('aria-label') : ''); box.appendChild(b); });
+    var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'lkt-pill lkt-reset'; rb.textContent = CFG.T.back; tray.appendChild(rb);
+    tray.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; hap(8);
+      if (b.classList.contains('lkt-reset')) { S.order = []; S.hidden = null; save(); closeTray(); adorn(); return; }
+      var a = b.dataset.act; S.hidden = hidden().filter(function (x) { return x !== a; }); var c = tools().filter(function (x) { return x.dataset.act === a; })[0]; if (c) { busy = true; row.insertBefore(c, row.querySelector('.lkt-add')); busy = false; } remember(); save(); closeTray(); adorn(); if (c && c.scrollIntoView) try { c.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (x) {} });
+    document.body.appendChild(tray); var r = row.getBoundingClientRect(); tray.style.bottom = Math.max(8, innerHeight - r.top + 6) + 'px'; }
+  function takeOff(c) { var a = c.dataset.act; if (CFG.NEVER_OFF.indexOf(a) >= 0) return; S.hidden = hidden().concat([a]); remember(); save(); hap(8); adorn(); }
+
+  function setEdit(on) { edit = !!on; if (!edit) { endDrag(false); closeTray(); } adorn(); if (on) { hap(16); try { var t = document.getElementById('lk-toast') || null; } catch (e) {} } }
+
+  /* hold → arrange; in arranging, the row takes the pointer */
+  function wire() {
+    row.addEventListener('pointerdown', function (e) {
+      if (!edit) { var c = e.target.closest && e.target.closest('.lk-chip'); if (!c || !c.dataset.act || CFG.OWN_HOLD.indexOf(c.dataset.act) >= 0) return; clearTimeout(press && press.t); var id = e.pointerId;
+        press = { id: id, x: e.clientX, y: e.clientY, chip: c, t: setTimeout(function () { if (!press || press.id !== id) return; var p = press; press = null; try { row.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, bubbles: true })); } catch (x) {} setEdit(true);
+          var cc = tools().filter(function (z) { return z.dataset.act === p.chip.dataset.act; })[0]; if (cc && !cc.classList.contains('lkt-off')) lift(cc, { pointerId: id, clientX: p.x }); }, CFG.HOLD_MS) }; return; }
+      e.preventDefault(); e.stopPropagation(); closeTray(); var c2 = chipAt(e.clientX, e.clientY); if (!c2) { drag = null; row._rx = { x: e.clientX, sl: row.scrollLeft, id: e.pointerId, c: null }; return; }
+      var r = c2.getBoundingClientRect();
+      if (c2.classList.contains('lkt-ctl')) { row._rx = { ctl: c2, id: e.pointerId }; return; }
+      if (e.clientX - r.left < CFG.BADGE && e.clientY - r.top < CFG.BADGE + 6 && CFG.NEVER_OFF.indexOf(c2.dataset.act) < 0) { row._rx = { off: c2, id: e.pointerId }; return; }
+      row._rx = { id: e.pointerId }; lift(c2, e); }, true);
+    row.addEventListener('pointermove', function (e) {
+      if (press && press.id === e.pointerId && (Math.abs(e.clientX - press.x) > CFG.SLOP || Math.abs(e.clientY - press.y) > CFG.SLOP)) { clearTimeout(press.t); press = null; }
+      if (edit) { if (drag && drag.id === e.pointerId) { e.preventDefault(); drag.x = e.clientX; place(); e.stopPropagation(); } else if (row._rx && row._rx.x != null && row._rx.id === e.pointerId) { row.scrollLeft = row._rx.sl - (e.clientX - row._rx.x); e.stopPropagation(); } } }, true);
+    var up = function (e) { if (press && press.id === e.pointerId) { clearTimeout(press.t); press = null; }
+      if (!edit) return; var rx = row._rx; row._rx = null;
+      if (drag && drag.id === e.pointerId) { endDrag(true); e.stopPropagation(); return; }
+      if (rx && rx.ctl) { if (rx.ctl.classList.contains('lkt-done')) setEdit(false); else if (rx.ctl.classList.contains('lkt-add')) { if (tray) closeTray(); else openTray(); } e.stopPropagation(); return; }
+      if (rx && rx.off) { takeOff(rx.off); e.stopPropagation(); } };
+    row.addEventListener('pointerup', up, true); row.addEventListener('pointercancel', function (e) { if (press && press.id === e.pointerId) { clearTimeout(press.t); press = null; } if (edit && drag) endDrag(true); }, true);
+    document.addEventListener('pointerdown', function (e) { if (tray && !tray.contains(e.target) && !(row.contains(e.target))) closeTray(); }, true);
+    mo = new MutationObserver(function () { if (!busy) adorn(); }); mo.observe(row, { childList: true });
+    adorn();
+  }
+  function css() { if (document.getElementById('lkt-css')) return; var s = document.createElement('style'); s.id = 'lkt-css';
+    s.textContent = '.lk-moves .lk-chip.lkt-off{display:none!important}' +
+      '.lk-moves.lkt-edit{touch-action:none;overflow-x:auto}.lk-moves.lkt-edit .lk-chip{pointer-events:none;position:relative;animation:lktw .22s ease-in-out infinite alternate;transform-origin:50% 60%}' +
+      '.lk-moves.lkt-edit .lk-chip:nth-child(even){animation-delay:-.11s;animation-direction:alternate-reverse}' +
+      '.lk-moves.lkt-edit .lk-chip.lkt-lift{animation:none;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.45);transition:none}.lk-moves.lkt-edit .lk-chip.lkt-fixed:not(.lkt-ctl)::after{display:none}' +
+      '.lk-moves.lkt-edit .lk-chip:not(.lkt-ctl):not(.lkt-fixed)::after{content:"✕";position:absolute;left:-5px;top:-6px;width:17px;height:17px;border-radius:9px;background:#b3402a;color:#fff;font:700 10px/17px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)}' +
+      '.lk-moves .lk-chip.lkt-ctl{animation:none!important;pointer-events:none}.lk-moves .lkt-done{background:var(--lx-gold,#e6c66b)!important;color:var(--lx-dark,#102822)!important;font-weight:800}' +
+      '@keyframes lktw{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}' +
+      '#lkt-tray{position:fixed;left:8px;right:8px;z-index:2147483000;max-height:46vh;overflow:auto;padding:10px 12px;border-radius:14px;background:var(--lx-chip,#0e231f);color:var(--lx-text,#e6c66b);border:1px solid var(--lx-gold,#e6c66b);box-shadow:0 10px 30px rgba(0,0,0,.5);font:600 13px system-ui,sans-serif}' +
+      '#lkt-tray .lkt-th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:8px}#lkt-tray .lkt-tb{display:flex;flex-wrap:wrap;gap:8px}' +
+      '#lkt-tray .lkt-pill{padding:8px 12px;border-radius:999px;border:1px solid var(--lx-gold,#e6c66b);background:transparent;color:inherit;font:inherit}#lkt-tray .lkt-reset{margin-top:10px;opacity:.85}#lkt-tray .lkt-none{opacity:.7}';
+    document.head.appendChild(s); }
+  function hook() { var K = window.__lkx; if (!K || K.__lkt) return !!(K && K.__lkt); var o = K.pin; K.pin = function (n, ch) { if (n === 'reader' || n === 'weaver') { hap(12); var R = window.LeerianaReadfeed; try { if (R && R.weaver) R.weaver(n === 'reader' ? { reader: true, mode: 'words' } : { mode: 'words' }); } catch (e) {} return; } return o ? o.apply(this, arguments) : undefined; }; K.__lkt = 1; return true; }
+  var n = 0, tm = setInterval(function () { row = row || document.getElementById('lk-moves'); if (row && !row.__lkt) { row.__lkt = 1; css(); wire(); }
+    hook(); if ((row && row.__lkt && window.__lkx && window.__lkx.__lkt) || ++n > 240) clearInterval(tm); }, 250);
+  window.LeerianaToolbar.state = function () { return { edit: edit, order: S.order.slice(), hidden: hidden().slice(), shown: row ? shown().map(function (c) { return c.dataset.act; }) : [], all: row ? tools().map(function (c) { return c.dataset.act; }) : [] }; };
+  window.LeerianaToolbar.edit = setEdit;
 })();
 <\/script>
 </script>

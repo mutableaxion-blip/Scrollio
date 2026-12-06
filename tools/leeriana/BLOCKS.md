@@ -2,7 +2,7 @@
 
 Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 
-684 blocks, 547 of them packed, 17541 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
+684 blocks, 547 of them packed, 17557 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
 
 | # | line | id | tag | kind | stored | source | opens with |
 | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
@@ -689,4 +689,4 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 681 | 4743 | `lr-v497` | script | packed | 656 | 989 |  |
 | 682 | 4744 | `lr-v498` | script | plain | 979 | 979 |  |
 | 683 | 4745 | `lr-v499` | script | plain | 1324 | 1324 |  |
-| 684 | 4746 | `lr-readfeed-bridge` | script | plain | 23101 | 23101 | Readfeed · the door between Readfeed and this writing page (quotes and remix). Only inside Readfeed's frame. I |
+| 684 | 4746 | `lr-readfeed-bridge` | script | plain | 39627 | 39627 | Readfeed · the door between Readfeed and this writing page (quotes and remix). Only inside Readfeed's frame. I |
