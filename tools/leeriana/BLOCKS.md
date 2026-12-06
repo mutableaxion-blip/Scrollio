@@ -2,7 +2,7 @@
 
 Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 
-684 blocks, 547 of them packed, 17532 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
+684 blocks, 547 of them packed, 17534 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
 
 | # | line | id | tag | kind | stored | source | opens with |
 | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
@@ -479,7 +479,7 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 471 | 4365 | `lr-v316` | script | packed | 431 | 590 |  |
 | 472 | 4368 | `lr-v317` | script | packed | 568 | 813 |  |
 | 473 | 4371 | `lr-v318` | script | packed | 461 | 643 |  |
-| 474 | 4374 | `lr-log319-src` | script | packed, lazy (text/plain) | 366150 | 1280660 |  |
+| 474 | 4374 | `lr-log319-src` | script | packed, lazy (text/plain) | 368035 | 1285688 |  |
 | 475 | 4375 | `lr-log319` | script | packed | 2536 | 5717 | v0.319 · the option orb, after the Lens · 💬 in the Lens's dock (brings the Lens's book and your place in it). |
 | 476 | 4376 | `lr-v319` | script | packed | 645 | 875 |  |
 | 477 | 4378 | `lr-v320` | script | packed | 621 | 886 |  |

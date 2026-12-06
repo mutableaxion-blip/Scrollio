@@ -367,6 +367,19 @@ must stand in the name, the title or the author, and one at least in the name; b
 book at the character's first speech (`ReadfeedOpenVoice(key, name)`), every speech of theirs is underlined, and a bar under the
 title steps from speech to speech. `node tools/library-sort/characters-test.js` checks it in the browser.
 
+**Round 233: the library for a Claude voice of Scroll Strips.** Readfeed hands its library to the voices as tools
+(`window.ReadfeedLibrary = { tools, note, call }`, Anthropic tool format): `search_passages` (the Echo's index, part of the
+library), `books_with_words` (the where index: which books hold all the given words), `find_in_book`, `read_book` (each spoken
+sentence with its voice from the layer), `list_books`, `book_contents`, `find_character`, `book_speakers`,
+`character_speeches`, `define_word`, `open_book` (the reader over the writing page, at a sentence or at a character's first
+speech). Every answer is JSON, cut at 7,000 characters with a note saying so; errors come back as `{"error": ...}` for the
+voice to read. Scroll Strips (v6.15, block `lr-log319-src`) finds the library through its parent frames and, for a voice of
+kind `anthropic`, sends the tools with each ask, answers the lookups the voice makes, and asks again until the voice replies
+in words; after `libRounds` turns of lookups (6) the next ask carries `tool_choice: none`. What the voice wrote before a
+lookup is not kept in the reply. The strip shows "📚 looking in the library…" meanwhile, and the reply's page lists what was
+looked up. The setting is ⚙ → Voices → 📖 What they can see → "Readfeed's library". `library-voice-test.js` runs all of it
+against a stand-in service on the test machine (27 checks); no key and no text leaves the machine in the test.
+
 Layer v3 (`works/library-speakers.units.gzt`): the head lists the read books in `read`. One line for each voice:
 `book, name, sentences, the sure ones, sort, how`. `how` is `told`, `quoted`, empty, or `base` for the voice that tells.
 A gap in a sentence list may carry `~n`: that sentence and the n after it. Books not yet read keep their rule-made lines.
