@@ -1,5 +1,6 @@
 // v0.515: the keys' suggestion line: it never ends (the pieces stand in copies and the slide is put back by whole turns), and a hold on a phrase, clause or sentence lifts it whole
-// into the Wayfinder's cross (v0.516: the piece in the middle; broader above, narrower below, more alike right, contrast left; a tap or a flick goes there); ＋ Insert sets it down. Needs Playwright.
+// into the Wayfinder's own column (v0.517: text and nothing else over the page itself, the lit piece in the middle, scrolled under the held finger and snapping;
+// ‹ contrast and more alike › step along it, the ↑ ↓ switch takes the whole column one size broader or narrower, ＋ Insert sets the lit one down, ⌂ origin returns to the piece held).
 //   node tools/leeriana/lift-test.js
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), ORIGIN = 'https://scrollio.test', OUT = process.env.OUT || require('os').tmpdir();
@@ -24,25 +25,33 @@ let fails = 0; const ok = (n, c, m) => { if (!c) fails++; console.log((c ? 'PASS
   const cb = await lf.evaluate(() => { const c = document.querySelector('#lk-sugg .lk-uchip:not(.lk-dup)'); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await pg.mouse.move(fo.x + cb.x, fo.y + cb.y); await pg.mouse.down(); await pg.waitForTimeout(800);
   await pg.waitForTimeout(2500);
-  const cells = () => lf.evaluate(() => { const o = {}; document.querySelectorAll('#lk-lift .wc').forEach(e => { const k = e.className.split(' ')[1]; o[k] = (e.querySelector('span') || e).textContent.trim(); }); return o; });
-  const L = await lf.evaluate(() => ({ lift: window.LeerianaKeys.sug.lift(), strip: !!document.getElementById('lk-lift'), lifted: !!document.querySelector('#lk-sugg .lk-lifted'), n: document.querySelectorAll('#lk-lift .wc').length }));
-  const C0 = await cells();
-  ok('2 a hold lifts the piece into the Wayfinder\'s cross: the piece in the middle, four sides round it', L.lift && L.strip && L.lifted && L.n === 5 && C0.mid.length > 20, { mid: C0.mid.slice(0, 50) });
-  ok('3 the sides are found: broader above, narrower below, more alike and contrast across', C0.up !== '—' && C0.down !== '—' && C0.right !== '—' && C0.left !== '—' && C0.right !== C0.mid && C0.left !== C0.right, C0);
-  await pg.mouse.move(fo.x + cb.x + 70, fo.y + cb.y, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(3500);
-  const C1 = await cells();
-  ok('4 the held finger flicked right goes to the more alike piece, which is now in the middle', C1.mid === C0.right && C1.mid !== C0.mid, { was: C0.mid.slice(0, 40), now: C1.mid.slice(0, 40) });
-  ok('4b the cross stays after the finger lifts and the sides are found again', await lf.evaluate(() => !!document.getElementById('lk-lift')) && !!C1.right, C1.right);
-  const tap = await lf.evaluate(() => { const r = document.querySelector('#lk-lift .wc.up').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  await pg.mouse.click(fo.x + tap.x, fo.y + tap.y); await pg.waitForTimeout(3500);
-  const C2 = await cells();
-  ok('4c a tap on the broader side goes up a size', C2.mid === C1.up && C2.mid.length > C1.mid.length, { was: C1.mid.length, now: C2.mid.length });
-  await lf.evaluate(() => document.querySelector('#lk-lift .org').click()); await pg.waitForTimeout(3500);
-  const C3 = await cells(); ok('4d ⌂ origin goes back to the piece held', C3.mid === C0.mid, C3.mid.slice(0, 40));
+  const wf = () => lf.evaluate(() => window.LeerianaKeys.sug.wf());
+  const L = await lf.evaluate(() => ({ lift: window.LeerianaKeys.sug.lift(), strip: !!document.getElementById('lk-lift'), lifted: !!document.querySelector('#lk-sugg .lk-lifted'), rows: document.querySelectorAll('#lk-lift .wp').length, labels: [...document.querySelectorAll('#lk-lift .ax')].map(e => e.textContent.trim()) }));
+  const W0 = await wf();
+  ok('2 a hold lifts the piece into a column of pieces, the held one lit in the middle', L.lift && L.strip && L.lifted && L.rows === W0.n && W0.n >= 4 && W0.idx === 0 && W0.lit.length > 20, { n: W0.n, lit: W0.lit.slice(0, 50) });
+  ok('2b every row shows its text and nothing else', await lf.evaluate(() => [...document.querySelectorAll('#lk-lift .wp')].every(e => !e.children.length && e.textContent.trim().length > 3)), L.labels);
+  const mid = await lf.evaluate(() => { const l = document.querySelector('#lk-lift .wl').getBoundingClientRect(), e = document.querySelector('#lk-lift .wp.lit').getBoundingClientRect(); return Math.abs((l.top + l.height / 2) - (e.top + e.height / 2)); });
+  ok('2c the lit row sits in the middle of the column', mid < 24, { off: Math.round(mid) });
+  await pg.mouse.move(fo.x + cb.x, fo.y + cb.y - 150, { steps: 10 }); await pg.mouse.up(); await pg.waitForTimeout(1200);
+  const W1 = await wf();
+  ok('3 the held finger dragged up scrolls the column: a piece further down is lit', W1.idx > W0.idx && W1.lit !== W0.lit, { idx: W1.idx, lit: W1.lit.slice(0, 40) });
+  ok('3b the column holds the pieces of this size, the seed first and contrast last', W1.unit === 'clause' && W1.rows[0] === W0.lit, W1.rows.length);
+  await lf.evaluate(() => document.querySelector('#lk-lift .ax.r').click()); await pg.waitForTimeout(900);
+  const W2 = await wf();
+  ok('4 more alike › steps one back up the column', W2.idx === W1.idx - 1, { was: W1.idx, now: W2.idx });
+  await lf.evaluate(() => document.querySelector('#lk-lift .ax.l').click()); await pg.waitForTimeout(900);
+  ok('4b ‹ contrast steps one down it', (await wf()).idx === W1.idx, W1.idx);
+  await lf.evaluate(() => document.querySelector('#lk-lift .sw .up').click()); await pg.waitForTimeout(4000);
+  const W3 = await wf();
+  const avg = r => r.reduce((t, x) => t + x.length, 0) / Math.max(1, r.length);
+  ok('4c the ↑ switch takes the whole column one size broader', W3.unit === 'sentence' && W3.idx === 0 && W3.n > 1 && W3.lit !== W1.lit && avg(W3.rows) > avg(W1.rows), { was: W1.unit, now: W3.unit, n: W3.n, avg: [Math.round(avg(W1.rows)), Math.round(avg(W3.rows))] });
+  await lf.evaluate(() => document.querySelector('#lk-lift .org').click()); await pg.waitForTimeout(4000);
+  const W4 = await wf();
+  ok('4d ⌂ origin goes back to the piece held, at its own size', W4.unit === 'clause' && W4.lit === W0.lit, W4.lit.slice(0, 40));
   const ins = await lf.evaluate(() => { const r = document.querySelector('#lk-lift .go2').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await pg.mouse.click(fo.x + ins.x, fo.y + ins.y); await pg.waitForTimeout(500);
   const I = await lf.evaluate(() => ({ gone: !document.getElementById('lk-lift'), text: document.getElementById('note-content').textContent }));
-  ok('5 ＋ Insert sets the middle piece down at the cursor', I.gone && I.text.length > 40 && I.text.indexOf(C0.mid.slice(0, 20)) >= 0, I.text.slice(0, 80));
+  ok('5 ＋ Insert sets the lit piece down at the cursor', I.gone && I.text.length > 40 && I.text.indexOf(W0.lit.slice(0, 20)) >= 0, I.text.slice(0, 80));
   const W = await lf.evaluate(async () => { const r = document.getElementById('lk-sugg'), L = window.LeerianaKeys.sug.loop(); r.scrollLeft = r.scrollWidth; await new Promise(z => setTimeout(z, 450)); const a = r.scrollLeft; r.scrollLeft = 0; await new Promise(z => setTimeout(z, 450)); const b = r.scrollLeft; return { home: L.home, P: L.P, a, b, max: r.scrollWidth - r.clientWidth }; });
   ok('6 slid to either end, it is put back inside (no end to reach)', W.a > 30 && W.a < W.max - 30 && W.b > 30 && W.b < W.max - 30, W);
   ok('7 no errors', errs.length === 0, errs);
