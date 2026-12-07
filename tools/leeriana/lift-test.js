@@ -1,6 +1,6 @@
 // v0.515: the keys' suggestion line: it never ends (the pieces stand in copies and the slide is put back by whole turns), and a hold on a phrase, clause or sentence lifts it whole
-// into the Wayfinder's own column (v0.517: text and nothing else over the page itself, the lit piece in the middle, scrolled under the held finger and snapping;
-// ‹ contrast and more alike › step along it, the ↑ ↓ switch takes the whole column one size broader or narrower, ＋ Insert sets the lit one down, ⌂ origin returns to the piece held).
+// into the Wayfinder's own column (v0.518: text and nothing else over the page itself, the lit piece in the middle, scrolled under the held finger and snapping;
+// ‹ › walk the kinds of that size as the library sorts them (library-kinds.units.gzt), the ↑ ↓ switch moves one size broader or narrower, ＋ Insert sets the lit one down).
 //   node tools/leeriana/lift-test.js
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), ORIGIN = 'https://scrollio.test', OUT = process.env.OUT || require('os').tmpdir();
@@ -36,15 +36,17 @@ let fails = 0; const ok = (n, c, m) => { if (!c) fails++; console.log((c ? 'PASS
   const W1 = await wf();
   ok('3 the held finger dragged up scrolls the column: a piece further down is lit', W1.idx > W0.idx && W1.lit !== W0.lit, { idx: W1.idx, lit: W1.lit.slice(0, 40) });
   ok('3b the column holds the pieces of this size, the seed first and contrast last', W1.unit === 'clause' && W1.rows[0] === W0.lit, W1.rows.length);
-  await lf.evaluate(() => document.querySelector('#lk-lift .ax.r').click()); await pg.waitForTimeout(900);
+  ok('3c the sides name the kinds of this size, as the library sorts them', W1.kinds > 4 && W1.ki === 0 && W1.kindName === 'Alike', { kinds: W1.kinds, name: W1.kindName });
+  await lf.evaluate(() => document.querySelector('#lk-lift .ax.r').click()); await pg.waitForTimeout(5000);
   const W2 = await wf();
-  ok('4 more alike › steps one back up the column', W2.idx === W1.idx - 1, { was: W1.idx, now: W2.idx });
-  await lf.evaluate(() => document.querySelector('#lk-lift .ax.l').click()); await pg.waitForTimeout(900);
-  ok('4b ‹ contrast steps one down it', (await wf()).idx === W1.idx, W1.idx);
-  await lf.evaluate(() => document.querySelector('#lk-lift .sw .up').click()); await pg.waitForTimeout(4000);
+  ok('4 the kind after › fills the column with that kind alone', W2.ki === 1 && /^(CL|SF|PH|W)\./.test(W2.kind) && W2.n > 1 && W2.lit !== W1.lit, { kind: W2.kind, name: W2.kindName, n: W2.n, lit: W2.lit.slice(0, 40) });
+  await lf.evaluate(() => document.querySelector('#lk-lift .ax.l').click()); await pg.waitForTimeout(5000);
+  const W2b = await wf();
+  ok('4b ‹ the kind before goes back to the pieces alike', W2b.ki === 0 && !W2b.kind, { ki: W2b.ki, name: W2b.kindName });
+  await lf.evaluate(() => document.querySelector('#lk-lift .sw .up').click()); await pg.waitForTimeout(5000);
   const W3 = await wf();
   const avg = r => r.reduce((t, x) => t + x.length, 0) / Math.max(1, r.length);
-  ok('4c the ↑ switch takes the whole column one size broader', W3.unit === 'sentence' && W3.idx === 0 && W3.n > 1 && W3.lit !== W1.lit && avg(W3.rows) > avg(W1.rows), { was: W1.unit, now: W3.unit, n: W3.n, avg: [Math.round(avg(W1.rows)), Math.round(avg(W3.rows))] });
+  ok('4c the ↑ switch takes the whole column one size broader, back at Alike', W3.unit === 'sentence' && W3.idx === 0 && W3.ki === 0 && W3.n > 1 && avg(W3.rows) > avg(W1.rows), { was: W1.unit, now: W3.unit, n: W3.n, avg: [Math.round(avg(W1.rows)), Math.round(avg(W3.rows))] });
   await lf.evaluate(() => document.querySelector('#lk-lift .org').click()); await pg.waitForTimeout(4000);
   const W4 = await wf();
   ok('4d ⌂ origin goes back to the piece held, at its own size', W4.unit === 'clause' && W4.lit === W0.lit, W4.lit.slice(0, 40));
