@@ -1,5 +1,6 @@
 // round 224: the blob pool as a menu of the library's own sorts (ReadfeedBlobs, one pool for every place that asks for it),
-// and the Weaver mini reader's ◉, which opens it and walks the sort picked through the book in hand (Weaver 0.51).
+// the Weaver mini reader's ◉, which opens it and walks the sort picked through the book in hand (Weaver 0.51),
+// and the keys' unit switch, which opens the same pool a keyboard high and holds the suggestion line to the sort picked (v0.519).
 //   node tools/leeriana/pool-test.js
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), ORIGIN = 'https://scrollio.test', OUT = process.env.OUT || require('os').tmpdir();
@@ -13,7 +14,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
 (async () => {
   const b0 = await chromium.launch(), ctx = await b0.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 1, hasTouch: true }), pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e.message).slice(0, 300)));
   await pg.route(ORIGIN + '/**', r => r.fulfill(serve(r.request().url()))); await pg.goto(ORIGIN + '/index.html', { waitUntil: 'load', timeout: 120000 });
-  await pg.waitForFunction(() => window.ReadfeedBlobs && window.ReadfeedWeaverKinds && window.ReadfeedWeaver, null, { timeout: 60000 });
+  await pg.waitForFunction(() => window.ReadfeedBlobs && window.ReadfeedWeaverKinds && window.ReadfeedWeaver && window.__lexicon && window.__lexicon.wrOpen, null, { timeout: 60000 });
   if (await pg.$('#squares .sq-enter')) { await pg.click('#squares .sq-enter'); await pg.waitForTimeout(800); } await pg.waitForTimeout(1500);
   const pool = () => pg.evaluate(() => window.ReadfeedBlobs.state());
   const pick = k => pg.evaluate(x => window.ReadfeedBlobs.pick(x), k);
@@ -61,7 +62,33 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   ok('6 › steps to the next piece of that kind, the book following', K2 && K2.k === 1 && lit2 && lit2 !== lit1, { a: lit1, b: lit2 });
   await F.evaluate(() => window.WeaverDock.kindsClear()); await sleep(900);
   ok('7 ✕ lets the kind go and the ◉ comes back', (await F.evaluate(() => window.WeaverDock.kindsState())) === null && (await F.evaluate(() => !!document.querySelector('.wf-rk'))));
-  await pg.screenshot({ path: path.join(OUT, 'pool.png') });
-  ok('8 no errors', errs.filter(e => !/vibrate/i.test(e)).length === 0, errs);
+  await pg.screenshot({ path: path.join(OUT, 'pool-reader.png') });
+  await pg.evaluate(() => window.ReadfeedWeaver.close()); await sleep(1500);
+
+  /* 9 · the keys' unit switch: the same pool, a keyboard high, and the line held to the sort picked */
+  await pg.evaluate(() => window.__lexicon.wrOpen([])); let lf = null;
+  for (let i = 0; i < 120; i++) { const fe = await pg.$('#write iframe'); lf = fe ? await fe.contentFrame() : null; if (lf && await lf.evaluate(() => !!(window.LeerianaKeys && document.getElementById('note-content'))).catch(() => false)) break; await sleep(200); }
+  await sleep(2500);
+  await lf.evaluate(() => { const K = window.LeerianaKeys; K.setMode('keys', true); K.sug.set('clause'); const n = document.getElementById('note-content'); n.focus(); document.execCommand('insertText', false, 'The creature was '); });
+  await sleep(7000);
+  const A0 = await lf.evaluate(() => { const x = window.LeerianaKeys.sug.state(); return { unit: x.unit, kind: x.kind, n: x.n, first: (x.items[0] || {}).text || '' }; });
+  ok('9 the line stands at a size, held to no sort', A0.unit === 'clause' && !A0.kind && A0.n > 0, A0);
+  const fo = await pg.evaluate(() => { const r = document.querySelector('#write iframe').getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  const cb = await lf.evaluate(() => { const c = document.getElementById('lk-sunit'), r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, label: c.textContent }; });
+  await pg.mouse.click(fo.x + cb.x, fo.y + cb.y); await sleep(2500);
+  const PK = await pool();
+  ok('9b a tap on the switch opens the same pool, at the line’s own size', PK.open && PK.crumb.join('') === 'Clauses', PK.crumb);
+  const kh = await pg.evaluate(() => { const e = document.querySelector('#rf-pool .bb-box'); return e ? Math.round(e.getBoundingClientRect().height) : 0; });
+  ok('9c it stands about a keyboard high, not the whole screen', kh > 200 && kh < Math.round(900 * 0.5), { h: kh });
+  await pg.screenshot({ path: path.join(OUT, 'pool-keys.png') });
+  now = await pool(); while (now.open) { await pick(now.drops[0].key); await sleep(900); now = await pool(); }
+  await sleep(11000);
+  const A1 = await lf.evaluate(() => { const x = window.LeerianaKeys.sug.state(); return { unit: x.unit, kind: x.kind, name: x.kindName, note: x.note, n: x.n, first: (x.items[0] || {}).text || '' }; });
+  ok('10 the line is held to the sort picked, and the books answer with it', A1.unit === 'clause' && /^CL\./.test(A1.kind) && A1.n > 0 && A1.first !== A0.first, A1);
+  ok('10b the switch names the sort it is held to', (await lf.evaluate(() => document.getElementById('lk-sunit').textContent)).indexOf(A1.name) === 0, await lf.evaluate(() => document.getElementById('lk-sunit').textContent));
+  await lf.evaluate(() => window.LeerianaKeys.sug.set(null)); await sleep(6000);
+  const A2 = await lf.evaluate(() => { const x = window.LeerianaKeys.sug.state(); return { unit: x.unit, kind: x.kind }; });
+  ok('10c walked on by hand, the sort is let go', A2.unit === 'sentence' && !A2.kind, A2);
+  ok('11 no errors', errs.filter(e => !/vibrate/i.test(e)).length === 0, errs);
   await b0.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
