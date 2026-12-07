@@ -116870,6 +116870,262 @@ b3c6ICdhY3RzJyB9LCBhbmNob3I6IGFuY2hvciB8fCAnJyB9LCBMKTsgfSwgZmVlZEZpbHRlcjogZnVu
   window.ReadfeedWeaver = { open: open, close: function () { close(); }, unload: unload, isOpen: function () { return isOpen; }, exportNow: exportNow, send: send, mode: setMode, docked: function () { return isOpen ? dockH : 0; }, reading: function () { return !!(isOpen && opts.reader); }, look: setLook, lookNow: function () { return look; }, DOCK: DOCK, version: '0.47' };
 })();
 </script>
+<script id="rf-blobs">
+/* ===== round 224 · the blob menu (Jordan, 2026-12-07: "enable the same home screen with blobs in mini reader as a menu that you can sort
+   the different sorts of texts in all semantic units" · "Add an identical blob menu as the mini reader for the tool bar unit switch about
+   the size of the keyboard" · "The blobs shall pull from the corpus").
+
+   The home screen's lava pool, made a menu over the library's own sorts. A pool of drops stands over whatever is on the screen; each drop
+   is one sort of text — a size (Words · Phrases · Clauses · Sentences), then a family of that size (Nouns, Verbs, Statements, Questions …),
+   then a kind, then a subkind — and a drop's size is its share of the corpus, as the kinds layer counted it (library-kinds.units.gzt, over
+   1,198 books). A tap on a drop goes into it; a drop with nothing under it is the choice; ✓ takes what is open; ‹ goes back.
+
+   It is one pool, used from three places, so the mini reader's menu and the keys' are the same thing:
+     window.ReadfeedBlobs.open(q)  → Promise of the pick, or null if it was let go
+     a frame may ask for it:  postMessage({ cs: 1, type: 'blobs', id, q }, '*')  → { re: 1, type: 'blobs', id, r }
+   q: { unit: 's'|'c'|'p'|'w' (where to start; none starts at the sizes), code (a kind to open at), box: 'keys'|'reader'|'full'
+        (how much of the screen it takes; 'keys' is about a keyboard's height at the foot), h (its height in px, over box), title }
+   r: { code, label, unit, what, fam, level, wide, rule, n, say } — the sort chosen — or null.                                             */
+'use strict';
+(function () {
+  var B = {
+    W: 384, FPS: 40, FILL: 0.34, MIN_R: 15, MAX_F: 0.3, CURVE: 0.34, NAME_R: 24, GOO: 8, PAD: 10, BOX: { keys: 0.42, reader: 0.56, full: 0.8 },
+    T: { sizes: 'The library, by size', back: '‹', use: '✓ Use', close: '✕', none: 'The library’s kinds are not on this device.',
+         wait: 'Reading the library’s kinds…', hint: 'A drop is a sort of text · its size follows its share of the books · tap to go in',
+         pick: 'tap a drop to choose it', units: { w: 'Words', p: 'Phrases', c: 'Clauses', s: 'Sentences' } },
+    /* the four sizes keep the home pool's own colours; a family takes one of the warm or cool runs by where it stands */
+    UNIT: { w: '#F3D27A', p: '#FF8F5A', c: '#C9A6FF', s: '#7FB6FF' },
+    RUN: ['#FF6B3D', '#F2A33A', '#F5C451', '#C93A24', '#FFE08A', '#FF8F5A', '#E99A3C', '#C9C24A', '#F7B267', '#E8774A',
+          '#FFB3C1', '#C9822F', '#E0A030', '#FF4F6D', '#7FB6FF', '#5C7CFA', '#4A3A9A', '#B07CFF', '#C9A6FF', '#E07CC8',
+          '#8E6CFF', '#9AD0E6', '#6E5BD8', '#F3D27A', '#B8A898']
+  };
+  var NS = 'http://www.w3.org/2000/svg', S = null, tree = null, treeP = null;
+  function el(tag, at, p) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (p) p.appendChild(e); return e; }
+  function rnd(seed) { var s = (seed >>> 0) || 7; return function () { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; }
+  function hash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* ---------- the library's own sorts ---------- */
+  function load() {
+    if (tree) return Promise.resolve(tree);
+    if (treeP) return treeP;
+    var ask = window.ReadfeedWeaverKinds;
+    if (!ask) return Promise.resolve(null);
+    treeP = Promise.resolve(ask({})).then(function (r) {
+      if (!r || r.error || !r.systems || !r.systems.length) { treeP = null; return null; }
+      tree = { systems: r.systems, units: r.units || {}, books: r.books || 0 }; treeP = null; return tree;
+    }, function () { treeP = null; return null; });
+    return treeP;
+  }
+  /* a level is a list of drops: { key, label, n, say, node, kids } */
+  function levelOf(T, path) {
+    if (!T) return null;
+    if (!path.length) return { title: B.T.sizes, crumb: [], node: null, drops: T.systems.map(function (S0) {
+      return { key: S0.unit, label: S0.label, hint: S0.tip || '', n: (T.units || {})[S0.unit] || 0, node: { sys: true, unit: S0.unit, code: S0.code, label: S0.label }, kids: 1 }; }) };
+    var sys = T.systems.filter(function (x) { return x.unit === path[0]; })[0]; if (!sys) return null;
+    if (path.length === 1) return { title: sys.label, crumb: [sys.label], node: { sys: true, unit: sys.unit, code: sys.code, label: sys.label },
+      drops: (sys.families || []).map(function (f) {
+        var n = (f.kinds || []).filter(function (k) { return k.level === 2; }).reduce(function (t, k) { return t + (k.n || 0); }, 0);
+        return { key: f.code, label: f.label, hint: f.hint || '', say: f.say || '', n: n, node: { fam: true, code: f.code, unit: f.unit, what: f.what, label: f.label, say: f.say || '' }, kids: (f.kinds || []).length }; }) };
+    var fam = null; (sys.families || []).forEach(function (f) { if (f.code === path[1]) fam = f; }); if (!fam) return null;
+    var all = fam.kinds || [];
+    if (path.length === 2) return { title: fam.label, crumb: [sys.label, fam.label], node: { fam: true, code: fam.code, unit: fam.unit, what: fam.what, label: fam.label, say: fam.say || '' },
+      drops: all.filter(function (k) { return k.level === 2; }).map(function (k) { return drop(k, all); }) };
+    var kind = null; all.forEach(function (k) { if (k.code === path[2]) kind = k; }); if (!kind) return null;
+    return { title: kind.label, crumb: [sys.label, fam.label, kind.label], node: kind,
+      drops: all.filter(function (k) { return k.up === kind.code; }).map(function (k) { return drop(k, all); }) };
+  }
+  function drop(k, all) { return { key: k.code, label: k.label, hint: '', say: k.say || '', n: k.n || 0, node: k,
+    kids: all.filter(function (x) { return x.up === k.code; }).length }; }
+
+  /* ---------- the pool ---------- */
+  function build() {
+    var root = document.createElement('div'); root.id = 'rf-blobs'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'The library by sort');
+    root.innerHTML = '<div class="bb-veil"></div><div class="bb-box"><div class="bb-head">' +
+      '<button type="button" class="bb-b bb-back" aria-label="Back">' + B.T.back + '</button>' +
+      '<span class="bb-crumb"></span><span class="bb-n"></span>' +
+      '<button type="button" class="bb-b bb-use"></button><button type="button" class="bb-b bb-x" aria-label="Close">' + B.T.close + '</button></div>' +
+      '<div class="bb-pool"></div><div class="bb-foot"></div></div>';
+    document.body.appendChild(root);
+    var svg = el('svg', { class: 'bb-svg', preserveAspectRatio: 'none' }, null), pool = root.querySelector('.bb-pool'); pool.appendChild(svg);
+    var defs = el('defs', {}, svg), stop = function (g, o, c, a) { el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g); };
+    var g = el('linearGradient', { id: 'bb-liquid', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stop(g, 0, '#150A24', 1); stop(g, .55, '#2B1035', 1); stop(g, 1, '#5C1E1A', 1);
+    g = el('radialGradient', { id: 'bb-heat', cx: .5, cy: 1, r: .6 }, defs); stop(g, 0, '#FF7A2E', .55); stop(g, 1, '#FF7A2E', 0);
+    g = el('radialGradient', { id: 'bb-light', cx: .5, cy: 0, r: .55 }, defs); stop(g, 0, '#FFE9B8', .28); stop(g, 1, '#FFE9B8', 0);
+    g = el('linearGradient', { id: 'bb-glass', x1: 0, y1: 0, x2: 1, y2: 0 }, defs); stop(g, 0, '#fff', .1); stop(g, .12, '#fff', 0); stop(g, .88, '#fff', 0); stop(g, 1, '#fff', .06);
+    var f = el('filter', { id: 'bb-goo', x: '-12%', y: '-12%', width: '124%', height: '124%', 'color-interpolation-filters': 'sRGB' }, defs);
+    el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: B.GOO, result: 'b' }, f);
+    el('feColorMatrix', { in: 'b', mode: 'matrix', values: '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10' }, f);
+    var G = { bg: el('g', {}, svg), goo: el('g', { filter: 'url(#bb-goo)' }, svg), ring: el('g', { fill: 'none' }, svg), text: el('g', {}, svg) };
+    ['bb-liquid', 'bb-heat', 'bb-light'].forEach(function (id) { el('rect', { class: 'bb-fill', x: 0, y: 0, width: B.W, height: 480, fill: 'url(#' + id + ')' }, G.bg); });
+    G.glass = el('rect', { class: 'bb-fill', x: 0, y: 0, width: B.W, height: 480, fill: 'url(#bb-glass)' }, svg);
+    return { root: root, svg: svg, G: G, pool: pool, crumb: root.querySelector('.bb-crumb'), nEl: root.querySelector('.bb-n'),
+      foot: root.querySelector('.bb-foot'), back: root.querySelector('.bb-back'), use: root.querySelector('.bb-use') };
+  }
+  function css() {
+    if (document.getElementById('rf-blobs-css')) return;
+    var s = document.createElement('style'); s.id = 'rf-blobs-css';
+    s.textContent = '#rf-blobs{position:fixed;inset:0;z-index:2147483100;display:flex;flex-direction:column;justify-content:flex-end;font-family:system-ui,-apple-system,sans-serif}' +
+      '#rf-blobs .bb-veil{position:absolute;inset:0;background:rgba(10,6,14,.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}' +
+      '#rf-blobs .bb-box{position:relative;margin:0 8px 8px;display:flex;flex-direction:column;min-height:0;border-radius:22px;overflow:hidden;background:#150A24;box-shadow:0 18px 40px -22px rgba(60,20,10,.7),inset 0 0 0 1px rgba(255,220,170,.14);animation:bbup .18s ease-out}' +
+      '@keyframes bbup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
+      '#rf-blobs .bb-head{display:flex;align-items:center;gap:6px;padding:7px 8px;color:#F6E3C6;font-size:12px;background:rgba(0,0,0,.22)}' +
+      '#rf-blobs .bb-crumb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;letter-spacing:.04em}' +
+      '#rf-blobs .bb-n{opacity:.55;font-size:11px;white-space:nowrap}' +
+      '#rf-blobs .bb-b{min-height:28px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,220,170,.35);background:rgba(255,220,170,.08);color:#FFE9C8;font:700 12px system-ui,sans-serif}' +
+      '#rf-blobs .bb-b[disabled]{opacity:.3}#rf-blobs .bb-use{background:#F5C451;border-color:#F5C451;color:#2A1030}' +
+      '#rf-blobs .bb-pool{position:relative;flex:1;min-height:0;touch-action:none;cursor:pointer}' +
+      '#rf-blobs .bb-svg{display:block;width:100%;height:100%}' +
+      '#rf-blobs .bb-foot{padding:6px 10px 9px;color:#F6E3C6;opacity:.6;font-size:10.5px;text-align:center;line-height:1.35}' +
+      '#rf-blobs .bb-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#F6E3C6;opacity:.7;font-size:12px;text-align:center;padding:16px}';
+    document.head.appendChild(s);
+  }
+
+  function layout() {                                        /* the drops placed and sized by their share of the books */
+    var L = S.level, W = B.W, H = S.H, ds = L ? L.drops.slice() : [];
+    ds = ds.filter(function (d) { return d.n > 0; }).concat(ds.filter(function (d) { return !d.n; }));
+    var tot = ds.reduce(function (t, d) { return t + Math.max(d.n, 1); }, 0) || 1;
+    var sum = ds.reduce(function (t, d) { return t + Math.pow(Math.max(d.n, 1) / tot, B.CURVE * 2); }, 0) || 1;
+    var K = Math.sqrt(B.FILL * W * H / Math.PI / sum);
+    var r0 = rnd(hash((L && L.crumb.join('/')) || 'root') || 11), cols = Math.ceil(Math.sqrt(ds.length * W / Math.max(1, H))) || 1;
+    S.famCol = famColour();
+    S.bodies = ds.map(function (d, i) {
+      var share = Math.max(d.n, 1) / tot, r = Math.max(B.MIN_R, Math.min(Math.min(W, H) * B.MAX_F, K * Math.pow(share, B.CURVE)));
+      var rows = Math.ceil(ds.length / cols), cx = ((i % cols) + 0.5) / cols * W, cy = (Math.floor(i / cols) + 0.5) / rows * H;
+      return { d: d, r: r, tR: r, x: cx + (r0() - 0.5) * W * 0.12, y: cy + (r0() - 0.5) * H * 0.12, vx: 0, vy: 0, ph: r0() * 6.28, col: colour(d, i), lit: 0 };
+    });
+    for (var p = 0; p < 160; p++) relax();
+  }
+  function colour(d, i) {
+    if (B.UNIT[d.key] && d.node && d.node.sys) return B.UNIT[d.key];        /* the four sizes keep the home pool's own colours */
+    if (d.node && d.node.fam) return B.RUN[i % B.RUN.length];               /* a family: its own hue */
+    var base = S && S.famCol ? S.famCol : B.UNIT[(d.node && d.node.unit) || ''] || B.RUN[0];
+    return shade(base, i);                                                   /* a kind: a shade of its family's */
+  }
+  function shade(hex, i) { var m = /^#(..)(..)(..)$/.exec(hex); if (!m) return hex; var k = (i % 5 - 2) * 0.12;
+    var c = [1, 2, 3].map(function (j) { var v = parseInt(m[j], 16); v = Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); return ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); });
+    return '#' + c.join(''); }
+  function famColour() {                                     /* the hue of the family now open, so its kinds are shades of it */
+    if (!S || S.path.length < 2 || !tree) return null;
+    var sys = tree.systems.filter(function (x) { return x.unit === S.path[0]; })[0]; if (!sys) return null;
+    var i = (sys.families || []).map(function (f) { return f.code; }).indexOf(S.path[1]);
+    return i < 0 ? null : B.RUN[i % B.RUN.length];
+  }
+  function relax() {                                         /* the drops push apart and stay in the glass */
+    var Bd = S.bodies, W = B.W, H = S.H, P = B.PAD;
+    for (var i = 0; i < Bd.length; i++) { var a = Bd[i];
+      for (var j = i + 1; j < Bd.length; j++) { var b = Bd[j], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy) || 0.01,
+          want = a.r + b.r + 5 + (a.r < B.NAME_R || b.r < B.NAME_R ? 26 : 0);   /* a drop too small for its name keeps room under it */
+        if (dd < want) { var push = (want - dd) / 2 / dd; a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; } }
+      a.x = Math.max(a.r + P, Math.min(W - a.r - P, a.x)); a.y = Math.max(a.r + P, Math.min(H - a.r - P, a.y)); }
+  }
+  function draw() {
+    var G = S.G, t = S.t, Bd = S.bodies;
+    while (G.goo.firstChild) G.goo.removeChild(G.goo.firstChild);
+    while (G.text.firstChild) G.text.removeChild(G.text.firstChild);
+    while (G.ring.firstChild) G.ring.removeChild(G.ring.firstChild);
+    Bd.forEach(function (b) {
+      var sw = 1 + 0.035 * Math.sin(t * 0.0016 + b.ph), r = b.r * sw * (1 + b.lit * 0.07);
+      el('ellipse', { cx: b.x, cy: b.y + Math.sin(t * 0.0011 + b.ph) * 2.2, rx: r, ry: r * 0.94, fill: b.col, 'fill-opacity': b.d.n ? 0.95 : 0.4 }, G.goo);
+    });
+    Bd.forEach(function (b) {
+      if (b.lit) el('ellipse', { cx: b.x, cy: b.y, rx: b.r + 4, ry: b.r * 0.94 + 4, stroke: '#FFF3DC', 'stroke-opacity': 0.75, 'stroke-width': 2 }, G.ring);
+      label(G.text, b);
+    });
+  }
+  function wrap(text, per) { var out = [], line = '';
+    String(text).split(/\s+/).forEach(function (w) { if (!line) line = w; else if ((line + ' ' + w).length <= per) line += ' ' + w; else { out.push(line); line = w; } });
+    if (line) out.push(line); return out; }
+  function label(G, b) {                                     /* the name inside the drop where it fits, under it where it does not */
+    var size = Math.max(8.5, Math.min(15, b.r * 0.40)), per = Math.max(4, Math.floor(b.r * 1.6 / (size * 0.58))), lines = wrap(b.d.label, per);
+    var fits = b.r >= B.NAME_R && lines.length <= 3 && lines.every(function (l) { return l.length <= per; });
+    if (fits) {
+      var y0 = b.y - (lines.length - 1) * size * 0.56;
+      lines.forEach(function (ln, i) { var tx = el('text', { x: b.x, y: y0 + i * size * 1.1, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+        'font-size': size, 'font-weight': 700, 'font-family': 'system-ui,sans-serif', fill: '#1A0C16', 'fill-opacity': b.d.n ? 0.85 : 0.5 }, G); tx.textContent = ln; });
+      if (b.r > 30 && b.d.n) { var nt = el('text', { x: b.x, y: y0 + lines.length * size * 1.1, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+        'font-size': Math.max(7, size * 0.6), 'font-family': 'system-ui,sans-serif', fill: '#1A0C16', 'fill-opacity': 0.5 }, G); nt.textContent = num(b.d.n); }
+      return;
+    }
+    var s2 = 9.5, out = wrap(b.d.label + (b.d.n ? ' · ' + num(b.d.n) : ''), 18).slice(0, 2), y1 = b.y + b.r + 9;
+    if (y1 + out.length * s2 * 1.15 > S.H - 2) y1 = b.y - b.r - 9 - (out.length - 1) * s2 * 1.15;
+    out.forEach(function (ln, i) { var tx = el('text', { x: b.x, y: y1 + i * s2 * 1.15, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      'font-size': s2, 'font-weight': 700, 'font-family': 'system-ui,sans-serif', fill: '#FFEBCB', 'fill-opacity': b.d.n ? 0.9 : 0.5,
+      stroke: '#150A24', 'stroke-width': 2.6, 'stroke-opacity': 0.75, 'paint-order': 'stroke' }, G); tx.textContent = ln; });
+  }
+  function num(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n); }
+  function tick() { if (!S) return; S.t = performance.now(); draw(); S.raf = requestAnimationFrame(tick); }
+
+  function size() {
+    var box = S.q.box || 'full', share = B.BOX[box] || B.BOX.full;
+    var h = S.q.h ? +S.q.h : Math.round(innerHeight * share);
+    h = Math.max(190, Math.min(innerHeight - 24, h));
+    S.root.querySelector('.bb-box').style.height = h + 'px';
+    var pr = S.pool.getBoundingClientRect(); S.H = Math.max(120, Math.round(B.W * (pr.height || h * 0.7) / (pr.width || B.W)));
+    S.svg.setAttribute('viewBox', '0 0 ' + B.W + ' ' + S.H);
+    [].forEach.call(S.svg.querySelectorAll('.bb-fill'), function (r) { r.setAttribute('height', S.H); });
+  }
+  function paint() {
+    var L = S.level; S.crumb.textContent = L ? (L.crumb.length ? L.crumb.join(' › ') : L.title) : '';
+    S.nEl.textContent = L && L.node && L.node.n ? num(L.node.n) : (L && !L.crumb.length && tree ? (tree.books || 0) + ' books' : '');
+    S.back.disabled = !S.path.length; S.use.textContent = B.T.use; S.use.disabled = !(L && L.node && !L.node.sys);
+    S.foot.textContent = L && L.drops.length ? ((L.node && L.node.say) || B.T.hint) : B.T.pick;
+    size(); layout(); draw();
+  }
+  function go(key) {
+    var L = S.level; if (!L) return; var d = null; L.drops.forEach(function (x) { if (x.key === key) d = x; });
+    if (!d) return; buzz(10);
+    if (!d.kids) { close(d.node); return; }
+    S.path = S.path.concat([key]); var nx = levelOf(tree, S.path);
+    if (!nx || !nx.drops.length) { S.path = S.path.slice(0, -1); close(d.node); return; }
+    S.level = nx; paint();
+  }
+  function back() { if (!S.path.length) return; buzz(8); S.path = S.path.slice(0, -1); S.level = levelOf(tree, S.path); paint(); }
+  function hit(e) {
+    var r = S.svg.getBoundingClientRect(), x = (e.clientX - r.left) * B.W / (r.width || B.W), y = (e.clientY - r.top) * S.H / (r.height || S.H), best = null, bd = 1e9;
+    S.bodies.forEach(function (b) { var d = Math.hypot(b.x - x, b.y - y) - b.r; if (d < bd) { bd = d; best = b; } });
+    return bd <= 6 ? best : null;
+  }
+  function close(pick) {
+    if (!S) return; var done = S.done; cancelAnimationFrame(S.raf); S.root.remove(); S = null; if (done) done(pick || null);
+  }
+  function open(q) {
+    q = q || {};
+    if (S) close(null);
+    css(); var V = build();
+    S = { root: V.root, svg: V.svg, G: V.G, pool: V.pool, crumb: V.crumb, nEl: V.nEl, foot: V.foot, back: V.back, use: V.use,
+          q: q, path: [], level: null, bodies: [], H: 300, t: 0, raf: 0, done: null };
+    var wait = document.createElement('div'); wait.className = 'bb-wait'; wait.textContent = B.T.wait; S.pool.appendChild(wait);
+    size();
+    var p = new Promise(function (res) { S.done = res; });
+    V.root.querySelector('.bb-veil').addEventListener('pointerdown', function () { close(null); });
+    V.root.querySelector('.bb-x').addEventListener('click', function () { close(null); });
+    V.back.addEventListener('click', back);
+    V.use.addEventListener('click', function () { var L = S.level; if (L && L.node && !L.node.sys) close(L.node); });
+    S.pool.addEventListener('pointerdown', function (e) { if (!S.bodies.length) return; var b = hit(e); if (b) { b.lit = 1; draw(); } S.down = b; });
+    S.pool.addEventListener('pointerup', function (e) { var b = S.down; S.down = null; if (!b) return; b.lit = 0; if (hit(e) === b) go(b.d.key); else draw(); });
+    S.pool.addEventListener('pointercancel', function () { if (S.down) { S.down.lit = 0; S.down = null; draw(); } });
+    addEventListener('resize', function () { if (S) paint(); }, { once: true });
+    load().then(function (T) {
+      if (!S) return; wait.remove();
+      if (!T) { S.foot.textContent = B.T.none; return; }
+      S.path = []; if (q.unit) S.path = [q.unit];
+      if (q.code) { var c = String(q.code).split('.'); if (c.length >= 2) { var sys = T.systems.filter(function (x) { return x.code === c[0]; })[0];
+        if (sys) { S.path = [sys.unit, c[0] + '.' + c[1]]; if (c.length >= 4) S.path.push(c.slice(0, 3).join('.')); } } }
+      var L = levelOf(T, S.path); while (!L && S.path.length) { S.path = S.path.slice(0, -1); L = levelOf(T, S.path); }
+      S.level = L || levelOf(T, []); paint(); S.raf = requestAnimationFrame(tick);
+    });
+    return p;
+  }
+  window.ReadfeedBlobs = { open: open, close: function () { close(null); }, cfg: B,
+    state: function () { return S ? { open: true, path: S.path.slice(), crumb: S.level ? S.level.crumb.slice() : [], drops: S.bodies.map(function (b) { return { key: b.d.key, label: b.d.label, n: b.d.n, r: Math.round(b.r), kids: b.d.kids }; }) } : { open: false }; },
+    pick: function (key) { go(key); }, back: back };
+  addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.cs !== 1 || m.type !== 'blobs') return;
+    var src = e.source; open(m.q || {}).then(function (r) { try { src.postMessage({ re: 1, type: 'blobs', id: m.id, r: r }, '*'); } catch (err) {} });
+  });
+})();
+</script>
 <!-- ===== /Weaver drop-in ===== -->
 <!-- ===== Leeriana, the writing page, whole: the text of this holder is the page. Readfeed opens it from here (WRITE.PACKED); tools/leeriana/blocks.js reads and writes it. ===== -->
 <script type="text/plain" id="leeriana-src">
