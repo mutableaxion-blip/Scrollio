@@ -116993,7 +116993,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
 'use strict';
 (function () {
   var B = {
-    QUIET: 3,                                                          /* the most lines the quiet line may stand before its ruleless kinds are counted, not written out */
+    QUIET: 3, CARD_POOL: 200,                                          /* QUIET: see quiet(). CARD_POOL: the least height, in px, the pool keeps beside an open card; below it the card takes the whole box */                                                          /* the most lines the quiet line may stand before its ruleless kinds are counted, not written out */
     FPS: 30, FILL: 0.34, MIN_R: 15, NAME_R: 24, GOO: 8, PAD: 10, BOX: { keys: 0.42, reader: 0.56, full: 0.8 }, SEP: ' · ',
     WOB: 1.04, RELAX: 240, TRIES: 16, SHRINK: 0.93, SIDE: 1.6,       /* WOB: a drop's widest wobble. TRIES and SHRINK: see layout(). SIDE: a glass this much wider than tall puts names beside the drops, not under */
     LH: 1.32, MID: 0.08, APART: [10, 3], IN: { MIN: 9, MAX: 15 }, OUT: { SIZE: 10, W: 110, LINES: 4 },   /* line height in ems, and how far 'middle' sits above a line's true middle (measured: a line's box runs 0.73 em over it and 0.57 under); APART: how far two names stand apart, across and down, so two names side by side never read as one line; the sizes of a name inside a drop; a name outside: its size, its widest line, its most lines */
@@ -117220,7 +117220,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     while (S.card.firstChild) S.card.removeChild(S.card.firstChild);
     if (was) fit(); }
   /* the card takes the whole box where the pool beside it would be too short to read: always at the keys box, and at a larger box
-     wherever the pool, laid out with the card open, cannot stand its names clear (layout()'s faults). It then lies over the pool, the
+     wherever the pool, laid out with the card open, is under CARD_POOL tall or cannot stand its names clear (layout()'s faults). It then lies over the pool, the
      quiet line and the foot, under the head, with a plain way back; the pool keeps its own size and holds still beneath it. */
   function cardWhole(on) {
     if (!S) return; S.cardFull = !!on; S.root.classList.toggle('bb-cardfull', !!on);
@@ -117879,7 +117879,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     var L = S.level;
     cardWhole(!!S.cardKey && (S.cardFull || boxName() === 'keys'));
     lay();
-    if (S.cardKey && !S.cardFull && S.fit && S.fit.faults.length) { cardWhole(true); lay(); }   /* measured: the pool left beside the card cannot stand clear */
+    if (S.cardKey && !S.cardFull && S.fit && (S.fit.faults.length || S.H < B.CARD_POOL)) { cardWhole(true); lay(); }   /* measured: the pool left beside the card is too short, or cannot stand clear */
     var tot = L && !L.root ? nodeMz(L.node) : 0, P = S.fit && S.fit.P;
     S.nEl.textContent = L && L.root ? (+(tree && tree.books || 0)).toLocaleString() + ' books' : (P && P.head) || (tot ? (+tot).toLocaleString() : '');
     S.nEl.title = tot ? (+tot).toLocaleString() : '';
