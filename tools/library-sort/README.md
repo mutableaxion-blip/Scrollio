@@ -83,6 +83,24 @@ WordNet 3.0 Copyright 2006 by Princeton University; its license is kept in the f
 
     NLTK_DATA=/path/to/private/nltk_data python3 -I senses.py /path/to/private/nltk_data ../../android/app/src/main/assets/works/library-words.units.gzt ../../android/app/src/main/assets/works/library-senses.units.gzt
 
+**A rebuild keeps what shipped (Readfeed 227, fix round 2).** Until then the layer was a different draw on every run: NLTK keeps a synset's
+pointers in a set, so `hypernyms()`, `attributes()`, `derivationally_related_forms()`, `pertainyms()` and `similar_tos()` came back in an order
+that followed Python's string-hash seed, and the script took the first of them. Two runs of the old script on today's word list, with
+PYTHONHASHSEED 1 and 2, differ on 2,865 chains, 395 first senses and 218 domains, and give 96,189 and 96,183 words; the policies' first rebuild changed 7,388 chains of words that were already there
+(woman › female instead of woman › adult, house › dwelling instead of house › building). Now each of those lists is sorted by name, and the
+file is written with no name or time in its gzip header, so the same word list gives the same bytes under any `PYTHONHASHSEED`. And a
+rebuild after new books is run with the previous layer and the previous word list (back them up before `add_units.py`):
+
+    NLTK_DATA=… python3 -I senses.py <nltk> $W/library-words.units.gzt $W/library-senses.units.gzt --keep old-senses.gzt --keep-words old-words.gzt
+
+`--keep`: every word the old layer has keeps its row byte for byte (domain and sense ids), the domain and sense lists are extended, not
+renumbered, and a new word's senses take the old ids where the old layer has them (each old id's synset is found again from the chains it is
+in: 47,870 of 48,512; the rest are left alone and a new word reaching one of them would get a new id). `--keep-words`: a word that had no row
+and is read under the same tag as before still gets none. So only words that are new, or that the new books now use as another part of
+speech, are worked out. Without `--keep` the script draws the whole layer afresh, now the same each time, but not the layer that ships:
+over the current word list that would change 8,255 of the 96,183 chains, 1,457 first senses and 1,158 domains, and renumber every sense.
+That is a change of its own, for its own commit, and has not been made.
+
 ## speakers.py (Readfeed 147)
 Who speaks each sentence, for the Weaver's speaker filter (a book, or a series across books):
 `python3 -I speakers.py <works dir> <books.json> <works dir>/library-speakers.units.gzt`
@@ -522,3 +540,87 @@ Ideas's top word, government, stands in 836 books; the field says 975. The card 
   while the count is the prepositions' alone. A rule names a spelling and never a part of speech, so no rule can fetch that rest: the
   pool draws no drop for it and names it in the quiet line (22,487, 3,235 and 283,222 uses). The kinds ask refuses `W.I.2~rest`.
 - The unsorted chip. A rest pick's pieces with no act stand under the feed's unsorted chip, not under the sorted ones.
+
+
+## The policies shelf (Readfeed 227)
+
+Jordan, 2026-12-08: "Instead let's add user end agreements and privacy policies. Not one for Readfeed itself but from the most popular
+companies if that's legal". Asked which way, Jordan chose "Open ones bundled": only documents whose owners publish them under an open
+licence that allows copying, adapting and sharing go in, each with its licence credited. The terms of Google, Apple, Meta, Microsoft,
+Amazon and the like are copyrighted and not openly licensed, so they are not on the shelf and were never fetched.
+
+111 documents from five publishers, 192,284 words (11,690 sentences as the sorter cuts them, the credits included), each taken from the owner's own public
+repository at one commit:
+
+| publisher | docs | words | repository @ commit | licence |
+| --- | ---: | ---: | --- | --- |
+| GitHub | 48 | 80,619 | github/site-policy @ b9578b546d25 | CC0 1.0 |
+| 37signals | 15 | 13,075 | basecamp/policies @ 05fb1f9ddaaf | CC BY 4.0 (the repository is no longer maintained; current policies at 37signals.com/policies) |
+| Automattic | 10 | 33,956 | Automattic/legalmattic @ 79db26dbedd0 | CC BY-SA 4.0 |
+| Mozilla | 31 | 47,639 | mozilla/legal-docs @ fd7ecc7ee0fc (en/) | CC BY-SA 3.0 Unported by its LICENSE.md; its package.json names MPL-2.0, and the credit says both |
+| The Matrix.org Foundation | 7 | 16,995 | matrix-org/matrix.org @ afd6fde70ee2 (content/legal) | CC BY-SA 4.0 (content/, by LICENSE.md) |
+
+The choice of documents, and the licence lines quoted from each repository, are in the scouts' CHOICE.md and CHOICE.json (kept outside the
+repository, in the build's scratch folder). Commands, from this folder (W = android/app/src/main/assets/works, O = a fresh, empty folder):
+
+    python3 policies.py CHOICE.json <clones> $W policies.json        # works/tp-*.txt.gzt, policies.json, works/POLICIES-LICENCES.md (seconds)
+    NLTK_DATA=… python3 sort_units.py $W $O acts.json <the 111 keys>  # 10 s
+    NLTK_DATA=… python3 add_units.py $O $W acts.json                  # 14 s; back up catalog, words, where and senses first: it is not safe twice
+    python3 repeat_units.py $W $W                                     # 63 s
+    NLTK_DATA=… python3 senses.py <nltk> $W/library-words.units.gzt $W/library-senses.units.gzt --keep <old senses> --keep-words <old words>   # 16 s
+    node kinds.js ../../index.html $W kinds.json $W/library-kinds.units.gzt 4                       # 93 s
+    python3 policies.py shelf ../../index.html policies.json          # the POLICIES block in index.html, written or rewritten
+    NODE_PATH=/opt/node22/lib/node_modules node policies-test.js      # the shelf, the reader, the credit, the asks; screenshots
+
+- **The texts.** `policies.py` takes the Markdown off: a paragraph a block, headings and list items paragraphs of their own (an ordered
+  item keeps its number, a bullet goes), a table row one paragraph with its cells joined by " — " (Markdown pipe tables and the HTML
+  tables in five Mozilla notices alike), links reduced to their words (an email address that stood only in a link's target is kept in brackets after them), emphasis, code
+  marks, HTML, front matter (its delimiter may carry trailing spaces), kramdown attribute lists and anchors removed, entities decoded.
+  A heading or any block at the margin ends the lists above it, so each list counts from its own first number; a heading inside a list
+  item ("1. #### Introduction") loses its marks; tables with no outer pipes, and pipe rows with no separator line, are one paragraph a
+  row like the others; GitHub's "> [!NOTE]" alerts read "Note:"; a paragraph that is only markup (a lone "|") is dropped; a hard-break
+  backslash goes. (Fix round 1, from the verifiers' findings.) GitHub's six Liquid placeholders become the names they stand for ("GitHub", "GitHub Support",
+  "Privacy contact form" …); one list item in the Sponsors terms that is nothing but a GitHub Docs "reusable" kept outside the repository
+  is left out, and its credit says so. A check that every word of each source (link targets aside) reaches the text found none missing.
+- **The credit.** The first paragraph is the document's title, the last its credit: the source (repository, commit, path), the licence
+  with its link, "Formatting removed for reading; text otherwise unchanged" (fix round 2: where the cleaner also added something, the
+  credit says what instead: "Formatting removed for reading. To read as plain paragraphs, this copy also …. Text otherwise unchanged.",
+  naming only what applies to that text: list items the source numbered alike counted on (11 texts), table cells joined by dashes (10),
+  the items within a table cell joined by semicolons (4), lines kept apart within a paragraph, as in an address, joined by commas (20),
+  an email address from a link's target added in brackets (5); `notes` in policies.json lists them per work), for a BY-SA licence "This adapted copy is shared under the
+  same licence", for 37signals the attribution their README asks for and the note that the repository is no longer maintained, and for
+  every one "not Readfeed's own policy; the current version may differ". `works/POLICIES-LICENCES.md` ships beside the texts and lists
+  every document with its licence and source link, and the MPL-2.0 Exhibit A notice for the Mozilla texts in case package.json's licence
+  is the one that applies.
+- **On the shelf.** The POLICIES block (after SPEECHES in index.html) registers the works with the company as author, the kind "policy"
+  under its own chip name "Terms & privacy" (two other small changes: the chip takes its name from `BOOKSHELF.KIND_NAMES`, and `POLICIES` is on `window.__lexicon` for the test), a pediment door, the
+  genre "policy" for the units catalog, one series per company, and the source at its commit for the reader's ↗. Year: the document's
+  own effective date, else the year of the commit. Keys are `tp-<company>-<name>`, cut to 40 characters (MainActivity.java's limit).
+- **The counts after.** catalog 1,309 books; words 403,612 rows (+317: 334 new forms, 17 closed-class forms left out); where 1,309
+  books; repeats 6,166,617 sentences (6,154,927 + the policies' 11,690), 284,426 groups; senses 96,198 words · 48,514 senses ·
+  32 domains (96,183 words and 48,512 senses before; fix round 2: every one of the 96,183 rows is as it was, byte for byte, and 15 rows
+  are added: 11 new words (disclaimers, gists, takedowns, donetsk, reinstatements, deletes, advisories, authorisations, headhunters,
+  redacting, sexualized) and 4 old words the policies now make another part of speech (download, circumvents, classy, reassign); 2 senses
+  are new, Donetsk and class › elegance, the rest reuse old ids. The nine old words whose tag the policies changed and that would now get
+  no sense (takedown, legalese, parse, embeds, formulaic, glorifies, ecc, braze, investigatory) keep theirs. The first build had shipped a
+  fresh random draw instead: 96,189 words, 48,501 senses, 7,388 old words' chains changed and 9 rows lost); kinds 1,309 books, 6,166,617 sentences · 6,565,829 clauses · 28,059,313 phrases · 307,727 words, the
+  drops still add up in all 28 families, and the walk and the catalog differ on the same four forms as before (d −11, e −2, i +13, N +2).
+  The texts add 704 KB and their units 528 KB to the works folder.
+- **The tests.** `kinds_cover.js` over the policies alone (a scratch works folder whose catalog holds only the `tp-` keys): 11,690
+  sentences · 6,498 clauses · 48,183 phrases, none outside a kind (0.00 %); over all 1,309 books: 6,166,617 sentences · 6,565,829
+  clauses · 28,059,313 phrases · 403,612 word rows, none outside a kind (0.00 %). `tools/leeriana/pool-test.js --trace off`, the
+  chief-count proofs: 91 PASS, 0 FAIL, "all passed" (D3's 94 sums exact; D5f's rests fetched over all 1,309 books) — the same as this
+  branch before the policies; the three failures known on origin/main (A3, A5b, C3) are not checks of this suite at this commit.
+  `policies-test.js`: 18 PASS — the block ran without a fault, the chip "Terms & privacy" holds exactly the 111 doors, GitHub's Terms of
+  Service opens at its beginning, the reader goes to its last paragraph and the credit stands on the glass, ↗ opens the source at its
+  commit, the units catalog and the units ask know the works under the genre "policy", and the reader shows a policy's
+  underscores as written (a Mozilla credit's file path, Automattic's cookie names): the reader's `_italics_` rule, meant for Gutenberg's
+  texts, is off for `tp-` keys in `rdPara`; and the meaning layer keeps old words' meanings (woman, house, ten, faith, takedown as shipped before)
+  and gives the new words theirs (disclaimers), and Readfeed's arrange ask reads it over three policy sentences.
+- **Not done.** No carved door pictures (the shelf draws its own). No speakers layer for the policies (they hold no speech, and the
+  speeches are not in it either), no quotes of their own in the feed, no glossary or Echo. The reader's ↗ still says "Open this place on
+  Gutenberg" for its label while it opens GitHub for a policy. Zulip, Supabase, Let's Encrypt and Read the Docs were found by the scouts
+  but left out: their legal pages sit under a code licence applied to the whole repository, and none of them has said the policies may
+  be reused (`CO` in policies.py takes a repository in). Not looked at on a device: `ScrollioBridge.work("tp-…")` there.
+  The credit paragraphs are worded alike within a publisher, so the repeats layer gains groups of them ("Formatting removed for
+  reading; text otherwise unchanged." stands in 75 of them); that is true to the texts and harmless.

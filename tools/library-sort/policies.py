@@ -16,14 +16,17 @@
 # The documents are chosen in CHOICE.json (a record each: key, title, company, repo, commit, path, licence, date). Each becomes
 # works/<key>.txt.gzt: the title, then the text with the Markdown taken off — a paragraph a block and a blank line between; a heading or a
 # list item a paragraph of its own (an ordered item keeps its number, a bullet is dropped); a table row one paragraph, its cells joined by
-# " — "; a link keeps its words; emphasis, code marks, HTML tags and comments, front matter, kramdown attribute lists and anchors go; HTML
+# " — "; a link keeps its words (and an email address that stood only in its target, in brackets after them); emphasis, code marks, HTML tags and comments, front matter, kramdown attribute lists and anchors go; HTML
 # entities are decoded; GitHub's Liquid placeholders become the plain names they stand for — and last a credit paragraph: the source, the
-# commit, the path, the licence, what was changed, and that it is not Readfeed's own policy. policies.json is the shelf's metadata (title,
+# commit, the path, the licence, what was changed, and that it is not Readfeed's own policy. Fix round 2: where the cleaner also added
+# something (list numbers counted on, table cells joined by dashes or semicolons, an address's lines joined by commas, an email address
+# from a link's target), DID records it, the work's `notes` in policies.json list it, and the credit names it. policies.json is the shelf's metadata (title,
 # author, year, date, kind "policy", series = the company's code, chars, words, source, licence, licence_url, commit, url of the source at
 # that commit, page = the published page where known, open = the opening words).
 # Keys: tp-<company>-<name>, at most 40 characters of [a-z0-9-] (what MainActivity.java's work() and units() accept).
 # Usage: python3 policies.py <CHOICE.json> <clones dir> <works dir> <policies.json>       # the texts and the metadata
 #        python3 policies.py shelf <index.html> <policies.json>                           # the POLICIES block in index.html (rewritten if there)
+#        python3 policies.py licences <policies.json> <works dir>/POLICIES-LICENCES.md       # the licence list alone (the first form writes it too)
 import os, re, sys, gzip, json, html, subprocess, urllib.parse
 from bs4 import BeautifulSoup, NavigableString, Comment
 
@@ -49,12 +52,14 @@ def page_of(code, path):
 
 # ---------- Markdown (and the HTML inside it) to the library's plain paragraphs ----------
 def front(t):
-    m = re.match(r"\A(---|\+\+\+)\n(.*?)\n\1[ \t]*\n", t, re.S)
+    m = re.match(r"\A(---|\+\+\+)[ \t]*\n(.*?)\n\1[ \t]*\n", t, re.S)       # either delimiter may carry trailing spaces
     if not m: return t, ""
     tm = re.search(r"""^title\s*[:=]\s*["']?(.*?)["']?\s*$""", m.group(2), re.M)
     return t[m.end():], (tm.group(1) if tm else "")
+DID = set()                                            # fix round 2: what the cleaner added to this text, beyond taking marks away; its credit says so
 def finish(s):                                         # a line break inside a paragraph: a comma where the line had no stop of its own
     s = re.sub(r"[ \t]*\n[ \t]*", lambda m: "\n", s.strip())
+    if re.search(r"(?<![.,;:!?])\n", s): DID.add("comma")
     s = re.sub(r"(?<=[.,;:!?])\n", " ", s); s = s.replace("\n", ", ")
     return re.sub(r"\s+", " ", s).strip()
 def inline(s):
@@ -65,6 +70,8 @@ def inline(s):
     s = re.sub(r"<((?:https?|mailto):[^<>\s]+)>", r"\1", s)
     s = re.sub(r"<([^<>@\s]+@[^<>@\s]+)>", r"\1", s)
     s = re.sub(r"!\[([^\]]*)\]\([^)]*\)", "", s)
+    s = re.sub(r"\[([^\[\]]*)\]\(mailto:([\w.+-]+@[\w-]+(?:\.[\w-]+)+)[^)\s]*\)",          # an address that stands only in the link: kept, in brackets
+               lambda m: m.group(1) if m.group(2).lower() in m.group(1).lower() else (DID.add("mail"), "%s (%s)" % (m.group(1), m.group(2)))[1], s)
     while True:
         s2 = re.sub(r"\[([^\[\]]*)\]\((?:\{\{[^{}]*\}\}|[^()\s]|\([^()]*\))*(?:\s+\"[^\"]*\")?\)", r"\1", s)
         s2 = re.sub(r"\[([^\[\]]+)\]\[[^\[\]]*\]", r"\1", s2)
@@ -81,6 +88,9 @@ def inline(s):
     return finish(html.unescape(s))
 
 BLOCK = {"p", "div", "section", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "dt", "dd", "caption", "table", "thead", "tbody", "tfoot", "dl", "pre"}
+def cell(parts):                                       # a table cell's paragraphs and list items on one line: "; " between, or a space after a stop
+    if any(not re.search(r"[.!?:;]$", parts[k - 1]) for k in range(1, len(parts))): DID.add("semi")
+    return "".join(p if not k else (" " if re.search(r"[.!?:;]$", parts[k - 1]) else "; ") + p for k, p in enumerate(parts))
 def segs(node):                                        # an HTML node's text, cut where its blocks are: a list of paragraphs
     out, buf = [], []
     def flush():
@@ -94,7 +104,8 @@ def segs(node):                                        # an HTML node's text, cu
             if nm == "br": buf.append("\n"); continue
             if nm in ("img", "script", "style"): continue
             if nm == "tr":
-                flush(); row = " — ".join(c for c in ("; ".join(segs(td)) for td in ch.find_all(["td", "th"], recursive=False)) if c)
+                flush(); cs = [c for c in (cell(segs(td)) for td in ch.find_all(["td", "th"], recursive=False)) if c]; row = " — ".join(cs)
+                if len(cs) > 1: DID.add("table")
                 if row: out.append(row)
                 continue
             if nm in ("ul", "ol"):
@@ -114,6 +125,8 @@ def inline_html(s):                                    # text already out of its
 
 HTML_START = re.compile(r"^\s*<(table|ul|ol|dl|div|section|blockquote|p|h[1-6])\b", re.I)
 LIST = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
+ALERT = re.compile(r"^(\s*)\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*", re.I)
+MARKUP_ONLY = re.compile(r"^[\s|:+*#=_>~-]*$")
 PIPE_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 def blocks(t):                                         # → [(kind, text)], kind "h" heading, "p" anything else
     out, para, lines, i = [], [], t.split("\n"), 0
@@ -121,59 +134,78 @@ def blocks(t):                                         # → [(kind, text)], kin
     def flush(kind="p"):
         if para:
             s = inline("\n".join(para)) if kind == "pre" else inline(" ".join(x if not x.endswith("\n") else x for x in para))
-            if s: out.append(("h" if kind == "h" else "p", s))
+            if s and not MARKUP_ONLY.match(s): out.append(("h" if kind == "h" else "p", s))   # a lone "|" between sections (Matrix) is markup, not text
             para.clear()
+    def hardbreak(x):                                  # a line that ends in two spaces or a backslash: the break kept, the backslash dropped
+        hard = x.endswith("  ") or x.rstrip().endswith("\\")
+        return re.sub(r"\\$", "", x.strip()) + ("<br>" if hard else "")
     while i < len(lines):
         ln = lines[i]
-        while re.match(r"^\s{0,3}>", ln): ln = re.sub(r"^\s{0,3}>\s?", "", ln, count=1)
+        quoted = False
+        while re.match(r"^\s{0,3}>", ln): ln = re.sub(r"^\s{0,3}>\s?", "", ln, count=1); quoted = True
+        if quoted: ln = ALERT.sub(lambda m: m.group(1) + m.group(2).capitalize() + ": ", ln)   # GitHub's "> [!NOTE]" reads "Note:"
         s = ln.strip()
+        margin = not re.match(r"^\s", ln)
         if not s: flush(); i += 1; continue
         m = re.match(r"^\s*(```|~~~)", ln)
         if m:                                          # a fenced block (an address): its lines, a comma between
             flush(); i += 1
+            if margin: nums.clear()
             while i < len(lines) and not lines[i].strip().startswith(m.group(1)): para.append(lines[i].strip() + "\n") if lines[i].strip() else None; i += 1
             if para: out.append(("p", finish(html.unescape("\n".join(x.strip() for x in para))))); para.clear()
             i += 1; continue
         m = HTML_START.match(ln)
         if m:
             flush(); tag = m.group(1).lower(); j = i; depth = 0; chunk = []
+            if margin: nums.clear()
             while j < len(lines):
                 chunk.append(lines[j]); depth += len(re.findall(r"<%s\b" % tag, lines[j], re.I)) - len(re.findall(r"</%s\s*>" % tag, lines[j], re.I)); j += 1
                 if depth <= 0: break
             for p in segs(BeautifulSoup("\n".join(chunk), "html.parser")): out.append(("p", p))
             i = j; continue
         mh = re.match(r"^\s{0,3}(#{1,6})\s+(.*?)(\s+#+)?\s*$", ln)
-        if mh: flush(); para.append(mh.group(2)); flush("h"); i += 1; continue
-        if para and re.match(r"^\s*(=+|-+)\s*$", ln) and not LIST.match(para[-1]): flush("h"); i += 1; continue   # a setext heading
-        if re.match(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$", ln): flush(); i += 1; continue                              # a rule
+        if mh: flush(); nums.clear(); para.append(mh.group(2)); flush("h"); i += 1; continue   # a heading ends the lists above it: the next starts at its own number
+        if para and re.match(r"^\s*(=+|-+)\s*$", ln) and not LIST.match(para[-1]): flush("h"); nums.clear(); i += 1; continue   # a setext heading
+        if re.match(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$", ln): flush(); nums.clear(); i += 1; continue                 # a rule
         if re.match(r"^\s{0,3}\[[^\]^]+\]:\s*\S+", ln): i += 1; continue                                         # a link's target, kept elsewhere
-        if "|" in ln and i + 1 < len(lines) and PIPE_RULE.match(lines[i + 1]) and "-" in lines[i + 1]:
-            flush(); rows = [ln]; i += 2
-            while i < len(lines) and "|" in lines[i] and lines[i].strip(): rows.append(lines[i]); i += 1
+        gfm = "|" in ln and i + 1 < len(lines) and PIPE_RULE.match(lines[i + 1]) and "-" in lines[i + 1]
+        bare = not gfm and re.match(r"^\s{0,3}\|", ln) and ln.count("|") >= 2   # rows with no separator line (Automattic's controller tables)
+        if gfm or bare:
+            flush(); nums.clear(); rows = [ln.rstrip()]; i += 2 if gfm else 1
+            outer = ln.lstrip().startswith("|")                       # rows written "| a | b |" end at their closing pipe; "a | b" rows (GitHub's cookies) at the line's end
+            while i < len(lines) and lines[i].strip():
+                nx = lines[i].strip(); done = rows[-1].endswith("|")
+                if nx.startswith("|") or (not outer and "|" in nx): rows.append(nx)
+                elif outer and not done:                              # a cell the source broke over lines (Automattic's cookie list, its controllers)
+                    rows[-1] = (rows[-1][:-1] + "<br>" if rows[-1].endswith("\\") else rows[-1] + " ") + nx
+                else: break
+                i += 1
             for r in rows:
                 cells = [inline(c) for c in re.split(r"(?<!\\)\|", r.strip().strip("|"))]
                 row = " — ".join(c for c in cells if c)
+                if sum(1 for c in cells if c) > 1: DID.add("table")
                 if row: out.append(("p", row))
             continue
         ml = LIST.match(ln)
         if ml:
             flush(); ind = len(ml.group(1).expandtabs(4)); mark = ml.group(2)
             for k in [k for k in nums if k > ind]: del nums[k]
+            item = hardbreak(re.sub(r"^#{1,6}\s+(.*?)(\s+#+)?\s*$", r"\1", ml.group(3)))   # "1. #### Introduction" (Mozilla accounts): the heading's marks go
             if mark[0].isdigit():
-                n = int(mark[:-1]); n = nums[ind] + 1 if (ind in nums and n <= nums[ind]) else n; nums[ind] = n
-                para.append("%d. %s" % (n, ml.group(3)))
+                n0 = int(mark[:-1]); n = nums[ind] + 1 if (ind in nums and n0 <= nums[ind]) else n0; nums[ind] = n
+                if n != n0: DID.add("renum")
+                para.append("%d. %s" % (n, item))
             else:
-                nums.pop(ind, None); para.append(ml.group(3))
+                nums.pop(ind, None); para.append(item)
             i += 1; continue
-        if not para and not re.match(r"^\s", ln): nums.clear()   # a paragraph at the margin ends the lists above it
-        hard = ln.endswith("  ") or ln.rstrip().endswith("\\")
-        para.append(re.sub(r"\\$", "", s) + ("<br>" if hard else ""))
+        if not para and margin: nums.clear()                  # a paragraph at the margin ends the lists above it
+        para.append(hardbreak(ln))
         i += 1
     flush()
     return out
 
 def convert(t):
-    notes = []
+    notes = []; DID.clear()
     t = t.replace("\r\n", "\n").replace("\r", "\n").replace("\ufeff", "")
     t, ftitle = front(t)
     t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
@@ -187,7 +219,7 @@ def convert(t):
     bl = blocks(t)                                                          # 37signals' {{ site.email_support }} stand only in link targets, which go
     for _, b in bl:
         if re.search(r"\{%|\{\{|\}\}|%\}", b): raise SystemExit("a template placeholder is left in the text: " + b[:160])
-    return bl, ftitle, notes
+    return bl, ftitle, notes + sorted(DID)
 
 def norm(s): return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 def first_words(paras):
@@ -218,12 +250,17 @@ def build(choice, clones, works, out):
         if "dropped" in notes: changed += "; one list item that only pulled in text kept outside the repository is left out"
         credit = "Source: %s, %s at commit %s, %s. Licence: %s (%s)." % (author, repo, commit[:7], r["path"], lic, licurl)
         if code == "mz": credit += " The licence is the one the repository’s LICENSE.md states; its package.json names the Mozilla Public License 2.0."
-        credit += " %s; text otherwise unchanged." % changed
+        added = [w for k, w in (("renum", "counts on list items the source numbered alike (1. 1. 1. reads 1. 2. 3.)"),
+                                ("table", "joins a table's cells by dashes, one row a paragraph"), ("semi", "joins the items within a table cell by semicolons"),
+                                ("comma", "joins by commas the lines the source kept apart within a paragraph, as in an address"),
+                                ("mail", "adds in brackets an email address that stood only in a link's target")) if k in notes]
+        if added: credit += " %s. To read as plain paragraphs, this copy also %s. Text otherwise unchanged." % (changed, added[0] if len(added) == 1 else " and ".join(added) if len(added) == 2 else "; ".join(added[:-1]) + "; and " + added[-1])
+        else: credit += " %s; text otherwise unchanged." % changed
         if "BY-SA" in lic: credit += " This adapted copy is shared under the same licence."
         if code == "mz": credit += " Covered under the Mozilla Public License 2.0 as well, if that applies; the source form is available at %s." % r["repo"]
         if code == "37s": credit += " Adapted from the Basecamp open-source policies (github.com/basecamp/policies) / CC BY 4.0. That repository is no longer maintained; 37signals’ current policies are at 37signals.com/policies."
         if code == "am" and r["path"].startswith("DMCA/"): credit += " Automattic marks its DMCA folder as no longer actively maintained."
-        credit += " This is %s’s document, as it stood at that commit, not Readfeed’s own policy; the current version may differ." % author
+        credit += " This is %s document, as it stood at that commit, not Readfeed’s own policy; the current version may differ." % (author + ("’" if author.endswith("s") else "’s"))
         paras.append(credit)
         with gzip.open(os.path.join(works, key + ".txt.gzt"), "wt", encoding="utf-8", compresslevel=9) as f: f.write("\n\n".join(paras) + "\n")
         year = r.get("year") or int(cdate[:4])
@@ -233,10 +270,50 @@ def build(choice, clones, works, out):
                      "url": "https://github.com/%s/blob/%s/%s" % (repo, commit, urllib.parse.quote(r["path"])), "page": page_of(code, r["path"]),
                      "index": index, "open": first_words(paras[1:-1]), "choice_key": r["key"], "notes": notes}
     json.dump(meta, open(out, "w", encoding="utf-8"), indent=0, ensure_ascii=False)
+    licences(meta, os.path.join(works, "POLICIES-LICENCES.md"))
     by = {}
     for v in meta.values(): b = by.setdefault(v["author"], [0, 0]); b[0] += 1; b[1] += v["words"]
     for a, (n, w) in by.items(): print("%-28s %3d documents %7d words" % (a, n, w))
     print(len(meta), "policies ·", sum(v["words"] for v in meta.values()), "words ·", sum(v["chars"] for v in meta.values()), "characters")
+
+# ---------- works/POLICIES-LICENCES.md: every bundled document with its licence, shipped beside the texts ----------
+MPL_A = ("This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this\n"
+         "file, You can obtain one at https://mozilla.org/MPL/2.0/.")
+def licences(meta, path):
+    L = ["# Terms and privacy policies in the library: sources and licences", "",
+         "Readfeed's library holds the terms of service, privacy policies and other legal documents listed below as works to read (the shelf's",
+         "\"Terms & privacy\"). They are other organisations' documents, not Readfeed's own policies, copied from each owner's public repository",
+         "at one commit. Only documents their owners publish under an open licence that allows copying, adapting and sharing are included; each",
+         "licence is linked below. The licences grant no trademark rights: the owners' names are used only to say whose document it is.", "",
+         "Every text was adapted in the same way: the Markdown formatting was removed so the text reads as plain paragraphs (headings, list",
+         "items and table rows as paragraphs of their own, a table's cells joined by dashes and the items within one cell by semicolons, lines",
+         "kept apart within a paragraph, as in an address, joined by commas, list items the source numbered alike (1. 1. 1.) counted on, links",
+         "reduced to their words, an email address that stood only in a link's target kept in brackets after them), a title paragraph was put",
+         "first and a credit paragraph, which names the ones of these that apply to that text,",
+         "last. GitHub's documentation placeholders were replaced by the names they stand for, and one list item in the GitHub Sponsors terms",
+         "that only pulled in text kept outside the repository was left out. Otherwise the text is unchanged. The documents are provided as",
+         "their owners provide them, without warranties, as the licences say. Built by tools/library-sort/policies.py.", ""]
+    groups = {}
+    for k, m in meta.items(): groups.setdefault((m["author"], m["licence"], m["licence_url"], m["source"].split("/")[0] + "/" + m["source"].split("/")[1], m["commit"]), []).append((k, m))
+    for (author, lic, url, repo, commit), items in groups.items():
+        L += ["## %s" % author, "", "Source: https://github.com/%s at commit %s. Licence: [%s](%s)." % (repo, commit, lic, url)]
+        if author == "37signals": L += ["Adapted from the Basecamp open-source policies (github.com/basecamp/policies) / CC BY 4.0. That repository is no longer",
+                                        "maintained; 37signals' current policies are at https://37signals.com/policies/."]
+        if author == "Mozilla":
+            L += ["The licence named is the one the repository's LICENSE.md states (\"This work is licensed under the Creative Commons",
+                  "Attribution-ShareAlike 3.0 Unported License\"). Its package.json names the Mozilla Public License 2.0 instead; in case that applies,",
+                  "the notice its Exhibit A asks for is:", "", "> " + MPL_A.replace("\n", "\n> "), "",
+                  "The source form of these documents is available at https://github.com/mozilla/legal-docs."]
+        if author == "Automattic": L += ["Automattic marks its DMCA folder as no longer actively maintained."]
+        if "BY-SA" in lic: L += ["", "The adapted copies here are shared under the same licence, %s." % lic]
+        if lic.startswith("CC0"): L += ["CC0 needs no credit; it is given anyway."]
+        L += ["", "| key | title | source file | date |", "| --- | --- | --- | --- |"]
+        for k, m in items: L.append("| %s | %s | [%s](%s) | %s |" % (k, m["title"].replace("|", "/"), m["source"].split("/", 2)[2], m["url"], m["date"] or "-"))
+        L.append("")
+    L += ["## Licences", "", "- CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+          "- CC BY 4.0: https://creativecommons.org/licenses/by/4.0/legalcode", "- CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+          "- CC BY-SA 3.0 Unported: https://creativecommons.org/licenses/by-sa/3.0/legalcode", "- Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/", ""]
+    open(path, "w", encoding="utf-8").write("\n".join(L))
 
 # ---------- the shelf: the POLICIES block in index.html (Readfeed 227) ----------
 BEGIN = "  // ---------- Readfeed 227: the policies shelf"
@@ -279,4 +356,5 @@ def shelf(index, pj):
 
 if __name__ == "__main__":
     if sys.argv[1] == "shelf": shelf(*sys.argv[2:4])
+    elif sys.argv[1] == "licences": licences(json.load(open(sys.argv[2], encoding="utf-8")), sys.argv[3])   # policies.py licences <policies.json> <out.md>
     else: build(*sys.argv[1:5])
