@@ -423,12 +423,12 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
      and, for the smallest kind of each size, d: the worker's list over every book, read to its end, is as long as the number printed on
      the drop; a word kind's rows are the library's words, and their uses add up to its drop. */
   const KW = require(path.join(ROOT, 'tools', 'library-sort', 'kindswalk.js')), CT = chiefTable(), t16 = Date.now();
-  const deep = portraitFull.filter(r => r.S.level >= 2), d16 = {};
-  deep.forEach(r => r.S.drops.forEach(d => { d16[d.key] = { key: d.key, unit: r.S.unit, m: d.m, num: d.num, rest: d.rest, kids: d.kids, label: d.label, at: r.S.crumb.join(' › '), exact: r.S.scheme === 'exact' }; }));
+  const deep16 = portraitFull.filter(r => r.S.level >= 2), d16 = {};
+  deep16.forEach(r => r.S.drops.forEach(d => { d16[d.key] = { key: d.key, unit: r.S.unit, m: d.m, num: d.num, rest: d.rest, kids: d.kids, label: d.label, at: r.S.crumb.join(' › '), exact: r.S.scheme === 'exact' }; }));
   const all16 = Object.keys(d16).map(k => d16[k]), pieces16 = all16.filter(d => d.unit !== 'w');
   const asks16 = await pg.evaluate(async ks => { const o = {}; for (const c of ks) { const a = await window.ReadfeedWeaverKinds({ code: c }); o[c] = a && !a.error ? { rule: a.chiefRule || '', prog: a.chiefProg || null, unit: a.unit, what: a.what, wide: !!a.wide } : { error: (a && a.error) || 'no answer' }; } return o; }, all16.map(d => d.key));
   const noRule = all16.filter(d => { const a = asks16[d.key]; return !a || a.error || !a.rule || !Array.isArray(a.prog) || !a.prog.length; });
-  ok('D16a every drop at levels 2 and 3 has a chief rule, and its program: ' + all16.length + ' drops on ' + deep.length + ' screens (' + pieces16.length + ' of pieces, ' + (all16.length - pieces16.length) + ' of words)', all16.length > 0 && noRule.length === 0,
+  ok('D16a every drop at levels 2 and 3 has a chief rule, and its program: ' + all16.length + ' drops on ' + deep16.length + ' screens (' + pieces16.length + ' of pieces, ' + (all16.length - pieces16.length) + ' of words)', all16.length > 0 && noRule.length === 0,
     noRule.slice(0, 6).map(d => d.at + ' › ' + d.label + ' (' + d.key + '): ' + JSON.stringify(asks16[d.key]).slice(0, 80)));
   const ruleBad = [], books16 = {}; let cells16 = 0;
   FIXED.CHIEF_BOOKS.forEach(key => { const gzt = f => zlib.gunzipSync(fs.readFileSync(path.join(ASSETS, 'works', f))).toString('utf8'), U = KW.parseUnits(gzt(key + '.units.gzt')), T = gzt(key + '.txt.gzt');

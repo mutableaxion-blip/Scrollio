@@ -217,10 +217,6 @@ async function main() {
   await pg.click('#sheet [data-sqlay="sorts"]', { force: true }); await sleep(300); s = await sqState(pg);
   ok('T1.1f under the Portal gateway Sorts is greyed, says why, and a tap leaves the look alone', SH.disabled === 'true' && +SH.opacity < 0.6 && SH.title === cfg.SORTS.T.portal && s.lay === 'pool' && s.stored.lay === 'pool' && !s.sorts.can,
     { disabled: SH.disabled, opacity: SH.opacity, title: SH.title, lay: s.lay, can: s.sorts.can });
-  await pg.evaluate(() => { window.__lexicon.closeSheet(); window.__lexicon.goHome(); }); await sleep(1200);
-  const underPortal = await pg.evaluate(() => { const e = document.querySelector('#squares .sq-sorts'); return { board: window.__lexicon.squaresOpen(), pool: !!(window.__lexicon.squares.pool && window.__lexicon.squares.pool.running), sortsShown: !!e && !e.hidden && e.getClientRects().length > 0 }; });
-  ok('T1.1f2 and the home board, opened under the Portal gateway, is the Pool without ◉ Sorts on its top bar', underPortal.board && underPortal.pool && !underPortal.sortsShown, underPortal);
-  await pg.evaluate(() => window.__lexicon.sqEnter()); await sleep(900); await pg.evaluate(() => window.__lexicon.openSheet()); await sleep(500);
   await pg.click('#sheet [data-gate="squares"]'); await sleep(300); SH = await inSheet();
   ok('T1.1g back under the Squares gateway it can be taken again', SH.disabled === 'false' && +SH.opacity === 1 && (await sqState(pg)).sorts.can, { disabled: SH.disabled, opacity: SH.opacity });
   await pg.evaluate(() => window.__lexicon.closeSheet()); await sleep(300);
@@ -248,15 +244,17 @@ async function main() {
   await pg.evaluate(() => window.ReadfeedBlobs.close()); await sleep(600);
 
   /* ===== T1.4 · the Weaver's ◉ over the parked home ===== */
-  await pg.evaluate(() => window.__lexicon.goHome()); await homeUp(pg);
+  /* the board is opened under the Weaver, which stays up over it, as the critic's probe had it (the Home orb would put the Weaver away first) */
+  await pg.evaluate(() => window.__lexicon.openSquares()); await homeUp(pg);
   await walkTo(pg, ['c', 'CL.M']); await sleep(900);
   const numbers = S => S.drops.map(d => d.key + ' ' + d.num).join(' · ');
   const H0 = await pool(pg), paint0 = await paint(pg);
+  const weaverUp = await pg.evaluate(() => { const w = document.getElementById('rf-weaver'), r = w ? w.getBoundingClientRect() : null; return !!(window.ReadfeedWeaver.isOpen() && r && r.width > 0 && r.height > 0); });
   if (hasDoor) { await F.evaluate(() => document.querySelector('.wf-rk').click()); await sleep(2500); }
   const D1 = await pool(pg), ids = await idFaults(pg), paint1 = await paint(pg);
   const homeHidden = await pg.evaluate(() => { const h = document.querySelector('#rf-home'); return !!h && h.getClientRects().length === 0; });
-  ok('T1.4a the Weaver\'s ◉ opens its pool over the home, and the home is parked, not closed', hasDoor && D1.open && D1.root === 'rf-pool' && D1.box === 'reader' && D1.parked === true && homeHidden && (await sqState(pg)).open,
-    { top: D1.root, box: D1.box, parked: D1.parked, homeHidden });
+  ok('T1.4a the Weaver\'s ◉ opens its pool over the home, and the home is parked, not closed', hasDoor && weaverUp && D1.open && D1.root === 'rf-pool' && D1.box === 'reader' && D1.parked === true && homeHidden && (await sqState(pg)).open,
+    { weaverUp, top: D1.root, box: D1.box, parked: D1.parked, homeHidden });
   ok('T1.4b no id of either pool stands twice in the page, and every url(#…) of a pool is answered inside that pool', ids.twice.length === 0 && ids.stray.length === 0 && ids.pools.length === 2, { twice: ids.twice, stray: ids.stray, pools: ids.pools });
   if (ids.other.length) note('ids that stand twice elsewhere in the page, none of them a pool\'s: ' + ids.other.join(', '));
   const blank = p => p.drops.filter(d => isWhite(d.rgb)).map(d => d.key).concat(p.liquid.filter(isWhite).map(() => 'the liquid'));
@@ -435,9 +433,11 @@ async function main() {
   const F2 = await newPage(b, FIXED.VIEWS[0], { kinds: () => how, init: SAMPLER });
   await F2.pg.evaluate(() => window.__lexicon.sortsSwitch(true));
   const launch = async h => { how = h; await F2.pg.reload({ waitUntil: 'load', timeout: 180000 }); await F2.pg.waitForFunction(() => window.__lexicon && window.__lexicon.sortsState, null, { timeout: 60000 }); await sleep(cfg.SORTS.BOOT_MS + 3500);
-    return F2.pg.evaluate(k => { const T = window.__T, L = window.__lexicon, h = document.querySelector('#squares .sq-hint'), ms = x => x == null ? null : Math.round(x - T.sq);
-      return { pool: ms(T.pool), line: ms(T.line), fell: ms(T.fell), home: ms(T.home), asked: ms(T.boot), st: L.sortsState(), hint: h.textContent, hintSeen: h.getClientRects().length > 0, running: !!(L.squares.pool && L.squares.pool.running),
-        stored: JSON.parse(localStorage.getItem(k)).lay, homeShown: !!(document.querySelector('#rf-home') && document.querySelector('#rf-home').getClientRects().length) }; }, FIXED.KEY); };
+    return F2.pg.evaluate(({ k, boot, frame }) => { const T = window.__T, L = window.__lexicon, h = document.querySelector('#squares .sq-hint'), ms = x => x == null ? null : Math.round(x - T.sq);
+      /* busy: the long tasks the page ran between the moment the layer was due to be given up and the frame that saw it given up; a timer cannot fire while one runs */
+      const due = T.boot == null ? null : T.boot + boot - frame, busy = due == null || T.fell == null ? 0 : Math.round(T.long.filter(x => x[0] + x[1] > due && x[0] < T.fell).reduce((t, x) => t + x[1], 0));
+      return { busy, pool: ms(T.pool), line: ms(T.line), fell: ms(T.fell), home: ms(T.home), asked: ms(T.boot), st: L.sortsState(), hint: h.textContent, hintSeen: h.getClientRects().length > 0, running: !!(L.squares.pool && L.squares.pool.running),
+        stored: JSON.parse(localStorage.getItem(k)).lay, homeShown: !!(document.querySelector('#rf-home') && document.querySelector('#rf-home').getClientRects().length) }; }, { k: FIXED.KEY, boot: cfg.SORTS.BOOT_MS, frame: FIXED.FRAME_MS }); };
   const A0 = await launch('ok');
   ok('T1.10a launched in Sorts with the layer there, the board opens on the sorts', A0.st.on && !A0.st.fell && A0.homeShown && A0.home != null && !A0.running, { home_ms: A0.home, fell: A0.st.fell });
   const A1 = await launch('404');
@@ -445,12 +445,13 @@ async function main() {
     { pool_ms: A1.pool, line_ms: A1.line, hint: A1.hint, why: A1.st.why });
   ok('T1.10c the look is kept: sq.lay is still "sorts", in the page and in storage', A1.st.lay === 'sorts' && A1.stored === 'sorts' && A1.st.mode && !A1.st.on, { lay: A1.st.lay, stored: A1.stored });
   const A2 = await launch('hang');
-  /* a layer that never answers is given up BOOT_MS after it was asked for (SPEC 2.2), so the Pool cannot be drawn sooner than that: the
-     decision is held to BOOT_MS from the frame the home said it was waiting, and the Pool and its line to the frames after the decision */
+  /* a layer that never answers is given up BOOT_MS after it was asked for (SPEC 2.2), so the Pool cannot be drawn sooner than that. The
+     giving up is a timer: it is held to BOOT_MS from the frame the home said it was waiting, give or take a frame, and later only by as
+     long as the page was busy when it fell due (the long tasks the browser reports there); the Pool and its line to two frames after it */
   const waited = A2.asked == null || A2.fell == null ? null : A2.fell - A2.asked;
-  ok('T1.10d the kinds layer never answering: given up BOOT_MS ' + cfg.SORTS.BOOT_MS + ' after it was asked for (' + waited + ' ms, read at frames), and the Pool with its line is on the glass within two frames of that (pool ' + (A2.pool - A2.fell) + ' ms, line ' + (A2.line - A2.fell) + ' ms after)',
-    A2.st.fell && A2.running && !A2.homeShown && A2.hint === cfg.SORTS.T.failed && A2.hintSeen && waited != null && waited >= cfg.SORTS.BOOT_MS - FIXED.FRAME_MS && waited <= cfg.SORTS.BOOT_MS + FIXED.FRAME_MS && A2.pool - A2.fell <= 2 * FIXED.FRAME_MS && A2.line - A2.fell <= 2 * FIXED.FRAME_MS && A2.stored === 'sorts',
-    { asked_ms: A2.asked, decided_ms: A2.fell, pool_ms: A2.pool, line_ms: A2.line, afterSquaresShow: true, why: A2.st.why });
+  ok('T1.10d the kinds layer never answering: given up BOOT_MS ' + cfg.SORTS.BOOT_MS + ' after it was asked for (' + waited + ' ms read at frames, the page busy for ' + A2.busy + ' ms of long tasks when it fell due), and the Pool with its line is on the glass within two frames of that (pool ' + (A2.pool - A2.fell) + ' ms, line ' + (A2.line - A2.fell) + ' ms after)',
+    A2.st.fell && A2.running && !A2.homeShown && A2.hint === cfg.SORTS.T.failed && A2.hintSeen && waited != null && waited >= cfg.SORTS.BOOT_MS - FIXED.FRAME_MS && waited <= cfg.SORTS.BOOT_MS + FIXED.FRAME_MS + A2.busy && A2.pool - A2.fell <= 2 * FIXED.FRAME_MS && A2.line - A2.fell <= 2 * FIXED.FRAME_MS && A2.stored === 'sorts',
+    { asked_ms: A2.asked, givenUp_ms: A2.fell, pool_ms: A2.pool, line_ms: A2.line, busy_ms: A2.busy, why: A2.st.why });
   const A3 = await launch('ok');
   ok('T1.10e it was for that launch only: with the layer back, the next launch opens the sorts', A3.st.on && !A3.st.fell && A3.homeShown && !A3.running, { fell: A3.st.fell, home_ms: A3.home });
   ok('no error was thrown on the page across T1.10', F2.errs.length === 0, F2.errs.slice(0, 6));

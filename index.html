@@ -2108,6 +2108,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function nodeMz(n) { return n ? mz({ node: n, n: n.n || 0, rest: false }) : 0; }
   function unitTotal(T, u) { var U = T.units || {}; return u === 'w' ? (U.wUses != null ? U.wUses : (U.w || 0)) : (U[u] || 0); }
   function unitFell(T, u) { return u === 'w' && (T.units || {}).wUses == null ? 'spell' : ''; }
+  /* Readfeed 228 (SPEC 6.2): the root's own numbers, and nothing else of the layer: the four sizes, their totals and the number of books.
+     They are small enough to be kept from one launch to the next (the page keeps them, q.root and q.onRoot), so the home's opening screen
+     is drawn at once, before the library's kinds have been read; rootOk says whether a keep can be drawn at all. */
+  function rootOf(T) { var U = T.units || {}, u = {};
+    (T.systems || []).forEach(function (x) { if (U[x.unit] != null) u[x.unit] = +U[x.unit] || 0; });
+    if (U.wUses != null) u.wUses = +U.wUses || 0; if (U.wRows != null) u.wRows = +U.wRows || 0;
+    return { systems: (T.systems || []).map(function (x) { return { unit: String(x.unit), code: String(x.code || ''), label: String(x.label || ''), tip: String(x.tip || '') }; }), units: u, books: +T.books || 0 }; }
+  function rootOk(r) { return !!(r && Array.isArray(r.systems) && r.systems.length && r.units && typeof r.units === 'object' &&
+    r.systems.every(function (x) { return x && typeof x.unit === 'string' && typeof x.label === 'string' && r.units[x.unit] > 0; })); }
   function famTotal(sys, f) {                                /* the family's own total, of the same walk; an older layer has none, so its kinds' own counts stand in */
     var ks = (f.kinds || []).filter(function (k) { return k.level === 2; });
     if (sys.unit === 'w') return f.uses != null ? f.uses : ks.reduce(function (t, k) { return t + (k.uses || 0); }, 0);
@@ -2357,6 +2366,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      say-line and its readings, so a kind is found by a word of what it says and not only by its name. */
   function seekAll() {
     if (idx) return idx;
+    if (!tree) return [];                                    /* Readfeed 228: nothing to find until the layer is read (and an empty list is never kept) */
     var T = tree || { systems: [] }; idx = [];
     (T.systems || []).forEach(function (sy) {
       idx.push({ code: sy.code, label: sy.label, trail: '', path: [sy.unit], m: unitTotal(T, sy.unit), n: 0, unit: sy.unit, kind: false,
@@ -2958,7 +2968,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     lay();
     if (S.cardKey && !S.cardFull && S.fit && (S.fit.faults.length || S.H < B.CARD_POOL)) { cardWhole(true); lay(); }   /* measured: the pool left beside the card is too short, or cannot stand clear */
     var tot = L && !L.root ? nodeMz(L.node) : 0, P = S.fit && S.fit.P;
-    S.nEl.textContent = L && L.root ? (+(tree && tree.books || 0)).toLocaleString() + ' books' : (P && P.head) || (tot ? (+tot).toLocaleString() : '');
+    S.nEl.textContent = L && L.root ? (+((tree || S.kept || {}).books || 0)).toLocaleString() + ' books' : (P && P.head) || (tot ? (+tot).toLocaleString() : '');
     S.nEl.title = tot ? (+tot).toLocaleString() : '';
     draw(); keysRow(); setFoot(); cardMore();
   }
@@ -2992,6 +3002,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var L = S.level; if (!L) return; var d = null; L.drops.forEach(function (x) { if (x.key === key) d = x; });
     if (!d) return; buzz(10); cardClose();
     if (!d.kids) { if (S.home) homeLeaf(d); else close(stamp(d.node, mz(d))); return; }   /* Readfeed 228: the home is never closed by a pick */
+    if (!tree) { if (S.home) S.wantPath = S.path.concat([key]); return; }   /* Readfeed 228: the root stands from its keep and the layer is still being read: the pick is taken the moment it lands */
     S.path = S.path.concat([key]); var nx = levelOf(tree, S.path);
     if (!nx || !nx.drops.length) { S.path = S.path.slice(0, -1); if (S.home) homeLeaf(d); else close(stamp(d.node, mz(d))); return; }
     S.level = nx; paint();
@@ -3376,7 +3387,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     S = { root: V.root, svg: V.svg, G: V.G, pool: V.pool, crumb: V.crumb, nEl: V.nEl, foot: V.foot, noneEl: V.noneEl, back: V.back, use: V.use,
           card: V.card, keysEl: V.keysEl, find: V.find, seek: V.seek, q: V.q, rows: V.rows, cardKey: '', cardFull: false, noneMore: null, down: null, seeking: false,
           q0: q, path: [], level: null, bodies: [], W: 360, H: 300, fit: null, t: 0, raf: 0, sz: 0, drew: -1e9, draws: 0, quiet: still(), done: null, onSize: null,
-          home: V.home, sfx: V.sfx, parked: false, asleep: false, heard: false, touched: performance.now(), menuOn: false, folded: false, listing: false, undo: null, toastT: 0, wantPath: null };
+          home: V.home, sfx: V.sfx, parked: false, asleep: false, heard: false, touched: performance.now(), menuOn: false, folded: false, listing: false, undo: null, toastT: 0, wantPath: null, kept: null };
     if (S.home) H = S;
     var wait = document.createElement('div'); wait.className = 'bb-wait'; wait.textContent = B.T.wait; S.pool.appendChild(wait);
     size();
@@ -3438,9 +3449,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     S.onSize = function () { if (!S || S.sz) return; S.sz = requestAnimationFrame(function () { if (!S) return; S.sz = 0; if (S.level) paint(); else size(); }); };
     listen(S);
     var X = S;                                               /* Readfeed 228: the pool this load is for, which may be parked or asleep when it lands */
+    /* Readfeed 228 (SPEC 6.2): the home at its root, with the root's numbers kept from the launch before: drawn now. The layer is read
+       all the same; if it says what the keep said, the picture stands as it is, and if not it is drawn again from the layer. */
+    if (X.home && !tree && rootOk(q.root) && !(q.path && q.path.length) && !q.unit && !q.code) {
+      var L0 = levelOf(q.root, []);
+      if (L0 && L0.drops.length) { X.kept = q.root; X.level = L0; wait.remove(); paint(); }
+    }
     load().then(function (T) {
       if (!X.root.isConnected && X !== H) return; wait.remove();
+      var was = X.kept; X.kept = null;
       if (!T) { X.foot.textContent = B.T.none; return; }
+      if (X.home && X.q0.onRoot) { try { X.q0.onRoot(rootOf(T)); } catch (e) { /* the keep is a convenience */ } }
+      if (was && !X.path.length && !X.wantPath && JSON.stringify(rootOf(was)) === JSON.stringify(rootOf(T))) { X.level = levelOf(T, []); return; }   /* the same four drops, the same numbers: nothing to draw again */
       X.path = []; if (q.unit) X.path = [q.unit];
       if (q.code) { var at = pathOf(T, q.code); if (at) X.path = at; }
       if (X.wantPath) { X.path = X.wantPath; X.wantPath = null; } else if (q.path) X.path = q.path.slice();
@@ -13332,7 +13352,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      bridge; on the bridge, a book whose text is over BRIDGE_MAX_GZ gzipped is not read (BIG, measured over the shipped works: 674, 3200,
      4200, 12030, 50954, 57333 and rf-wordnet) and is named. KEEP_BOOKS and KEEP_TEXTS: what the worker keeps. TICK_MS: how often a count
      reports. LIST: the pieces list (Part 1's next stage). T: the Menu's words. */
-  const SORTS = { ON: true, LAY: "sorts", KEY: "lexicon-feed-sorts", V: 1, BOOT_MS: 2500, KEEP_FILTERS: true,
+  const SORTS = { ON: true, LAY: "sorts", KEY: "lexicon-feed-sorts", V: 1, BOOT_MS: 2500, ROOT_MAX: 2000, KEEP_FILTERS: true,
     FILES: { CHIEF: "library-chief", CHAPTERS: "library-chapters", DEEP: "library-deep", TASKS: "library-tasks" },
     LIVE: { FEED: ["worker", "page", "bridge"], BASE_APP: "https://appassets.androidplatform.net/works/", EXT: ".gzt",
             BRIDGE_MAX_GZ: 1500000, BIG: ["674", "3200", "4200", "12030", "50954", "57333", "rf-wordnet"], KEEP_BOOKS: 8, KEEP_TEXTS: 2, AUTO_MS: 2500, TICK_MS: 400, RELAY_MS: 1000,
@@ -13346,8 +13366,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* Readfeed 228: the sorts' state for this launch. fell: the library's kinds did not answer within BOOT_MS, so this launch draws the Pool
      (sq.lay is kept); ret: where to come back to (the screen, and how it was left: via "shelf"); saved: the screen last open, kept per viewer
      in SORTS.KEY (a convenience: the home works without it); live: the sorts worker, once it has started */
-  const sorts = { fell: false, why: "", booting: false, ok: false, ret: null, saved: null, live: { feed: "", walker: "", chief: null, err: "", ready: false, bridge: false } };
-  try { const o = JSON.parse(localStorage.getItem(SORTS.KEY) || "null"); if (o && o.v === SORTS.V && Array.isArray(o.path)) sorts.saved = { path: o.path.filter(x => typeof x === "string").slice(0, 6) }; } catch (err) { /* nothing kept, or no storage here */ }
+  const sorts = { fell: false, why: "", booting: false, ok: false, ret: null, saved: null, root: null, live: { feed: "", walker: "", chief: null, err: "", ready: false, bridge: false } };
+  try { const o = JSON.parse(localStorage.getItem(SORTS.KEY) || "null"); if (o && o.v === SORTS.V && Array.isArray(o.path)) sorts.saved = { path: o.path.filter(x => typeof x === "string").slice(0, 6) };
+    if (o && o.v === SORTS.V && o.root && typeof o.root === "object") sorts.root = o.root;   // Readfeed 228 (SPEC 6.2): the root's numbers from the launch before; rf-blobs checks them before it draws from them
+  } catch (err) { /* nothing kept, or no storage here */ }
   var SQ = null;                                              // set up just below; the feed asks for it from the start, so a plain var
   const sq = { gate: SQUARES.GATE, start: SQUARES.START, zero: SQUARES.ZERO, lay: SQUARES.LAYOUT, lv: SQUARES.LAYOUT_V, seen: false, f: {}, hid: [], t: {}, ts: {}, th: {} };   // t: each square's hold / back; ts: when its size last changed; th: when it was hidden
   try { const o = JSON.parse(localStorage.getItem(SQUARES.KEY) || "null");
@@ -14325,7 +14347,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function sortsCan() { return SORTS.ON && sq.gate !== "portal"; }            // the sorts open under the Squares gateway, not under the Portal
   function sortsOn() { return sortsMode() && sortsCan() && !sorts.fell; }
   function sortsKeep(path) {                                     // the screen last open, for the next launch (per viewer; never needed)
-    try { localStorage.setItem(SORTS.KEY, JSON.stringify({ v: SORTS.V, path: (path || []).slice(0, 6) })); } catch (err) { /* private mode */ }
+    try { localStorage.setItem(SORTS.KEY, JSON.stringify({ v: SORTS.V, path: (path || []).slice(0, 6), root: sorts.root || undefined })); } catch (err) { /* private mode */ }
+  }
+  /* Readfeed 228 (SPEC 6.2): the root's numbers (the four sizes, their totals, the number of books), kept beside the screen last open so
+     the next launch draws the root at once and reads the layer after. Handed over by the home each time it has read the layer. */
+  function sortsRoot(r) {
+    const a = JSON.stringify(r || null); if (!r || a.length > SORTS.ROOT_MAX || a === JSON.stringify(sorts.root)) return;
+    sorts.root = r;
+    try { let o = JSON.parse(localStorage.getItem(SORTS.KEY) || "null"); if (!o || o.v !== SORTS.V) o = { v: SORTS.V, path: sorts.saved ? sorts.saved.path : [] };
+      o.root = r; localStorage.setItem(SORTS.KEY, JSON.stringify(o)); } catch (err) { /* private mode */ }
   }
   function sortsPath() { const B = window.ReadfeedBlobs, st = B && B.state ? B.state() : null; return st && st.home ? st.path : (sorts.saved ? sorts.saved.path : []); }
   function sortsHooks() {
@@ -14333,6 +14363,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       /* Readfeed 228 (SPEC 2.5): a leaf's tap and ☰ List open the pieces list; its rows come from the sorts worker (never unQuery), a word
          kind's from the library's words; a row's tap opens the reader at the piece */
       onLeaf: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); }, onList: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); },
+      root: sorts.root, onRoot: sortsRoot,                     // Readfeed 228 (SPEC 6.2): the root's kept numbers, in and out
       ask: sortsAsk, cancel: sortsCancel, onRead: sortsRead, onBook: sortsReadBook, words: sortsWordRows, wordBooks: sortsWordBooks, repeats: sortsRepeats, list: SORTS.LIST, live: SORTS.LIVE, bigNames: sortsBigNames };
   }
   function sortsGo(board) {                                      // the home board in Sorts: the library's sorts, filling it
@@ -14345,8 +14376,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sorts.ret = null;
     B.home(q);
   }
-  /* the first opening: rf-blobs and the kinds ask are defined further down the page, so the home waits for them, and for the library's
-     kinds, at most BOOT_MS in all; the pool's own wait line shows meanwhile. A failure falls back to the Pool for this launch. */
+  /* the first opening: the home waits for rf-blobs and the kinds ask while the page is still being read, and then for the library's
+     kinds, at most BOOT_MS from the ask (Readfeed 228). Meanwhile the root stands from its kept numbers (SPEC 6.2), or, where nothing
+     is kept, the pool's own wait line shows. A failure falls back to the Pool for this launch. */
   function sortsBoot() {
     if (sorts.booting || sorts.ok || sorts.fell) return; sorts.booting = true;
     const t0 = Date.now(), left = () => Math.max(0, SORTS.BOOT_MS - (Date.now() - t0));
