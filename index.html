@@ -118086,6 +118086,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       '#rf-pool .bb-crumb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;letter-spacing:.04em}' +
       '#rf-pool .bb-n{opacity:.55;font-size:11px;white-space:nowrap}' +
       '#rf-pool .bb-b{min-height:28px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,220,170,.35);background:rgba(255,220,170,.08);color:#FFE9C8;font:700 12px system-ui,sans-serif}' +
+      '#rf-pool .bb-head .bb-b{white-space:nowrap}#rf-pool .bb-tohome{flex:none}' +   /* Readfeed 228: a head button never wraps to two lines, so the head keeps its height while ⌂ Home stands in it */
       '#rf-pool .bb-b[disabled]{opacity:.3}#rf-pool .bb-use{background:#F5C451;border-color:#F5C451;color:#2A1030;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
       '#rf-pool .bb-pool{position:relative;flex:1;min-height:0;touch-action:none;cursor:pointer}' +
       '#rf-pool .bb-svg{display:block;width:100%;height:100%}' +
@@ -118552,7 +118553,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     var L = S.level;
     S.crumb.textContent = L ? (L.crumb.length ? L.crumb.join(' › ') : (S.home ? B.HOME.T.root : L.title)) : '';
     S.back.disabled = !S.path.length; S.use.textContent = S.home ? B.HOME.T.list : useLabel(); S.use.disabled = !(L && L.node);
-    if (S.home) { S.back.style.visibility = S.path.length ? '' : 'hidden'; S.use.hidden = !S.q0.onList; headFit(); }   /* Readfeed 228: ☰ List lists the whole node, where a list is given */
+    if (S.home) { S.back.style.visibility = S.path.length ? '' : 'hidden'; S.use.hidden = !S.q0.onList; headFit(); } else toHomeSync();   /* Readfeed 228: ☰ List lists the whole node, where a list is given */
     S.foot.title = (L && L.node && L.node.say) || '';
     relay(); wake();
   }
@@ -118669,7 +118670,11 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   }
   function homeCan() { var L = window.__lexicon; return !!(L && L.sortsSwitch && L.sortsCan && L.sortsCan()); }
   function toHomeSync() { if (!S || S.home) return; var b = S.root.querySelector('.bb-tohome'); if (!b) return;
-    var bx = S.q0.box || 'full', L = window.__lexicon; b.hidden = !((bx === 'reader' || bx === 'full') && homeCan() && !(L.sortsMode && L.sortsMode())); }
+    var bx = S.q0.box || 'full', L = window.__lexicon; b.hidden = !((bx === 'reader' || bx === 'full') && homeCan() && !(L.sortsMode && L.sortsMode()));
+    /* Readfeed 228: on a narrow glass ⌂ Home is its sign alone, so the crumb keeps its room (measured at 412 px: the word made the head's
+       buttons wrap while the next screen's number was set, and the drawing was laid 4 px short of its glass) */
+    var narrow = (S.root.clientWidth || window.innerWidth) < B.HOME.FOLD_W; b.textContent = narrow ? '\u2302' : B.HOME.T.home;
+    b.setAttribute('aria-label', B.HOME.T.home.replace(/^\S+\s*/, '')); b.title = B.HOME.T.home; }
   function make(q) {
     css(); var V = build(q);
     S = { root: V.root, svg: V.svg, G: V.G, pool: V.pool, crumb: V.crumb, nEl: V.nEl, foot: V.foot, noneEl: V.noneEl, back: V.back, use: V.use,
