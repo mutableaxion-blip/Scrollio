@@ -710,3 +710,27 @@ fixed books (1342, 2701, os-biology).
 **The books for the worker.** `MainActivity.java` (`shouldInterceptRequest`, line 110) and `desktop/main.js` (line 63) now also serve
 `https://appassets.androidplatform.net/works/<key>.(units|txt).gzt` from the assets, as bytes (`application/octet-stream`, ACAO `*`), so a
 worker can fetch a book (a worker cannot fetch `file://`). The app needs a new APK build for it.
+
+**The pieces list (Part 1, stage C; SPEC 2.5).** In Sorts, a leaf's tap, or `☰ List` in the head of any node, opens every place the
+drop counts, full screen over the glass (`.bb-list` in rf-blobs; `ReadfeedBlobs.homeList`, `.list()`, `.listGo(g)`, `.listTap(x)`,
+`.listHold(x)`, `.listOrder(o)`, `.listStep(±1)`, `.listBack()`).
+
+- **Where the rows come from.** The sorts worker's `list` message (`<script id="rf-sortwork">`), never `unQuery`: a repeated line is
+  every one of its places, the "text" lines are in, and so are the unsorted pieces. The list's length is the column of `library-chief`
+  summed over the books, which is the drop's number; a page is the places g … g + `SORTS.LIST.PAGE`, and place g is in the book whose
+  running sum first passes g, at its (g − prefix)-th match in the book's own order.
+- **The orders** (`SORTS.LIST.ORDERS`): by book (title A→Z, the default), by year and most first are exact and jumpable, by the book
+  rail (every book with its count), by a typed place, and by ‹ ›. A sample is seeded, one place a book in turn, and is headed "a sample
+  of 40 of N", never as the whole. By chapter waits for one chosen book (Part 2).
+- **A row** is the piece (a clause or a phrase marked inside its sentence), then title · author · year · paragraph, and "same line as
+  N other places" where `library-repeats` holds the line. The chapter's own label comes with `library-chapters` (Part 2).
+- **A tap** keeps the way back (`sorts.ret`: the screen, the list at its order and place, the row), shuts the board and drops the lock
+  as ENTER does, and opens the reader at the piece (`echoGo(key, a)`, then `sortsSeat` stands it on the sentence that holds the piece).
+  Back from that reader, by the phone's Back or the reader's own ‹, reopens the same list at the same row. **A hold** opens the row's
+  card: the two sentences each side (the worker's `near` message), Open here, Read this book from the start.
+- **A word kind** lists the rows of `library-words` that stand chiefly under it (one spelling under one tag), with their uses and
+  books; the rows' uses add up to the drop, which counts uses, and the head prints both ("6 words · 1,165 uses"). A word's row opens
+  the sentences that use the spelling, under any tag: walked in the word's busiest books first (`library-where` names its books when
+  they are few), counted live beside the first page, each sentence once. Only letters, apostrophes and hyphens reach the pattern.
+- **On the old app's bridge** the large books (`SORTS.LIVE.BIG`) are not read: their places keep their numbers, and the line under the
+  head names them ("1 large book needs the app update to be listed: The Spectator, volumes 1–3").

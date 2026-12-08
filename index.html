@@ -12852,19 +12852,22 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!it || !it.key) return false; const inFeed = !!SCROLIO.works[it.key], shelf = inFeed ? null : bksEntry(it.key); if (!inFeed && !shelf) return false;
     sorts.ret = { path: sortsPath(), filter: null, list: list || null, via: "list", uid: inFeed ? "E:" + it.key + ":" + (+it.a || 0) : shelf.uid }; sortsKeep(sorts.ret.path);
     buzz(SQUARES.HAPTIC_TAP); closeSquares(); dropLock();
-    Promise.resolve(inFeed ? echoGo(it.key, it.a) : openWork(it.key)).then(ok => { if (ok) sortsSeat(it.key, +it.a || 0); }, () => { /* the reader says why */ });
+    Promise.resolve(inFeed ? echoGo(it.key, it.a) : openWork(it.key)).then(ok => { if (ok) sortsSeat(it.key, +it.a || 0, +it.l || 0); }, () => { /* the reader says why */ });
     return true;
   }
   /* the reader, once the book is in it, stands on the sentence that holds the piece (in its one-sentence view, that sentence; in its page,
      the paragraph with that sentence lit). The place is found by the letters and figures that come before the piece in its paragraph, so
-     the reader's own spacing, italics and marks do not move it. */
-  function sortsSeat(key, a) {
+     the reader's own spacing, italics and marks do not move it; where the reader cuts its sentences elsewhere than the library's units
+     do, it stands on the one of its sentences that holds most of the piece. */
+  function sortsSeat(key, a, l) {
     if (rd.el.hidden || rd.key !== key || !rd.paras || !rd.paras.length || !sorts.ret || rd.uid !== sorts.ret.uid) return false;
-    const i = rdFind(a), pa = rd.paras[i], AN = /[\p{L}\p{N}]/gu; if (!pa) return false;
+    const i = rdFind(a), pa = rd.paras[i], AN = /[\p{L}\p{N}]/gu, count = t => (t.match(AN) || []).length; if (!pa) return false;
     if (i < rd.lo || i >= rd.hi) rdRender(Math.max(0, i - READ.CHUNK), Math.min(rd.paras.length, i + READ.CHUNK));
-    const pEl = rrPara(i), ws = pEl ? rrWords(pEl) : [], before = (rd.text.slice(pa[0], Math.max(pa[0], a)).match(AN) || []).length;
-    let n = 0, w = 0; for (; w < ws.length; w++) { n += (ws[w].textContent.match(AN) || []).length; if (n > before) break; }
-    return rdToPara(i, w < ws.length ? w : 0);
+    const pEl = rrPara(i), ws = pEl ? rrWords(pEl) : [], before = count(rd.text.slice(pa[0], Math.max(pa[0], a))), upto = before + count(rd.text.slice(a, Math.min(pa[1], a + (l || 0))));
+    let n = 0, w0 = -1, w1 = -1; for (let w = 0; w < ws.length; w++) { const c = count(ws[w].textContent); if (w0 < 0 && n + c > before) w0 = w; if (w0 >= 0 && n < upto) w1 = w; n += c; }
+    if (w0 < 0) return rdToPara(i, 0);
+    let best = w0, most = 0; rrSentences(ws).forEach(x => { const o = Math.min(x[1], w1 + 1) - Math.max(x[0], w0); if (o > most) { most = o; best = x[0]; } });
+    return rdToPara(i, best);
   }
   function sortsReadBook(key, list) {                            // "Read this book from the start", from a row's card
     const e = key ? bksEntry(key) : null; if (!e) return false;
@@ -118312,7 +118315,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       '#rf-home .bb-lwait{padding:18px 10px;text-align:center;opacity:.75;font-size:12px}' +
       '#rf-home .bb-lfoot{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:11.5px;border-top:1px solid rgba(255,220,170,.12)}' +
       '#rf-home .bb-lat{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-      '#rf-home .bb-lgo{width:76px;min-height:30px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,220,170,.3);background:rgba(255,220,170,.07);color:#FFE9C8;font:400 12px system-ui,sans-serif}' +
+      '#rf-home .bb-lgo{width:84px;min-height:28px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,220,170,.3);background:rgba(255,220,170,.07);color:#FFE9C8;font:400 12px system-ui,sans-serif}' +
       '#rf-home .bb-lcard{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:72%;overflow:auto;overscroll-behavior:contain;padding:10px 12px 12px;background:#1d1029;box-shadow:0 -12px 28px -14px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,220,170,.2)}' +
       '#rf-home .bb-lcs{margin:6px 0 0;font:400 13px/1.45 Georgia,serif;opacity:.62}#rf-home .bb-lcs.bb-lcme{opacity:1}' +
       '#rf-home .bb-lacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}';
@@ -118841,7 +118844,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
          order: 'order', orders: { book: 'by book', year: 'by year', most: 'most first', sample: 'a sample', chapter: 'by chapter', abc: 'A–Z' },
          wordOrders: { most: 'most used', abc: 'A–Z' },
          wait: 'Reading the books…', none: 'Nothing stands here.', back: '‹', backLab: 'Back to the drops',
-         prev: '‹', next: '›', prevLab: 'Earlier places', nextLab: 'Later places', go: 'Go to place', rail: 'The books, each with its count',
+         prev: '‹', next: '›', prevLab: 'Earlier places', nextLab: 'Later places', go: 'Go to place', goHint: 'place #', rail: 'The books, each with its count',
          again: 'Another sample', para: function (p) { return '¶ ' + lfmt(p + 1); },
          same: function (n) { return 'same line as ' + lfmt(n) + ' other place' + (n === 1 ? '' : 's'); },
          inSame: function (n) { return 'its line stands at ' + lfmt(n) + ' other place' + (n === 1 ? '' : 's'); },
@@ -118868,10 +118871,11 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     if (S.listEl) return S.listEl;
     var E = ce('div', 'bb-list', null, S.root.querySelector('.bb-box')); E.hidden = true; E.setAttribute('role', 'region');
     E.innerHTML = '<div class="bb-lhead"><button type="button" class="bb-b bb-lback" aria-label="' + LB.T.backLab + '">' + LB.T.back + '</button><span class="bb-lcrumb"></span><span class="bb-ln"></span></div>' +
-      '<div class="bb-lbar"><label class="bb-lol">' + LB.T.order + ' <select class="bb-lord"></select></label><span class="bb-lsay"></span></div>' +
+      '<div class="bb-lbar"><label class="bb-lol">' + LB.T.order + ' <select class="bb-lord"></select></label>' +
+      '<input type="number" class="bb-lgo" min="1" inputmode="numeric" aria-label="' + LB.T.go + '" placeholder="' + LB.T.goHint + '"><span class="bb-lsay"></span></div>' +   /* the place to go to stands at the top, clear of the keys that rise from the foot */
       '<div class="bb-lmain"><div class="bb-lrows" role="list"></div><div class="bb-lrail" role="list" aria-label="' + LB.T.rail + '"></div></div>' +
       '<div class="bb-lfoot"><button type="button" class="bb-b bb-lprev" aria-label="' + LB.T.prevLab + '">' + LB.T.prev + '</button><span class="bb-lat"></span>' +
-      '<input type="number" class="bb-lgo" min="1" inputmode="numeric" aria-label="' + LB.T.go + '" placeholder="#"><button type="button" class="bb-b bb-lnext" aria-label="' + LB.T.nextLab + '">' + LB.T.next + '</button></div>' +
+      '<button type="button" class="bb-b bb-lnext" aria-label="' + LB.T.nextLab + '">' + LB.T.next + '</button></div>' +
       '<div class="bb-lcard" hidden aria-live="polite"></div>';
     var R = E.querySelector('.bb-lrows'), held = false, ht = 0, x0 = 0, y0 = 0;
     E.querySelector('.bb-lback').addEventListener('click', function () { buzz(8); listBack(); });
