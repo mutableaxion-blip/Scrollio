@@ -11711,7 +11711,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
             MS_PER_KP: 25, CALIBRATE: 3, IDB: "rf-sorts", IDB_MB: 50,
             T: { wait: "Not counted yet", count: "Count here", about: "about {t}", counted: "counted in {d} of {n} books",
                  big: "{n} large books need the app update to be listed: {names}" } },
-    LIST: { PAGE: 40, ROW_LINES: 3, AHEAD: 1, ORDERS: ["book", "year", "most", "sample", "chapter"], SEED: 1,
+    LIST: { PAGE: 40, ROW_LINES: 3, AHEAD: 1, ORDERS: ["book", "year", "most", "sample", "chapter"], SEED: 1, WORD_CHUNK: 25000, WORD_BOOKS: 400, SPAN: 150,   // Readfeed 228: WORD_CHUNK: library-words rows read between yields; WORD_BOOKS: library-where's reach; SPAN: the most of a sentence shown before its marked piece
             T: { of: "{a}–{b} of {n}", places: "each place counted, repeats included", sample: "a sample of {k} of {n}" } },
     T: { lay: "Sorts", layHint: "the library's sorts, full screen; every piece one tap away", portal: "Sorts open under the Squares gateway",
          toSorts: "◉ Sorts", failed: "The library’s sorts could not be read; here is the pool." } };
@@ -12665,7 +12665,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   window.addEventListener("keydown", e => {                    // while the squares are open the keys stay with them: Enter or Escape goes in
     if (!squaresOpen()) return;
-    if (e.target && e.target.closest && e.target.closest(".rf-pool input, .rf-pool textarea, .bb-sheet")) return;   // Readfeed 228: typing in the sorts' ⌕ (and their sheets) is theirs
+    if (e.target && e.target.closest && e.target.closest(".rf-pool input, .rf-pool textarea, .rf-pool select, .bb-sheet")) return;   // Readfeed 228: typing in the sorts' ⌕ (and their sheets, and the list's order) is theirs
     if (sortsOn() && (e.key === "Escape" || e.key === "Backspace")) {   // Readfeed 228: in Sorts, a step back first; the board's own only at the root
       e.preventDefault(); e.stopImmediatePropagation();
       if (window.ReadfeedBlobs && window.ReadfeedBlobs.homeBack && window.ReadfeedBlobs.homeBack()) return;
@@ -12701,7 +12701,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function sortsPath() { const B = window.ReadfeedBlobs, st = B && B.state ? B.state() : null; return st && st.home ? st.path : (sorts.saved ? sorts.saved.path : []); }
   function sortsHooks() {
-    return { onShelf: sortsShelf, onPool: () => { sqSetLayout("pool"); sqSave(); buzz(SQUARES.HAPTIC_TAP); try { syncPerception(); } catch (err) { /* the Menu later */ } } };
+    return { onShelf: sortsShelf, onPool: () => { sqSetLayout("pool"); sqSave(); buzz(SQUARES.HAPTIC_TAP); try { syncPerception(); } catch (err) { /* the Menu later */ } },
+      /* Readfeed 228 (SPEC 2.5): a leaf's tap and ☰ List open the pieces list; its rows come from the sorts worker (never unQuery), a word
+         kind's from the library's words; a row's tap opens the reader at the piece */
+      onLeaf: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); }, onList: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); },
+      ask: sortsAsk, cancel: sortsCancel, onRead: sortsRead, onBook: sortsReadBook, words: sortsWordRows, wordBooks: sortsWordBooks, repeats: sortsRepeats, list: SORTS.LIST, live: SORTS.LIVE, bigNames: sortsBigNames };
   }
   function sortsGo(board) {                                      // the home board in Sorts: the library's sorts, filling it
     if (!sortsOn() || !board) return;
@@ -12709,6 +12713,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const B = window.ReadfeedBlobs; if (!B || !B.home) return;
     const q = sortsHooks(), r = sorts.ret;
     if (r && r.path) q.path = r.path; else if (!B.homeRoot() && sorts.saved) q.path = sorts.saved.path;
+    if (r && r.list) q.listAt = r.list;                         // Readfeed 228: back from the reader: the same list, at the same row
     sorts.ret = null;
     B.home(q);
   }
@@ -12839,6 +12844,62 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return { lay: sq.lay, mode: sortsMode(), on: sortsOn(), can: sortsCan(), fell: sorts.fell, why: sorts.why, booting: sorts.booting, ok: sorts.ok,
       ret: sorts.ret ? JSON.parse(JSON.stringify(sorts.ret)) : null, saved: sorts.saved, open: !!(st && st.home && squaresOpen()), path: st && st.home ? st.path : null,
       live: { feed: sorts.live.feed, walker: sorts.live.walker, ready: sorts.live.ready, err: sorts.live.err, chief: sorts.live.chief, big: SORTS.LIVE.BIG.slice() } };
+  }
+  /* ---------- Readfeed 228: from the pieces list to the reader (SPEC 2.5) ----------
+     A row's tap: where to come back to is kept first (the screen, and the list at its row), then the board shuts and the lock drops as
+     sqEnter does, and the reader opens at the piece's own place in its book. Back from that reader comes back to the same list and row. */
+  function sortsRead(it, list) {
+    if (!it || !SCROLIO.works[it.key]) return false;
+    sorts.ret = { path: sortsPath(), filter: null, list: list || null, via: "list" }; sortsKeep(sorts.ret.path);
+    buzz(SQUARES.HAPTIC_TAP); closeSquares(); dropLock(); echoGo(it.key, it.a); return true;
+  }
+  function sortsReadBook(key, list) {                            // "Read this book from the start", from a row's card
+    if (!key || !bksEntry(key)) return false;
+    sorts.ret = { path: sortsPath(), filter: null, list: list || null, via: "list" }; sortsKeep(sorts.ret.path);
+    buzz(SQUARES.HAPTIC_TAP); closeSquares(); dropLock(); glOpenBook(key, 0); return true;
+  }
+  function sortsReadBack() {                                     // Back from a reader a row opened: the home, the same list, the same row
+    if (!sortsMode() || !sorts.ret || sorts.ret.via !== "list" || !rd.el.hidden) return false;
+    return goHome();
+  }
+  /* a word kind's rows: the library's words (one spelling under one tag) that stand chiefly under the node, read as kinds.js reads them:
+     a row belongs to the family its tag names (the first part of speech whose tags take it), and within it to the first kind of the
+     family's chiefly order its spelling passes, then that kind's first child. Their uses add up to the drop; their number is the rows.
+     The walk yields every WORD_CHUNK rows, so it never holds the page for long. */
+  const sortsWords = new Map();
+  function sortsWordFam(tag) { const P = UNITS.POS; for (const k in P) if (P[k].test(tag)) return k; return ""; }
+  async function sortsWordRows(code) {
+    code = String(code || ""); if (sortsWords.has(code)) return sortsWords.get(code);
+    const H = await knLoad(), W = await unWordsLoad(); if (!H || H.broken || !W.length) return { rows: [], uses: 0, error: KINDS.T.none };
+    const sy = knSys("w"), CR = code === (sy && sy.code) ? null : knChief(code); if (code !== (sy && sy.code) && !CR) return { rows: [], uses: 0, error: KINDS.T.noKind };
+    const what = CR ? CR.what : "", test = CR && CR.prog ? unRule(CR.prog) : null;
+    if (CR && !CR.family && !test) return { rows: [], uses: 0, error: KINDS.T.noKind };
+    const fams = new Set(((sy && sy.families) || []).map(f => f.what)), rows = []; let uses = 0;
+    for (let i = 0; i < W.length; i += SORTS.LIST.WORD_CHUNK) {
+      const end = Math.min(W.length, i + SORTS.LIST.WORD_CHUNK);
+      for (let j = i; j < end; j++) { const r = W[j]; if (!r || r[8] === "x" || !r[0]) continue; const f = sortsWordFam(r[1] || "");
+        if (!f || !fams.has(f) || (what && f !== what) || (test && !test(r[0]))) continue;
+        rows.push([r[0], r[1], +r[2] || 0, +r[3] || 0]); uses += +r[2] || 0; }
+      if (end < W.length) await new Promise(z => setTimeout(z, 0));
+    }
+    const out = { rows, uses }; sortsWords.set(code, out); return out;
+  }
+  /* a list's rows whose line stands elsewhere too: how many places the line has in the library (library-repeats, the groups the feed
+     shows once); 0 where it stands once. A clause or a phrase is asked by its sentence */
+  async function sortsRepeats(items) {
+    const rep = await unRep(); if (!rep) return [];
+    return (items || []).map(it => { const b = rep.ix.get(it.key); if (b === undefined || it.sa == null) return 0; const g = unGroupOf(rep, b, it.sa); return g < 0 ? 0 : rep.off[g + 1] - rep.off[g]; });
+  }
+  /* the books to walk for a word, busiest first: the word's own busiest books (library-words names three a row), then the books
+     library-where names for it (a word in at most 400 books), or else every book. books: how many hold it, where that is known */
+  async function sortsWordBooks(word) {
+    const w = String(word || "").toLowerCase().replace(/’/g, "'"), W = await unWordsLoad(); await unWhereLoad().catch(() => null);
+    const top = [], seen = new Set(); let most = 0;
+    W.forEach(r => { if (r[0] !== w) return; most = Math.max(most, +r[3] || 0); String(r[4] || "").split(",").forEach(x => { const k = x.split(":")[0]; if (k && !seen.has(k)) { seen.add(k); top.push(k); } }); });
+    const where = unWhereOf(w), rest = [];
+    if (where) where.forEach(k => { if (!seen.has(k)) { seen.add(k); rest.push(k); } });
+    else Object.keys(SCROLIO.works || {}).forEach(k => { if (!seen.has(k)) { seen.add(k); rest.push(k); } });
+    return { books: top.concat(rest), most, where: !!where };
   }
   // ================= end of Readfeed 228's sorts home =================
   // ================= end of the Squares =================
@@ -20041,10 +20102,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   { const back228 = window.__scrollioBack; window.__scrollioBack = function () {   // Readfeed 228: in Sorts, Back walks the home back a step (a card, the menu, the list, the find, a level), and leaves only at its root
       if (sortsOn() && squaresOpen() && window.ReadfeedBlobs && window.ReadfeedBlobs.homeBack && window.ReadfeedBlobs.homeBack()) return true;
       if (sortsMode() && sorts.ret && sorts.ret.via === "shelf" && bks.open) { bksClose(); sortsShelfBack(); return true; }   // the shelf ⌂ Shelf opened: Back comes back to the same screen
+      if (sortsMode() && sorts.ret && sorts.ret.via === "list" && !rd.el.hidden && !document.body.classList.contains("writing")) { closeReader(); sortsReadBack(); return true; }   // a reader a list's row opened: Back comes back to the same list and row
       return back228 ? back228.apply(this, arguments) : false; }; }
   { const hb = document.querySelector("#sheet [data-home]"); if (hb) { hb.textContent = HOME.MENU_LABEL; if (!(HOME.ON && HOME.MENU)) hb.parentElement.hidden = true; } }
   Object.assign(window.__lexicon, { HOME, goHome, homeUp });
-  Object.assign(window.__lexicon, { SORTS, sortsMode, sortsOn, sortsCan, sortsSwitch, sortsState, sortsShelf, sortsAsk, sortsCancel, sortsLive, sortsBigNames,   // Readfeed 228
+  rd.el.querySelector(".rd-back").addEventListener("click", () => { sortsReadBack(); });   // Readfeed 228: the reader's own ‹ after a list's row opened it: the same list and row
+  Object.assign(window.__lexicon, { SORTS, sortsMode, sortsOn, sortsCan, sortsSwitch, sortsState, sortsShelf, sortsAsk, sortsCancel, sortsLive, sortsBigNames, sortsRead, sortsReadBook, sortsWordRows, sortsWordBooks,   // Readfeed 228
     sortsLiveInfo: () => Object.assign({}, sorts.live) });
   Object.assign(window.__lexicon, { VOICE, voiceOf });   // round 222
   // ================= end of round 189 =================
@@ -117299,7 +117362,10 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
      sum {filter, nodes}                    → sums {books, counts}       (book facets, from the table alone)
      count {job, node, path, filter, split} → progress {job, done, of, est_ms, groups, rest, counted, wait} every TICK_MS, then done {…}
      list {job, node, path, filter, order, g, limit} → items {job, g, n, items:[{key, i, j, a, l, text, sent, title, author, year, at, para}], perBook}
+     list {…, order: 'walk', books, cursor} → items {job, g, items, cursor, end, read, of}   (a word, 'w:house': in the walk's order, page by page)
+     near {key, i, n}                       → near {key, i, sents:[{i, a, l, para, text}]}   (the n sentences each side of one, for a row's card)
      book {key, units, text, big}           → ok        (the page's fetch, or the old app's bridge)
+   count and list take books (keys, in the order to walk) in place of the filter's books (Readfeed 228, part 1's list).
      cancel {job}                           → cancelled {job}
    The worker asks the page for a book it cannot fetch itself with want {key}. It applies none of the page's list filters (unLeaders,
    UNITS.SKIP, unMask): a list holds every place its drop counts, repeats and "text" lines included. ===== */
@@ -117382,8 +117448,14 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   }
 
   /* ---------- what a node is, and which pieces stand under it ---------- */
+  /* Readfeed 228: a word, as a node: 'w:house' is every sentence that uses the word itself (any case; ' and ’ alike). Only letters,
+     apostrophes and hyphens may stand in it, so nothing typed can reach the pattern as a pattern (CRITIC C2.5) */
+  function wordRe(w) { w = String(w || '').replace(/[^A-Za-z'\u2019-]/g, ''); if (!w) return null;
+    var body = w.split('').map(function (c) { return c === "'" || c === '\u2019' ? "['\u2019]" : c === '-' ? '\\-' : c; }).join('');
+    return new RegExp("(?<![A-Za-z'\u2019-])" + body + "(?![A-Za-z'\u2019-])", 'i'); }
   function nodeOf(code) {
     code = String(code || ''); if (sysOf[code]) return { code: code, unit: sysOf[code], sys: true };
+    if (code.indexOf('w:') === 0) { var re = wordRe(code.slice(2)); return re ? { code: 'w:' + code.slice(2).replace(/[^A-Za-z'\u2019-]/g, '').toLowerCase(), unit: 's', word: re } : null; }   /* Readfeed 228 */
     var rest = /~rest$/.test(code), base = rest ? code.slice(0, -5) : code;
     if (famInfo[base]) return { code: code, unit: famInfo[base].unit, fam: base, famRest: rest };
     var k = cfg.kinds[base]; if (!k || kix[base] === undefined) return null;
@@ -117394,6 +117466,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   /* does the piece stand under the node? the same claim kinds.js counts by: the first kind of the family's chiefly order it passes, then
      that kind's first child (kindswalk.js chiefOf); tested lazily, only as far as the claim reads */
   function under(N, F, text) {
+    if (N.word) return N.word.test(text);                  /* Readfeed 228: a word's sentences, whatever their family */
     if (N.sys) return true; if (F !== N.fam) return false; if (!N.famRest && N.kind === undefined) return true;
     if (!memo || memo.length !== K.length) memo = new Int8Array(K.length); else memo.fill(0);
     txt = KW.clean(text); var ok = KW.chiefOf(order[F], mark, out2);
@@ -117408,7 +117481,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     return book(key).then(function (B) {
       if (!B) return null; var U = B.U, T = B.T, out = [], u = N.unit, pf = pieceFilter(filter), j, i, F;
       var pass = function (j0) { if (!pf) return true; for (var f in pf) { var v = KW.facetOf(U, u, j0, f, T), w = Array.isArray(pf[f]) ? pf[f] : [pf[f]]; if (w.indexOf(v) < 0) return false; } return true; };
-      if (u === 's') for (i = 0; i < U.n; i++) { F = famOf.s[String.fromCharCode(U.SF[i])]; if (F && under(N, F, T.slice(U.S0[i], U.S0[i] + U.SL[i])) && pass(i)) out.push(i); }
+      if (u === 's') for (i = 0; i < U.n; i++) { F = famOf.s[String.fromCharCode(U.SF[i])]; if ((F || N.word) && under(N, F, T.slice(U.S0[i], U.S0[i] + U.SL[i])) && pass(i)) out.push(i); }
       else if (u === 'c') for (j = 0; j < U.C.length; j += 6) { F = famOf.c[String.fromCharCode(U.C[j + 3])]; if (F && under(N, F, T.slice(U.C[j + 1], U.C[j + 1] + U.C[j + 2])) && pass(j)) out.push(j / 6); }
       else for (j = 0; j < U.P.length; j += 4) { F = famOf.p[String.fromCharCode(U.P[j + 3])]; if (F && under(N, F, T.slice(U.P[j + 1], U.P[j + 1] + U.P[j + 2])) && pass(j)) out.push(j / 4); }
       return keep(hits, hk, Uint32Array.from(out), KEEP.HITS);
@@ -117428,27 +117501,35 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function done(m, o) { o.job = m.job; o.filterSig = sig(m.filter); post(o); }
   function stopped(m) { if (!cancelled[m.job]) return false; delete cancelled[m.job]; done(m, { type: 'cancelled' }); return true; }
   function bookName(b) { return chief ? chief.head.keys[b] : cfg.catalog[b]; }
+  /* Readfeed 228: the books an ask walks: those the page names, in its order (a word's busiest books first), or those the filter keeps */
+  function bsOf(m) {
+    if (!Array.isArray(m.books)) return booksOf(m.filter);
+    var at = chief ? chief.at : null, cat = at ? null : {}, out = [], seen = {};
+    if (!at) (cfg.catalog || []).forEach(function (k, i) { cat[k] = i; });
+    m.books.forEach(function (k) { var b = (at || cat)[String(k)]; if (b !== undefined && !seen[b]) { seen[b] = 1; out.push(b); } });
+    return out;
+  }
   function sum(m) {
     var bs = booksOf(m.filter), counts = {}; (m.nodes || []).forEach(function (c) { var n = 0; bs.forEach(function (b) { n += cell(b, c) || 0; }); counts[c] = n; });
     done(m, { type: 'sums', books: bs.length, counts: counts, exact: !!chief });
   }
   function count(m) {
     var N = nodeOf(m.node); if (!N) return done(m, { type: 'error', why: 'no such node: ' + m.node });
-    var bs = booksOf(m.filter), pf = pieceFilter(m.filter), sp = m.split && m.split.facet ? m.split : null;
-    if (!pf && !sp && chief && cell(0, m.node) != null) {      /* the table answers it exactly, at once */
+    var bs = bsOf(m), pf = pieceFilter(m.filter), sp = m.split && m.split.facet ? m.split : null;
+    if (!pf && !sp && !N.word && chief && cell(0, m.node) != null) {      /* the table answers it exactly, at once */
       var n = 0; bs.forEach(function (b) { n += cell(b, m.node) || 0; });
       return done(m, { type: 'done', n: n, done: bs.length, of: bs.length, counted: bs.length, groups: [], rest: 0, wait: 0, exact: true, est_ms: 0 });
     }
-    var todo = chief ? bs.filter(function (b) { var c = cell(b, N.sys ? m.node : (N.famRest || N.kindRest || N.kind !== undefined ? m.node : N.fam)); return c == null || c > 0; }) : bs;
+    var held = 0, todo = N.word ? bs : chief ? bs.filter(function (b) { var c = cell(b, N.sys ? m.node : (N.famRest || N.kindRest || N.kind !== undefined ? m.node : N.fam)); return c == null || c > 0; }) : bs;
     var vals = sp ? (sp.values || []) : [], groups = vals.map(function () { return 0; }), rest = 0, total = 0, d = 0, t0 = Date.now(), lastTick = t0, miss = [];
     var tick = function (type) { var el = Date.now() - t0; done(m, { type: type, done: d, of: todo.length, est_ms: d ? Math.round(el / d * (todo.length - d)) : 0, n: total, groups: groups.slice(), rest: rest,
-      counted: d, wait: todo.length - d, skipped: miss.slice(), exact: !miss.length }); };
+      counted: d, wait: todo.length - d, skipped: miss.slice(), exact: !miss.length, books: held }); };   /* Readfeed 228: books, those that hold any */
     var step = function () {
       if (stopped(m)) return; if (d >= todo.length) return tick('done');
       var b = todo[d], key = bookName(b);
       piecesIn(key, N, m.filter).then(function (ids) {
         if (!ids) miss.push(key);
-        else if (!sp) total += ids.length;
+        else if (!sp) { total += ids.length; if (ids.length) held++; }
         else return book(key).then(function (B) { if (!B) return; ids.forEach(function (id) { var j = N.unit === 's' ? id : id * (N.unit === 'c' ? 6 : 4), v = KW.facetOf(B.U, N.unit, j, sp.facet, B.T), x = vals.indexOf(v); if (x >= 0) groups[x]++; else rest++; total++; }); });
       }).then(function () { d++; var now = Date.now(); if (now - lastTick >= KEEP.TICK) { lastTick = now; tick('progress'); } setTimeout(step, 0); });
     };
@@ -117459,7 +117540,8 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function rnd(seed) { var s = (seed >>> 0) || 7; return function () { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; }
   function list(m) {
     var N = nodeOf(m.node); if (!N) return done(m, { type: 'error', why: 'no such node: ' + m.node });
-    var bs = booksOf(m.filter), pf = pieceFilter(m.filter), limit = Math.max(1, Math.min(400, +m.limit || 40)), ord = m.order || 'book', titles = cfg.titles || {};
+    var bs = bsOf(m), pf = pieceFilter(m.filter), limit = Math.max(1, Math.min(400, +m.limit || 40)), ord = m.order || 'book', titles = cfg.titles || {};
+    if (N.word || ord === 'walk') return walk(m, N, bs, limit);   /* Readfeed 228: no table counts a word: its places come in the walk's order */
     var per = function () {
       if (chief && !pf && cell(0, m.node) != null) return Promise.resolve(bs.map(function (b) { return [b, cell(b, m.node) || 0]; }).filter(function (x) { return x[1] > 0; }));
       var out = [], d = 0; return new Promise(function (res) { var step = function () { if (d >= bs.length) return res(out); var b = bs[d++];
@@ -117467,11 +117549,11 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     };
     per().then(function (P) {
       if (stopped(m)) return;
-      var tl = function (b) { return String((titles[bookName(b)] || [])[0] || bookName(b)).toLowerCase().replace(/^(the|a|an)\s+/, ''); }, yr = function (b) { var y = parseInt((titles[bookName(b)] || [])[2], 10); return isNaN(y) ? 1e9 : y; };
+      var tl = function (b) { return String((titles[bookName(b)] || [])[0] || bookName(b)).toLowerCase().replace(/^[^a-z0-9]+/, '').replace(/^(the|a|an)\s+/, '').replace(/^[^a-z0-9]+/, ''); }   /* Readfeed 228: a title's quotes and an article do not sort it */, yr = function (b) { var y = parseInt((titles[bookName(b)] || [])[2], 10); return isNaN(y) ? 1e9 : y; };
       if (ord === 'year') P.sort(function (x, y) { return yr(x[0]) - yr(y[0]) || (tl(x[0]) < tl(y[0]) ? -1 : 1); });
       else if (ord === 'most') P.sort(function (x, y) { return y[1] - x[1] || (tl(x[0]) < tl(y[0]) ? -1 : 1); });
       else P.sort(function (x, y) { return tl(x[0]) < tl(y[0]) ? -1 : tl(x[0]) > tl(y[0]) ? 1 : x[0] - y[0]; });
-      var n = P.reduce(function (t, x) { return t + x[1]; }, 0), perBook = P.map(function (x) { return [bookName(x[0]), x[1]]; });
+      var n = P.reduce(function (t, x) { return t + x[1]; }, 0), perBook = P.map(function (x) { var k = bookName(x[0]); return [k, x[1], String((titles[k] || [])[0] || k)]; });   /* Readfeed 228: + the title, for the book rail */
       if (ord === 'sample') return sample(m, N, P, n, limit, perBook);
       var pre = [0]; P.forEach(function (x) { pre.push(pre[pre.length - 1] + x[1]); });
       var g = Math.max(0, Math.min(n, +m.g || 0)), b = 0; while (b < P.length && pre[b + 1] <= g) b++;
@@ -117505,6 +117587,32 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     step();
   }
 
+  /* Readfeed 228: a list in the walk's own order, from a cursor {d: the book's place in the walk, u: the match in it, g: places before}:
+     for a node no table counts (a word), so the first page comes as soon as it is found, and the next page goes on from where this ended */
+  function walk(m, N, bs, limit) {
+    var c = m.cursor || {}, d = Math.max(0, +c.d || 0), u = Math.max(0, +c.u || 0), g = Math.max(0, +c.g || 0), g0 = g, items = [], read = 0;
+    var step = function () {
+      if (stopped(m)) return;
+      if (items.length >= limit || d >= bs.length) return done(m, { type: 'items', g: g0, order: 'walk', items: items, cursor: d >= bs.length ? null : { d: d, u: u, g: g }, end: d >= bs.length, read: read, of: bs.length, skipped: Object.keys(skipped) });
+      var b = bs[d], key = bookName(b);
+      piecesIn(key, N, m.filter).then(function (ids) { return ids && ids.length > u ? book(key).then(function (B) { return [ids, B]; }) : [ids, null]; }).then(function (r) {
+        var ids = r[0], B = r[1]; read++;
+        if (ids && B) for (; u < ids.length && items.length < limit; u++, g++) { var it = item(key, N, ids[u], B, b); it.g = g; items.push(it); }
+        if (!ids || u >= ids.length) { d++; u = 0; }
+        setTimeout(step, 0); });
+    };
+    step();
+  }
+  /* Readfeed 228: the sentences around one place, for a row's card: n before and n after, in the same book */
+  function near(m) {
+    var key = String(m.key || ''), i = +m.i || 0, n = Math.max(0, Math.min(6, m.n == null ? 2 : +m.n));
+    book(key).then(function (B) {
+      if (!B) return done(m, { type: 'error', why: 'this book could not be read here' });
+      var U = B.U, T = B.T, lo = Math.max(0, i - n), hi = Math.min(U.n - 1, i + n), out = [];
+      for (var k = lo; k <= hi; k++) out.push({ i: k, a: U.S0[k], l: U.SL[k], para: U.SP[k], text: T.slice(U.S0[k], U.S0[k] + U.SL[k]) });
+      done(m, { type: 'near', key: key, i: i, sents: out });
+    });
+  }
   self.onmessage = function (e) {
     var m = e.data || {}, t = m.type;
     try {
@@ -117520,6 +117628,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       else if (t === 'sum') sum(m);
       else if (t === 'count') count(m);
       else if (t === 'list') list(m);
+      else if (t === 'near') near(m);   /* Readfeed 228 */
       else if (t === 'cancel') { cancelled[m.job] = true; post({ type: 'cancelled', job: m.job, filterSig: '' }); }
       else if (t === 'mem') done(m, { type: 'mem', books: Array.from(units.keys()), texts: Array.from(texts.keys()), chars: Array.from(texts.values()).reduce(function (s, x) { return s + x.length; }, 0), hits: hits.size, skipped: Object.keys(skipped) });
       else if (t === 'task') done(m, { type: 'error', why: 'task sorts come with Part 4' });
@@ -118157,7 +118266,39 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       '#rf-home .bb-b{min-height:32px;padding:0 10px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}' +
       '#rf-home .bb-n{font-size:11.5px}' +
       '#rf-home .bb-menu{position:absolute;right:8px;top:' + B.HOME.HEAD + 'px;z-index:8;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1d1029;box-shadow:0 12px 28px -12px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,220,170,.2)}' +
-      '#rf-home .bb-menu[hidden]{display:none}';
+      '#rf-home .bb-menu[hidden]{display:none}' +
+      /* Readfeed 228: the pieces list, full screen over the glass: its own head, the order and what it counts, the rows beside the book
+         rail, and the foot that says where the page stands */
+      '#rf-home .bb-list{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:#150A24;color:#F6E3C6}' +
+      '#rf-home .bb-list[hidden],#rf-home .bb-list [hidden]{display:none}' +
+      '#rf-home .bb-lhead{display:flex;align-items:center;gap:6px;min-height:' + B.HOME.HEAD + 'px;box-sizing:border-box;padding:0 8px;background:rgba(0,0,0,.22);font-size:13px}' +
+      '#rf-home .bb-lcrumb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;letter-spacing:.03em}' +
+      '#rf-home .bb-ln{font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}' +
+      '#rf-home .bb-lbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:5px 10px;font-size:11px;line-height:1.35}' +
+      '#rf-home .bb-lol{white-space:nowrap;opacity:.85}' +
+      '#rf-home .bb-lord{min-height:28px;margin-left:4px;padding:0 6px;border-radius:999px;border:1px solid rgba(255,220,170,.35);background:#24123a;color:#FFE9C8;font:700 11.5px system-ui,sans-serif}' +
+      '#rf-home .bb-lsay{flex:1 1 12em;opacity:.7}' +
+      '#rf-home .bb-lmain{flex:1;min-height:0;display:flex}' +
+      '#rf-home .bb-lrows{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:4px 8px 8px}' +
+      '#rf-home .bb-lrows.bb-lbusy{opacity:.6}' +
+      '#rf-home .bb-lrail{flex:0 0 34%;max-width:200px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border-left:1px solid rgba(255,220,170,.12);padding:2px 0}' +
+      '#rf-home .bb-lr{display:flex;align-items:baseline;gap:4px;width:100%;min-height:30px;padding:4px 7px;border:0;background:none;color:#F6E3C6;text-align:left;font:400 11px system-ui,sans-serif}' +
+      '#rf-home .bb-lr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rf-home .bb-lr i{font-style:normal;opacity:.65;font-size:10.5px}' +
+      '#rf-home .bb-lr[aria-current="true"]{background:rgba(245,196,81,.2);box-shadow:inset 3px 0 0 #F5C451}' +
+      '#rf-home .bb-li{display:block;width:100%;margin:0 0 6px;padding:8px 10px;border:0;border-radius:12px;background:rgba(255,232,198,.065);color:#F6E3C6;text-align:left;font:400 14px/1.42 Georgia,"Iowan Old Style",serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+      '#rf-home .bb-li:focus-visible{outline:2px solid #F5C451;outline-offset:1px}' +
+      '#rf-home .bb-li.bb-lit{box-shadow:inset 0 0 0 2px #F5C451}' +
+      '#rf-home .bb-lt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-line}' +
+      '#rf-home .bb-lt mark,#rf-home .bb-lcs mark{background:rgba(245,196,81,.32);color:#FFF4E0;border-radius:3px;padding:0 1px}' +
+      '#rf-home .bb-lw .bb-lt i{font:400 11px system-ui,sans-serif;opacity:.6;font-style:normal}' +
+      '#rf-home .bb-lm{display:block;margin-top:3px;font:400 11px/1.35 system-ui,sans-serif;opacity:.7}' +
+      '#rf-home .bb-lwait{padding:18px 10px;text-align:center;opacity:.75;font-size:12px}' +
+      '#rf-home .bb-lfoot{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:11.5px;border-top:1px solid rgba(255,220,170,.12)}' +
+      '#rf-home .bb-lat{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '#rf-home .bb-lgo{width:76px;min-height:30px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,220,170,.3);background:rgba(255,220,170,.07);color:#FFE9C8;font:400 12px system-ui,sans-serif}' +
+      '#rf-home .bb-lcard{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:72%;overflow:auto;overscroll-behavior:contain;padding:10px 12px 12px;background:#1d1029;box-shadow:0 -12px 28px -14px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,220,170,.2)}' +
+      '#rf-home .bb-lcs{margin:6px 0 0;font:400 13px/1.45 Georgia,serif;opacity:.62}#rf-home .bb-lcs.bb-lcme{opacity:1}' +
+      '#rf-home .bb-lacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}';
     document.head.appendChild(s);
   }
 
@@ -118641,11 +118782,14 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       if (!H.root.isConnected) { var m = document.querySelector(B.HOME.MOUNT); if (m) m.appendChild(H.root); }
       H.asleep = false; listen(H);
       if (q.path && tree) goPath(q.path); else if (H.level) paint(); else size();
+      listResume();
       return H.promise;
     }
     if (S) close(null);
     return make(q);
   }
+  /* Readfeed 228: back from the reader a list's row opened: the list again, at the same row (q.listAt, handed once) */
+  function listResume() { if (!S || !S.home || !S.level) return; var a = S.q0.listAt; if (!a) return; S.q0.listAt = null; listRestore(a); }
   /* Readfeed 228: the home board shut (closeSquares): the home rests where it stands */
   function homeStop() { if (!H) return; H.asleep = true; if (S === H) rest(H); }
   /* Readfeed 228: the home given up (the layout is no longer Sorts) */
@@ -118657,10 +118801,281 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     if (!H || S !== H) return false;
     if (S.cardKey) { cardClose(); return true; }
     if (S.menuOn) { menuShow(false); return true; }
+    if (S.lists && S.lists.length && listBack()) return true;   /* Readfeed 228: the list's card, a word's sentences, then the list */
     if (S.q0.listBack && S.q0.listBack()) return true;
     if (S.seeking) { seekShut(); return true; }
     if (S.path.length) { back(); return true; }
     return false;
+  }
+  /* ================= Readfeed 228: the pieces list (SPEC 2.5) =================
+     A leaf's tap, or ☰ List, opens every place its drop counts, full screen over the glass. The rows come from the sorts worker
+     (S.q0.ask), never through unQuery: unQuery keeps one place of a repeated line, drops the "text" lines and, with no act asked, the
+     unsorted pieces, and a list must hold exactly its drop's number. library-chief gives each book's count before any book is read, so
+     the list is a virtual list of exactly N places: place g is in the book whose running sum first passes g, at its (g - prefix)-th match,
+     and a jump by g, by the book rail or by a typed place, lands on it at once. A page is LIST.PAGE rows; the next is asked ahead.
+     A word kind lists its rows from the library's words (S.q0.words), whose uses add up to its drop; a word's row lists the sentences
+     that use it, counted live, in the walk's order (its busiest books first). A row's tap opens the reader at the piece (S.q0.onRead,
+     which keeps the way back); a hold opens the row's card. Back closes the card, then a word's sentences, then the list. */
+  var LB = {
+    ORDERS: ['book', 'year', 'most', 'sample', 'chapter'], WORD_ORDERS: ['most', 'abc'], KEEP_PAGES: 8, CTX: 2,
+    T: { places: 'each place counted, repeats included', of: '{a}–{b} of {n}', sample: 'a sample of {k} of {n}',
+         head: function (n, b) { return fmt(n) + ' places · ' + fmt(b) + ' books'; },
+         notDrop: function (m) { return 'the drop counts ' + fmt(m); },
+         order: 'order', orders: { book: 'by book', year: 'by year', most: 'most first', sample: 'a sample', chapter: 'by chapter', abc: 'A–Z' },
+         wordOrders: { most: 'most used', abc: 'A–Z' },
+         wait: 'Reading the books…', none: 'Nothing stands here.', back: '‹', backLab: 'Back to the drops',
+         prev: '‹', next: '›', prevLab: 'Earlier places', nextLab: 'Later places', go: 'Go to place', rail: 'The books, each with its count',
+         again: 'Another sample', para: function (p) { return '¶ ' + fmt(p + 1); },
+         same: function (n) { return 'same line as ' + fmt(n) + ' other place' + (n === 1 ? '' : 's'); },
+         inSame: function (n) { return 'its line stands at ' + fmt(n) + ' other place' + (n === 1 ? '' : 's'); },
+         words: function (n, u) { return fmt(n) + ' words · ' + fmt(u) + ' uses'; },
+         wordsSay: 'each spelling under its tag once; their uses add up to the drop',
+         wordRow: function (u, b) { return fmt(u) + ' uses · ' + fmt(b) + ' books'; },
+         word: function (w) { return 'Sentences using “' + w + '”'; },
+         wordSay: 'each sentence counted once, however often it uses the word; ' + 'the count is live',
+         wordDone: function (n, b) { return fmt(n) + ' sentences · ' + fmt(b) + ' books'; },
+         wordSoFar: function (n) { return fmt(n) + ' so far'; },
+         wordWide: function (b, t) { return 'a word in ' + fmt(b) + ' books' + (t ? ': ' + t : ''); },
+         wordOf: function (a, b) { return a + '–' + b; },
+         open: 'Open here', fromStart: 'Read this book from the start', close: '✕', cardWait: 'Reading around it…' } };
+  function fmt(n) { return (+n || 0).toLocaleString(); }
+  function fill(t, o) { return String(t).replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ''; }); }
+  function LC() { var q = (S && S.q0 && S.q0.list) || {}, T = q.T || {};
+    return { PAGE: Math.max(5, +q.PAGE || 40), LINES: +q.ROW_LINES || 3, AHEAD: q.AHEAD == null ? 1 : +q.AHEAD, ORDERS: q.ORDERS || LB.ORDERS, SEED: +q.SEED || 1, SPAN: +q.SPAN || 150,
+      places: T.places || LB.T.places, of: T.of || LB.T.of, sample: T.sample || LB.T.sample }; }
+  function lv() { var Q = (S && S.q0 && S.q0.live) || {}; return Q.T || {}; }
+  function lTop() { return S && S.lists && S.lists.length ? S.lists[S.lists.length - 1] : null; }
+  function slim(p) { var o = {}; ['code', 'label', 'unit', 'm', 'pick', 'rest', 'fam', 'level', 'what', 'wide'].forEach(function (k) { if (p[k] != null) o[k] = p[k]; }); return o; }
+  function upper(pre, g) { var lo = 0, hi = pre.length - 2; while (lo < hi) { var md = (lo + hi + 1) >> 1; if (pre[md] <= g) lo = md; else hi = md - 1; } return lo; }   /* the book place g is in */
+  function listDom() {
+    if (S.listEl) return S.listEl;
+    var E = ce('div', 'bb-list', null, S.root.querySelector('.bb-box')); E.hidden = true; E.setAttribute('role', 'region');
+    E.innerHTML = '<div class="bb-lhead"><button type="button" class="bb-b bb-lback" aria-label="' + LB.T.backLab + '">' + LB.T.back + '</button><span class="bb-lcrumb"></span><span class="bb-ln"></span></div>' +
+      '<div class="bb-lbar"><label class="bb-lol">' + LB.T.order + ' <select class="bb-lord"></select></label><span class="bb-lsay"></span></div>' +
+      '<div class="bb-lmain"><div class="bb-lrows" role="list"></div><div class="bb-lrail" role="list" aria-label="' + LB.T.rail + '"></div></div>' +
+      '<div class="bb-lfoot"><button type="button" class="bb-b bb-lprev" aria-label="' + LB.T.prevLab + '">' + LB.T.prev + '</button><span class="bb-lat"></span>' +
+      '<input type="number" class="bb-lgo" min="1" inputmode="numeric" aria-label="' + LB.T.go + '" placeholder="#"><button type="button" class="bb-b bb-lnext" aria-label="' + LB.T.nextLab + '">' + LB.T.next + '</button></div>' +
+      '<div class="bb-lcard" hidden aria-live="polite"></div>';
+    var R = E.querySelector('.bb-lrows'), held = false, ht = 0, x0 = 0, y0 = 0;
+    E.querySelector('.bb-lback').addEventListener('click', function () { buzz(8); listBack(); });
+    E.querySelector('.bb-lord').addEventListener('change', function (e) { listOrder(e.target.value); });
+    E.querySelector('.bb-lprev').addEventListener('click', function () { listStep(-1); });
+    E.querySelector('.bb-lnext').addEventListener('click', function () { listStep(1); });
+    var go = E.querySelector('.bb-lgo'); go.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var v = parseInt(go.value, 10); if (v > 0) listGo(v - 1); } });
+    go.addEventListener('change', function () { var v = parseInt(go.value, 10); if (v > 0) listGo(v - 1); });
+    E.querySelector('.bb-lrail').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.bb-lr'); var X = lTop(); if (!b || !X || !X.pre) return; buzz(8); listGo(X.pre[+b.getAttribute('data-b')]); });
+    R.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.bb-li'); if (!b) return; held = false; clearTimeout(ht); x0 = e.clientX; y0 = e.clientY;
+      ht = setTimeout(function () { held = true; buzz(14); rowCard(+b.getAttribute('data-x')); }, B.HOLD.MS); });
+    R.addEventListener('pointermove', function (e) { if (ht && Math.hypot(e.clientX - x0, e.clientY - y0) > B.HOLD.MOVE) { clearTimeout(ht); ht = 0; } });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { R.addEventListener(ev, function () { clearTimeout(ht); ht = 0; }); });
+    R.addEventListener('scroll', function () { clearTimeout(ht); ht = 0; }, { passive: true });
+    R.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('.bb-li')) e.preventDefault(); });
+    R.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.bb-li'); if (!b) return; if (held) { held = false; return; } rowTap(+b.getAttribute('data-x')); });
+    S.listEl = E; return E;
+  }
+  /* the list of a pick: at, where it is reopened from (the reader's way back): its order, its page, the row to light, and a word's level */
+  function homeList(p, at) {
+    if (!S || !S.home || !p || !p.code) return null;
+    var L = S.level, crumb = (L && L.crumb ? L.crumb.slice() : []), lab = p.label || p.code;
+    if (crumb[crumb.length - 1] !== lab) crumb.push(lab);
+    cardClose(); menuShow(false); seekShut();
+    S.lists = []; var X = { kind: p.unit === 'w' ? 'words' : 'pieces', pick: slim(p), code: String(p.code), unit: p.unit || '', label: lab, crumb: crumb,
+      order: p.unit === 'w' ? 'most' : 'book', g0: 0, row: -1, seed: LC().SEED, pages: {}, n: null };
+    if (at) { if (at.order) X.order = at.order; X.g0 = Math.max(0, +at.g0 || 0); X.row = at.row == null ? -1 : +at.row; if (at.seed) X.seed = +at.seed; }
+    S.lists.push(X); listShow(true); listLoad(X); return X;
+  }
+  function listShow(on) {
+    var E = listDom(); E.hidden = !on; S.listing = !!on;
+    if (!on) { (S.lists || []).forEach(function (X) { if (X.cjob && S.q0.cancel) S.q0.cancel(X.cjob); }); S.lists = []; cardHide(); wake(); }
+    else { cancelAnimationFrame(S.raf); S.raf = 0; }
+  }
+  function listBack() {
+    if (!S || !S.lists || !S.lists.length) return false;
+    if (S.listEl && !S.listEl.querySelector('.bb-lcard').hidden) { cardHide(); return true; }
+    var X = S.lists.pop(); if (X.cjob && S.q0.cancel) S.q0.cancel(X.cjob);
+    if (!S.lists.length) { listShow(false); return true; }
+    listPaint(); return true;
+  }
+  /* the way back from the reader: every level of the list as it stands, and the row tapped */
+  function listRet(row) { return (S.lists || []).map(function (X, i, A) { var o = { kind: X.kind, pick: X.pick, code: X.code, order: X.order, g0: X.g0, seed: X.seed };
+    if (X.kind === 'word') { o.word = X.word; o.cur = X.cur; o.backs = (X.backs || []).slice(); }
+    if (i === A.length - 1 && row != null) o.row = row; return o; }); }
+  function listRestore(st) {
+    if (!st || !st.length || !st[0].pick) return; var X0 = homeList(st[0].pick, st[0]); if (!X0) return;
+    for (var i = 1; i < st.length; i++) if (st[i].kind === 'word') wordOpen(st[i].word, st[i]);
+  }
+  function pageAsk(X, g) {
+    var k = X.order + ':' + g + ':' + X.seed; if (X.pages[k]) return X.pages[k];
+    var keys = Object.keys(X.pages); if (keys.length >= LB.KEEP_PAGES) delete X.pages[keys[0]];
+    var p = S.q0.ask({ type: 'list', node: X.code, order: X.order, g: g, limit: LC().PAGE, seed: X.seed }); p.catch(function () {}); X.pages[k] = p; return p;
+  }
+  function listLoad(X) {
+    X.busy = true; X.err = ''; listPaint();
+    if (X.kind === 'words') { if (!S.q0.words) { X.busy = false; X.err = LB.T.none; listPaint(); return; }
+      S.q0.words(X.code).then(function (r) { if (S.lists.indexOf(X) < 0) return; X.busy = false; X.err = r.error || ''; X.all = (r.rows || []).slice(); X.uses = r.uses || 0; wordsSort(X); X.n = X.all.length; if (lTop() === X) listPaint(); },
+        function (e) { X.busy = false; X.err = String(e && e.message || e); if (lTop() === X) listPaint(); }); return; }
+    if (X.kind === 'word') { wordPage(X); return; }
+    if (!S.q0.ask) { X.busy = false; X.err = LB.T.none; listPaint(); return; }
+    var want = X.order + ':' + X.g0 + ':' + X.seed; X.want = want;
+    pageAsk(X, X.g0).then(function (r) {
+      if (S.lists.indexOf(X) < 0 || X.want !== want) return; X.busy = false;
+      X.n = r.n || 0; X.items = r.items || []; X.sample = !!r.sample; X.skipped = r.skipped || [];
+      if (r.perBook && (!X.perBook || X.perOrder !== X.order)) { X.perBook = r.perBook; X.perOrder = X.order; X.pre = [0]; r.perBook.forEach(function (x) { X.pre.push(X.pre[X.pre.length - 1] + x[1]); }); X.railMade = false; }
+      if (lTop() === X) { listPaint(); repeats(X); }
+      var A = LC().AHEAD; for (var a = 1; a <= A && !X.sample; a++) { var g = X.g0 + a * LC().PAGE; if (g < X.n) pageAsk(X, g); }
+    }, function (e) { if (S.lists.indexOf(X) < 0) return; X.busy = false; X.err = String(e && e.message || e); if (lTop() === X) listPaint(); });
+  }
+  function repeats(X) {                                      /* a repeated line is marked, from the library's repeats (S.q0.repeats) */
+    if (!S.q0.repeats || !X.items || !X.items.length) return; var its = X.items;
+    S.q0.repeats(its).then(function (R) { if (lTop() !== X || X.items !== its || !R) return; its.forEach(function (it, i) { it.rep = R[i] || 0; }); listPaint(); }, function () {});
+  }
+  function wordsSort(X) { var A = X.all || []; if (X.order === 'abc') A.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[2] - a[2]; }); else A.sort(function (a, b) { return b[2] - a[2] || (a[0] < b[0] ? -1 : 1); }); }
+  function listOrder(o) { var X = lTop(); if (!X || X.kind === 'word') return; X.order = o; X.g0 = 0; X.row = -1; buzz(8);
+    if (X.kind === 'words') { wordsSort(X); listPaint(); return; } X.pages = {}; listLoad(X); }
+  function listGo(g) {
+    var X = lTop(); if (!X || X.kind === 'word' || X.sample || X.n == null) return; g = Math.max(0, Math.min(Math.max(0, X.n - 1), Math.floor(+g || 0)));
+    X.g0 = g; X.row = g; if (X.kind === 'words') { listPaint(); return; } listLoad(X);
+  }
+  function listStep(d) {
+    var X = lTop(); if (!X) return; buzz(8); var P = LC().PAGE;
+    if (X.kind === 'word') { if (d > 0 && X.next) { (X.backs = X.backs || []).push(X.cur); X.cur = X.next; wordPage(X); } else if (d < 0 && X.backs && X.backs.length) { X.cur = X.backs.pop(); wordPage(X); } return; }
+    if (X.sample) { X.seed++; X.pages = {}; listLoad(X); return; }
+    if (X.n == null) return; var g = d > 0 ? X.g0 + P : Math.max(0, X.g0 - P); if (g >= X.n || (d < 0 && X.g0 === 0)) return;
+    X.g0 = g; X.row = -1; if (X.kind === 'words') { listPaint(); return; } listLoad(X);
+  }
+  /* a word's sentences: walked book by book, its busiest books first; the count runs beside the pages and fills in as it goes */
+  function wordOpen(w, at) {
+    var P = lTop(); if (!P) return; w = String(w || '').replace(/[^A-Za-z'’-]/g, ''); if (!w) return;
+    var X = { kind: 'word', word: w, code: 'w:' + w, pick: P.pick, label: '“' + w + '”', crumb: P.crumb.concat([w]), order: 'walk', g0: 0, row: -1, seed: 0, pages: {},
+      cur: { d: 0, u: 0, g: 0 }, backs: [], n: null, count: { d: 0, of: 0, n: 0, books: 0, done: false, est: 0 } };
+    if (at) { if (at.cur) X.cur = at.cur; if (at.backs) X.backs = at.backs.slice(); X.row = at.row == null ? -1 : +at.row; }
+    S.lists.push(X); X.busy = true; listPaint();
+    (S.q0.wordBooks ? S.q0.wordBooks(w) : Promise.resolve({ books: null })).then(function (r) {
+      if (S.lists.indexOf(X) < 0) return; X.books = r.books || null; X.most = r.most || 0; X.where = !!r.where;
+      wordPage(X); wordCount(X); }, function (e) { X.busy = false; X.err = String(e && e.message || e); listPaint(); });
+    return X;
+  }
+  function wordPage(X) {
+    if (!X.books && X.books !== null) return; X.busy = true; listPaint(); var cur = X.cur;
+    S.q0.ask({ type: 'list', node: X.code, order: 'walk', books: X.books || undefined, cursor: cur, limit: LC().PAGE }).then(function (r) {
+      if (S.lists.indexOf(X) < 0 || X.cur !== cur) return; X.busy = false; X.items = r.items || []; X.next = r.cursor || null; X.end = !!r.end; X.skipped = r.skipped || [];
+      if (lTop() === X) { listPaint(); repeats(X); } }, function (e) { X.busy = false; X.err = String(e && e.message || e); if (lTop() === X) listPaint(); });
+  }
+  function wordCount(X) {
+    X.cjob = 'lc' + (++poolN) + '-' + Date.now();
+    S.q0.ask({ type: 'count', job: X.cjob, node: X.code, books: X.books || undefined }, function (m) {
+      if (S.lists.indexOf(X) < 0) return; X.count = { d: m.done || 0, of: m.of || 0, n: m.n || 0, books: m.books || 0, done: false, est: m.est_ms || 0 }; if (lTop() === X) listHead(X); }).then(function (m) {
+      if (S.lists.indexOf(X) < 0 || m.type !== 'done') return; X.cjob = ''; X.count = { d: m.done || 0, of: m.of || 0, n: m.n || 0, books: m.books || 0, done: true, est: 0 }; X.n = m.n || 0; X.skipped = m.skipped || X.skipped;
+      if (lTop() === X) listPaint(); }, function () {});
+  }
+  function about(ms) { var s = Math.round(ms / 1000); return s < 90 ? s + ' s' : Math.round(s / 60) + ' min'; }
+  function listHead(X) {
+    var E = S.listEl, nEl = E.querySelector('.bb-ln'), say = E.querySelector('.bb-lsay'), C = LC(), T = lv();
+    E.querySelector('.bb-lcrumb').textContent = X.crumb.join(' › ');
+    if (X.kind === 'words') { nEl.textContent = X.n == null ? '' : LB.T.words(X.n, X.uses); say.textContent = LB.T.wordsSay + (X.n != null && X.pick.m != null && X.uses !== +X.pick.m ? ' · ' + LB.T.notDrop(X.pick.m) : ''); return; }
+    if (X.kind === 'word') { var c = X.count;
+      nEl.textContent = c.done ? LB.T.wordDone(c.n, c.books) : c.of ? fill(T.counted || 'counted in {d} of {n} books', { d: fmt(c.d), n: fmt(c.of) }) + ' · ' + LB.T.wordSoFar(c.n) : (T.wait || 'Not counted yet');
+      say.textContent = LB.T.wordSay + (!X.where && X.most ? ' · ' + LB.T.wordWide(X.most, !c.done && c.est ? fill(T.about || 'about {t}', { t: about(c.est) }) : '') : '') + bigLine(X); return; }
+    var bk = X.perBook ? X.perBook.length : 0;
+    nEl.textContent = X.n == null ? '' : X.sample ? fill(C.sample, { k: fmt((X.items || []).length), n: fmt(X.n) }) : LB.T.head(X.n, bk);
+    say.textContent = C.places + (X.n != null && X.pick.m != null && X.n !== +X.pick.m ? ' · ' + LB.T.notDrop(X.pick.m) : '') + bigLine(X);
+  }
+  function bigLine(X) { var k = X.skipped || []; if (!k.length) return ''; var T = lv(), names = S.q0.bigNames ? S.q0.bigNames(k) : k;
+    return ' · ' + fill(T.big || '{n} large books need the app update to be listed: {names}', { n: k.length, names: names.join(', ') }); }
+  function listPaint() {
+    var X = lTop(); if (!X || !S.listEl) return; var E = S.listEl, R = E.querySelector('.bb-lrows'), rail = E.querySelector('.bb-lrail'), C = LC();
+    listHead(X);
+    var sel = E.querySelector('.bb-lord'), opts = X.kind === 'words' ? LB.WORD_ORDERS : X.kind === 'word' ? [] : C.ORDERS.filter(function (o) { return o !== 'chapter'; });   /* by chapter: with one book chosen (Part 2) */
+    E.querySelector('.bb-lol').hidden = !opts.length;
+    if (sel.getAttribute('data-k') !== X.kind) { while (sel.firstChild) sel.removeChild(sel.firstChild);
+      opts.forEach(function (o) { var op = ce('option', '', (X.kind === 'words' ? LB.T.wordOrders : LB.T.orders)[o] || o, sel); op.value = o; }); sel.setAttribute('data-k', X.kind); }
+    sel.value = X.order;
+    var pk = X.kind + '|' + X.code + '|' + X.order + '|' + X.g0 + '|' + X.seed + '|' + (X.cur ? X.cur.g : '') + '|' + S.lists.length, same = E.getAttribute('data-pk') === pk, keepTop = R.scrollTop;
+    while (R.firstChild) R.removeChild(R.firstChild);
+    if (X.err) ce('p', 'bb-lwait', X.err, R);
+    else if (X.busy && !(X.items && X.items.length) && !X.all) ce('p', 'bb-lwait', LB.T.wait, R);
+    else if (X.kind === 'words') wordRows(X, R);
+    else if (!X.items || !X.items.length) ce('p', 'bb-lwait', X.busy ? LB.T.wait : LB.T.none, R);
+    else X.items.forEach(function (it, i) { pieceRow(X, it, i, R); });
+    R.classList.toggle('bb-lbusy', !!X.busy);
+    /* the rail: every book with its exact count, in the list's order; the book in view is lit */
+    rail.hidden = !(X.kind === 'pieces' && X.perBook && !X.sample);
+    if (!rail.hidden) {
+      if (!X.railMade || rail.getAttribute('data-for') !== X.code + ':' + X.order) { while (rail.firstChild) rail.removeChild(rail.firstChild);
+        X.perBook.forEach(function (x, b) { var r = ce('button', 'bb-lr', null, rail); r.type = 'button'; r.setAttribute('data-b', b); r.title = x[2] + ' · ' + fmt(x[1]); ce('span', '', x[2], r); ce('i', '', fmt(x[1]), r); });
+        X.railMade = true; rail.setAttribute('data-for', X.code + ':' + X.order); }
+      var cb = upper(X.pre, X.g0), was = rail.querySelector('[aria-current="true"]'), now = rail.children[cb];
+      if (was !== now) { if (was) was.removeAttribute('aria-current'); if (now) { now.setAttribute('aria-current', 'true'); var rr = rail.getBoundingClientRect(), nr = now.getBoundingClientRect(); if (nr.top < rr.top || nr.bottom > rr.bottom) rail.scrollTop += nr.top - rr.top - rail.clientHeight / 3; } }
+    }
+    /* the foot: where the page stands, and the book its first row is in */
+    var at = E.querySelector('.bb-lat'), pv = E.querySelector('.bb-lprev'), nx = E.querySelector('.bb-lnext'), go = E.querySelector('.bb-lgo'), P = C.PAGE, k = X.items ? X.items.length : 0;
+    go.hidden = X.kind === 'word' || !!X.sample; nx.textContent = X.sample ? LB.T.again : LB.T.next; nx.setAttribute('aria-label', X.sample ? LB.T.again : LB.T.nextLab);
+    if (X.kind === 'words') { k = Math.min(P, (X.all || []).length - X.g0); at.textContent = X.n ? fill(C.of, { a: fmt(X.g0 + 1), b: fmt(X.g0 + Math.max(0, k)), n: fmt(X.n) }) : ''; pv.disabled = X.g0 <= 0; nx.disabled = X.g0 + P >= (X.n || 0); }
+    else if (X.kind === 'word') { var g1 = X.cur ? X.cur.g : 0; at.textContent = k ? LB.T.wordOf(fmt(g1 + 1), fmt(g1 + k)) + (X.count.done ? ' of ' + fmt(X.count.n) : '') : ''; pv.disabled = !(X.backs && X.backs.length); nx.disabled = !X.next; }
+    else if (X.sample) { at.textContent = X.n != null ? fill(C.sample, { k: fmt(k), n: fmt(X.n) }) : ''; pv.disabled = true; nx.disabled = false; }
+    else { var bi = X.pre ? upper(X.pre, X.g0) : -1, bx = X.perBook && X.perBook[bi];
+      at.textContent = X.n ? fill(C.of, { a: fmt(X.g0 + 1), b: fmt(X.g0 + k), n: fmt(X.n) }) + (bx ? ' · ' + bx[2] + ': ' + fmt(bx[1]) : '') : '';
+      pv.disabled = X.g0 <= 0; nx.disabled = X.n == null || X.g0 + P >= X.n; }
+    /* a new page opens at its top, or at the row it was opened for; the same page painted again (its repeats marked) keeps its place */
+    if (same) R.scrollTop = keepTop;
+    else { var lit = R.querySelector('.bb-lit'); R.scrollTop = 0; if (lit) { var rr2 = R.getBoundingClientRect(), lr = lit.getBoundingClientRect(); R.scrollTop += lr.top - rr2.top - R.clientHeight / 3; }
+      if (!X.busy) E.setAttribute('data-pk', pk); }
+  }
+  /* one place: its text (3 lines; a clause or a phrase marked inside its sentence, the sentence cut before it where it is long), then
+     where it stands, and whether its line stands elsewhere too */
+  function pieceRow(X, it, i, R) {
+    var b = ce('button', 'bb-li' + (it.g === X.row ? ' bb-lit' : ''), null, R); b.type = 'button'; b.setAttribute('data-x', i); b.setAttribute('role', 'listitem'); b.setAttribute('data-g', it.g == null ? '' : it.g);
+    var t = ce('span', 'bb-lt', null, b), C = LC(); t.style.webkitLineClamp = C.LINES;
+    if (it.sent && it.sa != null && it.a >= it.sa) { var o = it.a - it.sa, pre = it.sent.slice(0, o), post = it.sent.slice(o + it.l);
+      if (pre.length > C.SPAN) { pre = pre.slice(pre.length - C.SPAN); var sp = pre.indexOf(' '); pre = '…' + (sp >= 0 && sp < 30 ? pre.slice(sp + 1) : pre); }
+      t.appendChild(document.createTextNode(pre)); ce('mark', '', it.text, t); t.appendChild(document.createTextNode(post)); }
+    else t.textContent = it.text;
+    var m = [it.title, it.author, it.year].filter(function (x) { return x !== '' && x != null; }); if (it.para != null && it.para >= 0) m.push(LB.T.para(it.para));
+    if (it.rep > 1) m.push(X.unit === 's' || X.kind === 'word' ? LB.T.same(it.rep - 1) : LB.T.inSame(it.rep - 1));
+    ce('span', 'bb-lm', m.join(' · '), b);
+    b.setAttribute('aria-label', it.text + ' — ' + m.join(', '));
+  }
+  function wordRows(X, R) {
+    var P = LC().PAGE, A = X.all || [];
+    if (!A.length) { ce('p', 'bb-lwait', LB.T.none, R); return; }
+    A.slice(X.g0, X.g0 + P).forEach(function (r, i) { var b = ce('button', 'bb-li bb-lw' + (X.g0 + i === X.row ? ' bb-lit' : ''), null, R); b.type = 'button'; b.setAttribute('data-x', X.g0 + i); b.setAttribute('role', 'listitem');
+      var t = ce('span', 'bb-lt', null, b); ce('b', '', r[0] === 'i' ? 'I' : r[0], t); ce('i', '', ' ' + r[1], t); ce('span', 'bb-lm', LB.T.wordRow(r[2], r[3]), b); });
+  }
+  function rowTap(i) {
+    var X = lTop(); if (!X) return; buzz(10);
+    if (X.kind === 'words') { var r = (X.all || [])[i]; if (!r) return; X.row = i; wordOpen(r[0]); return; }
+    var it = X.items && X.items[i]; if (!it || !S.q0.onRead) return; X.row = it.g; cardHide();
+    S.q0.onRead(it, listRet(it.g));
+  }
+  /* a row's card: the sentences before and after it in its book, and the ways into the book */
+  function cardHide() { if (!S || !S.listEl) return; var C = S.listEl.querySelector('.bb-lcard'); C.hidden = true; while (C.firstChild) C.removeChild(C.firstChild); }
+  function rowCard(i) {
+    var X = lTop(); if (!X || X.kind === 'words') return; var it = X.items && X.items[i]; if (!it) return;
+    var C = S.listEl.querySelector('.bb-lcard'); while (C.firstChild) C.removeChild(C.firstChild); C.hidden = false;
+    var h = ce('div', 'bb-ch', null, C); ce('b', '', it.title, h); ce('small', '', [it.author, it.year].filter(Boolean).join(' · '), h);
+    var x = ce('button', 'bb-cx', LB.T.close, C); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', cardHide);
+    var body = ce('div', 'bb-lctx', LB.T.cardWait, C);
+    var acts = ce('div', 'bb-lacts', null, C), o = ce('button', 'bb-b', LB.T.open, acts), f = ce('button', 'bb-b', LB.T.fromStart, acts); o.type = f.type = 'button';
+    o.addEventListener('click', function () { rowTap(i); }); f.addEventListener('click', function () { if (S.q0.onBook) { cardHide(); S.q0.onBook(it.key, listRet(it.g)); } });
+    if (!S.q0.ask) return;
+    S.q0.ask({ type: 'near', key: it.key, i: it.i, n: LB.CTX }).then(function (r) {
+      if (C.hidden || !body.isConnected) return; while (body.firstChild) body.removeChild(body.firstChild);
+      (r.sents || []).forEach(function (s) { var p = ce('p', s.i === it.i ? 'bb-lcs bb-lcme' : 'bb-lcs', null, body);
+        if (s.i === it.i && it.a >= s.a && it.l < s.l) { var o2 = it.a - s.a; p.appendChild(document.createTextNode(s.text.slice(0, o2))); ce('mark', '', s.text.slice(o2, o2 + it.l), p); p.appendChild(document.createTextNode(s.text.slice(o2 + it.l))); }
+        else p.textContent = s.text; });
+    }, function (e) { body.textContent = String(e && e.message || e); });
+  }
+  function listState() {
+    var X = lTop(); if (!X || !S.listEl || S.listEl.hidden) return { open: false };
+    var E = S.listEl, C = E.querySelector('.bb-lcard');
+    return { open: true, kind: X.kind, code: X.code, depth: S.lists.length, order: X.order, n: X.n, g0: X.g0, row: X.row, busy: !!X.busy, err: X.err || '', sample: !!X.sample,
+      books: X.perBook ? X.perBook.length : 0, rail: E.querySelector('.bb-lrail').hidden ? 0 : E.querySelector('.bb-lrail').children.length,
+      perBook: X.perBook ? X.perBook.map(function (x) { return [x[0], x[1]]; }) : null, uses: X.uses, word: X.word || '', count: X.count || null, next: X.next || null, cur: X.cur || null,
+      crumb: E.querySelector('.bb-lcrumb').textContent, head: E.querySelector('.bb-ln').textContent, say: E.querySelector('.bb-lsay').textContent, foot: E.querySelector('.bb-lat').textContent,
+      items: X.kind === 'words' ? (X.all || []).slice(X.g0, X.g0 + LC().PAGE).map(function (r) { return { word: r[0], tag: r[1], uses: r[2], books: r[3] }; })
+        : (X.items || []).map(function (it) { return { g: it.g, key: it.key, i: it.i, j: it.j, a: it.a, l: it.l, text: it.text, title: it.title, para: it.para, rep: it.rep || 0 }; }),
+      rows: [].map.call(E.querySelectorAll('.bb-li'), function (b) { return b.textContent; }).slice(0, 3), lit: (E.querySelector('.bb-lit') || {}).textContent || '',
+      card: C.hidden ? null : { text: C.textContent } };
   }
   /* Readfeed 228: ⌂ Home in a door's pool, and what it says */
   function toast(t, undo) {
@@ -118750,7 +119165,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       if (X.wantPath) { X.path = X.wantPath; X.wantPath = null; } else if (q.path) X.path = q.path.slice();
       var L = levelOf(T, X.path); while (!L && X.path.length) { X.path = X.path.slice(0, -1); L = levelOf(T, X.path); }
       X.level = L || levelOf(T, []);
-      if (S === X && !X.asleep) paint();
+      if (S === X && !X.asleep) { paint(); listResume(); }
     });
     return p;
   }
@@ -118774,6 +119189,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       left: L && L.left ? { n: L.left.n, num: P.left || '', label: L.left.label } : null,
       scheme: P.name || '', unitSize: P.u || 0, headNum: P.head || '', adds: !!P.adds, fallback: fellOf(L),
       W: S.W, H: S.H, fill: S.W && S.H ? area / (S.W * S.H) : 0, k: F.k || 0, k0: F.k0 || 0, faults: (F.faults || []).slice(),
+      list: listState(),   /* Readfeed 228: the pieces list over the glass, where one is open */
       head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0,
       card: cardState(), cardWhole: !!S.cardFull, noneMore: S.noneMore ? S.noneMore.map(function (d) { return d.key; }) : null, seek: seekState(), keys: [].map.call(S.keysEl.querySelectorAll('button'), function (b) { return b.textContent; }),
       none: L ? (L.none || []).map(function (d) { var k = d.node || {}; return { key: d.key, label: d.label, n: k.n || 0, rule: !!k.rule, why: k.why || '' }; }) : [],
@@ -118828,6 +119244,10 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
        homeEnd() when the layout leaves Sorts; root() the top pool's root, for a caller that must find it by box */
     home: function (q) { var o = {}, k; for (k in (q || {})) o[k] = q[k]; o.box = 'home'; return open(o); },
     homeBack: homeBack, homeStop: homeStop, homeEnd: homeEnd, toHomeSync: toHomeSync,
+    /* Readfeed 228: the pieces list. homeList(pick) opens it; list() is its state; listGo(g) jumps to place g; listTap(x) taps the x-th row
+       on the page (a word kind: its row index); listHold(x) opens that row's card; listOrder(o), listStep(±1), listBack() */
+    homeList: function (p, at) { return homeList(p, at) ? listState() : null; }, list: listState, listGo: listGo, listTap: function (x) { rowTap(+x); }, listHold: function (x) { rowCard(+x); },
+    listOrder: listOrder, listStep: listStep, listBack: listBack,
     root: function () { return S ? S.root : null; }, homeRoot: function () { return H ? H.root : null; } };
   addEventListener('message', function (e) {
     var m = e.data; if (!m || m.cs !== 1 || m.type !== 'blobs') return;
