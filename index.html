@@ -7176,7 +7176,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el.innerHTML = '<div class="sf-h"><h2>' + ESC(BOOKSHELF.T.head) + '</h2><button type="button" class="sf-x" aria-label="Close the shelf">✕</button></div><div class="sf-find" hidden><input type="search" placeholder="' + ESC(BOOKSHELF.T.search) + '" aria-label="' + ESC(BOOKSHELF.T.search) + '"></div><div class="sf-chips"></div><div class="sf-body"></div>' +
       '<div class="sf-tabs">' + Object.keys(BOOKSHELF.T.tabs).map(t => '<button type="button" data-tab="' + t + '"><svg viewBox="0 0 20 20" aria-hidden="true">' + ti[t] + "</svg>" + ESC(BOOKSHELF.T.tabs[t]) + "</button>").join("") + "</div>";
     document.body.appendChild(el);
-    el.querySelector(".sf-x").addEventListener("click", () => bksClose());
+    el.querySelector(".sf-x").addEventListener("click", () => { bksClose(); sortsShelfBack(); });   // Readfeed 228: a shelf opened by ⌂ Shelf closes back to the sorts
     el.querySelector(".sf-find input").addEventListener("input", e => { bks.q = e.target.value; bksRender(); });
     el.addEventListener("click", e => { const c = e.target.closest("[data-chip]"), t = e.target.closest("[data-tab]"), d = e.target.closest("[data-k]"), x = e.target.closest("[data-remix]");
       if (c) { bks.chip = c.dataset.chip; bksRender(); } else if (t) { bks.tab = t.dataset.tab; if (bks.tab === "yours" || /^[gk]-/.test(bks.chip || "")) bks.chip = "all"; bksRender(); if (bks.tab === "search") el.querySelector(".sf-find input").focus(); }
@@ -12665,6 +12665,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   window.addEventListener("keydown", e => {                    // while the squares are open the keys stay with them: Enter or Escape goes in
     if (!squaresOpen()) return;
+    if (e.target && e.target.closest && e.target.closest(".rf-pool input, .rf-pool textarea, .bb-sheet")) return;   // Readfeed 228: typing in the sorts' ⌕ (and their sheets) is theirs
+    if (sortsOn() && (e.key === "Escape" || e.key === "Backspace")) {   // Readfeed 228: in Sorts, a step back first; the board's own only at the root
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (window.ReadfeedBlobs && window.ReadfeedBlobs.homeBack && window.ReadfeedBlobs.homeBack()) return;
+      if (e.key === "Escape") sqEnter(); else sqUp(); return;
+    }
     const onBtn = e.target && e.target.closest ? e.target.closest("#squares button") : null;
     if (e.key === "Escape" || (e.key === "Enter" && (!onBtn || onBtn.classList.contains("sq-enter")))) { e.preventDefault(); e.stopImmediatePropagation(); sqEnter(); return; }
     if (e.key === "Backspace") { e.preventDefault(); e.stopImmediatePropagation(); sqUp(); return; }
@@ -12681,6 +12687,160 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function sqHomeOf(id) { const i = ENTRY_INDEX.get(id); return i === undefined ? [] : sqHomes(ENTRIES[i]).map(nd => nd.key); }
   function sqUpHook() { sqUp(); }
   function sqTimeOf(key) { return { hold: sqHold(key), back: sqBack(key), changed: sq.ts[key] || null, hidden: sq.th[key] || null }; }
+  // ================= Readfeed 228: the sorts as the opening menu =================
+  // The Menu's Squares layout "Sorts" (sq.lay, stored like every other look; LAYOUT_V is not bumped, so the Pool stays the first look) puts
+  // the library's sorts on the home board, full screen: rf-blobs' home box, mounted inside #squares .sq-board. The lava pool and the lamps
+  // never run beside it. If the library's kinds do not answer within SORTS.BOOT_MS, or the ask throws, this launch draws the Pool with one
+  // quiet line, and sq.lay is kept. One tap each way on the home itself: ◉ Sorts on the Pool's top bar, ≋ Pool in the sorts' head; and from
+  // where Jordan named it, ⌂ Home in the mini reader's pool. Back and Escape walk the home back a step at a time, and leave only at its root.
+  function sortsMode() { return SORTS.ON && sq.lay === SORTS.LAY; }
+  function sortsCan() { return SORTS.ON && sq.gate !== "portal"; }            // the sorts open under the Squares gateway, not under the Portal
+  function sortsOn() { return sortsMode() && sortsCan() && !sorts.fell; }
+  function sortsKeep(path) {                                     // the screen last open, for the next launch (per viewer; never needed)
+    try { localStorage.setItem(SORTS.KEY, JSON.stringify({ v: SORTS.V, path: (path || []).slice(0, 6) })); } catch (err) { /* private mode */ }
+  }
+  function sortsPath() { const B = window.ReadfeedBlobs, st = B && B.state ? B.state() : null; return st && st.home ? st.path : (sorts.saved ? sorts.saved.path : []); }
+  function sortsHooks() {
+    return { onShelf: sortsShelf, onPool: () => { sqSetLayout("pool"); sqSave(); buzz(SQUARES.HAPTIC_TAP); try { syncPerception(); } catch (err) { /* the Menu later */ } } };
+  }
+  function sortsGo(board) {                                      // the home board in Sorts: the library's sorts, filling it
+    if (!sortsOn() || !board) return;
+    if (!sorts.ok) { sortsBoot(); return; }
+    const B = window.ReadfeedBlobs; if (!B || !B.home) return;
+    const q = sortsHooks(), r = sorts.ret;
+    if (r && r.path) q.path = r.path; else if (!B.homeRoot() && sorts.saved) q.path = sorts.saved.path;
+    sorts.ret = null;
+    B.home(q);
+  }
+  /* the first opening: rf-blobs and the kinds ask are defined further down the page, so the home waits for them, and for the library's
+     kinds, at most BOOT_MS in all; the pool's own wait line shows meanwhile. A failure falls back to the Pool for this launch. */
+  function sortsBoot() {
+    if (sorts.booting || sorts.ok || sorts.fell) return; sorts.booting = true;
+    const t0 = Date.now(), left = () => Math.max(0, SORTS.BOOT_MS - (Date.now() - t0));
+    const fail = why => { if (!sorts.booting) return; sorts.booting = false; sorts.fell = true; sorts.why = why;
+      try { if (window.ReadfeedBlobs && window.ReadfeedBlobs.homeEnd) window.ReadfeedBlobs.homeEnd(); } catch (err) { /* not up */ }
+      if (squaresOpen()) { sqPlace(null, true); sqSay(""); } };
+    const step = () => {
+      if (!sorts.booting) return; if (!sortsMode() || !sortsCan()) { sorts.booting = false; return; }
+      const B = window.ReadfeedBlobs, K = window.ReadfeedWeaverKinds;
+      if (!B || !K || !B.home) { if (!left()) { fail("the sorts are not on this page"); return; } setTimeout(step, 40); return; }
+      if (squaresOpen()) { const q = sortsHooks(); if (sorts.saved) q.path = sorts.saved.path; B.home(q); }   // the glass and its wait line, at once
+      let over = false; const tm = setTimeout(() => { if (!over) { over = true; fail("the library's kinds did not answer in " + SORTS.BOOT_MS + " ms"); } }, left());
+      Promise.resolve().then(() => K({})).then(r => {
+        if (over) return; over = true; clearTimeout(tm);
+        if (!r || r.error || !r.systems || !r.systems.length) { fail("the library's kinds are not here" + (r && r.error ? ": " + r.error : "")); return; }
+        sorts.booting = false; sorts.ok = true;
+        if (squaresOpen() && sortsOn()) sortsGo(SQ.el.querySelector(".sq-board"));
+        sortsLiveSoon();
+      }, err => { if (over) return; over = true; clearTimeout(tm); fail("the library's kinds threw: " + String(err && err.message || err)); });
+    };
+    step();
+  }
+  function sortsStop() {                                         // the board shut, or another look: the home rests where it stands
+    const B = window.ReadfeedBlobs; if (!B || !B.homeStop || !B.homeRoot || !B.homeRoot()) return;
+    const st = B.state ? B.state() : null; if (st && st.home) sortsKeep(st.path);
+    B.homeStop();
+  }
+  function sortsEnd() { const B = window.ReadfeedBlobs; if (B && B.homeEnd) B.homeEnd(); }   // the layout left Sorts: the home is given up
+  /* ⌂ Shelf: the whole library as books. The shelf lies under the home board, so the board shuts first; Back, or the shelf's ✕, comes back
+     to the same screen */
+  function sortsShelf() {
+    sorts.ret = { path: sortsPath(), filter: null, list: null, via: "shelf" }; sortsKeep(sorts.ret.path);
+    buzz(SQUARES.HAPTIC_TAP); closeSquares(); bksOpen();
+  }
+  function sortsShelfBack() { if (!sortsMode() || !sorts.ret || sorts.ret.via !== "shelf") return false; sorts.ret.via = "shelf-back"; return goHome(); }
+  /* the switch, for ⌂ Home in a door's pool and for the Menu: true makes Sorts the opening look; false puts back the look it replaced */
+  function sortsSwitch(on, prev) {
+    const was = sq.lay;
+    if (on) { if (!sortsCan()) return was; sqSetLayout(SORTS.LAY); }
+    else sqSetLayout(prev && prev !== SORTS.LAY ? prev : SQUARES.LAYOUT);
+    sqSave(); try { syncPerception(); } catch (err) { /* the Menu later */ }
+    return was;
+  }
+
+  /* ---------- the sorts worker (<script id="rf-sortwork">), and how books reach it ----------
+     Started once the home has its kinds, in an idle moment. Init sends the kinds head's programs and orders of first claim; the worker
+     then fetches library-chief itself (feed "worker"). Where it cannot, the page fetches what it asks for and hands it over (feed
+     "page"), and on the old app the bridge reads one book per idle moment (feed "bridge"), leaving out the books in SORTS.LIVE.BIG. */
+  const sortw = { w: null, p: null, seq: 0, jobs: new Map(), queue: [], busy: false };
+  function sortsBase() {
+    if (/^https?:$/.test(location.protocol) && !/^appassets\./.test(location.host)) { try { return new URL(READ.BASE, location.href).href; } catch (err) { /* below */ } }
+    return SORTS.LIVE.BASE_APP;
+  }
+  function sortsInit(h) {                                        // from the kinds head: what the worker needs to claim a piece as kinds.js does
+    const progs = {}, kinds = {}, chiefly = {}, systems = [];
+    Object.keys(h.kinds || {}).forEach(c => { const k = h.kinds[c]; if (k.unit === "w") return; kinds[c] = { unit: k.unit, fam: k.fam, level: k.level, up: k.up || "", wide: !!k.wide }; if (h.progs && h.progs[c]) progs[c] = h.progs[c]; });
+    (h.systems || []).forEach(sy => { if (sy.unit === "w") return; systems.push({ code: sy.code, unit: sy.unit, families: (sy.families || []).map(f => ({ code: f.code, what: f.what })) });
+      (sy.families || []).forEach(f => { const own = (f.kinds || []).filter(c => kinds[c] && kinds[c].level === 2), said = (f.chiefly || []).map(c => String(c).indexOf(".") < 0 ? f.code + "." + c : String(c)).filter(c => own.indexOf(c) >= 0);
+        own.forEach(c => { if (said.indexOf(c) < 0) said.push(c); });
+        chiefly[f.code] = said.map(c => { const kids = (f.kinds || []).filter(x => kinds[x] && kinds[x].up === c); return [c, kids.filter(x => progs[x]), kids.length > 0]; }); }); });
+    const titles = {}, keys = new Set(Object.keys(SCROLIO.works || {}).concat(Object.keys(UNITS.OWN || {}), Object.keys((BOOKSHELF && BOOKSHELF.EXTRA) || {})));
+    keys.forEach(k => { const m = unMeta(k); titles[k] = [m.title, m.author, m.year]; });
+    return { type: "init", ver: h.walker || "", progs, kinds, chiefly, systems, titles, base: sortsBase(), chief: SORTS.FILES.CHIEF, resorts: unResorts(),
+      keep: { books: SORTS.LIVE.KEEP_BOOKS, texts: SORTS.LIVE.KEEP_TEXTS, tick: SORTS.LIVE.TICK_MS } };
+  }
+  function sortsLiveSoon() { const go = () => { sortsLive().catch(() => { /* said in sorts.live.err */ }); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 600); }
+  function sortsSend(m, tr, onTick) { const job = m.job || ("j" + (++sortw.seq)); m.job = job;
+    return new Promise((res, rej) => { sortw.jobs.set(job, { res, rej, onTick }); sortw.w.postMessage(m, tr || []); }); }
+  function sortsLive() {                                         // → the worker, ready, with the feed it uses
+    if (sortw.p) return sortw.p;
+    sortw.p = (async () => {
+      const src = document.getElementById("rf-sortwork");
+      if (!src || typeof Worker === "undefined" || typeof Blob === "undefined") throw new Error("no worker here");
+      const L = window.__lexicon; await L.knLoad(); const h = L.kinds && L.kinds.head; if (!h) throw new Error("the kinds layer is not here");
+      const url = URL.createObjectURL(new Blob([src.textContent], { type: "text/javascript" }));
+      sortw.w = new Worker(url);
+      sortw.w.onmessage = e => { const m = e.data || {};
+        if (m.type === "want") { sortsFeedBook(m.key); return; }
+        const J = sortw.jobs.get(m.job); if (!J) return;
+        if (m.type === "progress") { if (J.onTick) J.onTick(m); return; }
+        sortw.jobs.delete(m.job); if (m.type === "error") J.rej(Object.assign(new Error(m.why || "the worker said no"), { reply: m })); else J.res(m); };
+      sortw.w.onerror = e => { sorts.live.err = String(e && e.message || e); };
+      const r = await sortsSend(sortsInit(h));
+      sorts.live.walker = r.walker || ""; sorts.live.chief = r.chief || null;
+      if (r.feed === "worker") sorts.live.feed = "worker";
+      else {                                                     // the worker could not fetch: the page tries, then the bridge
+        let buf = null; try { const x = await fetch(sortsBase() + SORTS.FILES.CHIEF + ".units.gzt"); if (x.ok) buf = await x.arrayBuffer(); } catch (err) { buf = null; }
+        if (buf) sorts.live.feed = "page";
+        else { let t = ""; try { if (window.ScrollioBridge && window.ScrollioBridge.units) t = window.ScrollioBridge.units(SORTS.FILES.CHIEF) || ""; } catch (err) { t = ""; }
+          if (!t) throw new Error("library-chief could not be read here"); buf = t; sorts.live.feed = "bridge"; }
+        const ok = await sortsSend({ type: "table", name: SORTS.FILES.CHIEF, buf }, typeof buf === "string" ? [] : [buf]); sorts.live.chief = ok.table || null;
+        await sortsSend({ type: "feed", feed: sorts.live.feed });
+      }
+      sorts.live.ready = true; return sortw.w;
+    })();
+    sortw.p.catch(err => { sorts.live.err = String(err && err.message || err); sortw.p = null; });
+    return sortw.p;
+  }
+  function sortsFeedBook(key) {                                  // the worker asked for a book it could not fetch
+    if (sorts.live.feed === "page") {
+      const base = sortsBase();
+      Promise.all([fetch(base + key + ".units.gzt").then(r => r.ok ? r.arrayBuffer() : null), fetch(base + key + ".txt.gzt").then(r => r.ok ? r.arrayBuffer() : null)])
+        .catch(() => [null, null]).then(([u, t]) => { sortw.w.postMessage({ type: "book", job: "b:" + key, key, units: u, text: t }, [u, t].filter(Boolean)); });
+      return;
+    }
+    sortw.queue.push(key); sortsBridgeNext();
+  }
+  function sortsBridgeNext() {                                   // the old app: one book per idle moment, and never a book over BRIDGE_MAX_GZ
+    if (sortw.busy || !sortw.queue.length) return; sortw.busy = true;
+    const run = () => { const key = sortw.queue.shift(); let u = null, t = null, big = SORTS.LIVE.BIG.indexOf(key) >= 0;
+      if (!big) { try { u = window.ScrollioBridge.units(key) || null; t = window.ScrollioBridge.work(key) || null; } catch (err) { u = t = null; } }
+      sortw.w.postMessage({ type: "book", job: "b:" + key, key, units: u, text: t, big });
+      sortw.busy = false; sortsBridgeNext(); };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1000 }); else setTimeout(run, 30);
+  }
+  /* the asks, for the list and the counts: each returns the worker's final answer; onTick hears a count's progress */
+  function sortsAsk(m, onTick) { return sortsLive().then(() => sortsSend(Object.assign({}, m), [], onTick)); }
+  function sortsCancel(job) { if (sortw.w && job) sortw.w.postMessage({ type: "cancel", job }); }
+  function sortsBigNames(keys) { return (keys || []).map(k => unMeta(k).title || k); }
+  function sortsState() {
+    const B = window.ReadfeedBlobs, st = B && B.state ? B.state() : null;
+    return { lay: sq.lay, mode: sortsMode(), on: sortsOn(), can: sortsCan(), fell: sorts.fell, why: sorts.why, booting: sorts.booting, ok: sorts.ok,
+      ret: sorts.ret ? JSON.parse(JSON.stringify(sorts.ret)) : null, saved: sorts.saved, open: !!(st && st.home && squaresOpen()), path: st && st.home ? st.path : null,
+      live: { feed: sorts.live.feed, walker: sorts.live.walker, ready: sorts.live.ready, err: sorts.live.err, chief: sorts.live.chief, big: SORTS.LIVE.BIG.slice() } };
+  }
+  // ================= end of Readfeed 228's sorts home =================
   // ================= end of the Squares =================
 
   // ================= Symbi: the next strip forms out of this one (round 57; round 58: on the swipe) =================
@@ -13719,6 +13879,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     pr("[data-percopen]", b => b.dataset.percopen === pp.open);
     pr("[data-gate]", b => b.dataset.gate === sq.gate); pr("[data-sqzero]", b => b.dataset.sqzero === sq.zero); pr("[data-sqstart]", b => b.dataset.sqstart === sq.start);
     pr("[data-sqlay]", b => b.dataset.sqlay === sq.lay);
+    sheet.querySelectorAll('[data-sqlay="sorts"]').forEach(b => { const off = !sortsCan();   // Readfeed 228: Sorts is greyed under the Portal gateway
+      b.setAttribute("aria-disabled", off ? "true" : "false"); b.style.opacity = off ? ".4" : ""; b.title = off ? SORTS.T.portal : SORTS.T.lay + ": " + SORTS.T.layHint; });
   }
   sheet.addEventListener("click", e => {
     const b = e.target.closest("[data-percopen]");
@@ -13730,7 +13892,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const yb = e.target.closest("[data-symbi]");                // round 58: the next strip forms out of this one, or the feed glides
     if (yb) { const v = yb.dataset.symbi; setLine(v === "line"); setSymbi(v !== "off"); buzz(ROLL.HAPTIC_ON); return; }   // round 75: line / Symbi / glide
     const lb = e.target.closest("[data-sqlay]");                // round 57: Squares / Rows / Mixed
-    if (lb) { sqSetLayout(lb.dataset.sqlay); syncPerception(); buzz(ROLL.HAPTIC_ON); return; }
+    if (lb) { if (lb.getAttribute("aria-disabled") === "true") return; sqSetLayout(lb.dataset.sqlay); syncPerception(); buzz(ROLL.HAPTIC_ON); return; }   // Readfeed 228: a greyed look does nothing
     if (e.target.closest("[data-home]")) { goHome(); return; }   // round 221
     if (e.target.closest("[data-sqnow]")) { closeSheet(); openSquares(); return; }
     if (e.target.closest("[data-percnow]")) { closeSheet(); openPerception(); }
@@ -19876,8 +20038,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     try { railSync(); } catch (err) { /* rails later */ } }
   { const back221 = window.__scrollioBack; window.__scrollioBack = function () { const did = back221 ? back221.apply(this, arguments) : false; if (did) return did;
       return HOME.ON && HOME.BACK && !SIDES_PANE && !homeUp() ? goHome() : false; }; }   // nothing left to close: Back is the home screen; from the home screen, Back leaves
+  { const back228 = window.__scrollioBack; window.__scrollioBack = function () {   // Readfeed 228: in Sorts, Back walks the home back a step (a card, the menu, the list, the find, a level), and leaves only at its root
+      if (sortsOn() && squaresOpen() && window.ReadfeedBlobs && window.ReadfeedBlobs.homeBack && window.ReadfeedBlobs.homeBack()) return true;
+      if (sortsMode() && sorts.ret && sorts.ret.via === "shelf" && bks.open) { bksClose(); sortsShelfBack(); return true; }   // the shelf ⌂ Shelf opened: Back comes back to the same screen
+      return back228 ? back228.apply(this, arguments) : false; }; }
   { const hb = document.querySelector("#sheet [data-home]"); if (hb) { hb.textContent = HOME.MENU_LABEL; if (!(HOME.ON && HOME.MENU)) hb.parentElement.hidden = true; } }
   Object.assign(window.__lexicon, { HOME, goHome, homeUp });
+  Object.assign(window.__lexicon, { SORTS, sortsMode, sortsOn, sortsCan, sortsSwitch, sortsState, sortsShelf, sortsAsk, sortsCancel, sortsLive, sortsBigNames,   // Readfeed 228
+    sortsLiveInfo: () => Object.assign({}, sorts.live) });
   Object.assign(window.__lexicon, { VOICE, voiceOf });   // round 222
   // ================= end of round 189 =================
   // ================= round 190 (Readfeed 161; Jordan, 2026-11-29 11:31): a deep, resonant Om =================
@@ -117014,6 +117182,352 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   window.ReadfeedWeaver = { open: open, close: function () { close(); }, unload: unload, isOpen: function () { return isOpen; }, exportNow: exportNow, send: send, mode: setMode, docked: function () { return isOpen ? dockH : 0; }, reading: function () { return !!(isOpen && opts.reader); }, look: setLook, lookNow: function () { return look; }, DOCK: DOCK, version: '0.47' };
 })();
 </script>
+<!-- Readfeed 228: the sorts worker. Its text is tools/library-sort/kindswalk.js, byte for byte, then the worker; the page starts it as a Blob worker (SORTS.LIVE) -->
+<script id="rf-sortwork" type="text/plain">/* tools/library-sort/kindswalk.js — Readfeed 228: the one walker of a book's pieces.
+   Jordan, 2026-12-08: "only the sorts with their units become the sorts on the main menu ... the whole corpus is accessible and navigable".
+   Every count the sorts home shows, and every list it opens, is the same walk over the same pieces with the same rules, so the walk is
+   written once, here, and loaded by every reader of it:
+     · tools/library-sort/kinds.js (the kinds layer, and its CHIEF stage: library-chief.units.gzt);
+     · the later build stages (library-chapters, library-deep, library-tasks);
+     · the page's sorts worker (an inline copy in <script id="rf-sortwork" type="text/plain">, which must hash the same as this file).
+   Each layer built with it carries this file's sha (the first 8 hex of its sha-256) in its head as `walker`.
+
+   What it holds:
+     parseUnits(raw)          one book's <key>.units.gzt text (gunzipped) into flat arrays, as the page's unParse does, with SP, the
+                              paragraph of each sentence (fmt "s:dstart,len,act+1,conf,form,para|clauses …|phrases …", base 36)
+     tester(prog)             a kind's compiled rule (WeaverSortsRules' program) as a test of one piece's text, already trimmed
+     clean(t)                 a piece's text as the rules read it: white space collapsed to one space, trimmed
+     chiefOf(ord, mark, out)  the claim: the piece goes to the first kind of its family's chiefly order that it passed, then to the first
+                              child of that kind that it passed, in the Weaver's own order of the children. out[0] = the kind, out[1] =
+                              the child, or REST (-1) when the kind has children and none took it, or NONE (-2) when the kind has none
+     facetOf(U, unit, j, f, T) one piece facet of one piece: act, gem, para, grade, len (Part 2's piece facets)
+     posOf(U, T, parts)       the places of a book's sentences: its part, and the first and last body sentence of each part and the book
+                              (Part 4's task positions; the parts come from library-chapters, and a book cut in tenths passes none)
+   Plain JavaScript with no require, so a worker can run it as it is: module.exports under Node, self.KindsWalk in a worker or a page. */
+(function (root) {
+  'use strict';
+  var REST = -1, NONE = -2;
+
+  function parseUnits(raw) {                                 // Readfeed's unParse: one book's sort, into flat arrays (SP: Readfeed 228)
+    var nl = raw.indexOf('\n'); if (nl < 0) return null;
+    var lines = raw.slice(nl + 1).split('\n'), n = lines.length;
+    var S0 = new Int32Array(n), SL = new Int32Array(n), SA = new Int16Array(n), SC = new Int8Array(n), SF = new Uint8Array(n), SP = new Int32Array(n), C = [], P = [];
+    var pos = 0;
+    for (var i = 0; i < n; i++) {
+      var ln = lines[i], b1 = ln.indexOf('|'), b2 = ln.indexOf('|', b1 + 1), f = ln.slice(0, b1).split(',');
+      pos += parseInt(f[0], 36); S0[i] = pos; SL[i] = parseInt(f[1], 36); SA[i] = parseInt(f[2], 36) - 1; SC[i] = +f[3]; SF[i] = f[4].charCodeAt(0); SP[i] = parseInt(f[5], 36);
+      var cs = ln.slice(b1 + 1, b2); if (cs) { var cl = cs.split(';'); for (var a = 0; a < cl.length; a++) { var g = cl[a].split('.'); C.push(i, pos + parseInt(g[0], 36), parseInt(g[1], 36), g[2].charCodeAt(0), parseInt(g[3], 36) - 1, +g[4]); } }
+      var ps = ln.slice(b2 + 1); if (ps) { var pl = ps.split(';'); for (var b = 0; b < pl.length; b++) { var h = pl[b].split('.'); P.push(i, pos + parseInt(h[0], 36), parseInt(h[1], 36), h[2].charCodeAt(0)); } }
+    }
+    return { n: n, S0: S0, SL: SL, SA: SA, SC: SC, SF: SF, SP: SP, C: Int32Array.from(C), P: Int32Array.from(P) };
+  }
+
+  function tester(prog) {                                    // WeaverSortsRules.tester, without its own trimming (the piece comes trimmed)
+    var G = prog.map(function (g) { return g.map(function (t) { return t[0] === '@' ? [tester(t[1]), !!t[2], 1] : [new RegExp(t[0], t[1]), !!t[2], 0]; }); });
+    return function (s) {
+      for (var i = 0; i < G.length; i++) { var ok = true;
+        for (var j = 0; j < G[i].length && ok; j++) { var t = G[i][j]; if ((t[2] ? t[0](s) : t[0].test(s)) === t[1]) ok = false; }
+        if (ok) return true; }
+      return false;
+    };
+  }
+
+  function clean(t) { return t.replace(/\s+/g, ' ').trim(); }
+
+  /* ord: the family's chiefly order as [[kind, [its ruled children in the Weaver's order], has it any children at all], …]; mark[x] is 1 for
+     every kind the piece passed. A kind whose children have no rule (PH.J.4) keeps all of its chief as its rest: the layer's convention. */
+  function chiefOf(ord, mark, out) {
+    if (!ord) return false;
+    for (var i = 0; i < ord.length; i++) { var e = ord[i], ix = e[0]; if (!mark[ix]) continue;
+      out[0] = ix; out[1] = e[2] ? REST : NONE; var kids = e[1];
+      for (var j = 0; j < kids.length; j++) if (mark[kids[j]]) { out[1] = kids[j]; break; }
+      return true; }
+    return false;
+  }
+
+  var GRADE = [4, 9, 15, 23, 36];                            // §3.1 Length: under 4 · 4–8 · 9–14 · 15–22 · 23–35 · 36+ words → 0 … 5
+  function words(t) { var n = 0, inw = false; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i), w = c > 32 && c !== 160; if (w && !inw) n++; inw = w; } return n; }
+  function gradeOf(nw) { var g = 0; while (g < GRADE.length && nw >= GRADE[g]) g++; return g; }
+  /* one piece facet of one piece. unit 's': j is the sentence; 'c': j is the clause's place in U.C (a multiple of 6); 'p': its place in U.P
+     (a multiple of 4). A phrase has no act or gem of its own and takes its sentence's; para is the sentence's place in its paragraph. */
+  function facetOf(U, unit, j, f, T) {
+    var si = unit === 's' ? j : unit === 'c' ? U.C[j] : U.P[j];
+    if (f === 'act') return unit === 'c' ? U.C[j + 4] : U.SA[si];
+    if (f === 'gem') return unit === 'c' ? U.C[j + 5] : U.SC[si];
+    if (f === 'para') { var p = U.SP[si], first = si === 0 || U.SP[si - 1] !== p, last = si === U.n - 1 || U.SP[si + 1] !== p;
+      return first && last ? 'alone' : first ? 'first' : last ? 'last' : 'middle'; }
+    var a = unit === 's' ? U.S0[j] : unit === 'c' ? U.C[j + 1] : U.P[j + 1], l = unit === 's' ? U.SL[j] : unit === 'c' ? U.C[j + 2] : U.P[j + 2];
+    if (f === 'len') return l;
+    if (f === 'grade') return T ? gradeOf(words(T.slice(a, a + l))) : -1;
+    return null;
+  }
+
+  /* the places of a book's sentences. parts: the sentence where each part begins (library-chapters), or null for a book cut in tenths, which
+     has no parts here. A body sentence is a statement, question, command or exclamation (form d q i e) of four words or more, not all in
+     capitals. flag bits: 1 the first body sentence of its part, 2 the last, 4 the book's first, 8 among its first three, 16 among its last three
+     (the book's from the first part's start: the front matter before it is skipped). */
+  var POS = { CHAP_FIRST: 1, CHAP_LAST: 2, BOOK_FIRST1: 4, BOOK_FIRST3: 8, BOOK_LAST3: 16 };
+  function bodyOf(U, T, i) {
+    var f = U.SF[i]; if (f !== 100 && f !== 113 && f !== 105 && f !== 101) return false;   // d q i e
+    var t = T.slice(U.S0[i], U.S0[i] + U.SL[i]); if (words(t) < 4) return false;
+    return !(/[A-Za-z]/.test(t) && t === t.toUpperCase());
+  }
+  function posOf(U, T, parts) {
+    var n = U.n, part = new Int32Array(n), flag = new Uint8Array(n), body = new Uint8Array(n), i, k;
+    for (i = 0; i < n; i++) body[i] = bodyOf(U, T, i) ? 1 : 0;
+    var P = parts && parts.length ? parts : null;
+    if (P) { k = 0; for (i = 0; i < n; i++) { while (k + 1 < P.length && P[k + 1] <= i) k++; part[i] = i < P[0] ? -1 : k; }
+      for (k = 0; k < P.length; k++) { var a = P[k], b = k + 1 < P.length ? P[k + 1] : n;
+        for (i = a; i < b; i++) if (body[i]) { flag[i] |= POS.CHAP_FIRST; break; }
+        for (i = b - 1; i >= a; i--) if (body[i]) { flag[i] |= POS.CHAP_LAST; break; } } }
+    else for (i = 0; i < n; i++) part[i] = -1;
+    var from = P ? P[0] : 0, got = 0;
+    for (i = from; i < n && got < 3; i++) if (body[i]) { flag[i] |= (got === 0 ? POS.BOOK_FIRST1 : 0) | POS.BOOK_FIRST3; got++; }
+    got = 0; for (i = n - 1; i >= from && got < 3; i--) if (body[i]) { flag[i] |= POS.BOOK_LAST3; got++; }
+    return { part: part, flag: flag };
+  }
+
+  var KindsWalk = { REST: REST, NONE: NONE, POS: POS, GRADE: GRADE, parseUnits: parseUnits, tester: tester, clean: clean, chiefOf: chiefOf,
+    words: words, gradeOf: gradeOf, facetOf: facetOf, posOf: posOf };
+  if (typeof module !== 'undefined' && module.exports) module.exports = KindsWalk; else root.KindsWalk = KindsWalk;
+})(typeof self !== 'undefined' ? self : this);
+/* ===== Readfeed 228: the sorts worker (rf-sortwork). Everything above this line is tools/library-sort/kindswalk.js, byte for byte, so
+   the walk the page lists by is the walk the layers were built by (sorts-test hashes it against the tools file). Started as a Blob worker
+   from the page; it never touches the page's DOM. Messages (every reply carries job and filterSig; the page drops a stale one):
+     init {ver, progs, chiefly, kinds, systems, catalog, titles, base, chief, resorts}  → ready {feed: 'worker'|'page', walker, chief}
+     table {name, buf}                      → ok        (library-chief, as gzip or plain text)
+     sum {filter, nodes}                    → sums {books, counts}       (book facets, from the table alone)
+     count {job, node, path, filter, split} → progress {job, done, of, est_ms, groups, rest, counted, wait} every TICK_MS, then done {…}
+     list {job, node, path, filter, order, g, limit} → items {job, g, n, items:[{key, i, j, a, l, text, sent, title, author, year, at, para}], perBook}
+     book {key, units, text, big}           → ok        (the page's fetch, or the old app's bridge)
+     cancel {job}                           → cancelled {job}
+   The worker asks the page for a book it cannot fetch itself with want {key}. It applies none of the page's list filters (unLeaders,
+   UNITS.SKIP, unMask): a list holds every place its drop counts, repeats and "text" lines included. ===== */
+(function () {
+  'use strict';
+  var KW = self.KindsWalk, MARK = '/* ===== Readfeed 228: the sorts worker (rf-sortwork).';
+  var cfg = null, feed = '', walker = '', K = [], kix = {}, order = {}, famOf = { s: {}, c: {}, p: {} }, sysOf = {}, famInfo = {}, chief = null;
+  var units = new Map(), texts = new Map(), wants = new Map(), hits = new Map(), cancelled = {}, skipped = {};
+  var KEEP = { BOOKS: 8, TEXTS: 2, HITS: 64, TICK: 400, BIG_TEXT: 6000000 };
+  function post(m, tr) { self.postMessage(m, tr || []); }
+  function sig(f) { if (!f || typeof f !== 'object') return ''; var ks = Object.keys(f).sort(), o = {}; ks.forEach(function (k) { var v = f[k]; if (v != null && !(Array.isArray(v) && !v.length)) o[k] = v; }); var t = JSON.stringify(o); return t === '{}' ? '' : t; }
+  function keep(map, k, v, n) { map.delete(k); map.set(k, v); while (map.size > n) map.delete(map.keys().next().value); return v; }
+  function gz(buf) {                                       /* a buffer, gzipped or not, to text */
+    if (typeof buf === 'string') return Promise.resolve(buf);
+    var u = new Uint8Array(buf); if (u.length > 1 && u[0] === 0x1f && u[1] === 0x8b) return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return Promise.resolve(new TextDecoder().decode(u));
+  }
+  function fetchText(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(gz); }
+  function hex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function selfSha() {                                     /* the sha of the walker this worker runs: the part of its own source above the mark */
+    try { return fetch(self.location.href).then(function (r) { return r.text(); }).then(function (t) { var i = t.indexOf(MARK); if (i < 0 || !self.crypto || !crypto.subtle) return '';
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.slice(0, i))).then(function (d) { return hex(d).slice(0, 8); }); }).catch(function () { return ''; }); }
+    catch (e) { return Promise.resolve(''); }
+  }
+
+  /* ---------- the kinds: each family's order of first claim, as places in K ---------- */
+  function setup(m) {
+    cfg = m; K = []; kix = {}; order = {}; famOf = { s: {}, c: {}, p: {} }; sysOf = {}; famInfo = {};
+    (m.systems || []).forEach(function (sy) { sysOf[sy.code] = sy.unit; (sy.families || []).forEach(function (f) { famOf[sy.unit][f.what] = f.code; famInfo[f.code] = { unit: sy.unit, what: f.what, sys: sy.code }; }); });
+    Object.keys(m.progs || {}).forEach(function (c) { var k = (m.kinds || {})[c]; if (!k || k.unit === 'w') return;
+      var t = null; try { t = KW.tester(m.progs[c]); } catch (e) { t = null; } if (!t) return;
+      kix[c] = K.length; K.push({ code: c, test: t, fam: k.fam, level: k.level, up: k.up || '' }); });
+    Object.keys(m.chiefly || {}).forEach(function (f) { order[f] = (m.chiefly[f] || []).filter(function (e) { return kix[e[0]] !== undefined; })
+      .map(function (e) { return [kix[e[0]], (e[1] || []).map(function (c) { return kix[c]; }).filter(function (x) { return x !== undefined; }), !!e[2]]; }); });
+    if (m.keep) { if (m.keep.books) KEEP.BOOKS = m.keep.books; if (m.keep.texts) KEEP.TEXTS = m.keep.texts; if (m.keep.tick) KEEP.TICK = m.keep.tick; }
+  }
+
+  /* ---------- library-chief: per book, how many pieces stand chiefly under each node ---------- */
+  function parseChief(text) {
+    var nl = text.indexOf('\n'), head = JSON.parse(text.slice(0, nl)), lines = text.slice(nl + 1).split('\n'), nN = head.nodes.length, nB = head.keys.length;
+    var T = new Uint32Array(nB * nN), at = {}, col = {}; head.keys.forEach(function (k, i) { at[k] = i; }); head.nodes.forEach(function (c, i) { col[c] = i; });
+    lines.forEach(function (ln) { if (!ln) return; var t = ln.indexOf('\t'), b = at[ln.slice(0, t)]; if (b === undefined) return; var sp = ln.slice(t + 1); if (!sp) return;
+      var last = -1; sp.split(',').forEach(function (p) { var c = p.indexOf(':'); last += parseInt(p.slice(0, c), 36); T[b * nN + last] = parseInt(p.slice(c + 1), 36); }); });
+    chief = { head: head, T: T, nN: nN, nB: nB, at: at, col: col };
+    return { books: nB, nodes: nN, walker: head.walker || '' };
+  }
+  /* a node's count in one book, from the table: a size is the sum of its families */
+  function cell(b, code) {
+    if (!chief) return null; var c = chief.col[code]; if (c !== undefined) return chief.T[b * chief.nN + c];
+    var u = sysOf[code]; if (!u) return null; var n = 0; Object.keys(famInfo).forEach(function (f) { if (famInfo[f].unit === u && chief.col[f] !== undefined) n += chief.T[b * chief.nN + chief.col[f]]; }); return n;
+  }
+  /* the books a filter keeps: the book facets of the table head (work, era, author, series, trad, as indices) and book (keys) */
+  var FACET = { work: 0, era: 1, author: 2, series: 3, trad: 4 };
+  function booksOf(filter) {
+    var out = [], f = filter || {}, keys = chief ? chief.head.keys : (cfg && cfg.catalog) || [], meta = chief ? chief.head.meta : null;
+    var want = Array.isArray(f.book) ? f.book : f.book ? [f.book] : null, wantSet = want ? new Set(want.map(String)) : null;
+    for (var b = 0; b < keys.length; b++) { if (wantSet && !wantSet.has(keys[b])) continue; var ok = true;
+      for (var name in FACET) { var v = f[name]; if (v == null || (Array.isArray(v) && !v.length)) continue; if (!meta) { ok = false; break; }
+        var vals = Array.isArray(v) ? v : [v], m = meta[b] ? meta[b][FACET[name]] : -1; if (vals.indexOf(m) < 0) { ok = false; break; } }
+      if (ok) out.push(b); }
+    return out;
+  }
+  function pieceFilter(f) { var p = f && f.piece; if (!p) return null; var ks = Object.keys(p).filter(function (k) { return p[k] != null && !(Array.isArray(p[k]) && !p[k].length); }); return ks.length ? p : null; }
+
+  /* ---------- a book, from wherever the page says books come from ---------- */
+  function book(key) {
+    var U = units.get(key), T = texts.get(key);
+    if (U && T != null) { keep(units, key, U, KEEP.BOOKS); keep(texts, key, T, KEEP.TEXTS); return Promise.resolve({ U: U, T: T }); }
+    if (skipped[key]) return Promise.resolve(null);
+    var got = feed === 'worker'
+      ? Promise.all([fetchText(cfg.base + key + '.units.gzt'), fetchText(cfg.base + key + '.txt.gzt')]).then(function (r) { return { units: r[0], text: r[1] }; })
+      : new Promise(function (res) { var w = wants.get(key); if (w) { w.push(res); return; } wants.set(key, [res]); post({ type: 'want', key: key }); }).then(function (m) {
+          if (!m || m.big || m.units == null || m.text == null) return null; return Promise.all([gz(m.units), gz(m.text)]).then(function (r) { return { units: r[0], text: r[1] }; }); });
+    return got.then(function (r) {
+      if (!r) { skipped[key] = 1; return null; }
+      var u = KW.parseUnits(r.units); if (!u) { skipped[key] = 1; return null; }
+      if (r.text.length > KEEP.BIG_TEXT) texts.clear();       /* 3200 and its like are held alone */
+      keep(units, key, u, KEEP.BOOKS); keep(texts, key, r.text, KEEP.TEXTS); return { U: u, T: r.text };
+    }, function () { skipped[key] = 1; return null; });
+  }
+
+  /* ---------- what a node is, and which pieces stand under it ---------- */
+  function nodeOf(code) {
+    code = String(code || ''); if (sysOf[code]) return { code: code, unit: sysOf[code], sys: true };
+    var rest = /~rest$/.test(code), base = rest ? code.slice(0, -5) : code;
+    if (famInfo[base]) return { code: code, unit: famInfo[base].unit, fam: base, famRest: rest };
+    var k = cfg.kinds[base]; if (!k || kix[base] === undefined) return null;
+    return { code: code, unit: k.unit, fam: k.fam, kind: kix[base], level: k.level, kindRest: rest };
+  }
+  var out2 = new Int32Array(2), memo = null, txt = '';
+  var mark = new Proxy({}, { get: function (o, p) { var i = +p; if (!(i >= 0)) return undefined; var v = memo[i]; if (v === 0) { v = K[i].test(txt) ? 1 : -1; memo[i] = v; } return v === 1 ? 1 : 0; } });
+  /* does the piece stand under the node? the same claim kinds.js counts by: the first kind of the family's chiefly order it passes, then
+     that kind's first child (kindswalk.js chiefOf); tested lazily, only as far as the claim reads */
+  function under(N, F, text) {
+    if (N.sys) return true; if (F !== N.fam) return false; if (!N.famRest && N.kind === undefined) return true;
+    if (!memo || memo.length !== K.length) memo = new Int8Array(K.length); else memo.fill(0);
+    txt = KW.clean(text); var ok = KW.chiefOf(order[F], mark, out2);
+    if (N.famRest) return !ok; if (!ok) return false;
+    if (N.kindRest) return out2[0] === N.kind && out2[1] === KW.REST;
+    return N.level === 3 ? out2[1] === N.kind : out2[0] === N.kind;
+  }
+  /* the pieces of one book under a node, in the book's own order, as ids (a sentence's index, a clause's place in U.C / 6, a phrase's in U.P / 4) */
+  function piecesIn(key, N, filter) {
+    var hk = key + '|' + N.code + '|' + sig(pieceFilter(filter));
+    if (hits.has(hk)) return Promise.resolve(keep(hits, hk, hits.get(hk), KEEP.HITS));
+    return book(key).then(function (B) {
+      if (!B) return null; var U = B.U, T = B.T, out = [], u = N.unit, pf = pieceFilter(filter), j, i, F;
+      var pass = function (j0) { if (!pf) return true; for (var f in pf) { var v = KW.facetOf(U, u, j0, f, T), w = Array.isArray(pf[f]) ? pf[f] : [pf[f]]; if (w.indexOf(v) < 0) return false; } return true; };
+      if (u === 's') for (i = 0; i < U.n; i++) { F = famOf.s[String.fromCharCode(U.SF[i])]; if (F && under(N, F, T.slice(U.S0[i], U.S0[i] + U.SL[i])) && pass(i)) out.push(i); }
+      else if (u === 'c') for (j = 0; j < U.C.length; j += 6) { F = famOf.c[String.fromCharCode(U.C[j + 3])]; if (F && under(N, F, T.slice(U.C[j + 1], U.C[j + 1] + U.C[j + 2])) && pass(j)) out.push(j / 6); }
+      else for (j = 0; j < U.P.length; j += 4) { F = famOf.p[String.fromCharCode(U.P[j + 3])]; if (F && under(N, F, T.slice(U.P[j + 1], U.P[j + 1] + U.P[j + 2])) && pass(j)) out.push(j / 4); }
+      return keep(hits, hk, Uint32Array.from(out), KEEP.HITS);
+    });
+  }
+  /* one place, as a list row */
+  function item(key, N, id, B, b) {
+    var U = B.U, T = B.T, u = N.unit, i, a, l, jx = -1, k;
+    if (u === 's') { i = id; a = U.S0[i]; l = U.SL[i]; }
+    else { var st = u === 'c' ? 6 : 4, A = u === 'c' ? U.C : U.P, p = id * st; i = A[p]; a = A[p + 1]; l = A[p + 2]; jx = 0; for (k = p - st; k >= 0 && A[k] === i; k -= st) jx++; }
+    var t = (cfg.titles || {})[key] || [];
+    return { key: key, b: b, i: i, j: jx, a: a, l: l, text: T.slice(a, a + l), sent: u === 's' ? '' : T.slice(U.S0[i], U.S0[i] + U.SL[i]), sa: U.S0[i],
+      title: t[0] || key, author: t[1] || '', year: t[2] || '', at: '', para: U.SP[i] };
+  }
+
+  /* ---------- the asks ---------- */
+  function done(m, o) { o.job = m.job; o.filterSig = sig(m.filter); post(o); }
+  function stopped(m) { if (!cancelled[m.job]) return false; delete cancelled[m.job]; done(m, { type: 'cancelled' }); return true; }
+  function bookName(b) { return chief ? chief.head.keys[b] : cfg.catalog[b]; }
+  function sum(m) {
+    var bs = booksOf(m.filter), counts = {}; (m.nodes || []).forEach(function (c) { var n = 0; bs.forEach(function (b) { n += cell(b, c) || 0; }); counts[c] = n; });
+    done(m, { type: 'sums', books: bs.length, counts: counts, exact: !!chief });
+  }
+  function count(m) {
+    var N = nodeOf(m.node); if (!N) return done(m, { type: 'error', why: 'no such node: ' + m.node });
+    var bs = booksOf(m.filter), pf = pieceFilter(m.filter), sp = m.split && m.split.facet ? m.split : null;
+    if (!pf && !sp && chief && cell(0, m.node) != null) {      /* the table answers it exactly, at once */
+      var n = 0; bs.forEach(function (b) { n += cell(b, m.node) || 0; });
+      return done(m, { type: 'done', n: n, done: bs.length, of: bs.length, counted: bs.length, groups: [], rest: 0, wait: 0, exact: true, est_ms: 0 });
+    }
+    var todo = chief ? bs.filter(function (b) { var c = cell(b, N.sys ? m.node : (N.famRest || N.kindRest || N.kind !== undefined ? m.node : N.fam)); return c == null || c > 0; }) : bs;
+    var vals = sp ? (sp.values || []) : [], groups = vals.map(function () { return 0; }), rest = 0, total = 0, d = 0, t0 = Date.now(), lastTick = t0, miss = [];
+    var tick = function (type) { var el = Date.now() - t0; done(m, { type: type, done: d, of: todo.length, est_ms: d ? Math.round(el / d * (todo.length - d)) : 0, n: total, groups: groups.slice(), rest: rest,
+      counted: d, wait: todo.length - d, skipped: miss.slice(), exact: !miss.length }); };
+    var step = function () {
+      if (stopped(m)) return; if (d >= todo.length) return tick('done');
+      var b = todo[d], key = bookName(b);
+      piecesIn(key, N, m.filter).then(function (ids) {
+        if (!ids) miss.push(key);
+        else if (!sp) total += ids.length;
+        else return book(key).then(function (B) { if (!B) return; ids.forEach(function (id) { var j = N.unit === 's' ? id : id * (N.unit === 'c' ? 6 : 4), v = KW.facetOf(B.U, N.unit, j, sp.facet, B.T), x = vals.indexOf(v); if (x >= 0) groups[x]++; else rest++; total++; }); });
+      }).then(function () { d++; var now = Date.now(); if (now - lastTick >= KEEP.TICK) { lastTick = now; tick('progress'); } setTimeout(step, 0); });
+    };
+    step();
+  }
+  /* the list: every place the drop counts, in the asked order, from place g on. With the table, the per-book counts are exact before any
+     book is read, so place g is found at once: the book b with prefix[b] <= g < prefix[b+1], at its (g - prefix[b])-th match */
+  function rnd(seed) { var s = (seed >>> 0) || 7; return function () { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; }
+  function list(m) {
+    var N = nodeOf(m.node); if (!N) return done(m, { type: 'error', why: 'no such node: ' + m.node });
+    var bs = booksOf(m.filter), pf = pieceFilter(m.filter), limit = Math.max(1, Math.min(400, +m.limit || 40)), ord = m.order || 'book', titles = cfg.titles || {};
+    var per = function () {
+      if (chief && !pf && cell(0, m.node) != null) return Promise.resolve(bs.map(function (b) { return [b, cell(b, m.node) || 0]; }).filter(function (x) { return x[1] > 0; }));
+      var out = [], d = 0; return new Promise(function (res) { var step = function () { if (d >= bs.length) return res(out); var b = bs[d++];
+        piecesIn(bookName(b), N, m.filter).then(function (ids) { if (ids && ids.length) out.push([b, ids.length]); setTimeout(step, 0); }); }; step(); });
+    };
+    per().then(function (P) {
+      if (stopped(m)) return;
+      var tl = function (b) { return String((titles[bookName(b)] || [])[0] || bookName(b)).toLowerCase().replace(/^(the|a|an)\s+/, ''); }, yr = function (b) { var y = parseInt((titles[bookName(b)] || [])[2], 10); return isNaN(y) ? 1e9 : y; };
+      if (ord === 'year') P.sort(function (x, y) { return yr(x[0]) - yr(y[0]) || (tl(x[0]) < tl(y[0]) ? -1 : 1); });
+      else if (ord === 'most') P.sort(function (x, y) { return y[1] - x[1] || (tl(x[0]) < tl(y[0]) ? -1 : 1); });
+      else P.sort(function (x, y) { return tl(x[0]) < tl(y[0]) ? -1 : tl(x[0]) > tl(y[0]) ? 1 : x[0] - y[0]; });
+      var n = P.reduce(function (t, x) { return t + x[1]; }, 0), perBook = P.map(function (x) { return [bookName(x[0]), x[1]]; });
+      if (ord === 'sample') return sample(m, N, P, n, limit, perBook);
+      var pre = [0]; P.forEach(function (x) { pre.push(pre[pre.length - 1] + x[1]); });
+      var g = Math.max(0, Math.min(n, +m.g || 0)), b = 0; while (b < P.length && pre[b + 1] <= g) b++;
+      var items = [], gg = g;
+      var step = function () {
+        if (stopped(m)) return;
+        if (items.length >= limit || b >= P.length) return done(m, { type: 'items', g: g, n: n, order: ord, items: items, perBook: perBook, skipped: Object.keys(skipped) });
+        var key = bookName(P[b][0]);
+        piecesIn(key, N, m.filter).then(function (ids) { return book(key).then(function (B) {
+          if (ids && B) for (var u = gg - pre[b]; u < ids.length && items.length < limit; u++, gg++) { var it = item(key, N, ids[u], B, P[b][0]); it.g = gg; items.push(it); }
+          else gg = pre[b + 1];
+          b++; setTimeout(step, 0); }); });
+      };
+      step();
+    });
+  }
+  function sample(m, N, P, n, limit, perBook) {             /* seeded, round-robin over the books, never shown as the whole */
+    var r = rnd(m.seed || 1), books = P.map(function (x) { return x[0]; }), i, items = [], used = {};
+    for (i = books.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = books[i]; books[i] = books[j]; books[j] = t; }
+    var round = 0, at = 0;
+    var step = function () {
+      if (stopped(m)) return;
+      if (items.length >= limit || !books.length || round > limit) return done(m, { type: 'items', g: 0, n: n, order: 'sample', sample: true, items: items, perBook: perBook, skipped: Object.keys(skipped) });
+      if (at >= books.length) { at = 0; round++; }
+      var b = books[at++], key = bookName(b);
+      piecesIn(key, N, m.filter).then(function (ids) { return book(key).then(function (B) {
+        if (ids && B && ids.length) { var u = used[key] || (used[key] = {}), left = ids.length - Object.keys(u).length;
+          if (left > 0) { var k = Math.floor(r() * ids.length), tries = 0; while (u[k] && tries++ < ids.length) k = (k + 1) % ids.length; u[k] = 1; items.push(item(key, N, ids[k], B, b)); } }
+        setTimeout(step, 0); }); });
+    };
+    step();
+  }
+
+  self.onmessage = function (e) {
+    var m = e.data || {}, t = m.type;
+    try {
+      if (t === 'init') {
+        setup(m); walker = '';
+        selfSha().then(function (w) { walker = w;
+          return fetchText(m.base + (m.chief || 'library-chief') + '.units.gzt').then(function (tx) { var r = parseChief(tx); feed = 'worker'; return r; }, function () { feed = 'page'; return null; });
+        }).then(function (r) { done(m, { type: 'ready', feed: feed, walker: walker, chief: r }); });
+      }
+      else if (t === 'feed') { feed = m.feed || feed; done(m, { type: 'ok', feed: feed }); }
+      else if (t === 'table') { gz(m.buf).then(function (tx) { var r = m.name === 'library-chief' || !m.name ? parseChief(tx) : null; done(m, { type: 'ok', name: m.name, table: r }); }, function (err) { done(m, { type: 'error', why: String(err && err.message || err) }); }); }
+      else if (t === 'book') { var w = wants.get(m.key); wants.delete(m.key); (w || []).forEach(function (f) { f(m); }); done(m, { type: 'ok', key: m.key }); }
+      else if (t === 'sum') sum(m);
+      else if (t === 'count') count(m);
+      else if (t === 'list') list(m);
+      else if (t === 'cancel') { cancelled[m.job] = true; post({ type: 'cancelled', job: m.job, filterSig: '' }); }
+      else if (t === 'mem') done(m, { type: 'mem', books: Array.from(units.keys()), texts: Array.from(texts.keys()), chars: Array.from(texts.values()).reduce(function (s, x) { return s + x.length; }, 0), hits: hits.size, skipped: Object.keys(skipped) });
+      else if (t === 'task') done(m, { type: 'error', why: 'task sorts come with Part 4' });
+      else done(m, { type: 'error', why: 'unknown ask: ' + t });
+    } catch (err) { done(m, { type: 'error', why: String(err && err.message || err) }); }
+  };
+})();
+</script>
 <script id="rf-blobs">
 /* ===== round 225 · the blob menu (Jordan, 2026-12-07: "enable the same home screen with blobs in mini reader as a menu that you can sort
    the different sorts of texts in all semantic units" · "Add an identical blob menu as the mini reader for the tool bar unit switch about
@@ -117103,7 +117617,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     SEEK: { ROWS: 12, LATELY: 4 }, ACTS: 3,
     /* Readfeed 228: the home box. MOUNT: where it stands; HEAD and CHIPS: the head's and the chips' heights (the chips are Part 2's); FPS and
        QUIET_MS: it moves at 24 a second and goes still after 8 s without a touch; TOAST_MS: how long ⌂ Home's toast stands */
-    HOME: { MOUNT: '#squares .sq-board', HEAD: 48, CHIPS: 36, FOOT: 0, SAFE: true, FPS: 24, QUIET_MS: 8000, TOAST_MS: 5000,
+    HOME: { MOUNT: '#squares .sq-board', HEAD: 48, CHIPS: 36, FOOT: 0, SAFE: true, FPS: 24, QUIET_MS: 8000, TOAST_MS: 5000, FOLD_W: 480, CRUMB_MIN: 110,   /* FOLD_W: a head narrower than this folds ⌂ and ≋ into ⋯ (a phone held upright, 412 px); CRUMB_MIN: or wherever the crumb would keep less than this */
             T: { root: 'The library', list: '\u2630 List', toPool: '\u224b Pool', toSorts: '\u25c9 Sorts', home: '\u2302 Home', shelf: '\u2302 Shelf', more: '\u22ef',
                  homeToast: 'The sorts are now your opening menu', undo: 'Undo', moreLab: 'More',
                  notSum: 'The sizes are in different units and are not added up.',
@@ -118048,7 +118562,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     if (!S || !S.home) return; var q0 = S.q0, hd = S.root.querySelector('.bb-head'), sh = S.root.querySelector('.bb-shelf'), tp = S.root.querySelector('.bb-topool'), dt = S.root.querySelector('.bb-dots');
     var any = !!(q0.onShelf || q0.onPool);
     sh.hidden = !q0.onShelf; tp.hidden = !q0.onPool; dt.hidden = true;
-    if (any && (S.crumb.clientWidth < 110 || hd.scrollWidth > hd.clientWidth + 1)) { sh.hidden = true; tp.hidden = true; dt.hidden = false; }
+    if (any && (hd.clientWidth < B.HOME.FOLD_W || S.crumb.clientWidth < B.HOME.CRUMB_MIN || hd.scrollWidth > hd.clientWidth + 1)) { sh.hidden = true; tp.hidden = true; dt.hidden = false; }
     S.folded = !dt.hidden; if (!S.folded) menuShow(false);
   }
   function menuShow(on) {
@@ -118248,7 +118762,8 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     if (!S) return { open: false, parked: false };
     var L = S.level, tot = L && !L.root ? nodeMz(L.node) : 0, w = S.path[0] === 'w', F = S.fit || {}, P = F.P || {};
     var area = S.bodies.reduce(function (t, b) { return t + Math.PI * b.r * b.r; }, 0);
-    return { open: true, box: boxName(), home: !!S.home, root: S.root.id, parked: !!(H && H.parked), asleep: !!S.asleep, running: !!S.raf, folded: !!S.folded, menu: !!S.menuOn,   /* Readfeed 228: which pool is on top, and whether the home is parked under it */
+    var LX = window.__lexicon, live = LX && LX.sortsLiveInfo ? LX.sortsLiveInfo() : null;   /* Readfeed 228: the sorts worker's feed (worker, page or bridge), where it has started */
+    return { open: true, box: boxName(), home: !!S.home, root: S.root.id, parked: !!(H && H.parked), asleep: !!S.asleep, running: !!S.raf, folded: !!S.folded, menu: !!S.menuOn, live: live,   /* Readfeed 228: which pool is on top, and whether the home is parked under it */
       path: S.path.slice(), crumb: L ? L.crumb.slice() : [], level: S.path.length, unit: S.path[0] || '',
       measure: w ? 'uses' : 'pieces', total: tot, sum: S.bodies.reduce(function (t, b) { return t + mz(b.d); }, 0),
       left: L && L.left ? { n: L.left.n, num: P.left || '', label: L.left.label } : null,

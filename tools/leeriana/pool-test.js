@@ -5,7 +5,7 @@
 // Jordan, 2026-12-08: "the numbers have to add up (a drop that claims 7.0M inside a parent of 6.2M makes the whole picture a lie)" and
 // "a drop has to be readable before it's taken". The suite holds the pool to the round's settled decisions, each where it can be seen from
 // outside, and over all of it — every screen the pool can reach (the root, 4 sizes, 28 families, 58 kinds with kinds within them) at each
-// of the three boxes, portrait and landscape:
+// of the four boxes (the home, the board in Sorts, since Readfeed 228), portrait, landscape and at a tablet's 800x1280:
 //   D1  the root is four cuts of the same books: its header sums nothing, its foot says what the four are; its areas follow the counts
 //   D2  a drop's area is its share: within AREA_TOL for every drop drawn at its share; a drop drawn larger wears a dashed ring, and the foot
 //       says so only where one stands
@@ -32,8 +32,9 @@ const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'andr
    (FILL, GOO, WOB, MIN_R, BOX, HOLD, the foot's sentences) out of window.ReadfeedBlobs.cfg. These are the test's own, and none of them
    is a measurement of the library. */
 const FIXED = {
-  VIEW: { p: { width: 412, height: 900 }, l: { width: 900, height: 412 } },  /* a phone's glass, as the other suites in this folder use, and the same glass turned */
-  BOXES: ['keys', 'reader', 'full'],  /* the three heights the pool is asked at (rf-blobs, q.box) */
+  VIEW: { p: { width: 412, height: 900 }, l: { width: 900, height: 412 }, t: { width: 800, height: 1280 } },  /* a phone's glass, as the other suites in this folder use, the same glass turned,
+                                                                                 and a tablet's (Readfeed 228, T1.3) */
+  BOXES: ['keys', 'reader', 'full', 'home'],  /* the heights the pool is asked at (rf-blobs, q.box); 'home' is the board in Sorts, filling #squares .sq-board (Readfeed 228) */
   AREA_TOL: 0.01,                     /* the test's: a drop drawn at its share may differ from it by 1% of its area (0.5% of its radius) */
   ASPECT_TOL: 0.005,                  /* the test's: the viewBox's aspect against the glass's, 0.5% */
   WCAG: { TEXT: 4.5, LARGE: 3, LARGE_PX: 24, LARGE_BOLD_PX: 18.66, BOLD: 700, UI: 3 },   /* WCAG 2.x 1.4.3 (text) and 1.4.11 (a ring is a part of the interface) */
@@ -145,8 +146,10 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
   /* one snapshot a screen, taken in the page: the pool's own state() and what is on the glass — every text with its box in the drawing's
      units and on the glass, every ellipse, every title, the foot — so the checks below read the drawing and not the pool's account of it. */
   await pg.evaluate(() => {
+    /* Readfeed 228: the pool's root by box — #rf-home for the board in Sorts, #rf-pool for a door's pool */
+    window.__poolRoot = function () { const B = window.ReadfeedBlobs; return (B.root && B.root()) || document.querySelector('#rf-pool'); };
     window.__poolSnap = function () {
-      const R = document.querySelector('#rf-pool'); if (!R) return null;
+      const R = window.__poolRoot(); if (!R) return null;
       const S = window.ReadfeedBlobs.state(), svg = R.querySelector('.bb-svg'), vb = svg.getAttribute('viewBox').split(/\s+/).map(Number), rc = svg.getBoundingClientRect();
       const foot = R.querySelector('.bb-foot'), fs = getComputedStyle(foot), fr = foot.getBoundingClientRect();
       const T = [].map.call(svg.querySelectorAll('text'), t => { const bb = t.getBBox(), cl = t.getBoundingClientRect();
@@ -182,12 +185,16 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
   const restSeen = {}, wideSeen = {}, inkWorst = { name: [99, ''], count: [99, ''], ring: [99, ''], out: [99, ''], rest: [99, ''] };
   const worst = (k, c, s) => { if (c < inkWorst[k][0]) inkWorst[k] = [c, s]; };
   let portraitFull = null;
-  for (const o of ['p', 'l']) {
+  const WAYS = Object.keys(FIXED.VIEW), WAY = { p: 'portrait', l: 'landscape', t: 'tablet' };
+  for (const o of WAYS) {
     await pg.setViewportSize(FIXED.VIEW[o]); await sleep(500);
     for (const box of FIXED.BOXES) {
-      await pg.evaluate(bx => { window.ReadfeedBlobs.open({ box: bx }); }, box); await sleep(FIXED.OPEN_MS);
+      /* Readfeed 228: the home is the board in Sorts, opened the way a reader opens it — the switch, then the board */
+      if (box === 'home') { await pg.evaluate(() => { window.__lexicon.sortsSwitch(true); window.__lexicon.openSquares(); });
+        await pg.waitForFunction(() => { const s = window.ReadfeedBlobs.state(); return s.open && s.box === 'home' && s.drops && s.drops.length > 0; }, null, { timeout: 30000 }); await sleep(FIXED.OPEN_MS); }
+      else { await pg.evaluate(bx => { window.ReadfeedBlobs.open({ box: bx }); }, box); await sleep(FIXED.OPEN_MS); }
       const W0 = await pg.evaluate(() => window.__poolWalk());
-      const tag = box + '/' + (o === 'p' ? 'portrait' : 'landscape'), rec = W0.rec;
+      const tag = box + '/' + WAY[o], rec = W0.rec;
       if (W0.lost) fault('A2 the walk went down and came back up without the pool letting go', tag + ': the pool closed under ' + W0.lost);
       tally('screens', rec.length);
       if (o === 'p' && box === 'full') portraitFull = rec;
@@ -302,13 +309,13 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
       for (const pth of pixelsWanted) {
         const G = await pg.evaluate(p => { const B = window.ReadfeedBlobs; while (B.state().level > 0) B.back(); p.forEach(x => B.pick(x));
           const S = B.state(), rest = {}; S.drops.forEach(d => { if (d.rest) rest[d.key] = 1; });
-          const svg = document.querySelector('#rf-pool .bb-svg'), vb = svg.getAttribute('viewBox').split(/\s+/).map(Number), r = svg.getBoundingClientRect();
+          const svg = window.__poolRoot().querySelector('.bb-svg'), vb = svg.getAttribute('viewBox').split(/\s+/).map(Number), r = svg.getBoundingClientRect();
           const T = [].filter.call(svg.querySelectorAll('text'), t => rest[t.getAttribute('data-key')] && !t.hasAttribute('data-out')).map(t => { const bb = t.getBBox();
             return { s: t.textContent, fill: t.getAttribute('fill'), size: +t.getAttribute('font-size'), weight: +t.getAttribute('font-weight') || 400, x: bb.x, y: bb.y, w: bb.width, h: bb.height }; });
           svg.querySelectorAll('text').forEach(t => { t.style.visibility = 'hidden'; });
           return { crumb: S.crumb.join(' › '), T, clip: { x: r.left, y: r.top, width: r.width, height: r.height }, sc: r.width / vb[2] }; }, pth.split('/'));
         await sleep(60); const png = await pg.screenshot({ clip: G.clip });
-        await pg.evaluate(() => document.querySelectorAll('#rf-pool .bb-svg text').forEach(t => { t.style.visibility = ''; }));
+        await pg.evaluate(() => window.__poolRoot().querySelectorAll('.bb-svg text').forEach(t => { t.style.visibility = ''; }));
         const pts = G.T.map(t => [[0.1, 0.25], [0.5, 0.5], [0.9, 0.25], [0.1, 0.75], [0.9, 0.75]].map(f => [t.x + f[0] * t.w, t.y + f[1] * t.h]));
         const px = await pg.evaluate(async ({ b64, pts, sc }) => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob()), cv = document.createElement('canvas');
           cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
@@ -316,19 +323,21 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
         G.T.forEach((t, i) => { const c = Math.min(...px[i].map(p => cr(rgb(t.fill), p))), need = floorFor(t), at = tag + ' :: ' + G.crumb; worst('rest', c, at + ' · ' + t.s); tally('rest names read off the glass');
           if (c < need) fault('D8d a rest\'s name reaches its floor against the liquid it lies on, read off the glass', at + ' › ' + t.s + ': ' + c.toFixed(2) + ' < ' + need); });
       }
-      await pg.evaluate(() => window.ReadfeedBlobs.close()); await sleep(300);
+      if (box === 'home') await pg.evaluate(() => { window.__lexicon.sortsSwitch(false); window.__lexicon.closeSquares(); });
+      else await pg.evaluate(() => window.ReadfeedBlobs.close());
+      await sleep(300);
     }
   }
   await pg.setViewportSize(FIXED.VIEW.p); await sleep(400);
   const lv = n => portraitFull.filter(r => r.S.level === n);
-  console.log('      screens walked: ' + count.screens + ' — ' + FIXED.BOXES.length + ' boxes, portrait and landscape, ' + (count.screens / 6) + ' screens each: the root, ' + lv(1).length + ' sizes, ' +
+  console.log('      screens walked: ' + count.screens + ' — ' + FIXED.BOXES.length + ' boxes, ' + WAYS.map(o => WAY[o]).join(', ') + ', ' + (count.screens / (FIXED.BOXES.length * WAYS.length)) + ' screens each: the root, ' + lv(1).length + ' sizes, ' +
     lv(2).length + ' families, ' + lv(3).length + ' kinds with kinds within them; ' + N(count['drops read']) + ' drops and ' + N(count['texts read']) + ' texts read, ' +
     N(count['floor-marked drops'] || 0) + ' drops floor-marked on ' + (count['screens with a floor-marked drop'] || 0) + ' screens, ' + (count['names cut, with a mark'] || 0) + ' names cut with a mark, ' +
     (count['rest names read off the glass'] || 0) + ' rest names read off the glass; printed exact on ' + (count['scheme exact'] || 0) + ' screens below the root, in one shared unit on ' +
     ((count['scheme k'] || 0) + (count['scheme M.1'] || 0) + (count['scheme M'] || 0)));
   console.log('      the worst contrast drawn: ' + Object.keys(inkWorst).map(k => k + ' ' + (inkWorst[k][0] === 99 ? 'none' : inkWorst[k][0].toFixed(2) + ':1 (' + inkWorst[k][1] + ')')).join(' · '));
   const D = (k, what) => ok(k + (what ? ' — ' + what : ''), !FT[k], FT[k] ? FT[k].n + ' faults: ' + JSON.stringify(FT[k].eg) : undefined);
-  ok('A2 the walk is whole, at every box and both ways up: it went down and came back up without the pool letting go', !FT['A2 the walk went down and came back up without the pool letting go'] && count.screens === 6 * portraitFull.length,
+  ok('A2 the walk is whole, at every box and both ways up: it went down and came back up without the pool letting go', !FT['A2 the walk went down and came back up without the pool letting go'] && count.screens === FIXED.BOXES.length * WAYS.length * portraitFull.length,
     FT['A2 the walk went down and came back up without the pool letting go'] || ('visited ' + count.screens + ' screens'));
   const fams = Object.keys(L.fam).sort(), gotFams = lv(2).map(r => r.parentKey).sort(), pars = L.parents.slice().sort(), gotPars = lv(3).map(r => r.parentKey).sort();
   ok('A4 all four sizes opened, and every one of the ' + fams.length + ' families', lv(1).length === 4 && gotFams.join(',') === fams.join(','), { families: gotFams.length, missing: fams.filter(c => gotFams.indexOf(c) < 0) });
