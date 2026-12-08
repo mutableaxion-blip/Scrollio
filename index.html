@@ -1473,6 +1473,13 @@ eBook #29765. Public domain.
     border-top: 1px solid var(--sq-rule, rgba(42,26,18,.2)); border-bottom: 1px solid var(--sq-rule, rgba(42,26,18,.2)); }
   #squares .sq-enter span { margin-right: -.5em; }
   @media (prefers-reduced-motion: reduce) { #squares .sq-t { transition: none; } #squares.sq-in { animation: none; } }
+  /* Readfeed 228: the sorts as the opening menu. The library's sorts (rf-blobs' home box) fill the board, so its head is the only head;
+     ENTER stays. The pool's own top bar gains ◉ Sorts, one tap to them */
+  #squares.sq-sorts { background: #150A24; color: #F6E3C6; }
+  #squares.sq-sorts .sq-top, #squares.sq-sorts .sq-hint { display: none; }
+  #squares.sq-sorts .sq-enter { border-color: rgba(255,220,170,.22); color: #FFE9C8; }
+  #squares .sq-top .sq-sorts { flex: none; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .7; padding: 8px 4px; white-space: nowrap; }
+  #squares .sq-top .sq-sorts[hidden] { display: none; }
   /* round 57/58: Symbi: the droplets are drawn here, in the font's colour; the next strip's words wait until the droplets have become them */
   #symbi-cv { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; transition: opacity 90ms linear; }
   #symbi-cv.sy-set { opacity: 0; }
@@ -1870,8 +1877,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     <div class="looks" role="group" aria-label="Open a gateway now"><button type="button" data-sqnow>Open the squares</button><button type="button" data-percnow>Open the portal</button></div>
     <div class="looks" role="radiogroup" aria-label="A square at zero"><button type="button" data-sqzero="hide">Zero hides its lines</button><button type="button" data-sqzero="draw">Zero only stops drawing</button></div>
     <div class="looks" role="radiogroup" aria-label="How the squares start"><button type="button" data-sqstart="natural">Start as the collection is</button><button type="button" data-sqstart="equal">Start all equal</button></div>
-    <div class="looks" role="radiogroup" aria-label="Squares layout"><button type="button" data-sqlay="pool">Pool</button><button type="button" data-sqlay="squares">Squares</button><button type="button" data-sqlay="rows">Rows</button><button type="button" data-sqlay="mixed">Mixed</button></div>
-    <p class="sheet-note">Squares: a square's size is its share of the feed, and the smaller squares inside it sit in its colour. Tap grows it, hold shrinks it to 1% and then off, double-tap opens it, and a flick off the board hides it ("hidden" at the top brings it back). Touch a square to scroll its name. Its clock, at the right of its foot, sets how long it keeps the size you gave it, and on a hidden square when it comes back. "Zero hides its lines" keeps out a line that also sits in another square; "only stops drawing" lets it come through that other square.</p>
+    <div class="looks" role="radiogroup" aria-label="Squares layout"><button type="button" data-sqlay="pool">Pool</button><button type="button" data-sqlay="squares">Squares</button><button type="button" data-sqlay="rows">Rows</button><button type="button" data-sqlay="mixed">Mixed</button><button type="button" data-sqlay="sorts" title="Sorts: the library's sorts, full screen; every piece one tap away">Sorts</button></div>
+    <p class="sheet-note">Squares: a square's size is its share of the feed, and the smaller squares inside it sit in its colour. Tap grows it, hold shrinks it to 1% and then off, double-tap opens it, and a flick off the board hides it ("hidden" at the top brings it back). Sorts: the library's sorts, full screen; every piece one tap away. Touch a square to scroll its name. Its clock, at the right of its foot, sets how long it keeps the size you gave it, and on a hidden square when it comes back. "Zero hides its lines" keeps out a line that also sits in another square; "only stops drawing" lets it come through that other square.</p>
     <p class="sheet-label">Invert gestures</p>
     <div class="looks" role="group" aria-label="Invert gestures"><button type="button" data-mirror="x">Left ↔ right</button><button type="button" data-mirror="y">Up ↔ down tosses</button></div>
     <p class="sheet-note">Left ↔ right swaps the sideways tosses, the sideways roll swipes and the definition swipes. Up ↔ down swaps the two vertical tosses.</p>
@@ -11687,6 +11694,32 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       HOLDS: [["always", "", "holds its size for good"], ["visit", "1×", "holds its size this visit"], ["day", "1d", "holds its size for a day"], ["week", "7d", "holds its size for a week"]],
       BACKS: [["never", "", "stays hidden"], ["opening", "↻", "comes back at the next opening"], ["day", "1d", "comes back in a day"], ["week", "7d", "comes back in a week"], ["month", "30d", "comes back in a month"]],
       MS: { day: 864e5, week: 6048e5, month: 2592e6 } } };
+  /* Readfeed 228 (Jordan, 2026-12-08: "make it so I may toggle the mini reader blob menu sorts and only the sorts with their units become
+     the sorts on the main menu but make it full screen when on the main menu. That way the whole corpus is accessible and navigable as soon
+     as you open the app"). LAY: the Squares layout that makes the library's sorts (rf-blobs' home box) the opening menu; it is a switch, and
+     the Pool stays the first look (SQUARES.LAYOUT_V is not bumped). KEY: the sorts' own per-viewer state (the screen last open); BOOT_MS:
+     how long the library's kinds may take before the home falls back to the Pool for this launch. FILES: the shipped layers (library-chief
+     in Part 1; the rest later). LIVE: the sorts worker (<script id="rf-sortwork">) and how books reach it: FEED in the order tried — the
+     worker's own fetch from the app's asset host (BASE_APP; outside the app, beside the page), the page's fetch handed over, the old app's
+     bridge; on the bridge, a book whose text is over BRIDGE_MAX_GZ gzipped is not read (BIG, measured over the shipped works: 674, 3200,
+     4200, 12030, 50954, 57333 and rf-wordnet) and is named. KEEP_BOOKS and KEEP_TEXTS: what the worker keeps. TICK_MS: how often a count
+     reports. LIST: the pieces list (Part 1's next stage). T: the Menu's words. */
+  const SORTS = { ON: true, LAY: "sorts", KEY: "lexicon-feed-sorts", V: 1, BOOT_MS: 2500, KEEP_FILTERS: true,
+    FILES: { CHIEF: "library-chief", CHAPTERS: "library-chapters", DEEP: "library-deep", TASKS: "library-tasks" },
+    LIVE: { FEED: ["worker", "page", "bridge"], BASE_APP: "https://appassets.androidplatform.net/works/", EXT: ".gzt",
+            BRIDGE_MAX_GZ: 1500000, BIG: ["674", "3200", "4200", "12030", "50954", "57333", "rf-wordnet"], KEEP_BOOKS: 8, KEEP_TEXTS: 2, AUTO_MS: 2500, TICK_MS: 400, RELAY_MS: 1000,
+            MS_PER_KP: 25, CALIBRATE: 3, IDB: "rf-sorts", IDB_MB: 50,
+            T: { wait: "Not counted yet", count: "Count here", about: "about {t}", counted: "counted in {d} of {n} books",
+                 big: "{n} large books need the app update to be listed: {names}" } },
+    LIST: { PAGE: 40, ROW_LINES: 3, AHEAD: 1, ORDERS: ["book", "year", "most", "sample", "chapter"], SEED: 1,
+            T: { of: "{a}–{b} of {n}", places: "each place counted, repeats included", sample: "a sample of {k} of {n}" } },
+    T: { lay: "Sorts", layHint: "the library's sorts, full screen; every piece one tap away", portal: "Sorts open under the Squares gateway",
+         toSorts: "◉ Sorts", failed: "The library’s sorts could not be read; here is the pool." } };
+  /* Readfeed 228: the sorts' state for this launch. fell: the library's kinds did not answer within BOOT_MS, so this launch draws the Pool
+     (sq.lay is kept); ret: where to come back to (the screen, and how it was left: via "shelf"); saved: the screen last open, kept per viewer
+     in SORTS.KEY (a convenience: the home works without it); live: the sorts worker, once it has started */
+  const sorts = { fell: false, why: "", booting: false, ok: false, ret: null, saved: null, live: { feed: "", walker: "", chief: null, err: "", ready: false, bridge: false } };
+  try { const o = JSON.parse(localStorage.getItem(SORTS.KEY) || "null"); if (o && o.v === SORTS.V && Array.isArray(o.path)) sorts.saved = { path: o.path.filter(x => typeof x === "string").slice(0, 6) }; } catch (err) { /* nothing kept, or no storage here */ }
   var SQ = null;                                              // set up just below; the feed asks for it from the start, so a plain var
   const sq = { gate: SQUARES.GATE, start: SQUARES.START, zero: SQUARES.ZERO, lay: SQUARES.LAYOUT, lv: SQUARES.LAYOUT_V, seen: false, f: {}, hid: [], t: {}, ts: {}, th: {} };   // t: each square's hold / back; ts: when its size last changed; th: when it was hidden
   try { const o = JSON.parse(localStorage.getItem(SQUARES.KEY) || "null");
@@ -11694,7 +11727,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
           if (o.gate === "squares" || o.gate === "portal") sq.gate = o.gate;
           if (o.start === "natural" || o.start === "equal") sq.start = o.start;
           if (o.zero === "hide" || o.zero === "draw") sq.zero = o.zero;
-          if (["squares", "rows", "mixed", "pool"].includes(o.lay) && o.lv === SQUARES.LAYOUT_V) sq.lay = o.lay;
+          if (["squares", "rows", "mixed", "pool", "sorts"].includes(o.lay) && o.lv === SQUARES.LAYOUT_V) sq.lay = o.lay;   // Readfeed 228: + sorts (LAYOUT_V unchanged: the Pool stays the first look)
           sq.seen = !!o.seen;
           if (o.f && typeof o.f === "object") for (const k in o.f) { const v = +o.f[k]; if (isFinite(v) && v >= 0) sq.f[k] = Math.min(SQUARES.MAX, v); }
           if (Array.isArray(o.hid)) sq.hid = o.hid.filter(k => typeof k === "string");
@@ -11871,7 +11904,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (SQ.el) return SQ.el;
     const el = document.createElement("div"); el.id = "squares"; el.hidden = true;
     el.setAttribute("role", "dialog"); el.setAttribute("aria-label", SQUARES.TITLE);
-    el.innerHTML = '<div class="sq-top"><button type="button" class="sq-up"><span aria-hidden="true">‹</span></button><p class="sq-crumb"></p><button type="button" class="sq-hid" hidden></button><button type="button" class="sq-reset"></button><span class="sq-pname" aria-hidden="true"></span></div>'
+    el.innerHTML = '<div class="sq-top"><button type="button" class="sq-up"><span aria-hidden="true">‹</span></button><p class="sq-crumb"></p><button type="button" class="sq-hid" hidden></button><button type="button" class="sq-sorts" hidden></button><button type="button" class="sq-reset"></button><span class="sq-pname" aria-hidden="true"></span></div>'
       + '<div class="sq-board"></div><p class="sq-hint" aria-live="polite"></p><button type="button" class="sq-enter"><span></span></button>';
     el.querySelector(".sq-up").setAttribute("aria-label", SQUARES.UP); el.querySelector(".sq-reset").textContent = SQUARES.RESET;
     el.querySelector(".sq-enter span").textContent = SQUARES.ENTER; el.querySelector(".sq-hint").textContent = SQUARES.HINT;
@@ -11880,6 +11913,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el.querySelector(".sq-reset").addEventListener("click", sqReset);
     el.querySelector(".sq-hid").addEventListener("click", () => { SQ.revealing = !SQ.revealing; buzz(SQUARES.HAPTIC_TAP); sqPlace(null, true); });
     el.querySelector(".sq-enter").addEventListener("click", sqEnter);
+    { const sb = el.querySelector(".sq-sorts"); sb.textContent = SORTS.T.toSorts; sb.setAttribute("aria-label", SORTS.T.lay + ": " + SORTS.T.layHint);   // Readfeed 228: one tap to the sorts
+      sb.addEventListener("click", () => { sqSetLayout(SORTS.LAY); sqSave(); buzz(SQUARES.HAPTIC_TAP); try { syncPerception(); } catch (err) { /* the Menu later */ } }); }
     const board = el.querySelector(".sq-board");
     const tileOf = e => e.target.closest && e.target.closest(".sq-t");
     board.addEventListener("pointerdown", e => {
@@ -11940,7 +11975,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el.style.setProperty("--fl", SQUARES.FLICK_MS + "ms"); el.classList.add("flick"); el.style.transform = "translate(" + (dx / L * far) + "px," + (dy / L * far) + "px)"; el.style.opacity = "0";
     setTimeout(() => { el.classList.remove("flick"); sqHideKey(nd.key); sqLater(); sqPlace(null); }, SQUARES.FLICK_MS);
   }
-  function sqSay(t) { if (!SQ.el) return; const h = SQ.el.querySelector(".sq-hint"), hint = () => poolMode() ? POOL.HINT : SQUARES.HINT; h.textContent = t || hint(); clearTimeout(sqSay.t); if (t) sqSay.t = setTimeout(() => { h.textContent = hint(); }, 1800); }
+  function sqSay(t) { if (!SQ.el) return; const h = SQ.el.querySelector(".sq-hint"), hint = () => poolMode() ? (sorts.fell && sortsMode() ? SORTS.T.failed : POOL.HINT) : SQUARES.HINT; h.textContent = t || hint(); clearTimeout(sqSay.t); if (t) sqSay.t = setTimeout(() => { h.textContent = hint(); }, 1800); }
   function sqRunName(t) {                                     // a touched square's name scrolls along its foot, SCROLL.TIMES times, then stops
     const foot = t.querySelector(":scope > .sq-foot"), m = foot && foot.querySelector(".sq-m"); if (!m) return;
     m.textContent = m.dataset.t; const tw = m.scrollWidth, w = t.clientWidth;
@@ -11954,9 +11989,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return shift;
   }
   function sqPlace(_from, instant) {                          // every square to its place, and the smaller ones inside
-    const el = SQ.el, board = el.querySelector(".sq-board"), W = board.clientWidth, H = board.clientHeight, inPool = poolMode();
-    const { outer, geo } = inPool ? { outer: [], geo: null } : sqCompute(SQ.cur, W, H), seen = new Set();   // round 234: in the Pool the drops stand for the squares
+    const el = SQ.el, board = el.querySelector(".sq-board"), W = board.clientWidth, H = board.clientHeight, inSorts = sortsOn(), inPool = !inSorts && poolMode();
+    const { outer, geo } = inPool || inSorts ? { outer: [], geo: null } : sqCompute(SQ.cur, W, H), seen = new Set();   // round 234: in the Pool the drops stand for the squares; Readfeed 228: in Sorts the library's sorts do
     board.classList.toggle("sq-pooled", inPool); if (poolSt.el) poolSt.el.hidden = !inPool;
+    el.classList.toggle("sq-sorts", inSorts); { const sb = el.querySelector(".sq-sorts"); if (sb) sb.hidden = !SORTS.ON || inSorts || sq.gate === "portal"; }
     board.classList.toggle("sq-instant", !!instant || sqStill());
     const put = (nd, r, parentEl, isParent, i) => {
       let t = SQ.els.get(nd.key);
@@ -11988,7 +12024,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const hb = el.querySelector(".sq-hid"); hb.hidden = !nh; hb.textContent = SQ.revealing ? SQUARES.DONE : SQUARES.HIDDEN(nh); hb.setAttribute("aria-pressed", SQ.revealing ? "true" : "false");
     if (instant || sqStill()) { void board.offsetWidth; board.classList.remove("sq-instant"); }
     lavaSync();                                               // round 108: the lamps follow the squares
-    if (inPool) { poolSync(); if (squaresOpen()) poolGo(); } else poolStop();
+    if (inSorts) { poolStop(); lavaStop(); if (squaresOpen()) sortsGo(board); }   // Readfeed 228: the lamps and the lava pool never run beside the sorts
+    else { sortsStop(); if (inPool) { poolSync(); if (squaresOpen()) poolGo(); } else poolStop(); }
   }
   function sqLevel(nd) { SQ.cur = nd; SQ.revealing = false; sqPlace(null, true); }
   function sqOpenInside(nd) {
@@ -12017,7 +12054,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sqLevel(SQ.root); sqSay(""); lavaGo();
     return true;
   }
-  function closeSquares() { sqCancel(); lavaStop(); poolStop(); if (SQ.el) { SQ.el.hidden = true; SQ.el.classList.remove("sq-going"); } }
+  function closeSquares() { sqCancel(); lavaStop(); poolStop(); sortsStop(); if (SQ.el) { SQ.el.hidden = true; SQ.el.classList.remove("sq-going"); } }   // Readfeed 228: + the sorts rest
   const squaresOpen = () => !!(SQ.el && !SQ.el.hidden);
   /* round 108 (Jordan): lava lamps. Each square on the opening board is a little lava lamp in its own colour, above its name strip.
      The wax behaves like a lava lamp's: it swells from the pool in slow domes, pulls free on a neck, rises as a teardrop, rests and
@@ -12133,7 +12170,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const A = LAVA.AUTO; if (!A) return; lava.ms = lava.ms ? lava.ms * 0.9 + ms * 0.1 : ms;
     if (++lava.n < A.FRAMES) return; lava.n = 0; if (lava.ms > A.BUDGET && lava.res > A.RES_MIN + 1e-6) { lava.res = Math.max(A.RES_MIN, lava.res - A.STEP); lava.ms = 0; }
   }
-  function lavaGo() { if (!LAVA.ON || lava.raf) return; if (sqStill()) { lavaDraw(performance.now()); return; } lava.raf = requestAnimationFrame(lavaTick); }
+  function lavaGo() { if (!LAVA.ON || lava.raf || sortsOn()) return; /* Readfeed 228: never beside the sorts */ if (sqStill()) { lavaDraw(performance.now()); return; } lava.raf = requestAnimationFrame(lavaTick); }
   function lavaStop() { if (lava.raf) cancelAnimationFrame(lava.raf); lava.raf = 0; }
   /* round 234 (Readfeed 197): the Pool. The opening board as one open lava pool instead of squares (LAYOUT "pool", the Menu's first
      look). Every family is a drop of wax whose size is its share of the feed, and each moves the way its kind of truth or meaning does, and
@@ -12171,7 +12208,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   const poolSt = { el: null, svg: null, g: null, level: null, bodies: [], byKey: new Map(), K: {}, H: 480, t: 0, raf: 0, last: 0, seed: 1206,
     buds: [], ripples: [], bubbles: [], trail: [], trailT: 0, chain: [], ties: [], ghosts: [], revealM: false, conN: 0, press: null, touch: null, touchUntil: 0,
     narPts: [[40, .875], [150, .625], [60, .42], [200, .25], [330, .42], [250, .69], [350, .92], [200, .83]] };
-  const poolMode = () => POOL.ON && sq.lay === "pool";
+  const poolMode = () => POOL.ON && (sq.lay === "pool" || (sortsMode() && sorts.fell));   // Readfeed 228: and the sorts' fallback for this launch
   const poolNS = "http://www.w3.org/2000/svg";
   function poolRnd() { poolSt.seed = (poolSt.seed * 16807) % 2147483647; return (poolSt.seed - 1) / 2147483646; }
   const poolRgbC = {};
@@ -12639,7 +12676,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function sqShareOf(key) { const nd = SQ.byKey.get(key); if (!nd) return null; sqCount(playlistBase(true)); return sqShare(nd); }
   function sqSet(key, v) { const nd = SQ.byKey.get(key); if (!nd) return false; sqSetF(nd, v); sqSave(); if (squaresOpen()) sqPlace(null); return true; }
   function sqSetHidden(key, on) { if (!SQ.byKey.has(key)) return false; if (on) sqHideKey(key); else sqShowKey(key); sqSave(); if (squaresOpen()) sqPlace(null); return true; }
-  function sqSetLayout(v) { if (!["squares", "rows", "mixed", "pool"].includes(v)) return sq.lay; sq.lay = v; sqSave(); if (squaresOpen()) sqPlace(null); return sq.lay; }
+  function sqSetLayout(v) { if (!["squares", "rows", "mixed", "pool", "sorts"].includes(v)) return sq.lay; const was = sq.lay; sq.lay = v; sqSave();   // Readfeed 228: + sorts
+    if (was === "sorts" && v !== "sorts") sortsEnd(); sorts.fell = false; if (squaresOpen()) sqPlace(null); return sq.lay; }
   function sqHomeOf(id) { const i = ENTRY_INDEX.get(id); return i === undefined ? [] : sqHomes(ENTRIES[i]).map(nd => nd.key); }
   function sqUpHook() { sqUp(); }
   function sqTimeOf(key) { return { hold: sqHold(key), back: sqBack(key), changed: sq.ts[key] || null, hidden: sq.th[key] || null }; }
@@ -117008,7 +117046,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
    away, on the card, and on the drop's title. state() names the scheme each screen used.
 
    THE REST. Where the kinds within a kind do not take all of its chief pieces, one more drop stands for the rest, hollow. Its rule is
-   @parent && !@<every kind before the parent in its family's chiefly order> && !@<every child with a rule>, and over all 1,198 books it
+   @parent && !@<every kind before the parent in its family's chiefly order> && !@<every child with a rule>, and over all 1,309 books it
    fetches exactly the pieces its number counts, for every rest the pool draws on this round's layer. Under a WIDE word kind (W.I.2,
    W.I.4, W.I.5 in this layer) no rest drop is drawn: those words are counted under their own part of speech, a rule names a spelling and
    never a part of speech, so no rule can fetch them; the quiet line names the remainder and says why. A kind that holds nothing of its
@@ -117027,10 +117065,19 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
    It is one pool, and two doors are cut to it — the mini reader's ◉ (Weaver 0.51) and the keys' unit switch (Leeriana v0.519) — so
    their menus are the same thing. A third is ready and not yet cut: ReadfeedBlobs.door() opens the pool at its widest and hands the pick
    to the bookshelf's Kinds tab, and wants one line on the Squares top bar to call it.
+   Readfeed 228 (Jordan, 2026-12-08: "toggle the mini reader blob menu sorts ... make it full screen when on the main menu"): a fourth box,
+   'home', is the same pool mounted inside the home board (#squares .sq-board) and filling it, with no veil and no ✕; it is the opening
+   menu when the Menu's Squares layout is Sorts. A door's pool opened over it does not close it: the home is PARKED (its frames, timers and
+   window listeners stopped, its root hidden) and comes back on the same screen, with the same numbers, when the door's pool closes. Each
+   pool's SVG ids carry their own suffix (bb-goo-1, bb-liquid-2 …), so two pools both paint their liquid. The 'reader' and 'full' boxes
+   gain ⌂ Home, which makes the sorts the opening menu from where Jordan named it, with an Undo.
      window.ReadfeedBlobs.open(q)  → Promise of the pick, or null if it was let go
      a frame may ask for it:  postMessage({ cs: 1, type: 'blobs', id, q }, '*')  → { re: 1, type: 'blobs', id, r }
-   q: { unit: 's'|'c'|'p'|'w' (where to start; none starts at the sizes), code (a kind to open at), box: 'keys'|'reader'|'full'
-        (how much of the screen it takes; 'keys' is about a keyboard's height at the foot), h (its height in px, over box), title }
+   q: { unit: 's'|'c'|'p'|'w' (where to start; none starts at the sizes), code (a kind to open at), box: 'keys'|'reader'|'full'|'home'
+        (how much of the screen it takes; 'keys' is about a keyboard's height at the foot; 'home' fills the home board), h (its height in
+        px, over box), title; the home's own (Readfeed 228): path (the screen to open on), onLeaf(pick) (a tap on a drop with nothing
+        under it; without it the drop's card opens), onList(pick) (☰ List, shown only where it is given), onShelf(), onPool(),
+        listBack() (true where it closed a list) }
    r: { pick: 'unit'|'fam'|'kind', code, label, unit, what, fam, level, wide, rule, n, uses, m, count, say } — the sort chosen — or null.
         m is the number the reader saw: the measure its drop was drawn by (a kind's chief, a word kind's chief uses, a rest's remainder,
         a family's or a size's own total). n is the kind's own count — every piece its rule passes in the library, which a piece of
@@ -117049,11 +117096,18 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
 (function () {
   var B = {
     QUIET: 3, CARD_POOL: 200,                                          /* QUIET: see quiet(). CARD_POOL: the least height, in px, the pool keeps beside an open card; below it the card takes the whole box */                                                          /* the most lines the quiet line may stand before its ruleless kinds are counted, not written out */
-    FPS: 30, FILL: 0.34, MIN_R: 15, NAME_R: 24, GOO: 8, PAD: 10, BOX: { keys: 0.42, reader: 0.56, full: 0.8 }, SEP: ' · ',
+    FPS: 30, FILL: 0.34, MIN_R: 15, NAME_R: 24, GOO: 8, PAD: 10, BOX: { keys: 0.42, reader: 0.56, full: 0.8, home: 1 }, SEP: ' · ',
     WOB: 1.04, RELAX: 240, TRIES: 16, SHRINK: 0.93, SIDE: 1.6,       /* WOB: a drop's widest wobble. TRIES and SHRINK: see layout(). SIDE: a glass this much wider than tall puts names beside the drops, not under */
     LH: 1.32, MID: 0.08, APART: [10, 3], IN: { MIN: 9, MAX: 15 }, OUT: { SIZE: 10, W: 110, LINES: 4 },   /* line height in ems, and how far 'middle' sits above a line's true middle (measured: a line's box runs 0.73 em over it and 0.57 under); APART: how far two names stand apart, across and down, so two names side by side never read as one line; the sizes of a name inside a drop; a name outside: its size, its widest line, its most lines */
     HOLD: { MS: 480, MOVE: 10 },                                       /* the keys' own hold, and not a new number: lk-keys v0.502 HOLD.MS 480, HOLD.MOVE 10 */
     SEEK: { ROWS: 12, LATELY: 4 }, ACTS: 3,
+    /* Readfeed 228: the home box. MOUNT: where it stands; HEAD and CHIPS: the head's and the chips' heights (the chips are Part 2's); FPS and
+       QUIET_MS: it moves at 24 a second and goes still after 8 s without a touch; TOAST_MS: how long ⌂ Home's toast stands */
+    HOME: { MOUNT: '#squares .sq-board', HEAD: 48, CHIPS: 36, FOOT: 0, SAFE: true, FPS: 24, QUIET_MS: 8000, TOAST_MS: 5000,
+            T: { root: 'The library', list: '\u2630 List', toPool: '\u224b Pool', toSorts: '\u25c9 Sorts', home: '\u2302 Home', shelf: '\u2302 Shelf', more: '\u22ef',
+                 homeToast: 'The sorts are now your opening menu', undo: 'Undo', moreLab: 'More',
+                 notSum: 'The sizes are in different units and are not added up.',
+                 failed: 'The library\u2019s sorts could not be read; here is the pool.' } },
     T: { sizes: 'The library, by size', back: '‹', use: '✓ Use', useUnit: function (l) { return '✓ ' + l; }, close: '✕', none: 'The library’s kinds are not on this device.',
          wait: 'Reading the library’s kinds…',
          rootFoot: 'Four cuts of the same books, not parts of one whole: a sentence holds clauses, phrases and words.',
@@ -117117,6 +117171,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
           '#8E6CFF', '#9AD0E6', '#6E5BD8', '#F3D27A', '#B8A898']
   };
   var NS = 'http://www.w3.org/2000/svg', S = null, tree = null, treeP = null;
+  var H = null, poolN = 0;                                 /* Readfeed 228: the home pool (S while it is on top, parked under a door's pool), and the pools made so far, for their ids */
   var cards = {}, idx = null, recent = [];                 /* one ask a code, kept for the life of the pool; the find's flat list; the last few taken */
   function el(tag, at, p) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (p) p.appendChild(e); return e; }
   function rnd(seed) { var s = (seed >>> 0) || 7; return function () { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; }
@@ -117171,7 +117226,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   /* "The rest of …": the pieces the parent holds chiefly that no kind within it takes. A piece is the chief of the first kind of its
      family's chiefly order that it passes, so its rule is the parent's, the negation of every kind standing before the parent in that
      order, and the negation of every child with a rule — and the feed then finds exactly the pieces the drop counts (measured over all
-     1,198 books for every rest the pool draws). A wide word kind is the one place the rules cannot say it: its words are counted under
+     1,309 books for every rest the pool draws). A wide word kind is the one place the rules cannot say it: its words are counted under
      its own part of speech, and a rule names a spelling and never its part of speech, so a rule would fetch the same spellings under
      every tag. There no rest drop is drawn; the remainder is carried to the quiet line as L.left, with its reason. */
   function restOf(sys, par, total, kids, fam) {
@@ -117277,7 +117332,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function cKey(d) { var k = d.node || {}; return (k.unitTop ? 'u:' : k.famTop ? 'f:' : '') + d.key; }
   function cardClose() { if (!S) return; var was = !S.card.hidden; S.cardKey = ''; S.card.hidden = true; cardWhole(false);
     while (S.card.firstChild) S.card.removeChild(S.card.firstChild);
-    if (was) fit(); }
+    if (was) { fit(); if (S.home) wake(); } }
   /* the card takes the whole box where the pool beside it would be too short to read: always at the keys box, and at a larger box
      wherever the pool, laid out with the card open, is under CARD_POOL tall or cannot stand its names clear (layout()'s faults). It then lies over the pool, the
      quiet line and the foot, under the head, with a plain way back; the pool keeps its own size and holds still beneath it. */
@@ -117465,38 +117520,51 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     try { S.q.blur(); } catch (e) {} if (was) fit(); }
 
   /* ---------- the pool ---------- */
-  function build() {
-    var root = document.createElement('div'); root.id = 'rf-pool'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'The library by sort');
-    root.innerHTML = '<div class="bb-veil"></div><div class="bb-box"><div class="bb-head">' +
+  /* Readfeed 228: every pool its own ids. A gradient or filter is found by its id in the whole document, so a pool whose copy of the defs
+     came second would paint with the first's, or with nothing where the first is hidden (measured: a parked pool's hidden defs left the
+     pool over it blank). Each pool's ids carry its own suffix, s. The home's root is #rf-home, a door's #rf-pool; both are .rf-pool. */
+  function build(q) {
+    var home = !!(q && q.box === 'home'), s = ++poolN, id = function (n) { return n + '-' + s; }, HT = B.HOME.T;
+    var root = document.createElement('div'); root.id = home ? 'rf-home' : 'rf-pool'; root.className = 'rf-pool' + (home ? ' bb-home' : '');
+    root.setAttribute('role', home ? 'region' : 'dialog'); root.setAttribute('aria-label', 'The library by sort');
+    var side = home ? '<button type="button" class="bb-b bb-shelf" hidden>' + HT.shelf + '</button><button type="button" class="bb-b bb-topool" hidden>' + HT.toPool + '</button>' +
+        '<button type="button" class="bb-b bb-dots" aria-label="' + HT.moreLab + '" aria-expanded="false" hidden>' + HT.more + '</button>'
+      : '<button type="button" class="bb-b bb-tohome" hidden>' + HT.home + '</button>';
+    root.innerHTML = (home ? '' : '<div class="bb-veil"></div>') + '<div class="bb-box"><div class="bb-head">' +
       '<button type="button" class="bb-b bb-back" aria-label="Back">' + B.T.back + '</button>' +
       '<span class="bb-crumb"></span><span class="bb-n"></span>' +
       '<button type="button" class="bb-b bb-find" aria-label="' + B.T.findLab + '">' + B.T.find + '</button>' +
-      '<button type="button" class="bb-b bb-use"></button><button type="button" class="bb-b bb-x" aria-label="Close">' + B.T.close + '</button></div>' +
+      '<button type="button" class="bb-b bb-use"></button>' + side + (home ? '' : '<button type="button" class="bb-b bb-x" aria-label="Close">' + B.T.close + '</button>') + '</div>' +
+      (home ? '<div class="bb-menu bb-sheet" hidden></div>' : '') +
       '<div class="bb-pool"><div class="bb-keys"></div><div class="bb-seek" hidden><input type="search" class="bb-q" autocomplete="off" ' +
       'placeholder="' + B.T.seekHint + '" aria-label="' + B.T.findLab + '"><div class="bb-rows"></div></div></div>' +
-      '<div class="bb-none"></div><div class="bb-card" hidden aria-live="polite"></div><div class="bb-foot"></div></div>';
-    document.body.appendChild(root);
+      '<div class="bb-none"></div><div class="bb-card" hidden aria-live="polite"></div><div class="bb-foot"></div>' +
+      (home ? '' : '<div class="bb-toast" hidden role="status"><span></span><button type="button" class="bb-b bb-undo">' + HT.undo + '</button></div>') + '</div>';
+    var mount = home ? document.querySelector(B.HOME.MOUNT) : null;
+    (mount || document.body).appendChild(root);
     var svg = el('svg', { class: 'bb-svg', preserveAspectRatio: 'xMidYMid meet' }, null), pool = root.querySelector('.bb-pool'); pool.appendChild(svg);
     var defs = el('defs', {}, svg), stop = function (g, o, c, a) { el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g); };
-    var g = el('linearGradient', { id: 'bb-liquid', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stop(g, 0, '#150A24', 1); stop(g, .55, '#2B1035', 1); stop(g, 1, '#5C1E1A', 1);
-    g = el('radialGradient', { id: 'bb-heat', cx: .5, cy: 1, r: .6 }, defs); stop(g, 0, '#FF7A2E', .55); stop(g, 1, '#FF7A2E', 0);
-    g = el('radialGradient', { id: 'bb-light', cx: .5, cy: 0, r: .55 }, defs); stop(g, 0, '#FFE9B8', .28); stop(g, 1, '#FFE9B8', 0);
-    g = el('linearGradient', { id: 'bb-glass', x1: 0, y1: 0, x2: 1, y2: 0 }, defs); stop(g, 0, '#fff', .1); stop(g, .12, '#fff', 0); stop(g, .88, '#fff', 0); stop(g, 1, '#fff', .06);
-    var f = el('filter', { id: 'bb-goo', x: '-12%', y: '-12%', width: '124%', height: '124%', 'color-interpolation-filters': 'sRGB' }, defs);
+    var g = el('linearGradient', { id: id('bb-liquid'), x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stop(g, 0, '#150A24', 1); stop(g, .55, '#2B1035', 1); stop(g, 1, '#5C1E1A', 1);
+    g = el('radialGradient', { id: id('bb-heat'), cx: .5, cy: 1, r: .6 }, defs); stop(g, 0, '#FF7A2E', .55); stop(g, 1, '#FF7A2E', 0);
+    g = el('radialGradient', { id: id('bb-light'), cx: .5, cy: 0, r: .55 }, defs); stop(g, 0, '#FFE9B8', .28); stop(g, 1, '#FFE9B8', 0);
+    g = el('linearGradient', { id: id('bb-glass'), x1: 0, y1: 0, x2: 1, y2: 0 }, defs); stop(g, 0, '#fff', .1); stop(g, .12, '#fff', 0); stop(g, .88, '#fff', 0); stop(g, 1, '#fff', .06);
+    var f = el('filter', { id: id('bb-goo'), x: '-12%', y: '-12%', width: '124%', height: '124%', 'color-interpolation-filters': 'sRGB' }, defs);
     el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: B.GOO, result: 'b' }, f);
     el('feColorMatrix', { in: 'b', mode: 'matrix', values: '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10' }, f);
-    var G = { bg: el('g', {}, svg), hol: el('g', {}, svg), goo: el('g', { filter: 'url(#bb-goo)' }, svg), ring: el('g', { fill: 'none' }, svg), text: el('g', {}, svg) };
-    ['bb-liquid', 'bb-heat', 'bb-light', 'bb-glass'].forEach(function (id) { el('rect', { class: 'bb-fill', x: 0, y: 0, width: 384, height: 480, fill: 'url(#' + id + ')' }, G.bg); });   /* the glass's sheen lies on the liquid, under the drops: a name sits on its drop's own hue */
+    var G = { bg: el('g', {}, svg), hol: el('g', {}, svg), goo: el('g', { filter: 'url(#' + id('bb-goo') + ')' }, svg), ring: el('g', { fill: 'none' }, svg), text: el('g', {}, svg) };
+    ['bb-liquid', 'bb-heat', 'bb-light', 'bb-glass'].forEach(function (n) { el('rect', { class: 'bb-fill', x: 0, y: 0, width: 384, height: 480, fill: 'url(#' + id(n) + ')' }, G.bg); });   /* the glass's sheen lies on the liquid, under the drops: a name sits on its drop's own hue */
     return { root: root, svg: svg, G: G, pool: pool, crumb: root.querySelector('.bb-crumb'), nEl: root.querySelector('.bb-n'),
       foot: root.querySelector('.bb-foot'), noneEl: root.querySelector('.bb-none'), back: root.querySelector('.bb-back'), use: root.querySelector('.bb-use'),
       card: root.querySelector('.bb-card'), keysEl: root.querySelector('.bb-keys'), find: root.querySelector('.bb-find'),
-      seek: root.querySelector('.bb-seek'), q: root.querySelector('.bb-q'), rows: root.querySelector('.bb-rows') };
+      seek: root.querySelector('.bb-seek'), q: root.querySelector('.bb-q'), rows: root.querySelector('.bb-rows'), sfx: s, home: home, mount: mount };
   }
   function css() {
     if (document.getElementById('rf-pool-css')) return;
     var s = document.createElement('style'); s.id = 'rf-pool-css';
-    s.textContent = '#rf-pool{position:fixed;inset:0;z-index:2147483100;display:flex;flex-direction:column;justify-content:flex-end;font-family:system-ui,-apple-system,sans-serif}' +
-      '#rf-pool .bb-veil{position:absolute;inset:0;background:rgba(10,6,14,.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}' +
+    /* Readfeed 228: the fixed place over the screen is a door's pool's alone (#rf-pool); the home (#rf-home) stands inside the home board.
+       What both share is written once and given to both by id, as it was, so it stands over the home board's own plain buttons
+       (#squares button) as it always stood over the page's. */
+    var shared = '#rf-pool .bb-veil{position:absolute;inset:0;background:rgba(10,6,14,.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}' +
       '#rf-pool .bb-box{position:relative;margin:0 8px 8px;display:flex;flex-direction:column;min-height:0;border-radius:22px;overflow:hidden;background:#150A24;box-shadow:0 18px 40px -22px rgba(60,20,10,.7),inset 0 0 0 1px rgba(255,220,170,.14);animation:bbup .18s ease-out}' +
       '@keyframes bbup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
       '@media (prefers-reduced-motion:reduce){#rf-pool .bb-box{animation:none}}' +
@@ -117558,7 +117626,23 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       '#rf-pool .bb-keys{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;z-index:4}' +
       '#rf-pool .bb-keys:focus-within{width:auto;height:auto;max-width:100%;max-height:100%;overflow:auto;padding:4px;background:#150A24;box-shadow:inset 0 0 0 1px rgba(255,220,170,.2);border-radius:12px}' +
       '#rf-pool .bb-keys button{display:block;width:100%;margin:1px 0;padding:3px 7px;border:0;border-radius:8px;background:rgba(255,220,170,.08);color:#F6E3C6;text-align:left;font:400 11px system-ui,sans-serif}' +
-      '#rf-pool .bb-keys button:focus{outline:2px solid #F5C451;outline-offset:1px}';
+      '#rf-pool .bb-keys button:focus{outline:2px solid #F5C451;outline-offset:1px}' +
+      /* Readfeed 228: ⌂ Home's toast in a door's pool, and the buttons a box may leave out */
+      '#rf-pool .bb-b[hidden]{display:none}' +
+      '#rf-pool .bb-toast{position:absolute;left:10px;right:10px;bottom:10px;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#2a1838;color:#FFE9C8;font-size:12px;line-height:1.35;box-shadow:0 10px 24px -12px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,220,170,.22)}' +
+      '#rf-pool .bb-toast[hidden]{display:none}#rf-pool .bb-toast span{flex:1;min-width:0}';
+    s.textContent = '#rf-pool{position:fixed;inset:0;z-index:2147483100;display:flex;flex-direction:column;justify-content:flex-end;font-family:system-ui,-apple-system,sans-serif}' +
+      /* the home fills the board it is mounted in: no veil, no margin, no rounded corners, no ✕ */
+      '#rf-home{position:absolute;inset:0;z-index:auto;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;color:#F6E3C6;background:#150A24}' +
+      shared.replace(/#rf-pool/g, ':is(#rf-pool,#rf-home)') +
+      '.rf-pool.bb-home{position:absolute;inset:0;z-index:auto}' +
+      '#rf-home.bb-home .bb-box,#rf-home.bb-finding .bb-box{flex:1;margin:0;border-radius:0;height:100%;box-shadow:none;animation:none}' +
+      '#rf-home.bb-cardfull .bb-card{border-radius:0}' +
+      '#rf-home .bb-head{min-height:' + B.HOME.HEAD + 'px;box-sizing:border-box;padding:0 8px;gap:5px;font-size:13px}' +
+      '#rf-home .bb-b{min-height:32px;padding:0 10px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}' +
+      '#rf-home .bb-n{font-size:11.5px}' +
+      '#rf-home .bb-menu{position:absolute;right:8px;top:' + B.HOME.HEAD + 'px;z-index:8;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1d1029;box-shadow:0 12px 28px -12px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,220,170,.2)}' +
+      '#rf-home .bb-menu[hidden]{display:none}';
     document.head.appendChild(s);
   }
 
@@ -117879,17 +117963,22 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function tick(ts) {
     if (!S) return; S.raf = requestAnimationFrame(tick);
     var now = ts || performance.now();
-    if (now - S.drew < 1000 / B.FPS - 4 || S.cardFull) return;   /* a card over the whole box hides the pool: nothing to move */
+    /* Readfeed 228: the home moves at HOME.FPS, holds still under a card, its menu or a list, and goes still QUIET_MS after the last touch
+       (a touch, a key, a new screen wakes it: wake()) */
+    if (S.home && (S.cardKey || S.menuOn || S.listing || now - S.touched > B.HOME.QUIET_MS)) { cancelAnimationFrame(S.raf); S.raf = 0; return; }
+    if (now - S.drew < 1000 / (S.home ? B.HOME.FPS : B.FPS) - 4 || S.cardFull) return;   /* a card over the whole box hides the pool: nothing to move */
     S.drew = now; S.t = now; frame();
   }
-  function run() { if (!S || S.quiet) return; if (!S.raf) S.raf = requestAnimationFrame(tick); }   /* one draw and then still, where the reader asked for less motion */
+  function run() { if (!S || S.quiet || S.asleep || S.parked) return; if (!S.raf) S.raf = requestAnimationFrame(tick); }   /* one draw and then still, where the reader asked for less motion */
+  function wake() { if (!S) return; S.touched = performance.now(); run(); }   /* Readfeed 228: a touch on the home sets it moving again */
 
   function size() {
     /* while the find is open the box takes the middle share and stands at the top, whatever it was asked for: see bb-finding above */
     var box = boxName(), share = B.BOX[box] || B.BOX.full;
-    var h = (!S.seeking && S.q0.h) ? +S.q0.h : Math.round(innerHeight * share);
-    h = Math.max(190, Math.min(innerHeight - 24, h));
-    S.root.querySelector('.bb-box').style.height = h + 'px';
+    if (S.home) S.root.querySelector('.bb-box').style.height = '';   /* Readfeed 228: the home takes the board's own box, whatever it is */
+    else { var h = (!S.seeking && S.q0.h) ? +S.q0.h : Math.round(innerHeight * share);
+      h = Math.max(190, Math.min(innerHeight - 24, h));
+      S.root.querySelector('.bb-box').style.height = h + 'px'; }
     /* the drawing's own units are the glass's CSS pixels, so the viewBox has the real aspect of the pool: nothing is stretched */
     var pr = S.pool.getBoundingClientRect(); S.W = Math.max(60, pr.width || 360); S.H = Math.max(60, pr.height || 240);
     S.svg.setAttribute('viewBox', '0 0 ' + (+S.W.toFixed(2)) + ' ' + (+S.H.toFixed(2)));
@@ -117923,6 +118012,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     var E = S.noneEl, no = ((L && L.none) || []).filter(function (d) { return !(d.node || {}).rule; });
     S.noneMore = null; E.classList.remove('bb-more'); E.removeAttribute('role'); E.removeAttribute('tabindex');
     E.textContent = noneLine(L, P, false);
+    if (S.home && L && L.root && !E.textContent) E.textContent = B.HOME.T.notSum;   /* Readfeed 228: on the home the root says it once more, by the glass */
     var lh = parseFloat(getComputedStyle(E).lineHeight) || 13.5;
     if (no.length > 1 && E.scrollHeight > lh * B.QUIET + 2) {
       E.textContent = noneLine(L, P, true); S.noneMore = no; E.classList.add('bb-more'); E.setAttribute('role', 'button'); E.setAttribute('tabindex', '0');
@@ -117933,7 +118023,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     quiet(L, null); size(); layout();
     if (L && L.left && S.fit && S.fit.P.name !== 'exact') { quiet(L, S.fit.P); size(); layout(S.fit.P.name); }
   }
-  function boxName() { return S.seeking ? 'reader' : (S.q0.box || 'full'); }
+  function boxName() { return S.home ? 'home' : S.seeking ? 'reader' : (S.q0.box || 'full'); }   /* Readfeed 228: the home's find stays inside it */
   function relay() {
     var L = S.level;
     cardWhole(!!S.cardKey && (S.cardFull || boxName() === 'keys'));
@@ -117946,17 +118036,36 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   }
   function paint() {
     var L = S.level;
-    S.crumb.textContent = L ? (L.crumb.length ? L.crumb.join(' › ') : L.title) : '';
-    S.back.disabled = !S.path.length; S.use.textContent = useLabel(); S.use.disabled = !(L && L.node);
+    S.crumb.textContent = L ? (L.crumb.length ? L.crumb.join(' › ') : (S.home ? B.HOME.T.root : L.title)) : '';
+    S.back.disabled = !S.path.length; S.use.textContent = S.home ? B.HOME.T.list : useLabel(); S.use.disabled = !(L && L.node);
+    if (S.home) { S.back.style.visibility = S.path.length ? '' : 'hidden'; S.use.hidden = !S.q0.onList; headFit(); }   /* Readfeed 228: ☰ List lists the whole node, where a list is given */
     S.foot.title = (L && L.node && L.node.say) || '';
-    relay(); run();
+    relay(); wake();
   }
+  /* Readfeed 228: the home's head never wraps. ⌂ Shelf and ≋ Pool stand in it where the crumb keeps room to be read; on a narrow glass
+     they fold into ⋯, a small menu under the head */
+  function headFit() {
+    if (!S || !S.home) return; var q0 = S.q0, hd = S.root.querySelector('.bb-head'), sh = S.root.querySelector('.bb-shelf'), tp = S.root.querySelector('.bb-topool'), dt = S.root.querySelector('.bb-dots');
+    var any = !!(q0.onShelf || q0.onPool);
+    sh.hidden = !q0.onShelf; tp.hidden = !q0.onPool; dt.hidden = true;
+    if (any && (S.crumb.clientWidth < 110 || hd.scrollWidth > hd.clientWidth + 1)) { sh.hidden = true; tp.hidden = true; dt.hidden = false; }
+    S.folded = !dt.hidden; if (!S.folded) menuShow(false);
+  }
+  function menuShow(on) {
+    if (!S || !S.home) return; var m = S.root.querySelector('.bb-menu'), dt = S.root.querySelector('.bb-dots'); on = !!on && S.folded;
+    if (on) { while (m.firstChild) m.removeChild(m.firstChild);
+      [['onShelf', B.HOME.T.shelf, 'bb-mshelf'], ['onPool', B.HOME.T.toPool, 'bb-mpool']].forEach(function (x) { if (!S.q0[x[0]]) return;
+        var b = ce('button', 'bb-b ' + x[2], x[1], m); b.type = 'button'; b.addEventListener('click', function () { var f = S && S.q0[x[0]]; menuShow(false); if (f) f(); }); }); }
+    m.hidden = !on; S.menuOn = on; dt.setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) wake();
+  }
+  /* Readfeed 228: a tap on a drop with nothing under it, on the home: the caller's list (onLeaf) where it gives one, else the drop's card */
+  function homeLeaf(d) { var f = S.q0.onLeaf; if (f) f(stamp(d.node, mz(d))); else { var k = cKey(d); if (S.cardKey !== k) cardOpen(d); } }
   function go(key) {
     var L = S.level; if (!L) return; var d = null; L.drops.forEach(function (x) { if (x.key === key) d = x; });
     if (!d) return; buzz(10); cardClose();
-    if (!d.kids) { close(stamp(d.node, mz(d))); return; }
+    if (!d.kids) { if (S.home) homeLeaf(d); else close(stamp(d.node, mz(d))); return; }   /* Readfeed 228: the home is never closed by a pick */
     S.path = S.path.concat([key]); var nx = levelOf(tree, S.path);
-    if (!nx || !nx.drops.length) { S.path = S.path.slice(0, -1); close(stamp(d.node, mz(d))); return; }
+    if (!nx || !nx.drops.length) { S.path = S.path.slice(0, -1); if (S.home) homeLeaf(d); else close(stamp(d.node, mz(d))); return; }
     S.level = nx; paint();
   }
   function back() { if (!S.path.length) return; buzz(8); cardClose(); S.path = S.path.slice(0, -1); S.level = levelOf(tree, S.path); paint(); }
@@ -117978,24 +118087,100 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     if (S && S.q0 && S.q0.box === 'reader') o.count += ' \u00b7 ' + B.T.inBook;   /* Readfeed 228: the mini reader's toast says where its list is from */
     return o;
   }
-  function close(pick) {
-    if (!S) return; var done = S.done, on = S.onSize;
-    cancelAnimationFrame(S.raf); if (S.sz) cancelAnimationFrame(S.sz); if (S.down && S.down.t) clearTimeout(S.down.t);
-    if (on) { removeEventListener('resize', on); removeEventListener('orientationchange', on); }
-    S.root.remove(); S = null; if (done) done(pick || null);
+  /* Readfeed 228: a pool at rest: its frames, its timers and its window listeners stopped. A parked home and a home whose board is shut
+     (asleep) rest so; a closed pool rests and is gone */
+  function rest(X) {
+    if (!X) return; cancelAnimationFrame(X.raf); X.raf = 0; if (X.sz) cancelAnimationFrame(X.sz); X.sz = 0;
+    if (X.down && X.down.t) clearTimeout(X.down.t); X.down = null; clearTimeout(X.toastT);
+    if (X.onSize && X.heard) { removeEventListener('resize', X.onSize); removeEventListener('orientationchange', X.onSize); X.heard = false; }
   }
+  function listen(X) { if (X && X.onSize && !X.heard) { addEventListener('resize', X.onSize); addEventListener('orientationchange', X.onSize); X.heard = true; } }
+  function close(pick) {
+    if (!S) return; var X = S, done = X.done;
+    rest(X); X.root.remove();
+    if (X === H) { H = null; S = null; }
+    else { S = null; if (H && H.parked) unpark(); }       /* Readfeed 228: a door's pool closed over the home gives the home back */
+    if (done) done(pick || null);
+  }
+  /* Readfeed 228: parking. A door's pool opened while the home is on top leaves the home as it is — its screen, its numbers, its card —
+     stopped and hidden, and the home comes back the moment that pool closes */
+  function park() { var X = H; if (!X || S !== X) return; rest(X); X.parked = true; X.root.style.display = 'none'; S = null; }
+  function unpark() {
+    var X = H; if (!X || !X.parked) return; X.parked = false; X.root.style.display = ''; S = X;
+    if (X.asleep) return;                                    /* its board is shut: it waits there, still, until the board opens */
+    listen(X); if (X.wantPath && tree) { goPath(X.wantPath); X.wantPath = null; } else if (X.level) paint(); else size();
+  }
+  function goPath(p) { if (!S || !tree) return; S.path = (p || []).slice(); var L = levelOf(tree, S.path);
+    while (!L && S.path.length) { S.path = S.path.slice(0, -1); L = levelOf(tree, S.path); }
+    cardClose(); seekShut(); S.level = L || levelOf(tree, []); paint(); }
   function open(q) {
     q = q || {};
+    if (q.box === 'home') return homeOpen(q);
+    if (S && S === H) park(); else if (S) close(null);    /* Readfeed 228: over the home, the home is parked, not closed */
+    return make(q);
+  }
+  /* Readfeed 228: the home, opened or woken. Made once; after that a call wakes it where it stood (or on q.path), with the caller's hooks */
+  function homeOpen(q) {
+    if (H) { for (var k in q) H.q0[k] = q[k];
+      if (S !== H) { if (q.path) H.wantPath = q.path.slice(); if (H.parked) H.asleep = false; return H.promise; }
+      if (!H.root.isConnected) { var m = document.querySelector(B.HOME.MOUNT); if (m) m.appendChild(H.root); }
+      H.asleep = false; listen(H);
+      if (q.path && tree) goPath(q.path); else if (H.level) paint(); else size();
+      return H.promise;
+    }
     if (S) close(null);
-    css(); var V = build();
+    return make(q);
+  }
+  /* Readfeed 228: the home board shut (closeSquares): the home rests where it stands */
+  function homeStop() { if (!H) return; H.asleep = true; if (S === H) rest(H); }
+  /* Readfeed 228: the home given up (the layout is no longer Sorts) */
+  function homeEnd() { if (!H) return; if (S === H) { close(null); return; } var X = H; rest(X); X.root.remove(); H = null; if (X.done) X.done(null); }
+  /* Readfeed 228: Back and Escape on the home close, in this order, a door's pool over it, a card, the menu, the list, the find, one
+     level; at the root they close nothing and say so (false), and the home board's own Back runs */
+  function homeBack() {
+    if (H && S && S !== H) { close(null); return true; }
+    if (!H || S !== H) return false;
+    if (S.cardKey) { cardClose(); return true; }
+    if (S.menuOn) { menuShow(false); return true; }
+    if (S.q0.listBack && S.q0.listBack()) return true;
+    if (S.seeking) { seekShut(); return true; }
+    if (S.path.length) { back(); return true; }
+    return false;
+  }
+  /* Readfeed 228: ⌂ Home in a door's pool, and what it says */
+  function toast(t, undo) {
+    if (!S) return; var T = S.root.querySelector('.bb-toast'); if (!T) return;
+    T.querySelector('span').textContent = t; T.hidden = false; S.undo = undo || null; T.querySelector('.bb-undo').hidden = !undo;
+    clearTimeout(S.toastT); var X = S; S.toastT = setTimeout(function () { T.hidden = true; X.undo = null; }, B.HOME.TOAST_MS);
+  }
+  function homeCan() { var L = window.__lexicon; return !!(L && L.sortsSwitch && L.sortsCan && L.sortsCan()); }
+  function toHomeSync() { if (!S || S.home) return; var b = S.root.querySelector('.bb-tohome'); if (!b) return;
+    var bx = S.q0.box || 'full', L = window.__lexicon; b.hidden = !((bx === 'reader' || bx === 'full') && homeCan() && !(L.sortsMode && L.sortsMode())); }
+  function make(q) {
+    css(); var V = build(q);
     S = { root: V.root, svg: V.svg, G: V.G, pool: V.pool, crumb: V.crumb, nEl: V.nEl, foot: V.foot, noneEl: V.noneEl, back: V.back, use: V.use,
           card: V.card, keysEl: V.keysEl, find: V.find, seek: V.seek, q: V.q, rows: V.rows, cardKey: '', cardFull: false, noneMore: null, down: null, seeking: false,
-          q0: q, path: [], level: null, bodies: [], W: 360, H: 300, fit: null, t: 0, raf: 0, sz: 0, drew: -1e9, draws: 0, quiet: still(), done: null, onSize: null };
+          q0: q, path: [], level: null, bodies: [], W: 360, H: 300, fit: null, t: 0, raf: 0, sz: 0, drew: -1e9, draws: 0, quiet: still(), done: null, onSize: null,
+          home: V.home, sfx: V.sfx, parked: false, asleep: false, heard: false, touched: performance.now(), menuOn: false, folded: false, listing: false, undo: null, toastT: 0, wantPath: null };
+    if (S.home) H = S;
     var wait = document.createElement('div'); wait.className = 'bb-wait'; wait.textContent = B.T.wait; S.pool.appendChild(wait);
     size();
-    var p = new Promise(function (res) { S.done = res; });
-    V.root.querySelector('.bb-veil').addEventListener('pointerdown', function () { close(null); });
-    V.root.querySelector('.bb-x').addEventListener('click', function () { close(null); });
+    var p = new Promise(function (res) { S.done = res; }); S.promise = p;
+    if (!S.home) {
+      V.root.querySelector('.bb-veil').addEventListener('pointerdown', function () { close(null); });
+      V.root.querySelector('.bb-x').addEventListener('click', function () { close(null); });
+      var th = V.root.querySelector('.bb-tohome');        /* ⌂ Home: the sorts become the opening menu, from here, and the pool stays open */
+      th.addEventListener('click', function () { var L = window.__lexicon; if (!homeCan()) return; buzz(10);
+        var was = L.sortsSwitch(true); th.hidden = true;
+        toast(B.HOME.T.homeToast, function () { L.sortsSwitch(false, was); toHomeSync(); }); });
+      V.root.querySelector('.bb-undo').addEventListener('click', function () { var u = S && S.undo; var T = S && S.root.querySelector('.bb-toast'); if (T) T.hidden = true; if (S) S.undo = null; if (u) { buzz(8); u(); } });
+      toHomeSync();
+    } else {
+      V.root.addEventListener('pointerdown', wake, true); V.root.addEventListener('keydown', wake, true);
+      V.root.querySelector('.bb-shelf').addEventListener('click', function () { var f = S && S.q0.onShelf; if (f) { buzz(10); f(); } });
+      V.root.querySelector('.bb-topool').addEventListener('click', function () { var f = S && S.q0.onPool; if (f) { buzz(10); f(); } });
+      V.root.querySelector('.bb-dots').addEventListener('click', function () { buzz(8); menuShow(!S.menuOn); });
+    }
     V.back.addEventListener('click', back);
     /* the quiet line, where it could only count some of the ruleless kinds: a hold on it (or a tap, or Enter) reads them all */
     var nt = 0, nheld = false;
@@ -118005,7 +118190,9 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     V.noneEl.addEventListener('click', function () { if (nheld) { nheld = false; return; } if (S && S.noneMore) noneCard(); });
     V.noneEl.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && S && S.noneMore) { e.preventDefault(); noneCard(); } });
     V.card.addEventListener('scroll', cardMore, { passive: true });
-    V.use.addEventListener('click', function () { var L = S.level; if (L && L.node) close(stamp(L.node, nodeMz(L.node))); });   /* a size on its own may be taken too: at the top of a size, ✓ takes that size alone */
+    V.use.addEventListener('click', function () { var L = S.level; if (!L || !L.node) return;
+      if (S.home) { if (S.q0.onList) S.q0.onList(stamp(L.node, nodeMz(L.node))); return; }   /* Readfeed 228: on the home ✓ is ☰ List, which lists the whole node */
+      close(stamp(L.node, nodeMz(L.node))); });   /* a size on its own may be taken too: at the top of a size, ✓ takes that size alone */
     /* the gesture, in one place: down lights the drop and starts the hold's clock; a finger that drifts more than HOLD.MOVE lets the
        clock go; the clock opens the card and buzzes; the lift after that does nothing at all, so a hold never also chooses. */
     S.pool.addEventListener('pointerdown', function (e) {
@@ -118034,14 +118221,17 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     V.q.addEventListener('keydown', function (e) { if (e.key === 'Escape') { seekShut(); } });
     /* a turn of the phone is laid out again, once a frame and every time: the handler is kept and taken back in close() */
     S.onSize = function () { if (!S || S.sz) return; S.sz = requestAnimationFrame(function () { if (!S) return; S.sz = 0; if (S.level) paint(); else size(); }); };
-    addEventListener('resize', S.onSize); addEventListener('orientationchange', S.onSize);
+    listen(S);
+    var X = S;                                               /* Readfeed 228: the pool this load is for, which may be parked or asleep when it lands */
     load().then(function (T) {
-      if (!S) return; wait.remove();
-      if (!T) { S.foot.textContent = B.T.none; return; }
-      S.path = []; if (q.unit) S.path = [q.unit];
-      if (q.code) { var at = pathOf(T, q.code); if (at) S.path = at; }
-      var L = levelOf(T, S.path); while (!L && S.path.length) { S.path = S.path.slice(0, -1); L = levelOf(T, S.path); }
-      S.level = L || levelOf(T, []); paint();
+      if (!X.root.isConnected && X !== H) return; wait.remove();
+      if (!T) { X.foot.textContent = B.T.none; return; }
+      X.path = []; if (q.unit) X.path = [q.unit];
+      if (q.code) { var at = pathOf(T, q.code); if (at) X.path = at; }
+      if (X.wantPath) { X.path = X.wantPath; X.wantPath = null; } else if (q.path) X.path = q.path.slice();
+      var L = levelOf(T, X.path); while (!L && X.path.length) { X.path = X.path.slice(0, -1); L = levelOf(T, X.path); }
+      X.level = L || levelOf(T, []);
+      if (S === X && !X.asleep) paint();
     });
     return p;
   }
@@ -118055,10 +118245,11 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
      radius its share gives), floor (drawn at MIN_R and marked as larger than its share), cx and cy (exact), shown (the name as drawn),
      inside and numInside (where the name and the number stand), cut (the name was cut with a mark). */
   function state() {
-    if (!S) return { open: false };
+    if (!S) return { open: false, parked: false };
     var L = S.level, tot = L && !L.root ? nodeMz(L.node) : 0, w = S.path[0] === 'w', F = S.fit || {}, P = F.P || {};
     var area = S.bodies.reduce(function (t, b) { return t + Math.PI * b.r * b.r; }, 0);
-    return { open: true, path: S.path.slice(), crumb: L ? L.crumb.slice() : [], level: S.path.length, unit: S.path[0] || '',
+    return { open: true, box: boxName(), home: !!S.home, root: S.root.id, parked: !!(H && H.parked), asleep: !!S.asleep, running: !!S.raf, folded: !!S.folded, menu: !!S.menuOn,   /* Readfeed 228: which pool is on top, and whether the home is parked under it */
+      path: S.path.slice(), crumb: L ? L.crumb.slice() : [], level: S.path.length, unit: S.path[0] || '',
       measure: w ? 'uses' : 'pieces', total: tot, sum: S.bodies.reduce(function (t, b) { return t + mz(b.d); }, 0),
       left: L && L.left ? { n: L.left.n, num: P.left || '', label: L.left.label } : null,
       scheme: P.name || '', unitSize: P.u || 0, headNum: P.head || '', adds: !!P.adds, fallback: fellOf(L),
@@ -118112,7 +118303,12 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   window.ReadfeedBlobs = { open: open, door: door, close: function () { close(null); }, cfg: B, state: state, measure: mz,
     pick: function (key) { go(key); }, read: function (key) { cardOpen(dropAt(key)); }, shut: function () { cardClose(); seekShut(); },
     find: function (t) { if (!S) return null; seekShow(); if (t != null) { S.q.value = t; seekPaint(); } return seekState(); },
-    back: back };
+    back: back,
+    /* Readfeed 228: the home. home(q) = open({box:'home', …}); homeBack() for the phone's Back and Escape; homeStop() when the board shuts;
+       homeEnd() when the layout leaves Sorts; root() the top pool's root, for a caller that must find it by box */
+    home: function (q) { var o = {}, k; for (k in (q || {})) o[k] = q[k]; o.box = 'home'; return open(o); },
+    homeBack: homeBack, homeStop: homeStop, homeEnd: homeEnd, toHomeSync: toHomeSync,
+    root: function () { return S ? S.root : null; }, homeRoot: function () { return H ? H.root : null; } };
   addEventListener('message', function (e) {
     var m = e.data; if (!m || m.cs !== 1 || m.type !== 'blobs') return;
     var src = e.source; open(m.q || {}).then(function (r) { try { src.postMessage({ re: 1, type: 'blobs', id: m.id, r: r }, '*'); } catch (err) {} });
