@@ -156,6 +156,54 @@ public class MainActivity extends Activity {
                 else v.vibrate("tick".equals(kind) ? 10 : 24);
             } catch (Exception ex) { /* no click on this phone */ }
         }
+        /** round 225 (the blob pool; the owner: "make sure the happiness is as strong as it can be when throwing a blob", then "Haptic and animation"):
+         *  a short composed feeling for each thing a finger does to a drop. name: "press" (the finger lands: the lightest tick) · "hold" (a card opens: a soft swell
+         *  ending in a tick) · "home" (let go, sprang back, nothing taken: two small low ticks, the second fainter) · "back" (up a level: a quick fall) ·
+         *  "open" (into its kinds: a quick rise ending in a click) · "throw" (taken: up off the finger, a beat of flight, down, and a full hit); any other name does nothing.
+         *  Only the throw reaches full strength, and it is the longest: nothing else may feel like it.
+         *  Each row is { primitive, strength in hundredths, ms of quiet before it }: c12 wants Android 12's primitives (thud, low tick), c11 only Android 11's.
+         *  A composition plays only where the phone says it has every primitive in it (and, on Android 12+, that it lasts under 400 ms); otherwise a waveform
+         *  shaped like it (ms, 0..255) where the motor's strength can be set; otherwise the phone's own tick/click, or the bare on/off pattern (off, on, off, on …). */
+        @JavascriptInterface
+        public void hapticPlay(String name) {
+            try {
+                if (name == null) return;
+                final int TICK = VibrationEffect.Composition.PRIMITIVE_TICK, LOW = VibrationEffect.Composition.PRIMITIVE_LOW_TICK, CLICK = VibrationEffect.Composition.PRIMITIVE_CLICK,
+                    THUD = VibrationEffect.Composition.PRIMITIVE_THUD, RISE = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, FALL = VibrationEffect.Composition.PRIMITIVE_QUICK_FALL;
+                int[][] c12 = null, c11; long[] wt, old; int[] wa; int pre = -1;
+                switch (name) {
+                    case "press": c11 = new int[][]{{TICK, 30, 0}};
+                        wt = new long[]{10}; wa = new int[]{50}; old = new long[]{0, 10}; pre = VibrationEffect.EFFECT_TICK; break;
+                    case "hold": c11 = new int[][]{{RISE, 25, 0}, {TICK, 50, 0}};
+                        wt = new long[]{20, 20, 20, 20, 30, 10}; wa = new int[]{20, 40, 65, 90, 0, 140}; old = new long[]{0, 18}; pre = VibrationEffect.EFFECT_CLICK; break;
+                    case "home": c12 = new int[][]{{LOW, 50, 0}, {LOW, 25, 70}}; c11 = new int[][]{{TICK, 40, 0}, {TICK, 20, 70}};
+                        wt = new long[]{14, 70, 10}; wa = new int[]{70, 0, 35}; old = new long[]{0, 12, 70, 8}; break;
+                    case "back": c11 = new int[][]{{FALL, 60, 0}};
+                        wt = new long[]{15, 15, 20, 25}; wa = new int[]{150, 100, 60, 25}; old = new long[]{0, 20}; pre = VibrationEffect.EFFECT_CLICK; break;
+                    case "open": c11 = new int[][]{{RISE, 50, 0}, {CLICK, 70, 0}};
+                        wt = new long[]{25, 25, 25, 25, 10, 14}; wa = new int[]{25, 50, 85, 120, 0, 190}; old = new long[]{0, 10, 45, 22}; break;
+                    case "throw": c12 = new int[][]{{RISE, 80, 0}, {THUD, 100, 50}, {CLICK, 100, 0}}; c11 = new int[][]{{RISE, 80, 0}, {FALL, 100, 50}, {CLICK, 100, 0}};
+                        wt = new long[]{20, 20, 20, 25, 25, 50, 20, 20, 35}; wa = new int[]{40, 75, 115, 160, 200, 0, 110, 170, 255}; old = new long[]{0, 40, 60, 70}; break;
+                    default: return;
+                }
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                if (Build.VERSION.SDK_INT >= 30) for (int[][] c : new int[][][]{c12, c11}) {
+                    if (c == null || (c == c12 && Build.VERSION.SDK_INT < 31)) continue;
+                    int[] ids = new int[c.length]; int ms = 0;
+                    for (int i = 0; i < c.length; i++) { ids[i] = c[i][0]; ms += c[i][2]; }
+                    if (!v.areAllPrimitivesSupported(ids)) continue;
+                    if (Build.VERSION.SDK_INT >= 31) { for (int d : v.getPrimitiveDurations(ids)) ms += d; if (ms > 400) continue; }   // each phone's primitives have their own lengths
+                    VibrationEffect.Composition k = VibrationEffect.startComposition();
+                    for (int[] p : c) k.addPrimitive(p[0], p[1] / 100f, p[2]);
+                    v.vibrate(k.compose()); return;
+                }
+                if (Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl()) v.vibrate(VibrationEffect.createWaveform(wt, wa, -1));
+                else if (Build.VERSION.SDK_INT >= 29 && pre >= 0) v.vibrate(VibrationEffect.createPredefined(pre));
+                else if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(old, -1));
+                else v.vibrate(old, -1);
+            } catch (Throwable ex) { /* no such feeling on this phone; nothing is ever thrown into the page */ }
+        }
         /** round 121: how the screen turns ("turn", "phone", "upright"); null or "" only asks. */
         @JavascriptInterface
         public String orientation(String mode) {
