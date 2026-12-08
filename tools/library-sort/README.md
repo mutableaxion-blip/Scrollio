@@ -454,3 +454,71 @@ closing quote), and eight word tags belonged to no family (FW, SY, RP, `$`, WR, 
 The audit over all 1,198 books after the change: **6,154,927 sentences · 6,559,331 clauses · 28,011,130 phrases · 307,502 words, and not
 one of them outside a kind (0.00 %)**. 374 kinds in 28 families, 357 of them with a rule; the 17 without one are kinds the letters cannot
 tell apart, and the Weaver says so on their row (`WeaverSortsRules.WHY`) — their pieces stand under their family's "Another …".
+
+
+## The chief count: every piece counted once (Readfeed 225)
+
+A piece passes as many kinds as its rules allow. "As soon as he came" is a clause of Time and, by its first word, of Comparison too, so
+the `n` of a family's kinds add up to far more than the family holds. The blob pool drew its drops by `n`, and a drop could claim more
+inside a parent than the parent held. Jordan, 2026-12-08: "the numbers have to add up (a drop that claims 7.0M inside a parent of 6.2M
+makes the whole picture a lie)". This round counts each piece once, under one kind, and the pool is drawn by that count.
+
+**`chiefly`, in `kinds.json`.** Each family names its level-2 kinds in an order of first claim, most specific first. A piece goes to the
+first kind of that list it passes, and then to the first of that kind's children it passes, in the Weaver's own order of the children.
+The order is written down and never worked out from the counts, so a round's numbers cannot reshuffle the picture. Two readings settle
+a pair (the file's own `chiefly` note says so too). Where a kind was written for a word that another kind's rule also reaches, the kind
+written for it stands first: Time before Comparison, so "as soon as" stands under Time; Condition before Comparison, for "as long as";
+Frequency before Not & only, so the kind named for "never" holds it; a degree word before Compared, so "so bright" is graded, not
+compared. Where a kind's rule was written to keep a piece out but cannot see it everywhere, the kind the piece is stands first:
+Negative before Simple. A family the guide gives no order to is counted in the Weaver's order and named on the builder's log.
+
+**The new fields.** On every kind's row:
+
+| field | what it is |
+| --- | --- |
+| `chief` | how many of its pieces this kind is the chief kind of. A family's level-2 kinds' `chief` add up to the family's own total, exactly. |
+| `rest` | for a kind with children, how many of its chief pieces no child takes: they stand under the kind and nowhere below it. Absent, not nought, when the children take them all. |
+| `distinct` | how many different texts stand there, not how many places. A floor: two texts whose 32-bit hashes fall together count once. |
+| `own` | how many of its pieces come from the feed's own works (`rf-wordnet`, `rf-lines`), which are data, not books. They are in `n` and `chief`. |
+| `chiefUses`, `restUses` | a word kind only. `chief` and `rest` are in rows (one spelling under one tag); these are the same in uses. A Words drop is drawn by uses. |
+
+On every family in the head (`head.systems[i].families[j]`): `n`, its own total of pieces, or for a word family `rows` and `uses`, counted
+in the same walk; and `chiefly`, the order it was counted by. In `head.units`: `wRows` and `wUses`, the rows the word families hold and
+their uses (`w` is still the different spellings). `head.weaver` is the Weaver whose rules were read and must match `index.html`'s
+`weaver-src` (`data-weaver`); `head.rules` is the rules' own version.
+
+**What a gem means.** `gems` counts how sure the sorter was of the speech act of the kind's pieces, 0 to 4. It is confidence in the
+act and in nothing else, never in the cut or the kind: `sort_units.py`'s `classify()` returns the act with its confidence. A heading
+does no act, so it has 0 by construction, not by doubt. The samples keep only pieces at gem 2 or more, so 15 piece kinds (1,020,140
+pieces) have no example: the sorter was never sure of their act.
+
+**A word kind's `books`** is not a count of books. The word list counts books word by word, so it is the most books any one of its
+words stands in (`Math.max` over its rows). In 36 of the 168 word kinds that hold a word it is not the book count of the most used word:
+Ideas's top word, government, stands in 836 books; the field says 975. The card says "its most widespread word stands in 975 books".
+
+**How to prove the sums.** Three ways, each read from what is shipped and none recomputing a fallback:
+
+    node tools/leeriana/pool-test.js --trace off      # the layer's sums, then every screen of the pool, then the rest rules through the asks
+
+- In the layer: each size's families add up to the size (`head.units`), each family's kinds' `chief` (or `chiefUses`) to the family's
+  `n` (or `uses`), each kind's children's `chief` and its `rest` to its own `chief`, and the word families' `rows` to `units.wRows`.
+  94 sums, all exact on the layer of this round.
+- On the glass: the numbers printed on a screen's drops, read as a reader adds them, add up to the number printed in its header, at the
+  three boxes, portrait and landscape (546 screens). Where exact figures will not fit, the screen takes one shared unit (k, tenths of
+  M, M) and rounds by largest remainder, so the parts still sum to the printed whole; the exact figure is on each drop's title and card.
+- Through the asks: a rest drop's rule is `@parent && !@<every kind before the parent in its family's chiefly order> && !@<every child
+  with a rule>`. For the smallest rest of each size the suite runs that rule through `ReadfeedWeaverUnits` over all 1,198 books, both
+  chips (the sorted and the unsorted), each repeated sentence counted as many times as it stands, and it fetches exactly the printed
+  number. A walker in Node, run this round outside the repository, did the same for all 14 piece rests and was off by none.
+
+**The honest limits.**
+- Copies. `n` and `chief` count places, not texts: a line repeated across the library is counted where it stands each time. `distinct`
+  says how many different texts there are, and is a floor. The feed shows a sentence the library repeats once, with its count.
+- The feed's own works. `rf-wordnet` and `rf-lines` are counted in every number (`own` says how many) but are never a sample.
+- The catalog. The sentence families add up to the catalog's sentences, but family by family they differ from the catalog's form
+  tallies by a handful (Statements 11 fewer, Commands 13 more, Exclamations 2 fewer), and the phrases by 2 over the whole library. The suite prints the
+  differences and does not judge them.
+- Rests a rule cannot fetch. Under a wide word kind — Direction (W.I.2), Bond (W.I.4), Subordinators (W.I.5) — the rows span every tag
+  while the count is the prepositions' alone. A rule names a spelling and never a part of speech, so no rule can fetch that rest: the
+  pool draws no drop for it and names it in the quiet line (22,487, 3,235 and 283,222 uses). The kinds ask refuses `W.I.2~rest`.
+- The unsorted chip. A rest pick's pieces with no act stand under the feed's unsorted chip, not under the sorted ones.
