@@ -1,37 +1,53 @@
 #!/usr/bin/env node
-/* tools/library-sort/kinds.js — round 225 (Readfeed 190; Jordan, 2026-12-02: "a round of work for word, phrase, sentence, clause of all kinds
-   and subkinds for their families … capture multiple interpretations and meanings of every semantic unit, use the corpus"): the kinds layer.
+/* tools/library-sort/kinds.js — the kinds layer. First built for Readfeed 190 (Jordan, 2026-12-02: "a round of work for word, phrase, sentence,
+   clause of all kinds and subkinds for their families … capture multiple interpretations and meanings of every semantic unit, use the corpus");
+   round 225 (Readfeed 225) added the chief count, so that the blob pool's drops add up: chief, rest, distinct and own on every kind, chiefUses and
+   restUses on a word kind, each family's own total, and units.wRows and units.wUses in the head.
 
-   Every kind of the Weaver's four systems (WeaverSortsTrees: 28 families, 374 kinds and subkinds, round 224) is read over the whole library with the
+   Every kind of the Weaver's four systems (WeaverSortsTrees: 28 families, 374 kinds and subkinds) is read over the whole library with the
    Weaver's own rules (WeaverSortsRules, the same programs the Weaver's rows send to Readfeed), so the books say of each kind:
      n          how many pieces of the kind the library holds (sentences, clauses or phrases of the kind's family; of every family for a wide
-                kind, one whose rule begins "all: "), and for a word kind how many words and how many uses;
+                kind, one whose rule begins "all: "); for a word kind, how many rows (a row is one spelling under one tag; a wide word kind
+                counts each spelling once, over every tag) and, in uses, how many times the library uses them;
      chief      how many of them this kind is the chief kind of. A piece passes as many kinds as its rules allow, so the n of a family's kinds
                 add up to far more than the family holds, and a drop sized by n claims more inside a parent than the parent holds. The family's
-                order of first claim is the guide's own frozen list (kinds.json, "chiefly"); the piece goes to the first kind of that list it
-                passed, and then to the first of that kind's children it passed. The chief of a family's kinds add up to the family's n, exactly;
-     rest       for a kind with children, how many of its chief pieces no child takes: they stand under the kind and nowhere below it;
-     distinct   how many different texts stand there, not how many places — a count of copies is not a count of lines;
+                order of first claim is the guide's own written list (kinds.json, "chiefly": its level-2 codes, most specific first); the piece
+                goes to the first kind of that list it passed, and then to the first of that kind's children it passed, in the Weaver's own
+                order of the children. Only a piece of the family's own counts: a wide kind's chief is its own family's share, never its n. The
+                chief of a family's level-2 kinds add up to the family's n, exactly. The layer records the list it was counted by, on the family;
+     rest       for a kind with children, how many of its chief pieces no child takes: they stand under the kind and nowhere below it.
+                Absent, not nought, when the children take them all;
+     distinct   how many different texts stand there, not how many places — a count of copies is not a count of lines. A floor: two texts
+                whose 32-bit hashes fall together count once;
      own        how many of its pieces come from the feed's own works (rf-wordnet the dictionary, rf-lines), which are data, not books;
-     books      how many books hold one;
+     books      how many books hold one. For a word kind it is not a count of books: the word list counts books word by word, so it is the
+                most books any one of its words stands in (Math.max over its rows) — not always the book count of its most used word;
      acts       the speech acts its pieces do, counted: the kind's interpretations, as the sorter read them (the unsorted stand under "-");
      forms      which family's pieces pass a wide kind (statements, questions …; main, subordinate …);
-     gems       how sure the sorter was of the ACT of those pieces, 0 to 4. The gem is confidence in the speech act and in nothing else:
-                sort_units.py's classify() returns the act with its confidence, and a heading returns no act and 0 by construction, not by doubt;
+     gems       how sure the sorter was of the act of those pieces, 0 to 4. The gem is confidence in the speech act and in nothing else, never
+                in the cut or the kind: sort_units.py's classify() returns the act with its confidence, and a heading returns no act and 0 by
+                construction, not by doubt;
      samples    forty places, chosen at random across the books (three at most from any one book, the sorter's gem 2 or more of the act, 4–30
                 words, the feed's own works and the distributors' notices left out), spread over the acts, each with its words, so a kind's card
                 can show the kind in the books at once; the place (book, sentence, piece) opens the book there;
-     words      for a word kind, its most used words, by their tag, with chief and chiefUses: the rows and the uses it is the chief kind of.
-                A row is one spelling under one tag; it stands under one family and under one kind of it, so the rows divide exactly.
-   Each family carries its own total in the head: n for a family of pieces, rows and uses for a family of words, counted in the same walk and,
-   for the sentences and the phrases, read back against library-catalog's own tallies over the same books.
+     words      for a word kind, its most used words, by their tag;
+     chiefUses  for a word kind, chief is in rows and chiefUses in uses: the rows and the uses it is the chief kind of; rest and restUses the
+                same for the rows its children leave it. A row stands under one family, by its tag, and under one kind of it, so the rows and the
+                uses divide exactly — a word drop is sized by uses, so a rest in rows alone would lie.
+   Each family carries its own total in the head (head.systems[i].families[j]): n for a family of pieces, rows and uses for a family of words,
+   counted in the same walk and, for the sentences and the phrases, read back against library-catalog's own tallies over the same books;
+   and chiefly, the order its kinds were counted by. head.units: s, c and p the pieces; w the different spellings over every row of the word
+   list; wRows and wUses the rows the word families hold and their uses (a row never offered on its own, marked x, is in neither).
+   head.round is the Readfeed round, head.weaver the Weaver whose rules were read (Readfeed's weaver-src carries its version), head.rules
+   the rules' own version.
    The head of the file carries the tree (systems, families, kinds), each kind's rule, its program (so Readfeed can read any piece's kinds
    without the Weaver), the reason a kind has no rule, and the guide (tools/library-sort/kinds.json): what each family and kind is in a
    sentence, the ways a piece of it may be taken, and the taught order of a word kind's members.
 
    Usage:  node kinds.js <index.html | decoded Weaver page> <works dir> <kinds.json> <out: library-kinds.units.gzt> [workers]
    The Weaver is read from Readfeed's #weaver-src blob (or from a decoded page); the works are the library (library-catalog, library-words,
-   <key>.txt.gzt, <key>.units.gzt). Four worker threads walk the books. Run time: a few minutes for 900 books. */
+   <key>.txt.gzt, <key>.units.gzt). [workers] threads walk the books, four unless told: over the 1,198 books, about a minute and a half on three
+   (KINDS_LIMIT=12 in the environment walks only the first twelve, for a trial). */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
@@ -329,7 +345,7 @@ if (!isMainThread) {
       if (d) { apart++; console.log('  the walk and the catalog differ on ' + e[2] + ' ' + a + ': ' + (d > 0 ? '+' : '') + d); } }); });
   if (!apart) console.log('the catalog agrees: every sentence form and every phrase type, over the ' + read.length + ' books read');
   const head = { v: 1, round: 225, weaver: W.version, rules: W.RU.VERSION, made: new Date().toISOString().slice(0, 10), units: totals, books: keys.length, acts: cat.acts, actNames: W.actNames,
-    fmt: 'one line per kind: code \\t JSON {n, books, acts {act: n}, forms {form|ck|pt: n}, gems [n0..n4: how sure the sorter was of the ACT, never of the cut], samples [[key, sentence, piece (-1 a sentence), act, text], …]}; a word kind: {n words, uses, books, acts, words [[word, tag, count], …]}; and, of the same walk, chief (the pieces this kind is the chief kind of, by the guide’s chiefly order: a family’s kinds’ chief add up to the family’s n, exactly), rest (the chief pieces no child takes), distinct (different texts, not places), own (pieces from the feed’s own works), and for a word kind chief and chiefUses (rows and uses) with rest and restUses; each family in systems carries its own total: n for pieces, rows and uses for words; and units: s, c and p are pieces, w is the different spellings over every row of the words layer, wRows the rows the word families hold and wUses their uses — a spelling under two tags is two rows, and a row never offered on its own is in neither wRows nor wUses, so w and wRows are not the same count',
+    fmt: 'one line per kind: code \\t JSON {n, books, acts {act: n}, forms {form|ck|pt: n}, gems [n0..n4: how sure the sorter was of the act, never of the cut or the kind], samples [[key, sentence, piece (-1 a sentence), act, text], …], chief, rest, distinct, own}; a word kind: {n rows (one spelling under one tag; a wide kind counts a spelling once), uses, books (the most books any one of its words stands in, not a count of books), acts, words [[word, tag, count], …], chief, chiefUses, rest, restUses}. chief: the pieces this kind is the chief kind of, by its family’s chiefly order (the first kind of the list a piece passes takes it, then that kind’s first child it passes), so a family’s level-2 kinds’ chief add up to the family’s n, exactly; for a word kind chief is in rows and chiefUses in uses. rest (restUses): the chief pieces (uses) no child takes, absent when nought. distinct: different texts, not places, a floor. own: pieces from the feed’s own works. Each family in systems carries its own total, n for pieces, rows and uses for words, and chiefly, the order it was counted by. units: s, c and p are pieces, w is the different spellings over every row of the words layer, wRows the rows the word families hold and wUses their uses — a spelling under two tags is two rows, and a row never offered on its own is in neither wRows nor wUses, so w and wRows are not the same count. round: the Readfeed round; weaver: the Weaver whose rules were read; rules: their own version',
     sample: { reservoir: RESERVOIR, perBook: PER_BOOK, n: SAMPLES, gem: GEM_MIN, words: WORDS },
     note: guide.note || '',
     systems: TR.systems.map(S => ({ code: S.code, id: S.id, unit: S.unit, label: S.label, short: S.short, tip: S.tip, families: S.families.map(f => Object.assign({ code: f.code, short: f.short, label: f.label, hint: f.hint, what: f.what, kinds: f.kinds }, guide.families[f.code] || {}, famCount[f.code])) })),

@@ -1,6 +1,6 @@
 {
  "v": 1,
- "chiefly": "chiefly: in each family, the order that settles which kind takes a piece that passes several — the first kind of the list the piece passes wins it, so a family's drops count every piece once and add up to the family. The order is written here and never worked out from the counts, so a round's numbers cannot reshuffle the picture.",
+ "chiefly": "chiefly: in each family, the order that settles which kind takes a piece that passes several — the first kind of the list the piece passes wins it, so a family's drops count every piece once and add up to the family. The order is written here and never worked out from the counts, so a round's numbers cannot reshuffle the picture. Two readings settle a pair: where a kind's own rule or say was written for a word or a construction that another kind's rule also reaches, the kind written for it stands first (Time before Comparison, so 'as soon as' stands under Time; Condition before Comparison, for 'as long as'; Frequency before Not & only, so the kind named for 'never' holds it; a degree word before Compared, so 'so bright' is graded, not compared); and where a kind's rule was written to keep a piece out but cannot see it everywhere, the kind the piece is stands first (Negative before Simple, whose rule keeps out a verb phrase that opens with not or n't).",
  "note": "Readfeed 190 · the families' guide (Jordan, 2026-12-02: a round of work for word, phrase, clause and sentence, of all kinds and subkinds, capturing the multiple interpretations and meanings of every semantic unit). For every family and every kind of the Weaver's four systems (WeaverSortsTrees): `say`, what the kind is in one plain sentence; `read`, the ways a unit of the kind may be taken, the readings that stand side by side; and for a word kind with an order of its own, `order`: its members as they are taught (persons, nearness, the week, the year), the way the Numbers count. kinds.js folds this into the head of library-kinds.units.gzt beside the counts, the acts and the places the library gives each kind.",
  "families": {
   "W.N": {
@@ -61,12 +61,12 @@
    ],
    "chiefly": [
     "W.R.8",
+    "W.R.5",
     "W.R.6",
     "W.R.9",
     "W.R.3",
     "W.R.4",
     "W.R.7",
-    "W.R.5",
     "W.R.2",
     "W.R.1",
     "W.R.10"
@@ -193,8 +193,8 @@
    "chiefly": [
     "PH.V.6",
     "PH.V.5",
-    "PH.V.1",
     "PH.V.4",
+    "PH.V.1",
     "PH.V.3",
     "PH.V.2",
     "PH.V.7"
@@ -231,8 +231,8 @@
    "chiefly": [
     "PH.J.4",
     "PH.J.3",
-    "PH.J.2",
     "PH.J.1",
+    "PH.J.2",
     "PH.J.5"
    ]
   },
@@ -296,9 +296,9 @@
     "CL.S.7",
     "CL.S.4",
     "CL.S.1",
-    "CL.S.6",
     "CL.S.2",
     "CL.S.3",
+    "CL.S.6",
     "CL.S.10"
    ]
   },
