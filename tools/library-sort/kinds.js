@@ -2,7 +2,7 @@
 /* tools/library-sort/kinds.js — round 220 (Readfeed 190; Jordan, 2026-12-02: "a round of work for word, phrase, sentence, clause of all kinds
    and subkinds for their families … capture multiple interpretations and meanings of every semantic unit, use the corpus"): the kinds layer.
 
-   Every kind of the Weaver's four systems (WeaverSortsTrees: 25 families, 329 kinds and subkinds) is read over the whole library with the
+   Every kind of the Weaver's four systems (WeaverSortsTrees: 28 families, 374 kinds and subkinds, round 224) is read over the whole library with the
    Weaver's own rules (WeaverSortsRules, the same programs the Weaver's rows send to Readfeed), so the books say of each kind:
      n          how many pieces of the kind the library holds (sentences, clauses or phrases of the kind's family; of every family for a wide
                 kind, one whose rule begins "all: "), and for a word kind how many words and how many uses;
@@ -28,7 +28,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const RESERVOIR = 120, PER_BOOK = 3, SAMPLES = 40, GEM_MIN = 2, TEXT_MAX = 300;
 const WORDS = { s: [4, 30], c: [4, 30], p: [2, 12] };
 const SKIP = /project gutenberg|gutenberg-tm|\betexts?\b|\bsmall print\b/i;   // Readfeed's UNITS.SKIP: a distributor's notice inside the text
-const POS = { N: /^NN/, V: /^(VB|MD)/, J: /^JJ/, R: /^RB/, P: /^(PR|WP|EX)/, D: /^(DT|PD|WD)/, I: /^(IN|TO)/, C: /^CC/, U: /^UH/, M: /^CD/ };   // Readfeed's UNITS.POS
+const POS = { N: /^(NN|PO)/, V: /^(VB|MD)/, J: /^JJ/, R: /^(RB|RP|WR)/, P: /^(PR|WP|EX)/, D: /^(DT|PD|WD)/, I: /^(IN|TO)/, C: /^CC/, U: /^UH/, M: /^CD/, X: /^(FW|SY|LS|\$|''|``|#)/ };   // Readfeed's UNITS.POS
 
 function gunzip(file) { return zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'); }
 function weaverSource(file) {                              // index.html (the #weaver-src blob) or a decoded Weaver page

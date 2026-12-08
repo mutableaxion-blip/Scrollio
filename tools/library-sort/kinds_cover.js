@@ -5,6 +5,10 @@
    Walks the library with the Weaver's own rules, as kinds.js does, but asks one question of every piece: did ANY kind of its system take it?
    What no kind took is gathered by its family (the sort's own form, ck or pt), by shape, and by example, so the gaps can be named and filled.
 
+   Round 224, before: sentences 33.57 % · clauses 0.57 % · phrases 2.23 % · words 6.36 % under no kind, and two forms the sorter cuts (s/h
+   headings, c/T the tail after a closing quote) with no family at all. After Weaver 0.52 and rules 0.28, over all 1,198 books: 0.00 % of
+   each — every sentence, clause, phrase and word of the library stands under a kind. Run it again whenever a rule or a family changes.
+
    Usage:  node kinds_cover.js <index.html> <works dir> [books] [out.json]      (books: how many to walk, 0 for all; default 120) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -77,7 +81,7 @@ for (const key of keys) {
 }
 /* the words: a word is covered when some word kind takes it under its tag */
 const KW = TR.kinds.filter(k => k.unit === 'w' && k.prog); KW.forEach(k => { k.test = tester(k.prog); });
-const POS = { N: /^NN/, V: /^(VB|MD)/, J: /^JJ/, R: /^RB/, P: /^(PR|WP|EX)/, D: /^(DT|PD|WD)/, I: /^(IN|TO)/, C: /^CC/, U: /^UH/, M: /^CD/ };
+const POS = { N: /^(NN|PO)/, V: /^(VB|MD)/, J: /^JJ/, R: /^(RB|RP|WR)/, P: /^(PR|WP|EX)/, D: /^(DT|PD|WD)/, I: /^(IN|TO)/, C: /^CC/, U: /^UH/, M: /^CD/, X: /^(FW|SY|LS|\$|''|``|#)/ };   // Readfeed's UNITS.POS (index.html), the same in kinds.js
 const wraw = gunzip(path.join(works, 'library-words.units.gzt')), rows = wraw.slice(wraw.indexOf('\n') + 1).split('\n').filter(Boolean).map(l => l.split('\t'));
 let wSeen = 0, wMiss = 0; const wEx = {}, wByTag = {};
 rows.forEach(r => { const word = r[0], tag = r[1] || ''; if (!tag) return; wSeen++;

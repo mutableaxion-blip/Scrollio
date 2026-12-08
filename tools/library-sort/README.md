@@ -421,3 +421,36 @@ shelf counts 1,000 books and 1,196 works. Rules only, no reading by hand except 
   letters, scripture, maxims, a lecture or a play wins). The year is a near guess (the author's middle years), unlike the old books' first appearing.
 - Not done: the new books have no carved door picture (the door renderer is not in the repository) and so take the shelf's drawn door; their
   speakers are the rule layer's (not the reading of `voice_read.py`); no quotes of their own in the feed yet.
+
+
+## The kinds layer, and every piece under a kind (Readfeed 224)
+
+`kinds.js` reads every kind of the Weaver's four systems over the whole library with the Weaver's own rules (`WeaverSortsTrees` and
+`WeaverSortsRules`, read straight out of Readfeed's `#weaver-src` blob), and writes `library-kinds.units.gzt`: for each kind how many
+pieces the books hold, in how many books, the speech acts its pieces do, the confidence gems, and forty places chosen at random across
+the books. `kinds.json` is the guide beside it — what each family and kind is in a sentence, the ways a piece of it may be taken, and the
+taught order of a word kind's members. Nothing in the builder names a family or a kind, so a new one needs no change here.
+
+    node kinds.js index.html <works> kinds.json <works>/library-kinds.units.gzt 4      # a minute or two for 1,198 books; KINDS_LIMIT=12 for a trial
+    node kinds_cover.js index.html <works> 0 /tmp/cover.json                           # the audit: which pieces stand under no kind (0 = every book)
+
+`kinds_cover.js` is the check that the blobs do not lie. It walks the books, and for every sentence, clause, phrase and word asks whether
+any kind of its family passes it. Before this round it found 33.57 % of sentences, 0.57 % of clauses, 2.23 % of phrases and 6.36 % of
+words standing under no kind at all; two forms the sorter cuts had no family to stand in (`s`/`h` headings, `c`/`T` the tail after a
+closing quote), and eight word tags belonged to no family (FW, SY, RP, `$`, WR, `''`, LS, PO). Weaver 0.52 and rules 0.28 answer that:
+
+- **Three families of their own**: `SF.h` Headings (numbered part, front and back matter, in capitals, a figure alone, a title),
+  `CL.T` Tails (said he · carried on), `W.X` Words apart (foreign words, parts of words, letters and marks, short forms).
+- **The patterns the books really hold** become kinds, not leftovers: short forms (Mr, o'clock, it's), judgement adverbs (certainly,
+  perhaps), verb on verb (began moving), compound prepositions (in spite of — the sorter cuts it at its head), than and except,
+  clauses broken off by a dash, whereupon and whereby, statements begun with a joint, speech inside a statement, asides in brackets,
+  you ought and you must, numbered heads.
+- **One plain "Another …" to a family**, whose rule is nothing but the pieces its named kinds do not describe, so a piece that fits none
+  of them is still told what it is, and never passed off as something it is not. Two families need none: every coordinate clause the
+  sorter cuts begins with and, but, or, nor, so, for or yet, and every verb is either short-formed or one of the five kinds above.
+- `UNITS.POS` in `index.html` is the map from a word's tag to its family; `kinds.js` and `kinds_cover.js` keep the same copy. It now
+  reads RP and WR as adverbs, PO as a noun, and gathers FW, SY, LS, `$`, `''`, `` `` `` and `#` under `X`, Words apart.
+
+The audit over all 1,198 books after the change: **6,154,927 sentences · 6,559,331 clauses · 28,011,130 phrases · 307,502 words, and not
+one of them outside a kind (0.00 %)**. 374 kinds in 28 families, 357 of them with a rule; the 17 without one are kinds the letters cannot
+tell apart, and the Weaver says so on their row (`WeaverSortsRules.WHY`) — their pieces stand under their family's "Another …".
