@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 if (!"https".equals(u.getScheme()) || !ASSET_HOST.equals(u.getHost())) return null;   // everything else goes its usual way
                 String p = u.getPath();
-                if (p == null || p.contains("..") || !p.matches("/tts/[A-Za-z0-9_./-]{1,160}")) return missing();
+                if (p == null || p.contains("..") || !(p.matches("/tts/[A-Za-z0-9_./-]{1,160}") || p.matches("/works/[a-z0-9-]{1,40}\\.(units|txt)\\.gzt"))) return missing();   // Readfeed 228: + a book's sort and text, for the sorts worker (fetched as bytes; the worker gunzips)
                 try {
                     InputStream in = getAssets().open(p.substring(1));
                     String mime = mimeOf(p);

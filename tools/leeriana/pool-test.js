@@ -403,11 +403,12 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
       if (d.rest) { if (txt.indexOf(N(d.m) + ' uses') < 0) cardBad.push(at + ': the rest\'s card does not say its ' + N(d.m) + ' uses — ' + txt.slice(0, 160)); }
       else { const row = L.rows[d.key] || {}, uses = row.uses || 0, m = d.m;
         if (c.count.indexOf(N(uses) + ' uses in the library') < 0) cardBad.push(at + ': the card\'s quantity is not its ' + N(uses) + ' uses — ' + c.count);
-        if (m < uses && txt.indexOf(N(m) + ' of these ' + N(uses) + ' uses are chiefly this kind') < 0) cardBad.push(at + ': the drop\'s ' + N(m) + ' uses are not said beside the kind\'s ' + N(uses) + ' — ' + txt.slice(0, 200));
-        if (m === uses && /chiefly this kind/.test(txt)) cardBad.push(at + ': a hedge where the two numbers agree');
+        /* Readfeed 228: the card states both numbers and the difference: "m uses stand here · its rule alone passes n uses; n−m stand first under …" */
+        if (m < uses && txt.indexOf(N(m) + ' uses stand here \u00b7 its rule alone passes ' + N(uses) + ' uses; ' + N(uses - m) + ' stand first under ') < 0) cardBad.push(at + ': the drop\'s ' + N(m) + ' uses are not said beside the kind\'s ' + N(uses) + ' — ' + txt.slice(0, 200));
+        if (m === uses && /stand here/.test(txt)) cardBad.push(at + ': a hedge where the two numbers agree');
         const bm = await pg.evaluate(n => window.ReadfeedBlobs.cfg.T.bookMost(n), N(row.books));
         if (row.books && txt.indexOf(bm) < 0) cardBad.push(at + ': its books are not said as the most any one word stands in — ' + txt.slice(0, 200));
-        (txt.match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).forEach(v => { if ([uses, m, row.n, row.books, row.distinct].indexOf(v) < 0) cardBad.push(at + ': ' + N(v) + ' on the card is none of its own figures'); }); }
+        (txt.match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).forEach(v => { if ([uses, m, uses - m /* Readfeed 228: the difference, stated */, row.n, row.books, row.distinct].indexOf(v) < 0) cardBad.push(at + ': ' + N(v) + ' on the card is none of its own figures'); }); }
       await pg.evaluate(() => window.ReadfeedBlobs.shut()); await sleep(40);
     }
   }

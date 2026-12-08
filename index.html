@@ -21341,6 +21341,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       forms: "From", gems: "How sure the sorter was", subkinds: "Within it", words_: "Its words", meanings: "Meanings", kinds: "Its kinds", also: "also", eg: "e.g.", more: n => "+" + n + " more", open: "open ›", at: "¶ ",
       uses: (n, b) => n.toLocaleString() + " uses" + (b ? " in " + b.toLocaleString() + " books" : ""), unsorted: "unsorted", count: n => n + " kinds", famKinds: (n, m) => n + " kinds" + (m ? " · " + m + " within them" : ""),
       pos: { n: "noun", v: "verb", a: "adjective", r: "adverb" }, inTerms: "in the textbooks", other: "other pieces",
+      inBook: "in this book",   // Readfeed 228: knHere's list is the book in hand's, never the library's
       restOf: l => "The rest of " + l, restSay: l => "The pieces of " + l + " that no kind within it takes.", noPass: "No kind's rule passes it: it is one of the family's plain pieces." } };
   const kn = { head: null, rows: null, P: null, mn: null, mnP: null, tests: new Map(), wrows: null, panel: { unit: "s", fam: "", code: "" }, shelf: { unit: "s", fam: "", code: "" } };
   function knLoad() {                                        // the kinds file: its head (the tree, the guide, the rules and their programs) and a line per kind, parsed when asked for
@@ -21382,19 +21383,44 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       say: KINDS.T.restSay(label), read: [], order: null, why: "", rule: text.join(" && "), prog: g.length ? [g] : null,
       n: row.rest || 0, chief: row.rest || 0, books: 0, uses: unit === "w" ? (row.restUses || 0) : 0, chiefUses: unit === "w" ? (row.restUses || 0) : 0, acts: [] };
   }
+  /* Readfeed 228: the chief rule of every drop, so that a pick fetches exactly the number its drop counts (SPEC §1.3). A piece stands
+     chiefly under the first kind of its family's chiefly order that it passes, then under that kind's first child it passes:
+       a level-2 kind K of family F   @K && !@k for every k before K in F's chiefly order (with a rule)
+       a child C of K                 the chief rule of K && @C && !@c for every earlier sibling c with a rule
+       the rest of K                  knRest(K).rule, unchanged
+       a family F                     its own letter alone (form, clause kind, phrase type; a word family its part of speech): no rule
+     The rule is always read within the kind's own family (what), a wide kind's too: its chief is its own family's share. A kind with no rule
+     has no chief, and no rule here. */
+  function knChief(code) {
+    const H = kn.head; if (!H) return null; code = String(code);
+    if (/~rest$/.test(code)) { const R = knRest(code); return R ? { code, rule: R.rule, prog: R.prog, unit: R.unit, what: R.what, fam: R.fam, level: R.level, rest: true } : null; }
+    const k = H.kinds[code] || null, F = k ? knFam(k.fam) : knFam(code); if (!F) return null;
+    if (!k) { const S = (H.systems || []).find(x => (x.families || []).indexOf(F) >= 0); return { code, rule: "", prog: null, unit: F.unit || (S ? S.unit : ""), what: F.what, fam: F.code, level: 1, family: true }; }   // a family in the head has no unit of its own: its system's
+    const out = { code, rule: "", prog: null, unit: k.unit, what: k.what, fam: k.fam, level: k.level };
+    const ruled = c => !!(H.kinds[c] && H.kinds[c].rule && H.progs[c]);
+    if (!ruled(code)) return out;
+    const order = (F.chiefly || []).map(c => String(c).indexOf(".") < 0 ? F.code + "." + c : String(c));
+    const head = k.level === 3 ? k.up : code; if (!ruled(head)) return out;
+    const at = order.indexOf(head), before = (at > 0 ? order.slice(0, at) : []).filter(ruled);
+    const text = ["@" + head].concat(before.map(c => "!@" + c)), g = [["@", H.progs[head], 0]].concat(before.map(c => ["@", H.progs[c], 1]));
+    if (k.level === 3) { const sibs = Object.keys(H.kinds).filter(c => H.kinds[c].up === head), earlier = sibs.slice(0, sibs.indexOf(code)).filter(ruled);
+      text.push("@" + code); g.push(["@", H.progs[code], 0]); earlier.forEach(c => { text.push("!@" + c); g.push(["@", H.progs[c], 1]); }); }
+    out.rule = text.join(" && "); out.prog = [g]; return out;
+  }
   async function unKinds(q) {
     q = q || {}; const H = await knLoad(); if (!H || H.broken) return { systems: [], items: [], done: true, error: KINDS.T.none };
     if (q.code) {
       if (/~rest$/.test(q.code)) {                           // round 225: the rest of a kind, asked for by the pool's rest drop
         const R = knRest(q.code); if (!R) return { error: KINDS.T.noKind, code: q.code }; const PF = knFam(R.fam);
         const o = Object.assign({}, R, { family: PF ? { code: PF.code, label: PF.label, hint: PF.hint || "", say: PF.say || "", read: PF.read || [], what: PF.what, unit: PF.unit } : null,
-          forms: [], gems: [], kinds: [], parent: H.kinds[R.up] ? knBrief(R.up) : null, units: H.units || {}, samples: [], words: [] });
+          forms: [], gems: [], kinds: [], parent: H.kinds[R.up] ? knBrief(R.up) : null, units: H.units || {}, samples: [], words: [], chiefRule: R.rule, chiefProg: R.prog });   // Readfeed 228: a rest's rule is its chief rule
         if (q.book) o.here = await knHere(R, String(q.book), q.limit);
         return o;
       }
       const k = H.kinds[q.code]; if (!k) return { error: KINDS.T.noKind, code: q.code }; const r = knRow(q.code) || {}, F = knFam(k.fam);
       const o = Object.assign(knBrief(q.code), { family: F ? { code: F.code, label: F.label, hint: F.hint || "", say: F.say || "", read: F.read || [], what: F.what, unit: F.unit } : null, acts: knActs(r.acts, KINDS.ACTS * 2), forms: knForms(k, r.forms), gems: r.gems || [],
         kinds: (k.level === 2 ? Object.keys(H.kinds).filter(c => H.kinds[c].up === q.code) : []).map(knBrief), parent: k.up ? knBrief(k.up) : null, units: H.units || {}, prog: H.progs[q.code] || null });
+      const CR = knChief(q.code); o.chiefRule = CR ? CR.rule : ""; o.chiefProg = CR ? CR.prog : null;   // Readfeed 228: what its drop counts, as a rule
       o.samples = (r.samples || []).map(s => { const m = unMeta(s[0]); return { key: s[0], i: s[1], j: s[2], act: s[3], actName: knActName(s[3]), text: s[4], title: m.title, author: m.author, year: m.year }; });
       o.words = knWordsOrdered((r.words || []).map(w => ({ text: w[0] === "i" ? "I" : w[0], key: w[0], pos: w[1], n: w[2] })), k.order);
       if (q.book) o.here = await knHere(Object.assign({ code: q.code }, k), String(q.book), q.limit);
@@ -21411,10 +21437,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!Array.isArray(order) || !order.length) return words; const at = new Map(); order.forEach((w, i) => { if (!at.has(w)) at.set(w, i); }); const n = order.length;
     return words.slice().sort((a, b) => { const x = at.has(a.key) ? at.get(a.key) : n, y = at.has(b.key) ? at.get(b.key) : n; return x - y || b.n - a.n; }); }
   async function knHere(k, book, lim) {                      // the kind's pieces in one book, found as the Weaver's rows find them: the family's pieces that pass the kind's rule
-    const prog = k.prog || kn.head.progs[k.code] || null, n = Math.max(1, Math.min(40, +lim || KINDS.HERE));
-    if (k.unit === "w") { const r = await unWords({ kind: "w", pos: k.wide ? "" : k.what, rule: prog, book, order: "kind", kcode: k.code, limit: n }); return { kind: "w", items: (r.items || []).map(w => ({ text: w.text, n: w.here || w.n, pos: w.pos })), total: r.total || 0, more: !r.done }; }
-    const q = { kind: k.unit, act: "", conf: 0, book, order: "book", limit: n }; if (!k.wide) { if (k.unit === "s") q.form = k.what; else if (k.unit === "c") q.ck = k.what; else q.pt = k.what; } if (prog) q.rule = prog;
-    const r = await unQuery(q); return { kind: k.unit, items: (r.items || []).map(it => ({ id: it.id, text: it.text, act: it.act, actName: knActName(it.act || "-"), para: it.para, a: it.a, at: it.at })), more: !r.done, error: r.error || "" };
+    // Readfeed 228: by the kind's chief rule, so the mini reader's list holds what the drop counted: its own family's pieces (a wide kind's
+    // too) that stand chiefly under it. Still through unQuery, in the book in hand, so the list is said to be "in this book".
+    const CR = knChief(k.code), chief = !!(CR && CR.prog), prog = chief ? CR.prog : (k.prog || kn.head.progs[k.code] || null), n = Math.max(1, Math.min(40, +lim || KINDS.HERE)), own = chief || !k.wide;
+    const by = { scope: "book", say: KINDS.T.inBook, chief, rule: chief ? CR.rule : (k.rule || "") };
+    if (k.unit === "w") { const r = await unWords({ kind: "w", pos: own ? k.what : "", rule: prog, book, order: "kind", kcode: k.code, limit: n }); return Object.assign({ kind: "w", items: (r.items || []).map(w => ({ text: w.text, n: w.here || w.n, pos: w.pos })), total: r.total || 0, more: !r.done }, by); }
+    const q = { kind: k.unit, act: "", conf: 0, book, order: "book", limit: n }; if (own) { if (k.unit === "s") q.form = k.what; else if (k.unit === "c") q.ck = k.what; else q.pt = k.what; } if (prog) q.rule = prog;
+    const r = await unQuery(q); return Object.assign({ kind: k.unit, items: (r.items || []).map(it => ({ id: it.id, text: it.text, act: it.act, actName: knActName(it.act || "-"), para: it.para, a: it.a, at: it.at })), more: !r.done, error: r.error || "" }, by);
   }
   async function unKindOrder(L, code, pos) {                 // the word rows in a kind's taught order (the persons, the near and the far, the week, the year, the numbers as they count), then by use
     const H = await knLoad(), k = H && H.kinds && code ? H.kinds[code] : null, ord = k ? k.order : null;
@@ -21595,7 +21624,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (what === "para") { rnClose(); glGoPara(+v); return; }
       if (what === "unit") { st.unit = v; st.fam = ""; st.code = ""; } else if (what === "fam") { st.fam = v; st.code = ""; } else if (what === "code") { st.code = v; const k = kn.head && kn.head.kinds[v]; if (k) { st.fam = k.fam; st.unit = k.unit; } }
       if (inShelf) { bks.tab = "kinds"; bks.chip = "k-" + st.unit; bksRender(); } else { rn.tab = "kinds"; rnPaint(); } }, true); }
-  Object.assign(window.__lexicon, { KINDS, unKinds, unMeanings, unReadings, knLoad, mnLoad, kinds: kn, knPanelPaint, knShelfPaint, knOpenSample, unKindOrder, unMeta, unShelves, SPEECHES, POLICIES /* Readfeed 227: the policies shelf */ });
+  Object.assign(window.__lexicon, { KINDS, unKinds, unMeanings, unReadings, knLoad, mnLoad, kinds: kn, knPanelPaint, knShelfPaint, knOpenSample, unKindOrder, unMeta, unShelves, SPEECHES, POLICIES /* Readfeed 227: the policies shelf */, knChief, knRest /* Readfeed 228 */ });
   // ================= end of round 220 =================
 
   // round 169 (Readfeed 143; Jordan, 2026-11-27 14:12: "Why is there a time limit? Could we extend it or is there a better way to summon the pools?"):
@@ -117060,7 +117089,11 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
             size, and a wide word kind its uses under every part of speech, so their rest may stand outside the family too. */
          restAre: function (u, wide) { return wide ? (u === 'w' ? 'another part of speech, or chiefly another kind' : 'of another family, or chiefly another kind') : 'chiefly another kind'; },
          inLibN: function (n, u) { return n + (u === 'w' ? ' uses' : '') + ' in the library'; },
-         chief: function (m, n, u, wide) { return (+m).toLocaleString() + ' of these ' + (+n).toLocaleString() + (u === 'w' ? ' uses' : '') + ' are chiefly this kind, and its drop is drawn by them; the rest are ' + B.T.restAre(u, wide) + '.'; },
+         /* Readfeed 228: the card states both numbers, the drop's and the rule's, and where the difference stands. A level-2 kind's pieces
+            that it does not hold stand under a kind before it in its family's chiefly order; a subkind's may stand under any other kind */
+         chief: function (m, n, u, wide, level) { var w = u === 'w' ? ' uses' : ''; return (+m).toLocaleString() + w + ' stand here \u00b7 its rule alone passes ' + (+n).toLocaleString() + w + '; ' + (+n - +m).toLocaleString() + ' stand first under ' + B.T.firstUnder(u, wide, level) + '.'; },
+         firstUnder: function (u, wide, level) { var k = +level === 3 ? 'another kind' : 'an earlier kind'; return wide ? k + (u === 'w' ? ' or under another part of speech' : ' or in another family') : k; },
+         inBook: 'listed in this book',   /* Readfeed 228: the mini reader's pick lists the drop's own pieces in the book in hand (knHere, by the chief rule) */
          both: function (m, n, u, wide) { return B.T.inLibN((+n).toLocaleString(), u) + (+m < +n ? ' \u00b7 ' + (+m).toLocaleString() + ' of them are chiefly this kind; the rest are ' + B.T.restAre(u, wide) : ''); },
          noDrop: function (u, wide) { return 'No drop for it: ' + (u === 'w' ? 'its uses are ' : 'the pieces it holds are ') + B.T.restAre(u, wide) + '.'; },
          noAct: function (head) { return head ? 'A heading does no act, so the sorter gives it none.' : 'The sorter found no act in any of them.'; },
@@ -117333,7 +117366,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     if (!loc && !d.rest) { var n0 = ownOf(a), wide = !!(a.wide || k.wide);   /* like with like: a word kind's uses against the uses its drop is drawn by */
       if (!a.rule && !k.rule) ce('p', 'bb-cwhy', B.T.noRule(a.why || k.why), C);   /* no rule: the one sentence, with its own why */
       else if (m === 0) ce('p', 'bb-cwhy', B.T.noDrop(u, wide), C);     /* found by the find, and no drop of its own: say so plainly */
-      else if (m < n0) ce('p', 'bb-cwhy', B.T.chief(m, n0, u, wide), C); }
+      else if (m < n0) ce('p', 'bb-cwhy', B.T.chief(m, n0, u, wide, a.level || k.level), C); }   /* Readfeed 228: + the level, for where the rest stand */
     var say = k.unitTop ? (d.hint || '') : (a.say || d.say || '');
     if (say) ce('p', 'bb-cs', say, C);
     var rd = k.famTop ? ((famOf(d.key) || { fam: {} }).fam.read || []) : (a.read || []);
@@ -117942,6 +117975,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     o.m = m != null ? +m || 0 : nodeMz(n);
     var own = o.pick === 'kind' && !o.rest ? ownOf(o) : o.m;     /* a size, a family and a rest are their own measure */
     o.count = B.T.both(o.m, Math.max(own, o.m), o.unit, !!o.wide);
+    if (S && S.q0 && S.q0.box === 'reader') o.count += ' \u00b7 ' + B.T.inBook;   /* Readfeed 228: the mini reader's toast says where its list is from */
     return o;
   }
   function close(pick) {

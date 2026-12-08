@@ -624,3 +624,89 @@ repository, in the build's scratch folder). Commands, from this folder (W = andr
   be reused (`CO` in policies.py takes a repository in). Not looked at on a device: `ScrollioBridge.work("tp-…")` there.
   The credit paragraphs are worded alike within a publisher, so the repeats layer gains groups of them ("Formatting removed for
   reading; text otherwise unchanged." stands in 75 of them); that is true to the texts and harmless.
+
+
+## The sorts as the main menu (Readfeed 228)
+
+Jordan, 2026-12-08: "Can you make it so I may toggle the mini reader blob menu sorts and only the sorts with their units become the sorts
+on the main menu but make it full screen when on the main menu. That way the whole corpus is accessible and navigable as soon as you open
+the app." The buildable spec is `/tmp/truth/sorts/SPEC.md` (outside the repository). Part 1, stage A, is the data and the chief rules
+that the full-screen sorts home stands on: every drop gets a rule that fetches exactly its number, and a table that says, book by book,
+how many pieces stand under every drop.
+
+**One walker: `kindswalk.js`.** The walk of a book's pieces is written once and loaded by every reader of it: `kinds.js`, the later build
+stages, and (Part 1, stage B) the page's sorts worker as an inline copy that must hash the same. It holds `parseUnits` (the page's
+`unParse`, with `SP`, each sentence's paragraph), `tester` (a compiled rule), `clean` (a piece's text as the rules read it), `chiefOf`
+(the claim: the first kind of the family's `chiefly` order the piece passes, then that kind's first child it passes, else its rest),
+`facetOf` (a piece's act, gem, paragraph place, length grade or length) and `posOf` (the first and last body sentence of each part and
+of the book, for the task positions; the parts come from the chapter index of Part 2, and a book cut in tenths passes none). It has no
+`require`, so a worker can run it as it is. Every layer built with it carries its sha (first 8 hex of the sha-256) as `walker`.
+
+**The kinds layer is unchanged** apart from that one field. `kinds.js` now takes `parseUnits`, `tester` and the claim from
+`kindswalk.js`. Rebuilt with four workers, `library-kinds.units.gzt`, decoded, is the shipped file with `"walker":"9f975ec0"` added to
+its head: the same 374 rows, byte for byte, and every other head field the same (checked against a copy taken before the rebuild; the
+old `kinds.js` rebuilt the old file byte for byte, so the rebuild itself adds nothing). The sample places depend on how the books are
+shared among the workers, so the file is the same file only at the same number of workers (four, the default).
+
+**The chief rule of every drop (`knChief` in `index.html`, beside `knRest`).** The kinds ask used a kind's own rule, which fetches `n`
+(every piece that passes), while the drop counts `chief`. Now:
+
+| node | chief rule |
+| --- | --- |
+| a level-2 kind K of family F | `@K && !@k` for every k before K in F's `chiefly` order (with a rule) |
+| a child C of K | K's chief rule `&& @C && !@c` for every earlier sibling c with a rule |
+| the rest of K | `knRest(K).rule`, unchanged |
+| a family F | its own letter alone (form, clause kind, phrase type), no rule |
+
+The rule is always read within the kind's own family, a wide kind's too (its chief is its own family's share). `ReadfeedWeaverKinds({code})`
+gains `chiefRule` and `chiefProg`; for a rest they are its rule. `knHere` (the Weaver mini reader's ◉ door) lists by the chief rule, so
+the book in hand's list holds what the drop counted, and it says so: its answer carries `scope: "book"`, `say: "in this book"`, `chief`
+and `rule`, and the pick's toast in the mini reader ends "· listed in this book". The list still goes through `unQuery`, so in one book
+it is still each line once and the sorted pieces only; the exact lists come with the worker (stage B). The card states both numbers:
+"1,204 stand here · its rule alone passes 1,530; 326 stand first under an earlier kind" (a subkind's: "under another kind"; a wide
+kind's: "… or in another family", "… or under another part of speech"); pool-test D6c reads the new sentence.
+
+**The CHIEF stage: `library-chief.units.gzt`.** Written by `kinds.js` in the same walk as the kinds layer (no extra pass), beside it:
+
+    cd tools/library-sort; W=../../android/app/src/main/assets/works
+    NODE_PATH=/opt/node22/lib/node_modules node bookmeta.js                                     # the books' particulars, from the page: bookmeta.json, 4 s
+    node kinds.js ../../index.html $W kinds.json $W/library-kinds.units.gzt 4                    # both layers, 95 s on four cores
+    node chief-test.js                                                                           # T1.11, 2 s
+    # KINDS_CHIEF=<file> writes it elsewhere, KINDS_CHIEF=off leaves it out; KINDS_META=<file> reads other particulars
+
+- **Line 1, the head:** `v` 1, `round` 228, `weaver`, `rules`, `walker`, `made`, `books`, `units` {s, c, p}, `fmt`, `keys` (the
+  catalog's books in its order: the book index), `nodes` (the columns), `facets`, `meta`, `acts`, `metaMade`.
+- **The columns** (220): for sentences, then clauses, then phrases, each family, then each of its level-2 kinds with a rule followed by
+  its children with a rule and its `~rest`; a rest that holds nothing anywhere is left out. 17 families, 189 kinds, 14 rests (every rest
+  the kinds layer holds: SF.q.6, SF.i.3, SF.e.3, CL.M.1, CL.S.2, CL.S.3, CL.S.6, CL.Q.1, PH.N.2, PH.V.2, PH.V.3, PH.I.3, PH.J.4, PH.R.3).
+  A column counts the pieces that stand chiefly under its node: a family every piece of it, a kind the pieces it is the chief kind of,
+  a rest its kind's chief pieces no child takes. PH.J.4's children have no rule, so all of its chief is its rest, as in the layer.
+- **The lines:** `key \t d:n,d:n,…`, one a book in the order of `keys`; `d` is the base-36 distance of the column from the last column
+  written (the first from -1, so `d` is never 0), `n` the count in base 36; a book that holds nothing has an empty list.
+- **The facets**, resolved once: `work` (the shelf kind, else the genre, else "other"; the feed's own `rf-` works are "feed"), `era`
+  ([id, label, from, to]; the last is "no year"), `authors` (sorted; the last is "no author"), `series` and `trads` ([id, label, keys]).
+  `meta` is one row a book: `[work, era, author, series or -1, tradition or -1, year or null]`, indices into the facets; a book's
+  tradition is the smallest that holds it (the traditions nest: Christian inside Abrahamic inside the world's scriptures).
+- **`acts`:** node → act → pieces over the library, the unsorted under "-" (a phrase takes its sentence's act).
+- **`bookmeta.js`** asks the page itself (headless, the pool-test server) for every book's `unMeta` (title, author, year, shelf kind)
+  and `unGenre`, and for `unShelves` (the series and traditions on the device), and writes `bookmeta.json` (168 KB). It is a build input,
+  kept in the repository so `kinds.js` runs without a browser; run it again when the shelf, the genres or the series change.
+
+**Measured on this build** (1,309 books): 395,178 B gz, 1,166,431 plain, 218,253 nonzero cells. Kinds of work: novel 325 · short story
+102 · poem 131 · play 67 · scripture 19 · treatise 158 · essay 75 · history 29 · memoir 38 · letter 15 · lecture 5 · maxim 12 · travel
+12 · law 10 · notebook 1 · textbook 71 · policy 111 · speech 126 · feed 2 · other 0 (the value is kept for a book the page cannot place).
+567 authors and "no author" (124, 33670, bible-kjv, rf-lines). 33 series, 12 traditions. Where the spec's estimates differ: it counted
+214 columns (8 rests; the layer holds 14), 550 KB (a probe table with other fields), 568 authors and "18 values plus other (1)".
+
+**`chief-test.js` (T1.11).** S1: every column summed over the books is the kinds layer's `chief`, `rest` or family `n`; S1b: the
+node × act table holds, node by node, the column's own pieces. S2: inside every
+book, each family is its kinds plus its rest, and each kind with children is its children plus its rest. S3: the facets partition the
+books (one kind of work, era and author each; a book's series and tradition hold it, and every book a series or tradition holds says
+so; the `rf-` works and only they are "feed"). S4: the books are the catalog's in its order; the columns are every piece family, every
+piece kind with a rule and every rest the layer holds; the walker sha is `kindswalk.js`'s in both heads. S5: the walk done again from
+the kinds layer's head alone (its programs, `chiefly` orders and tree, no Weaver), as the page's worker will, gives every cell of three
+fixed books (1342, 2701, os-biology).
+
+**The books for the worker.** `MainActivity.java` (`shouldInterceptRequest`, line 110) and `desktop/main.js` (line 63) now also serve
+`https://appassets.androidplatform.net/works/<key>.(units|txt).gzt` from the assets, as bytes (`application/octet-stream`, ACAO `*`), so a
+worker can fetch a book (a worker cannot fetch `file://`). The app needs a new APK build for it.
