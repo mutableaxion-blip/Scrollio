@@ -60,7 +60,7 @@ app.whenReady().then(() => {
   // the voices' page asks for the Android app's own address: answered from the same tts folder
   session.defaultSession.protocol.handle("https", req => {
     const u = new URL(req.url);
-    if (u.host === DESK.APP_HOST && (/^\/tts\/[A-Za-z0-9_./-]{1,160}$/.test(u.pathname) || /^\/works\/[a-z0-9-]{1,40}\.(units|txt)\.gzt$/.test(u.pathname)) && !u.pathname.includes("..")) return serve(u.pathname.slice(1));   // Readfeed 228: + /works/<key>.(units|txt).gzt for the sorts worker
+    if (u.host === DESK.APP_HOST && /^\/tts\/[A-Za-z0-9_./-]{1,160}$/.test(u.pathname) && !u.pathname.includes("..")) return serve(u.pathname.slice(1));
     return net.fetch(req, { bypassCustomProtocolHandlers: true });
   });
   makeWindow();

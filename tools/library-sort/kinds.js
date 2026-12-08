@@ -44,26 +44,13 @@
    without the Weaver), the reason a kind has no rule, and the guide (tools/library-sort/kinds.json): what each family and kind is in a
    sentence, the ways a piece of it may be taken, and the taught order of a word kind's members.
 
-   Readfeed 228 (the sorts as the main menu): the walk itself (parseUnits, tester, the claim) lives in kindswalk.js, which the later stages
-   and the page's sorts worker load too, and the layer's head carries that file's sha as `walker`. Nothing else in the layer changes.
-   The same walk now also writes the CHIEF stage, library-chief.units.gzt beside the kinds layer: for every book, how many pieces stand chiefly
-   under every piece node (the 17 piece families, every kind with a rule, every rest that holds any), so the sorts home can count any set of
-   books at once, list exactly a drop's number, and jump to its g-th place. Its head carries the book facets (kind of work, era, author,
-   series, tradition), resolved once from bookmeta.json (written by bookmeta.js from the page itself), each book's facet values, and the
-   library's node × act table. Summed over the books, every column is the kinds layer's own chief (or rest, or family n), exactly.
-
    Usage:  node kinds.js <index.html | decoded Weaver page> <works dir> <kinds.json> <out: library-kinds.units.gzt> [workers]
    The Weaver is read from Readfeed's #weaver-src blob (or from a decoded page); the works are the library (library-catalog, library-words,
-   <key>.txt.gzt, <key>.units.gzt). [workers] threads walk the books, four unless told: over the 1,309 books, about a minute and a half on four
-   (KINDS_LIMIT=12 in the environment walks only the first twelve, for a trial). The sample places depend on the share of books each worker
-   walks, so the layer is the same file only at the same number of workers.
-   CHIEF stage: written to <the out's folder>/library-chief.units.gzt, or to KINDS_CHIEF=<file>; KINDS_CHIEF=off leaves it out. The book
-   facets come from KINDS_META=<file>, else tools/library-sort/bookmeta.json; without it the stage is left out, and says so. */
+   <key>.txt.gzt, <key>.units.gzt). [workers] threads walk the books, four unless told: over the 1,198 books, about a minute and a half on three
+   (KINDS_LIMIT=12 in the environment walks only the first twelve, for a trial). */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const KW = require('./kindswalk.js');                      // Readfeed 228: the one walker (parseUnits, tester, the claim), shared with the later stages and the page's sorts worker
-const WALKER = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'kindswalk.js'))).digest('hex').slice(0, 8);   // Readfeed 228: its sha, in every head it builds
 
 const RESERVOIR = 120, PER_BOOK = 3, SAMPLES = 40, GEM_MIN = 2, TEXT_MAX = 300;
 const WORDS = { s: [4, 30], c: [4, 30], p: [2, 12] };
@@ -105,7 +92,10 @@ function tree(T, RU) {                                     // the kinds of the f
           rule: RU.RULES[code] || '', wide: !!(o && o.wide), prog: o ? o.prog : null, why: RU.WHY[code] || '' }); }); }); });
   return { kinds, fams, systems };
 }
-const tester = KW.tester;                                  // Readfeed 228: WeaverSortsRules.tester, without its own trimming, from kindswalk.js
+function tester(prog) {                                    // WeaverSortsRules.tester, without its own trimming (the piece comes trimmed)
+  const G = prog.map(g => g.map(t => t[0] === '@' ? [tester(t[1]), !!t[2], 1] : [new RegExp(t[0], t[1]), !!t[2], 0]));
+  return s => { for (let i = 0; i < G.length; i++) { let ok = true; for (let j = 0; j < G[i].length && ok; j++) { const t = G[i][j]; if ((t[2] ? t[0](s) : t[0].test(s)) === t[1]) ok = false; } if (ok) return true; } return false; };
+}
 function rand(seed) { let s = (seed >>> 0) || 7; return () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; }
 function hash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; }
 function hash32(t) {                                       // FNV-1a and a final mix: thirty-two bits that scatter like chance, so two texts fall together as seldom as chance allows
@@ -147,77 +137,24 @@ function chiefOrder(TR, guide) {                           // a family's order o
   });
   return { order, fell, odd };
 }
-const parseUnits = KW.parseUnits;                          // Readfeed 228: Readfeed's unParse (with SP, the paragraph), from kindswalk.js
+function parseUnits(raw) {                                 // Readfeed's unParse: one book's sort, into flat arrays
+  const nl = raw.indexOf('\n'); if (nl < 0) return null;
+  const lines = raw.slice(nl + 1).split('\n'), n = lines.length;
+  const S0 = new Int32Array(n), SL = new Int32Array(n), SA = new Int16Array(n), SC = new Int8Array(n), SF = new Uint8Array(n), C = [], P = [];
+  let pos = 0;
+  for (let i = 0; i < n; i++) {
+    const ln = lines[i], b1 = ln.indexOf('|'), b2 = ln.indexOf('|', b1 + 1), f = ln.slice(0, b1).split(',');
+    pos += parseInt(f[0], 36); S0[i] = pos; SL[i] = parseInt(f[1], 36); SA[i] = parseInt(f[2], 36) - 1; SC[i] = +f[3]; SF[i] = f[4].charCodeAt(0);
+    const cs = ln.slice(b1 + 1, b2); if (cs) cs.split(';').forEach(x => { const g = x.split('.'); C.push(i, pos + parseInt(g[0], 36), parseInt(g[1], 36), g[2].charCodeAt(0), parseInt(g[3], 36) - 1, +g[4]); });
+    const ps = ln.slice(b2 + 1); if (ps) ps.split(';').forEach(x => { const g = x.split('.'); P.push(i, pos + parseInt(g[0], 36), parseInt(g[1], 36), g[2].charCodeAt(0)); });
+  }
+  return { n, S0, SL, SA, SC, SF, C: Int32Array.from(C), P: Int32Array.from(P) };
+}
 function countWords(t) { let n = 0, inw = false; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); const w = c > 32 && c !== 160; if (w && !inw) n++; inw = w; } return n; }
-
-/* ---------- Readfeed 228: the CHIEF stage, library-chief.units.gzt ---------- */
-/* line 1: the head (JSON); then one line a book, in the catalog's order: key \t sparse, where sparse is "d:n,d:n,…", d the base-36 distance of
-   the column from the last column written (the first from -1, so d is never 0) and n the count in base 36; a book that holds nothing has an
-   empty sparse. The head carries the columns (nodes), the books (keys), the book facets and each book's values of them (meta), and the
-   library's node × act table (acts). Every column summed over the books is the kinds layer's chief of that kind (its rest for a ~rest, the
-   family's n for a family), and the stage checks it before it writes. */
-const CHIEF = {
-  ERAS: [['bce', 'before 1 CE', -99999, 0], ['early', '1–1499', 1, 1499], ['1500', '1500–1799', 1500, 1799], ['1800', '1800–49', 1800, 1849],
-    ['1850', '1850–99', 1850, 1899], ['1900', '1900–49', 1900, 1949], ['1950', '1950–99', 1950, 1999], ['2000', '2000 on', 2000, 99999], ['none', 'no year']],
-  FEED: 'feed', OTHER: 'other', NO_AUTHOR: 'no author',
-  FMT: 'line 1 this head; then one line a book, in the order of keys: key \t sparse, "d:n,d:n,…" with d the base-36 distance of the column (in nodes) from the last column written (the first from -1) and n the count in base 36, an empty sparse for a book that holds nothing. A column counts the pieces that stand chiefly under its node: a family every piece of it, a kind the pieces it is the chief kind of (its family\u2019s chiefly order, then the first child), a ~rest the chief pieces of its kind no child takes. Summed over the books a column is the kinds layer\u2019s chief (rest; a family\u2019s n). facets: work (the shelf kind, else the genre, else other; the feed\u2019s own works are feed), era [id, label, from, to], authors (the last is no author), series and trads [id, label, keys]; meta: one row a book, [work, era, author, series or -1, tradition (the smallest that holds it) or -1, year or null], indices into facets. acts: node \u2192 act \u2192 pieces, over the library (- the unsorted)'
-};
-function chiefMeta(keys, file) {                           // the book facets, resolved once from the page's own particulars (bookmeta.js)
-  const M = JSON.parse(fs.readFileSync(file, 'utf8')), B = M.books || {};
-  const workOf = k => /^rf-/.test(k) ? CHIEF.FEED : ((B[k] || {}).kind || (B[k] || {}).genre || CHIEF.OTHER);
-  const nWork = {}; keys.forEach(k => { const w = workOf(k); nWork[w] = (nWork[w] || 0) + 1; });
-  const work = (M.genres || []).filter(g => nWork[g]);    // the page's genre order first, then the other shelf kinds by size, then feed and other
-  Object.keys(nWork).filter(w => work.indexOf(w) < 0 && w !== CHIEF.FEED && w !== CHIEF.OTHER).sort((a, b) => nWork[b] - nWork[a] || a.localeCompare(b)).forEach(w => work.push(w));
-  work.push(CHIEF.FEED, CHIEF.OTHER);
-  const yearOf = k => { const y = String((B[k] || {}).year || '').trim(); return /^-?\d+$/.test(y) ? +y : null; };
-  const eraOf = y => { if (y === null) return CHIEF.ERAS.length - 1; for (let i = 0; i < CHIEF.ERAS.length - 1; i++) if (y >= CHIEF.ERAS[i][2] && y <= CHIEF.ERAS[i][3]) return i; return CHIEF.ERAS.length - 1; };
-  const authors = Array.from(new Set(keys.map(k => String((B[k] || {}).author || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en')).concat([CHIEF.NO_AUTHOR]);
-  const aIx = {}; authors.forEach((a, i) => { aIx[a] = i; });
-  const has = new Set(keys), series = (M.series || []).map(s => [s[0], s[1], s[2].filter(k => has.has(k))]), trads = (M.trads || []).map(s => [s[0], s[1], s[2].filter(k => has.has(k))]);
-  const meta = keys.map(k => { const y = yearOf(k), a = String((B[k] || {}).author || '').trim();
-    let si = -1, ti = -1; series.forEach((s, i) => { if (si < 0 && s[2].indexOf(k) >= 0) si = i; });
-    trads.forEach((s, i) => { if (s[2].indexOf(k) >= 0 && (ti < 0 || s[2].length < trads[ti][2].length)) ti = i; });
-    return [work.indexOf(workOf(k)), eraOf(y), a ? aIx[a] : authors.length - 1, si, ti, y]; });
-  const missing = keys.filter(k => !B[k]);
-  return { facets: { work, era: CHIEF.ERAS, authors, series, trads }, meta, missing, made: M.made || '' };
-}
-function chiefStage(o) {
-  const dest = process.env.KINDS_CHIEF === 'off' ? '' : (process.env.KINDS_CHIEF || path.join(path.dirname(o.out), 'library-chief.units.gzt'));
-  if (!dest) { console.log('CHIEF: left out (KINDS_CHIEF=off)'); return; }
-  const metaFile = process.env.KINDS_META || path.join(__dirname, 'bookmeta.json');
-  if (!fs.existsSync(metaFile)) { console.error('CHIEF: left out: no book particulars at ' + metaFile + ' (node tools/library-sort/bookmeta.js writes them from the page)'); return; }
-  const nA = o.cat.acts.length, A1 = nA + 1, nC = o.colsAll.length, sum = new Float64Array(nC), acts = new Float64Array(nC * A1), byKey = new Map();
-  o.results.forEach(r => { r.rows.forEach(e => { const v = new Int32Array(e[1]); byKey.set(e[0], v); for (let c = 0; c < nC; c++) sum[c] += v[c]; });
-    const a = new Int32Array(r.acts.buffer || r.acts); for (let i = 0; i < a.length; i++) acts[i] += a[i]; });
-  const keep = []; o.colsAll.forEach((c, i) => { if (!/~rest$/.test(c) || sum[i] > 0) keep.push(i); });   // a rest that holds nothing anywhere is no column
-  const nodes = keep.map(i => o.colsAll[i]);
-  /* the check: every column against the kinds layer's own figures, before anything is written */
-  const bad = [];
-  keep.forEach(i => { const c = o.colsAll[i]; let want;
-    if (/~rest$/.test(c)) { const base = c.replace(/~rest$/, ''); want = o.merged[base] ? (o.merged[base].chief - ((o.TR.kinds.filter(k => k.up === base)).reduce((s, k) => s + ((o.merged[k.code] && o.merged[k.code].chief) || 0), 0))) : null; }
-    else if (o.famCount[c]) want = o.famCount[c].n; else want = o.merged[c] ? o.merged[c].chief : 0;
-    if (want !== null && want !== sum[i]) bad.push(c + ' ' + sum[i] + ' against ' + want); });
-  console.log(bad.length ? 'CHIEF: the columns do not add up to the layer: ' + bad.slice(0, 8).join(' · ') : 'CHIEF: every one of the ' + nodes.length + ' columns, summed over the books, is the layer\u2019s own chief, rest or family total, exactly');
-  const F = chiefMeta(o.keys, metaFile);
-  if (F.missing.length) console.log('CHIEF: ' + F.missing.length + ' books have no particulars in ' + metaFile + ' (' + F.missing.slice(0, 6).join(' ') + '): they stand under other, no year, no author');
-  const actsOut = {};
-  keep.forEach((i, j) => { const m = {}; let any = false; for (let a = 0; a < A1; a++) { const v = acts[i * A1 + a]; if (v) { m[a === nA ? '-' : o.cat.acts[a]] = v; any = true; } } if (any) actsOut[nodes[j]] = m; });
-  const lines = []; let cells = 0;
-  o.keys.forEach(k => { const v = byKey.get(k), parts = []; let last = -1;
-    if (v) keep.forEach((i, j) => { if (v[i]) { parts.push((j - last).toString(36) + ':' + v[i].toString(36)); last = j; cells++; } });
-    lines.push(k + '\t' + parts.join(',')); });
-  const head = { v: 1, round: 228, weaver: o.W.version, rules: o.W.RU.VERSION, walker: WALKER, made: new Date().toISOString().slice(0, 10), books: o.keys.length, units: o.units,
-    fmt: CHIEF.FMT, keys: o.keys, nodes, facets: F.facets, meta: F.meta, acts: actsOut, metaMade: F.made };
-  const text = JSON.stringify(head) + '\n' + lines.join('\n') + '\n', gz = zlib.gzipSync(Buffer.from(text, 'utf8'), { level: 9 });
-  fs.writeFileSync(dest, gz);
-  const fam = nodes.filter(c => o.TR.fams.some(f => f.code === c)).length, rest = nodes.filter(c => /~rest$/.test(c)).length;
-  console.log('CHIEF: written ' + dest + ': ' + gz.length + ' bytes (' + text.length + ' plain) · ' + nodes.length + ' columns (' + fam + ' families, ' + (nodes.length - fam - rest) + ' kinds, ' + rest + ' rests) · ' +
-    cells + ' cells · ' + F.facets.work.length + ' kinds of work, ' + (F.facets.authors.length - 1) + ' authors, ' + F.facets.series.length + ' series, ' + F.facets.trads.length + ' traditions · ' + ((Date.now() - o.t0) / 1000).toFixed(0) + ' s');
-}
 
 /* ---------- the workers: each walks its share of the books ---------- */
 if (!isMainThread) {
-  const { weaver, works, keys, nActs, own, chief, cols } = workerData;
+  const { weaver, works, keys, nActs, own, chief } = workerData;
   const W = loadWeaver(weaver), TRW = tree(W.T, W.RU), K = TRW.kinds.filter(k => k.unit !== 'w' && k.prog);
   K.forEach((k, i) => { k.ix = i; k.test = tester(k.prog); });
   const wide = { s: [], c: [], p: [] }, ownOf = { s: {}, c: {}, p: {} }, lists = { s: {}, c: {}, p: {} };   // unit → what (form, ck, pt) → the kinds to try: the family's own, and every wide kind of the system
@@ -228,14 +165,7 @@ if (!isMainThread) {
   TRW.fams.forEach(f => { if (f.unit !== 'w') famOf[f.unit][f.what] = f.code; });
   const order = {};                                      // family → its order of first claim, as the places of the kinds this worker can test
   Object.keys(chief).forEach(fam => { order[fam] = chief[fam].filter(e => ixOf[e.code] !== undefined)
-    .map(e => [ixOf[e.code], e.kids.map(c => ixOf[c]).filter(x => x !== undefined), e.kids.length > 0]); });   // Readfeed 228: + whether the kind has children at all (its rest)
-  /* Readfeed 228, the CHIEF stage: each piece counted once under its family, once under its chief kind, and once under that kind's child or
-     its rest, book by book (row) and, over the library, by the piece's act (acts: column × act, the unsorted at nActs) */
-  const colOf = {}; cols.forEach((c, i) => { colOf[c] = i; });
-  const colKind = K.map(k => colOf[k.code] !== undefined ? colOf[k.code] : -1), colRest = K.map(k => colOf[k.code + '~rest'] !== undefined ? colOf[k.code + '~rest'] : -1);
-  const colFam = {}, colFamRest = {}; TRW.fams.forEach(f => { if (colOf[f.code] !== undefined) colFam[f.code] = colOf[f.code]; if (colOf[f.code + '~rest'] !== undefined) colFamRest[f.code] = colOf[f.code + '~rest']; });
-  const A1 = nActs + 1, row = new Int32Array(cols.length), actsT = new Int32Array(cols.length * A1), rows = [], out2 = new Int32Array(2);
-  const rec = (c, act) => { if (c < 0) return; row[c]++; actsT[c * A1 + (act < 0 || act >= nActs ? nActs : act)]++; };
+    .map(e => [ixOf[e.code], e.kids.map(c => ixOf[c]).filter(x => x !== undefined)]); });
   const tally = K.map(() => ({ n: 0, books: 0, chief: 0, own: 0, acts: new Int32Array(nActs + 1), gems: new Int32Array(5), forms: {}, res: [], cand: 0, dis: u32() }));
   const bookRes = K.map(() => ({ n: 0, keep: [] }));   // this book's own candidates, three at most, chosen at random
   let rnd = rand(1), ownSet = new Set(own), totals = { s: 0, c: 0, p: 0, fam: { s: {}, c: {}, p: {} } }, inBook = new Uint8Array(K.length);
@@ -247,14 +177,13 @@ if (!isMainThread) {
     const b = bookRes[ix]; b.n++; const item = [key, i, j, act, text.length > TEXT_MAX ? text.slice(0, TEXT_MAX - 1) + '…' : text];
     if (b.keep.length < PER_BOOK) b.keep.push(item); else { const r = Math.floor(rnd() * b.n); if (r < PER_BOOK) b.keep[r] = item; }
   }
-  function claim(fam, got, act) {                         // the piece is given to one kind of its own family, and to one child of that kind (kindswalk.js chiefOf)
-    if (fam && colFam[fam] !== undefined) rec(colFam[fam], act);   // Readfeed 228: the family's own column holds every piece of it
-    if (KW.chiefOf(order[fam], mark, out2)) { const ix = out2[0], kid = out2[1];
-      tally[ix].chief++; rec(colKind[ix], act);
-      if (kid >= 0) { tally[kid].chief++; rec(colKind[kid], act); } else if (kid === KW.REST) rec(colRest[ix], act);
+  function claim(fam, got) {                              // the piece is given to one kind of its own family, and to one child of that kind
+    const ord = order[fam];
+    if (ord) for (let i = 0; i < ord.length; i++) { const ix = ord[i][0]; if (!mark[ix]) continue;
+      tally[ix].chief++; const kids = ord[i][1];
+      for (let j = 0; j < kids.length; j++) if (mark[kids[j]]) { tally[kids[j]].chief++; break; }
       for (let k = 0; k < got; k++) mark[hits[k]] = 0; return; }
     loose[fam || '-'] = (loose[fam || '-'] || 0) + 1;     // no kind of its own family took it: that family's drops would not add up to it
-    if (fam && colFamRest[fam] !== undefined) rec(colFamRest[fam], act);
     for (let k = 0; k < got; k++) mark[hits[k]] = 0;
   }
   function flush() {                                      // the book's candidates go into the kind's reservoir with a random priority; the reservoir keeps the highest
@@ -268,37 +197,35 @@ if (!isMainThread) {
     let U = null, T = '';
     try { U = parseUnits(gunzip(path.join(works, key + '.units.gzt'))); T = gunzip(path.join(works, key + '.txt.gzt')); } catch (err) { U = null; }
     if (!U || !T) { done++; continue; }
-    rnd = rand(hash(key)); read.push(key); row.fill(0);
+    rnd = rand(hash(key)); read.push(key);
     const famS = totals.fam.s, famC = totals.fam.c, famP = totals.fam.p;   // the family's own total, counted on the sorter's own letter, piece by piece
     totals.s += U.n;
     for (let i = 0; i < U.n; i++) { const what = String.fromCharCode(U.SF[i]), fam = famOf.s[what]; famS[what] = (famS[what] || 0) + 1;
-      const L = listFor('s', what); if (!L.length) { claim(fam, 0, U.SA[i]); continue; }
+      const L = listFor('s', what); if (!L.length) { claim(fam, 0); continue; }
       const text = T.slice(U.S0[i], U.S0[i] + U.SL[i]).replace(/\s+/g, ' ').trim(), h = hash32(text); let got = 0;
       for (let k = 0; k < L.length; k++) if (L[k].test(text)) { const ix = L[k].ix; mark[ix] = 1; hits[got++] = ix; take(ix, key, i, -1, U.SA[i], U.SC[i], what, text, h); }
-      claim(fam, got, U.SA[i]); }
+      claim(fam, got); }
     const C = U.C; let ci = -1, cs = -1;
     totals.c += C.length / 6;
     for (let j = 0; j < C.length; j += 6) { const i = C[j], what = String.fromCharCode(C[j + 3]), fam = famOf.c[what], L = listFor('c', what); if (i !== cs) { cs = i; ci = 0; } else ci++;
-      famC[what] = (famC[what] || 0) + 1; if (!L.length) { claim(fam, 0, C[j + 4]); continue; }
+      famC[what] = (famC[what] || 0) + 1; if (!L.length) { claim(fam, 0); continue; }
       const text = T.slice(C[j + 1], C[j + 1] + C[j + 2]).replace(/\s+/g, ' ').trim(), h = hash32(text); let got = 0;
       for (let k = 0; k < L.length; k++) if (L[k].test(text)) { const ix = L[k].ix; mark[ix] = 1; hits[got++] = ix; take(ix, key, i, ci, C[j + 4], C[j + 5], what, text, h); }
-      claim(fam, got, C[j + 4]); }
+      claim(fam, got); }
     const P = U.P; let pi = -1, ps = -1;
     totals.p += P.length / 4;
     for (let j = 0; j < P.length; j += 4) { const i = P[j], what = String.fromCharCode(P[j + 3]), fam = famOf.p[what], L = listFor('p', what); if (i !== ps) { ps = i; pi = 0; } else pi++;
-      famP[what] = (famP[what] || 0) + 1; if (!L.length) { claim(fam, 0, U.SA[i]); continue; }
+      famP[what] = (famP[what] || 0) + 1; if (!L.length) { claim(fam, 0); continue; }
       const text = T.slice(P[j + 1], P[j + 1] + P[j + 2]).replace(/\s+/g, ' ').trim(), h = hash32(text); let got = 0;
       for (let k = 0; k < L.length; k++) if (L[k].test(text)) { const ix = L[k].ix; mark[ix] = 1; hits[got++] = ix; take(ix, key, i, pi, U.SA[i], U.SC[i], what, text, h); }
-      claim(fam, got, U.SA[i]); }   // a phrase has no act of its own and takes its sentence's
-    rows.push([key, row.slice()]);                         // Readfeed 228: this book's chief, column by column
+      claim(fam, got); }
     flush(); done++; if (done % 25 === 0) parentPort.postMessage({ progress: done });
   }
   const out = [], hand = [];                              // the hashes travel as their own buffers, so the main thread takes them without a copy
   for (let ix = 0; ix < K.length; ix++) { const t = tally[ix], dis = u32out(t.dis); t.dis = null;
     out.push({ code: K[ix].code, n: t.n, books: t.books, chief: t.chief, own: t.own, acts: Array.from(t.acts), gems: Array.from(t.gems), forms: t.forms, res: t.res, cand: t.cand, dis });
     hand.push(dis.buffer); }
-  rows.forEach(r => hand.push(r[1].buffer)); hand.push(actsT.buffer);
-  parentPort.postMessage({ done: true, totals, loose, read, tally: out, rows, acts: actsT }, hand);
+  parentPort.postMessage({ done: true, totals, loose, read, tally: out }, hand);
 } else
 
 /* ---------- the main thread: the words, the workers, the file ---------- */
@@ -350,20 +277,10 @@ if (!isMainThread) {
   const wRows = Object.keys(famRows).reduce((a, f) => a + famRows[f].rows, 0);   // the rows the word families hold: one spelling under one tag, the held rows left out
   console.log('words read: ' + rows.length + ' rows · ' + nWords + ' words · ' + wUses + ' uses · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 
-  /* Readfeed 228, the CHIEF stage's columns, in the order the sorts home walks them: for each piece family (sentences, clauses, phrases),
-     the family, then each of its level-2 kinds with a rule, followed by its children with a rule and its rest, then the family's own rest
-     (the pieces no kind takes: none, while every family adds up). A rest that holds nothing in the whole library is dropped after the walk. */
-  const kidsAll = {}; TR.kinds.forEach(k => { if (k.up) (kidsAll[k.up] = kidsAll[k.up] || []).push(k); });
-  const colsAll = [];
-  ['s', 'c', 'p'].forEach(u => TR.fams.filter(f => f.unit === u).forEach(f => { colsAll.push(f.code);
-    TR.kinds.filter(k => k.fam === f.code && k.level === 2 && k.prog).forEach(k => { colsAll.push(k.code);
-      const kids = kidsAll[k.code] || []; kids.filter(c => c.prog).forEach(c => colsAll.push(c.code)); if (kids.length) colsAll.push(k.code + '~rest'); });
-    colsAll.push(f.code + '~rest'); }));
-
   /* the pieces: the workers walk the books */
   const shares = Array.from({ length: workers }, () => []); keys.forEach((k, i) => shares[i % workers].push(k));
   const results = await Promise.all(shares.map((share, w) => new Promise((ok, bad) => {
-    const wk = new Worker(__filename, { workerData: { weaver, works, keys: share, nActs: cat.acts.length, own, chief: CH.order, cols: colsAll } }); let last = 0;
+    const wk = new Worker(__filename, { workerData: { weaver, works, keys: share, nActs: cat.acts.length, own, chief: CH.order } }); let last = 0;
     wk.on('message', m => { if (m.progress) { if (w === 0 && m.progress - last >= 50) { last = m.progress; console.log('  worker 0 at book ' + m.progress + ' of ' + share.length + ' · ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } } else if (m.done) ok(m); });
     wk.on('error', bad); wk.on('exit', c => { if (c) bad(new Error('worker ' + w + ' stopped with ' + c)); });
   })));
@@ -427,7 +344,7 @@ if (!isMainThread) {
     Object.keys(Object.assign({}, e[1], mine)).sort().forEach(a => { const d = (mine[a] || 0) - (e[1][a] || 0);
       if (d) { apart++; console.log('  the walk and the catalog differ on ' + e[2] + ' ' + a + ': ' + (d > 0 ? '+' : '') + d); } }); });
   if (!apart) console.log('the catalog agrees: every sentence form and every phrase type, over the ' + read.length + ' books read');
-  const head = { v: 1, round: 225, weaver: W.version, rules: W.RU.VERSION, walker: WALKER /* Readfeed 228: the walk's own sha (kindswalk.js) */, made: new Date().toISOString().slice(0, 10), units: totals, books: keys.length, acts: cat.acts, actNames: W.actNames,
+  const head = { v: 1, round: 225, weaver: W.version, rules: W.RU.VERSION, made: new Date().toISOString().slice(0, 10), units: totals, books: keys.length, acts: cat.acts, actNames: W.actNames,
     fmt: 'one line per kind: code \\t JSON {n, books, acts {act: n}, forms {form|ck|pt: n}, gems [n0..n4: how sure the sorter was of the act, never of the cut or the kind], samples [[key, sentence, piece (-1 a sentence), act, text], …], chief, rest, distinct, own}; a word kind: {n rows (one spelling under one tag; a wide kind counts a spelling once), uses, books (the most books any one of its words stands in, not a count of books), acts, words [[word, tag, count], …], chief, chiefUses, rest, restUses}. chief: the pieces this kind is the chief kind of, by its family’s chiefly order (the first kind of the list a piece passes takes it, then that kind’s first child it passes), so a family’s level-2 kinds’ chief add up to the family’s n, exactly; for a word kind chief is in rows and chiefUses in uses. rest (restUses): the chief pieces (uses) no child takes, absent when nought. distinct: different texts, not places, a floor. own: pieces from the feed’s own works. Each family in systems carries its own total, n for pieces, rows and uses for words, and chiefly, the order it was counted by. units: s, c and p are pieces, w is the different spellings over every row of the words layer, wRows the rows the word families hold and wUses their uses — a spelling under two tags is two rows, and a row never offered on its own is in neither wRows nor wUses, so w and wRows are not the same count. round: the Readfeed round; weaver: the Weaver whose rules were read; rules: their own version',
     sample: { reservoir: RESERVOIR, perBook: PER_BOOK, n: SAMPLES, gem: GEM_MIN, words: WORDS },
     note: guide.note || '',
@@ -438,5 +355,4 @@ if (!isMainThread) {
   fs.writeFileSync(out, gz);
   const ruled = TR.kinds.filter(k => k.prog).length, empty = TR.kinds.filter(k => k.prog && k.unit !== 'w' && (!merged[k.code] || !merged[k.code].n)).map(k => k.code);
   console.log('written ' + out + ': ' + gz.length + ' bytes (' + text.length + ' plain) · ' + TR.kinds.length + ' kinds, ' + ruled + ' with a rule' + (empty.length ? ' · no piece passes: ' + empty.join(' ') : '') + ' · ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
-  chiefStage({ W, TR, cat, keys, results, colsAll, merged, famCount, units: { s: totals.s, c: totals.c, p: totals.p }, out, t0 });
 })().catch(err => { console.error(err); process.exit(1); });

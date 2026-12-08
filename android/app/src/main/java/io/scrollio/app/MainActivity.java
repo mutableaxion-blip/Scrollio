@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 if (!"https".equals(u.getScheme()) || !ASSET_HOST.equals(u.getHost())) return null;   // everything else goes its usual way
                 String p = u.getPath();
-                if (p == null || p.contains("..") || !(p.matches("/tts/[A-Za-z0-9_./-]{1,160}") || p.matches("/works/[a-z0-9-]{1,40}\\.(units|txt)\\.gzt"))) return missing();   // Readfeed 228: + a book's sort and text, for the sorts worker (fetched as bytes; the worker gunzips)
+                if (p == null || p.contains("..") || !p.matches("/tts/[A-Za-z0-9_./-]{1,160}")) return missing();
                 try {
                     InputStream in = getAssets().open(p.substring(1));
                     String mime = mimeOf(p);
@@ -203,42 +203,6 @@ public class MainActivity extends Activity {
                 else if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(old, -1));
                 else v.vibrate(old, -1);
             } catch (Throwable ex) { /* no such feeling on this phone; nothing is ever thrown into the page */ }
-        }
-        /** round 226 (Jordan: "Make the hidden rail buttons thicker. Please. Or if you can do something else, that would be great, because on the Samsung Tab 11,
-         *  it's not, they won't open consistently."): the page's edge tabs (the bar's, the levers', the rails') hang at the left and right edges, where Android's
-         *  back gesture starts, so a touch on a tab could go to the system instead of the page. json: [[x, y, w, h], ...], each tab's place in the page's CSS px;
-         *  each becomes a rectangle in the WebView's own pixels (CSS px times the screen's density: the page is at initial-scale=1, user-scalable=no) that the
-         *  back gesture leaves to the page (Android 10+; the system honours at most 200 dp of these per edge, from the bottom up, and never the very bottom, so
-         *  the page sends at most 190 CSS px per edge, the rails' first). "[]" clears them; a list with no good rectangle in it, or not a list, changes nothing.
-         *  Bad input is ignored; nothing is ever thrown into the page. */
-        @JavascriptInterface
-        public void gestureExclude(String json) {
-            try {
-                if (json == null || json.length() > 20000 || Build.VERSION.SDK_INT < 29) return;
-                final float k = getResources().getDisplayMetrics().density;
-                if (!(k > 0) || Float.isInfinite(k)) return;
-                org.json.JSONArray a = new org.json.JSONArray(json);
-                final List<android.graphics.Rect> out = new ArrayList<>();
-                for (int i = 0; i < a.length() && out.size() < 32; i++) {
-                    org.json.JSONArray q = a.optJSONArray(i); if (q == null || q.length() < 4) continue;
-                    double x = q.optDouble(0), y = q.optDouble(1), w = q.optDouble(2), h = q.optDouble(3);
-                    if (!(Math.abs(x) < 1e6 && Math.abs(y) < 1e6 && w > 0 && w < 1e6 && h > 0 && h < 1e6)) continue;   // NaN, a missing number, or nonsense: skipped
-                    out.add(new android.graphics.Rect((int) Math.floor(x * k), (int) Math.floor(y * k), (int) Math.ceil((x + w) * k), (int) Math.ceil((y + h) * k)));
-                }
-                if (out.isEmpty() && a.length() > 0) return;   // rows, but not one a rectangle: the last exclusion stays
-                runOnUiThread(() -> {
-                    try {
-                        final int W = web.getWidth(), H = web.getHeight(); final List<android.graphics.Rect> in = new ArrayList<>();
-                        for (android.graphics.Rect r : out) if (W > 0 && H > 0 && r.intersect(0, 0, W, H)) in.add(r);   // kept to the WebView
-                        new Api29().exclude(web, in);
-                    } catch (Throwable ex) { /* the system would not take them: the tabs still work by touch */ }
-                });
-            } catch (Throwable ex) { /* not a list of rectangles: nothing changes */ }
-        }
-        /** round 226: the one call that exists only on Android 10+ (API 29), in a class of its own, so that on Android 7-9 class Library never names a method
-         *  the system lacks; gestureExclude() only reaches it at SDK_INT >= 29. */
-        private final class Api29 {
-            void exclude(View v, List<android.graphics.Rect> r) { v.setSystemGestureExclusionRects(r); }
         }
         /** round 121: how the screen turns ("turn", "phone", "upright"); null or "" only asks. */
         @JavascriptInterface
