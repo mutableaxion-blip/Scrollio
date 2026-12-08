@@ -117016,7 +117016,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
          noRule: function (why) { return 'No rule: ' + (why || 'none is written down yet') + '. None found in the library.'; },
          noneIn: 'None in the library: ', noShare: 'No share here: ',
          noShareWhy: function (u, wide) { return u === 'w' ? ' uses \u2014 the uses they hold are ' + B.T.restAre(u, wide) + '.' : ' \u2014 the pieces they hold are ' + B.T.restAre(u, wide) + '.'; },
-         noneMore: function (n) { return 'And ' + n + ' more, each with its own reason: hold this line to read them.'; },
+         noneMore: function (n) { return n === 1 ? 'And one more, with its own reason: hold this line to read it.' : 'And ' + n + ' more, each with its own reason: hold this line to read them.'; },
          noneHead: 'No rule yet', noneTrail: function (t) { return 'Kinds of ' + t + ' that no drop stands for'; },
          more: function (n) { return ' and ' + n + ' more'; },
          units: { w: 'Words', p: 'Phrases', c: 'Clauses', s: 'Sentences' },
