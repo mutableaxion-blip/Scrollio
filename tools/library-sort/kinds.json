@@ -1,5 +1,6 @@
 {
  "v": 1,
+ "chiefly": "chiefly: in each family, the order that settles which kind takes a piece that passes several — the first kind of the list the piece passes wins it, so a family's drops count every piece once and add up to the family. The order is written here and never worked out from the counts, so a round's numbers cannot reshuffle the picture.",
  "note": "Readfeed 190 · the families' guide (Jordan, 2026-12-02: a round of work for word, phrase, clause and sentence, of all kinds and subkinds, capturing the multiple interpretations and meanings of every semantic unit). For every family and every kind of the Weaver's four systems (WeaverSortsTrees): `say`, what the kind is in one plain sentence; `read`, the ways a unit of the kind may be taken, the readings that stand side by side; and for a word kind with an order of its own, `order`: its members as they are taught (persons, nearness, the week, the year), the way the Numbers count. kinds.js folds this into the head of library-kinds.units.gzt beside the counts, the acts and the places the library gives each kind.",
  "families": {
   "W.N": {
@@ -8,6 +9,16 @@
     "one or the kind: ‘the dog barked’ names one dog, ‘the dog is loyal’ names them all",
     "the thing, or what stands behind it: ‘the crown’ for the king, ‘the pen’ for writing",
     "a noun can do a verb’s work in disguise: a walk, a look, a cut"
+   ],
+   "chiefly": [
+    "W.N.4",
+    "W.N.6",
+    "W.N.2",
+    "W.N.3",
+    "W.N.5",
+    "W.N.7",
+    "W.N.1",
+    "W.N.8"
    ]
   },
   "W.V": {
@@ -16,6 +27,13 @@
     "an action (run), a happening (fall), a state (seem), or a link (be)",
     "the time it tells (goes, went) and the mood (go!, would go)",
     "a helping verb says little of its own and shapes the main verb: have gone, may go"
+   ],
+   "chiefly": [
+    "W.V.4",
+    "W.V.5",
+    "W.V.3",
+    "W.V.2",
+    "W.V.1"
    ]
   },
   "W.J": {
@@ -24,6 +42,14 @@
     "a quality in the thing (a red door) or a judgement of it (a fine door)",
     "set before the noun (the old man) or after a verb (the man is old)",
     "an adjective used as a noun names the whole kind: the poor, the brave"
+   ],
+   "chiefly": [
+    "W.J.6",
+    "W.J.2",
+    "W.J.3",
+    "W.J.5",
+    "W.J.4",
+    "W.J.1"
    ]
   },
   "W.R": {
@@ -32,6 +58,18 @@
     "manner (softly), time (then), place (here), degree (very), frequency (often)",
     "a comment on the whole sentence (happily, he came) or on one word (he came happily)",
     "a link between sentences: so, yet, however, besides"
+   ],
+   "chiefly": [
+    "W.R.8",
+    "W.R.6",
+    "W.R.9",
+    "W.R.3",
+    "W.R.4",
+    "W.R.7",
+    "W.R.5",
+    "W.R.2",
+    "W.R.1",
+    "W.R.10"
    ]
   },
   "W.P": {
@@ -40,6 +78,15 @@
     "who is meant depends on who speaks, who listens and what was said before",
     "‘it’ may name a thing, a state of affairs, the weather, or nothing at all (it rains)",
     "‘you’ and ‘one’ may mean anyone"
+   ],
+   "chiefly": [
+    "W.P.4",
+    "W.P.3",
+    "W.P.5",
+    "W.P.2",
+    "W.P.6",
+    "W.P.1",
+    "W.P.7"
    ]
   },
   "W.D": {
@@ -48,6 +95,13 @@
     "known or new: the (the one you know) against a (one of many)",
     "pointing near or far, in place or in time: this day, that year",
     "counting without a number: all, some, no, every"
+   ],
+   "chiefly": [
+    "W.D.4",
+    "W.D.2",
+    "W.D.1",
+    "W.D.3",
+    "W.D.5"
    ]
   },
   "W.I": {
@@ -56,6 +110,14 @@
     "place (in the house), time (in the morning), manner (in haste), state (in love): one word, many fields",
     "a relation of things (the roof of the house) or a relation of ideas (a man of honour)",
     "many prepositions also lead clauses (since, before, until) and so lean to the subordinators"
+   ],
+   "chiefly": [
+    "W.I.3",
+    "W.I.5",
+    "W.I.2",
+    "W.I.4",
+    "W.I.1",
+    "W.I.6"
    ]
   },
   "W.C": {
@@ -64,6 +126,14 @@
     "adding (and), turning (but), choosing (or), reasoning (for, so)",
     "‘and’ may add, or order in time (he rose and left), or hold a cause (do that and you die)",
     "paired joiners hold two places: both … and, either … or"
+   ],
+   "chiefly": [
+    "W.C.1",
+    "W.C.2",
+    "W.C.5",
+    "W.C.3",
+    "W.C.4",
+    "W.C.6"
    ]
   },
   "W.U": {
@@ -72,6 +142,13 @@
     "feeling cried out (alas, hurrah), or a stance taken (yes, no)",
     "a call to someone (hello, hark), or a word to the heavens (amen)",
     "the same word in a sentence is another part of speech: ‘well’ as an adverb, ‘hail’ as a verb"
+   ],
+   "chiefly": [
+    "W.U.4",
+    "W.U.1",
+    "W.U.3",
+    "W.U.2",
+    "W.U.5"
    ]
   },
   "W.M": {
@@ -80,6 +157,13 @@
     "how many (three) against which in order (third)",
     "a round number for a vague many: a hundred times, a thousand thanks",
     "a number as a name: the Seven, the Forty-niners"
+   ],
+   "chiefly": [
+    "W.M.3",
+    "W.M.2",
+    "W.M.1",
+    "W.M.4",
+    "W.M.5"
    ]
   },
   "PH.N": {
@@ -88,6 +172,15 @@
     "the head noun names it; the rest tells which one, whose, how many, of what sort",
     "a noun phrase does a sentence’s work as subject, object, or complement",
     "a long noun phrase can carry a whole clause inside it (the man who came)"
+   ],
+   "chiefly": [
+    "PH.N.6",
+    "PH.N.7",
+    "PH.N.4",
+    "PH.N.3",
+    "PH.N.1",
+    "PH.N.2",
+    "PH.N.5"
    ]
   },
   "PH.V": {
@@ -96,6 +189,15 @@
     "have, be, do and the modals shape the verb: has gone, is going, did go, may go",
     "time (past, present), aspect (finished, going on), voice (doing, done-to)",
     "a particle changes the sense: find, find out; give, give up"
+   ],
+   "chiefly": [
+    "PH.V.6",
+    "PH.V.5",
+    "PH.V.1",
+    "PH.V.4",
+    "PH.V.3",
+    "PH.V.2",
+    "PH.V.7"
    ]
   },
   "PH.I": {
@@ -104,6 +206,19 @@
     "the same phrase may tell place or time or manner: ‘in the end’ is time, ‘in the house’ place",
     "it leans on a noun (the house on the hill) or on a verb (he lived on the hill)",
     "the thing it leads to may itself be a phrase or a clause (after what he said)"
+   ],
+   "chiefly": [
+    "PH.I.10",
+    "PH.I.8",
+    "PH.I.9",
+    "PH.I.7",
+    "PH.I.3",
+    "PH.I.6",
+    "PH.I.2",
+    "PH.I.5",
+    "PH.I.1",
+    "PH.I.4",
+    "PH.I.11"
    ]
   },
   "PH.J": {
@@ -112,6 +227,13 @@
     "how much of the quality: very cold, rather cold, as cold as ice",
     "the quality’s object comes in a tail: full of hope, ready to go",
     "two qualities paired (good and true) read as one"
+   ],
+   "chiefly": [
+    "PH.J.4",
+    "PH.J.3",
+    "PH.J.2",
+    "PH.J.1",
+    "PH.J.5"
    ]
   },
   "PH.R": {
@@ -120,6 +242,14 @@
     "manner, time, place or degree, graded: very softly, long ago, far away",
     "an adverb phrase may frame the whole sentence (at last he came) or one word (he came at last)",
     "the negative adverb phrase turns the sentence: no longer, not at all"
+   ],
+   "chiefly": [
+    "PH.R.4",
+    "PH.R.2",
+    "PH.R.5",
+    "PH.R.3",
+    "PH.R.1",
+    "PH.R.6"
    ]
   },
   "CL.M": {
@@ -128,6 +258,12 @@
     "a statement, a question, a command or an exclamation, by its shape and its stop",
     "the main clause carries the sentence’s act; the others lean on it",
     "a main clause joined to another by and, but or or is a coordinate clause"
+   ],
+   "chiefly": [
+    "CL.M.4",
+    "CL.M.2",
+    "CL.M.3",
+    "CL.M.1"
    ]
   },
   "CL.C": {
@@ -136,6 +272,14 @@
     "‘and’ adds or follows in time; ‘but’ turns; ‘or’ offers; ‘so’ draws a result; ‘for’ gives a reason",
     "equal in rank, not always in weight: the second clause may carry the point",
     "a coordinate clause may share its subject with the first (he came and sat)"
+   ],
+   "chiefly": [
+    "CL.C.5",
+    "CL.C.3",
+    "CL.C.4",
+    "CL.C.2",
+    "CL.C.1",
+    "CL.C.6"
    ]
   },
   "CL.S": {
@@ -144,6 +288,18 @@
     "the joining word names the bond: because, if, when, though, so that",
     "one word may hold two bonds: ‘since’ is time or cause, ‘as’ is time, cause or comparison, ‘while’ is time or concession",
     "a content clause (that …) stands where a noun would: I know that he came"
+   ],
+   "chiefly": [
+    "CL.S.5",
+    "CL.S.9",
+    "CL.S.8",
+    "CL.S.7",
+    "CL.S.4",
+    "CL.S.1",
+    "CL.S.6",
+    "CL.S.2",
+    "CL.S.3",
+    "CL.S.10"
    ]
   },
   "CL.R": {
@@ -152,6 +308,18 @@
     "defining (the man who came, and no other) or adding (my father, who came late)",
     "the relative word stands in the clause as subject (who came), object (whom I saw), or owner (whose hat)",
     "‘that’ and ‘which’ and nothing at all may do the same work: the book that I read, the book which I read, the book I read"
+   ],
+   "chiefly": [
+    "CL.R.5",
+    "CL.R.6",
+    "CL.R.8",
+    "CL.R.4",
+    "CL.R.9",
+    "CL.R.7",
+    "CL.R.3",
+    "CL.R.1",
+    "CL.R.2",
+    "CL.R.10"
    ]
   },
   "CL.Q": {
@@ -160,6 +328,12 @@
     "the speech itself, and the tag (said she) that stands before, after or inside it",
     "the tag’s verb colours the speech: whispered, cried, insisted",
     "thought is written like speech: she thought, ‘so this is the end’"
+   ],
+   "chiefly": [
+    "CL.Q.2",
+    "CL.Q.4",
+    "CL.Q.1",
+    "CL.Q.3"
    ]
   },
   "SF.d": {
@@ -168,6 +342,20 @@
     "an assertion the speaker stands by, or a report of what another said",
     "a plain statement may do another act underneath: ‘the door is open’ may be a hint to close it",
     "its length and its joints tell its pace: a short statement strikes, a long one unfolds"
+   ],
+   "chiefly": [
+    "SF.d.8",
+    "SF.d.11",
+    "SF.d.5",
+    "SF.d.7",
+    "SF.d.10",
+    "SF.d.6",
+    "SF.d.9",
+    "SF.d.2",
+    "SF.d.4",
+    "SF.d.3",
+    "SF.d.1",
+    "SF.d.12"
    ]
   },
   "SF.q": {
@@ -176,6 +364,19 @@
     "a real ask, wanting an answer; or rhetorical, the answer known (who could doubt it?)",
     "a request in a question’s clothes: ‘would you open the window?’",
     "an echo or a tag, asking the hearer to agree: ‘is it not?’"
+   ],
+   "chiefly": [
+    "SF.q.3",
+    "SF.q.8",
+    "SF.q.4",
+    "SF.q.1",
+    "SF.q.5",
+    "SF.q.6",
+    "SF.q.9",
+    "SF.q.2",
+    "SF.q.10",
+    "SF.q.7",
+    "SF.q.11"
    ]
   },
   "SF.i": {
@@ -184,6 +385,16 @@
     "an order, a request, an invitation, advice, a wish, or a prayer: the shape is one, the act is read from who speaks to whom",
     "softened by please or pray, or sharpened by a name called",
     "‘let us’ turns the command on the speaker too"
+   ],
+   "chiefly": [
+    "SF.i.6",
+    "SF.i.2",
+    "SF.i.4",
+    "SF.i.5",
+    "SF.i.3",
+    "SF.i.7",
+    "SF.i.1",
+    "SF.i.8"
    ]
   },
   "SF.e": {
@@ -192,6 +403,13 @@
     "a feeling let out (oh! alas!), a judgement in wonder (what a day!), or a statement cried for force",
     "a wish or a curse: God bless you! Woe to them!",
     "a command cried is a command still: Stop!"
+   ],
+   "chiefly": [
+    "SF.e.3",
+    "SF.e.1",
+    "SF.e.4",
+    "SF.e.2",
+    "SF.e.5"
    ]
   },
   "SF.f": {
@@ -200,6 +418,18 @@
     "a piece of the book’s frame (CHAPTER I, a speaker’s name) rather than of its speech",
     "an answer that leans on the question for its sense: Yes. Never.",
     "a line of verse is cut by the line, not by the sentence"
+   ],
+   "chiefly": [
+    "SF.f.3",
+    "SF.f.4",
+    "SF.f.5",
+    "SF.f.6",
+    "SF.f.1",
+    "SF.f.8",
+    "SF.f.9",
+    "SF.f.2",
+    "SF.f.7",
+    "SF.f.10"
    ]
   },
   "SF.h": {
@@ -208,6 +438,13 @@
     "the frame of the book rather than its speech: where a part begins",
     "its number and its name tell where the reader stands",
     "a heading read aloud is a title, not a sentence"
+   ],
+   "chiefly": [
+    "SF.h.2",
+    "SF.h.1",
+    "SF.h.3",
+    "SF.h.4",
+    "SF.h.5"
    ]
   },
   "CL.T": {
@@ -215,6 +452,10 @@
    "read": [
     "who spoke and how (said he, cried she), or the telling carrying on",
     "it belongs to the sentence around the speech, not to the speech itself"
+   ],
+   "chiefly": [
+    "CL.T.1",
+    "CL.T.2"
    ]
   },
   "W.X": {
@@ -223,6 +464,13 @@
     "carried into the book from another tongue, or left standing by the printer",
     "a piece of a word (pre-, anti-) that the sorter met on its own",
     "these stand outside the ten parts of speech, so they are gathered here"
+   ],
+   "chiefly": [
+    "W.X.2",
+    "W.X.3",
+    "W.X.4",
+    "W.X.1",
+    "W.X.5"
    ]
   }
  },

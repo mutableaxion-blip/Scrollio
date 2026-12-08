@@ -1,19 +1,30 @@
 #!/usr/bin/env node
-/* tools/library-sort/kinds.js — round 220 (Readfeed 190; Jordan, 2026-12-02: "a round of work for word, phrase, sentence, clause of all kinds
+/* tools/library-sort/kinds.js — round 225 (Readfeed 190; Jordan, 2026-12-02: "a round of work for word, phrase, sentence, clause of all kinds
    and subkinds for their families … capture multiple interpretations and meanings of every semantic unit, use the corpus"): the kinds layer.
 
    Every kind of the Weaver's four systems (WeaverSortsTrees: 28 families, 374 kinds and subkinds, round 224) is read over the whole library with the
    Weaver's own rules (WeaverSortsRules, the same programs the Weaver's rows send to Readfeed), so the books say of each kind:
      n          how many pieces of the kind the library holds (sentences, clauses or phrases of the kind's family; of every family for a wide
                 kind, one whose rule begins "all: "), and for a word kind how many words and how many uses;
+     chief      how many of them this kind is the chief kind of. A piece passes as many kinds as its rules allow, so the n of a family's kinds
+                add up to far more than the family holds, and a drop sized by n claims more inside a parent than the parent holds. The family's
+                order of first claim is the guide's own frozen list (kinds.json, "chiefly"); the piece goes to the first kind of that list it
+                passed, and then to the first of that kind's children it passed. The chief of a family's kinds add up to the family's n, exactly;
+     rest       for a kind with children, how many of its chief pieces no child takes: they stand under the kind and nowhere below it;
+     distinct   how many different texts stand there, not how many places — a count of copies is not a count of lines;
+     own        how many of its pieces come from the feed's own works (rf-wordnet the dictionary, rf-lines), which are data, not books;
      books      how many books hold one;
      acts       the speech acts its pieces do, counted: the kind's interpretations, as the sorter read them (the unsorted stand under "-");
      forms      which family's pieces pass a wide kind (statements, questions …; main, subordinate …);
-     gems       how sure the sorter was of those pieces, 0 to 4;
-     samples    forty places, chosen at random across the books (three at most from any one book, the sorter's gem 2 or more, 4–30 words,
-                the feed's own works and the distributors' notices left out), spread over the acts, each with its words, so a kind's card can
-                show the kind in the books at once; the place (book, sentence, piece) opens the book there;
-     words      for a word kind, its most used words, by their tag.
+     gems       how sure the sorter was of the ACT of those pieces, 0 to 4. The gem is confidence in the speech act and in nothing else:
+                sort_units.py's classify() returns the act with its confidence, and a heading returns no act and 0 by construction, not by doubt;
+     samples    forty places, chosen at random across the books (three at most from any one book, the sorter's gem 2 or more of the act, 4–30
+                words, the feed's own works and the distributors' notices left out), spread over the acts, each with its words, so a kind's card
+                can show the kind in the books at once; the place (book, sentence, piece) opens the book there;
+     words      for a word kind, its most used words, by their tag, with chief and chiefUses: the rows and the uses it is the chief kind of.
+                A row is one spelling under one tag; it stands under one family and under one kind of it, so the rows divide exactly.
+   Each family carries its own total in the head: n for a family of pieces, rows and uses for a family of words, counted in the same walk and,
+   for the sentences and the phrases, read back against library-catalog's own tallies over the same books.
    The head of the file carries the tree (systems, families, kinds), each kind's rule, its program (so Readfeed can read any piece's kinds
    without the Weaver), the reason a kind has no rule, and the guide (tools/library-sort/kinds.json): what each family and kind is in a
    sentence, the ways a piece of it may be taken, and the taught order of a word kind's members.
@@ -71,6 +82,45 @@ function tester(prog) {                                    // WeaverSortsRules.t
 }
 function rand(seed) { let s = (seed >>> 0) || 7; return () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; }
 function hash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; }
+function hash32(t) {                                       // FNV-1a and a final mix: thirty-two bits that scatter like chance, so two texts fall together as seldom as chance allows
+  let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); return (h ^ (h >>> 16)) >>> 0;
+}
+/* how many different texts a kind holds: the text's hash goes into an open table of its own, one to a kind. The piece's text is hashed once and
+   offered to every kind it passed. A kind of m different texts falls short by about m²/2^33 — a hundred in a million, 2,900 in five million. */
+function u32() { return { k: new Uint32Array(16), n: 0 }; }
+function u32add(S, h) {
+  if (h === 0) h = 0x9e3779b9;                             // nought marks an empty place in the table, so the one text that hashes to it stands elsewhere
+  const m = S.k.length - 1; let i = h & m;
+  for (;;) { const v = S.k[i]; if (v === h) return; if (v === 0) break; i = (i + 1) & m; }
+  S.k[i] = h; S.n++;
+  if (S.n * 5 > S.k.length * 3) { const old = S.k; S.k = new Uint32Array(old.length * 2); S.n = 0;   // the table doubles at three places in five
+    for (let j = 0; j < old.length; j++) if (old[j]) u32add(S, old[j]); }
+}
+function u32out(S) { const a = new Uint32Array(S.n); let j = 0; for (let i = 0; i < S.k.length; i++) if (S.k[i]) a[j++] = S.k[i]; return a.sort(); }
+function unite(parts) {                                    // the workers' sorted hashes, walked together: how many different texts in all
+  const p = (parts || []).filter(a => a && a.length), at = new Array(p.length).fill(0);
+  let n = 0, last = -1;
+  for (;;) { let m = -1, v = 0;
+    for (let i = 0; i < p.length; i++) if (at[i] < p[i].length && (m < 0 || p[i][at[i]] < v)) { m = i; v = p[i][at[i]]; }
+    if (m < 0) return n; at[m]++; if (v !== last) { n++; last = v; } }
+}
+function chiefOrder(TR, guide) {                           // a family's order of first claim: the piece goes to the first kind of the list it passed, and then to that kind's first child it passed
+  const byCode = {}; TR.kinds.forEach(k => { byCode[k.code] = k; });
+  const order = {}, fell = [], odd = [];
+  TR.fams.forEach(f => {
+    const own = f.kinds.map(c => byCode[c]).filter(k => k.level === 2).map(k => k.code), said = (guide.families[f.code] || {}).chiefly;
+    let list = [];
+    if (!Array.isArray(said) || !said.length) { list = own.slice(); fell.push(f.code); }
+    else {
+      said.forEach(c => { const code = String(c).indexOf('.') < 0 ? f.code + '.' + c : String(c);
+        if (own.indexOf(code) < 0) odd.push('of ' + f.code + ' names ' + code + ', which is not a kind of it'); else if (list.indexOf(code) < 0) list.push(code); });
+      own.forEach(c => { if (list.indexOf(c) < 0) { list.push(c); odd.push('of ' + f.code + ' leaves out ' + c + ', so it claims last'); } });
+    }
+    order[f.code] = list.map(c => ({ code: c, kids: f.kinds.filter(x => byCode[x].up === c) }));   // the children in the Weaver's own order
+  });
+  return { order, fell, odd };
+}
 function parseUnits(raw) {                                 // Readfeed's unParse: one book's sort, into flat arrays
   const nl = raw.indexOf('\n'); if (nl < 0) return null;
   const lines = raw.slice(nl + 1).split('\n'), n = lines.length;
@@ -88,20 +138,37 @@ function countWords(t) { let n = 0, inw = false; for (let i = 0; i < t.length; i
 
 /* ---------- the workers: each walks its share of the books ---------- */
 if (!isMainThread) {
-  const { weaver, works, keys, nActs, own } = workerData;
-  const W = loadWeaver(weaver), K = tree(W.T, W.RU).kinds.filter(k => k.unit !== 'w' && k.prog);
+  const { weaver, works, keys, nActs, own, chief } = workerData;
+  const W = loadWeaver(weaver), TRW = tree(W.T, W.RU), K = TRW.kinds.filter(k => k.unit !== 'w' && k.prog);
   K.forEach((k, i) => { k.ix = i; k.test = tester(k.prog); });
   const wide = { s: [], c: [], p: [] }, ownOf = { s: {}, c: {}, p: {} }, lists = { s: {}, c: {}, p: {} };   // unit → what (form, ck, pt) → the kinds to try: the family's own, and every wide kind of the system
   K.forEach(k => { if (k.wide) wide[k.unit].push(k); else (ownOf[k.unit][k.what] = ownOf[k.unit][k.what] || []).push(k); });
   const listFor = (unit, what) => lists[unit][what] || (lists[unit][what] = (ownOf[unit][what] || []).concat(wide[unit]));
-  const tally = K.map(() => ({ n: 0, books: 0, acts: new Int32Array(nActs + 1), gems: new Int32Array(5), forms: {}, res: [], cand: 0 }));
+  const ixOf = {}; K.forEach(k => { ixOf[k.code] = k.ix; });
+  const famOf = { s: {}, c: {}, p: {} };                 // the sorter's letter → the family that holds it, through the Weaver's own rows (its phrase P is PH.I, not PH.P)
+  TRW.fams.forEach(f => { if (f.unit !== 'w') famOf[f.unit][f.what] = f.code; });
+  const order = {};                                      // family → its order of first claim, as the places of the kinds this worker can test
+  Object.keys(chief).forEach(fam => { order[fam] = chief[fam].filter(e => ixOf[e.code] !== undefined)
+    .map(e => [ixOf[e.code], e.kids.map(c => ixOf[c]).filter(x => x !== undefined)]); });
+  const tally = K.map(() => ({ n: 0, books: 0, chief: 0, own: 0, acts: new Int32Array(nActs + 1), gems: new Int32Array(5), forms: {}, res: [], cand: 0, dis: u32() }));
   const bookRes = K.map(() => ({ n: 0, keep: [] }));   // this book's own candidates, three at most, chosen at random
-  let rnd = rand(1), ownSet = new Set(own), totals = { s: 0, c: 0, p: 0 }, inBook = new Uint8Array(K.length);
-  function take(ix, key, i, j, act, conf, what, text) {
-    const t = tally[ix]; t.n++; t.acts[act < 0 ? nActs : act]++; t.gems[conf < 0 ? 0 : conf > 4 ? 4 : conf]++; t.forms[what] = (t.forms[what] || 0) + 1; inBook[ix] = 1;
-    if (ownSet.has(key) || conf < GEM_MIN) return; const lim = WORDS[K[ix].unit], nw = countWords(text); if (nw < lim[0] || nw > lim[1] || SKIP.test(text)) return;
+  let rnd = rand(1), ownSet = new Set(own), totals = { s: 0, c: 0, p: 0, fam: { s: {}, c: {}, p: {} } }, inBook = new Uint8Array(K.length);
+  const mark = new Uint8Array(K.length), hits = new Int32Array(K.length), loose = {}, read = [];
+  function take(ix, key, i, j, act, conf, what, text, h) {
+    const t = tally[ix]; t.n++; t.acts[act < 0 ? nActs : act]++; t.gems[conf < 0 ? 0 : conf > 4 ? 4 : conf]++; t.forms[what] = (t.forms[what] || 0) + 1; inBook[ix] = 1; u32add(t.dis, h);
+    if (ownSet.has(key)) { t.own++; return; }
+    if (conf < GEM_MIN) return; const lim = WORDS[K[ix].unit], nw = countWords(text); if (nw < lim[0] || nw > lim[1] || SKIP.test(text)) return;
     const b = bookRes[ix]; b.n++; const item = [key, i, j, act, text.length > TEXT_MAX ? text.slice(0, TEXT_MAX - 1) + '…' : text];
     if (b.keep.length < PER_BOOK) b.keep.push(item); else { const r = Math.floor(rnd() * b.n); if (r < PER_BOOK) b.keep[r] = item; }
+  }
+  function claim(fam, got) {                              // the piece is given to one kind of its own family, and to one child of that kind
+    const ord = order[fam];
+    if (ord) for (let i = 0; i < ord.length; i++) { const ix = ord[i][0]; if (!mark[ix]) continue;
+      tally[ix].chief++; const kids = ord[i][1];
+      for (let j = 0; j < kids.length; j++) if (mark[kids[j]]) { tally[kids[j]].chief++; break; }
+      for (let k = 0; k < got; k++) mark[hits[k]] = 0; return; }
+    loose[fam || '-'] = (loose[fam || '-'] || 0) + 1;     // no kind of its own family took it: that family's drops would not add up to it
+    for (let k = 0; k < got; k++) mark[hits[k]] = 0;
   }
   function flush() {                                      // the book's candidates go into the kind's reservoir with a random priority; the reservoir keeps the highest
     for (let ix = 0; ix < K.length; ix++) { const b = bookRes[ix], t = tally[ix]; if (inBook[ix]) { t.books++; inBook[ix] = 0; }
@@ -114,24 +181,35 @@ if (!isMainThread) {
     let U = null, T = '';
     try { U = parseUnits(gunzip(path.join(works, key + '.units.gzt'))); T = gunzip(path.join(works, key + '.txt.gzt')); } catch (err) { U = null; }
     if (!U || !T) { done++; continue; }
-    rnd = rand(hash(key));
+    rnd = rand(hash(key)); read.push(key);
+    const famS = totals.fam.s, famC = totals.fam.c, famP = totals.fam.p;   // the family's own total, counted on the sorter's own letter, piece by piece
     totals.s += U.n;
-    for (let i = 0; i < U.n; i++) { const what = String.fromCharCode(U.SF[i]), L = listFor('s', what); if (!L.length) continue;
-      const text = T.slice(U.S0[i], U.S0[i] + U.SL[i]).replace(/\s+/g, ' ').trim();
-      for (let k = 0; k < L.length; k++) if (L[k].test(text)) take(L[k].ix, key, i, -1, U.SA[i], U.SC[i], what, text); }
+    for (let i = 0; i < U.n; i++) { const what = String.fromCharCode(U.SF[i]), fam = famOf.s[what]; famS[what] = (famS[what] || 0) + 1;
+      const L = listFor('s', what); if (!L.length) { claim(fam, 0); continue; }
+      const text = T.slice(U.S0[i], U.S0[i] + U.SL[i]).replace(/\s+/g, ' ').trim(), h = hash32(text); let got = 0;
+      for (let k = 0; k < L.length; k++) if (L[k].test(text)) { const ix = L[k].ix; mark[ix] = 1; hits[got++] = ix; take(ix, key, i, -1, U.SA[i], U.SC[i], what, text, h); }
+      claim(fam, got); }
     const C = U.C; let ci = -1, cs = -1;
     totals.c += C.length / 6;
-    for (let j = 0; j < C.length; j += 6) { const i = C[j], what = String.fromCharCode(C[j + 3]), L = listFor('c', what); if (i !== cs) { cs = i; ci = 0; } else ci++; if (!L.length) continue;
-      const text = T.slice(C[j + 1], C[j + 1] + C[j + 2]).replace(/\s+/g, ' ').trim();
-      for (let k = 0; k < L.length; k++) if (L[k].test(text)) take(L[k].ix, key, i, ci, C[j + 4], C[j + 5], what, text); }
+    for (let j = 0; j < C.length; j += 6) { const i = C[j], what = String.fromCharCode(C[j + 3]), fam = famOf.c[what], L = listFor('c', what); if (i !== cs) { cs = i; ci = 0; } else ci++;
+      famC[what] = (famC[what] || 0) + 1; if (!L.length) { claim(fam, 0); continue; }
+      const text = T.slice(C[j + 1], C[j + 1] + C[j + 2]).replace(/\s+/g, ' ').trim(), h = hash32(text); let got = 0;
+      for (let k = 0; k < L.length; k++) if (L[k].test(text)) { const ix = L[k].ix; mark[ix] = 1; hits[got++] = ix; take(ix, key, i, ci, C[j + 4], C[j + 5], what, text, h); }
+      claim(fam, got); }
     const P = U.P; let pi = -1, ps = -1;
     totals.p += P.length / 4;
-    for (let j = 0; j < P.length; j += 4) { const i = P[j], what = String.fromCharCode(P[j + 3]), L = listFor('p', what); if (i !== ps) { ps = i; pi = 0; } else pi++; if (!L.length) continue;
-      const text = T.slice(P[j + 1], P[j + 1] + P[j + 2]).replace(/\s+/g, ' ').trim();
-      for (let k = 0; k < L.length; k++) if (L[k].test(text)) take(L[k].ix, key, i, pi, U.SA[i], U.SC[i], what, text); }
+    for (let j = 0; j < P.length; j += 4) { const i = P[j], what = String.fromCharCode(P[j + 3]), fam = famOf.p[what], L = listFor('p', what); if (i !== ps) { ps = i; pi = 0; } else pi++;
+      famP[what] = (famP[what] || 0) + 1; if (!L.length) { claim(fam, 0); continue; }
+      const text = T.slice(P[j + 1], P[j + 1] + P[j + 2]).replace(/\s+/g, ' ').trim(), h = hash32(text); let got = 0;
+      for (let k = 0; k < L.length; k++) if (L[k].test(text)) { const ix = L[k].ix; mark[ix] = 1; hits[got++] = ix; take(ix, key, i, pi, U.SA[i], U.SC[i], what, text, h); }
+      claim(fam, got); }
     flush(); done++; if (done % 25 === 0) parentPort.postMessage({ progress: done });
   }
-  parentPort.postMessage({ done: true, totals, tally: tally.map((t, ix) => ({ code: K[ix].code, n: t.n, books: t.books, acts: Array.from(t.acts), gems: Array.from(t.gems), forms: t.forms, res: t.res, cand: t.cand })) });
+  const out = [], hand = [];                              // the hashes travel as their own buffers, so the main thread takes them without a copy
+  for (let ix = 0; ix < K.length; ix++) { const t = tally[ix], dis = u32out(t.dis); t.dis = null;
+    out.push({ code: K[ix].code, n: t.n, books: t.books, chief: t.chief, own: t.own, acts: Array.from(t.acts), gems: Array.from(t.gems), forms: t.forms, res: t.res, cand: t.cand, dis });
+    hand.push(dis.buffer); }
+  parentPort.postMessage({ done: true, totals, loose, read, tally: out }, hand);
 } else
 
 /* ---------- the main thread: the words, the workers, the file ---------- */
@@ -145,35 +223,64 @@ if (!isMainThread) {
   TR.kinds.forEach(k => { const g = guide.kinds[k.code]; if (!g) console.log('  the guide says nothing of ' + k.code + ' (' + k.label + ')'); });
   Object.keys(guide.kinds).forEach(c => { if (!TR.kinds.some(k => k.code === c)) console.log('  the guide names a kind the Weaver has not: ' + c); });
   Object.keys(guide.families).forEach(c => { if (!TR.fams.some(f => f.code === c)) console.log('  the guide names a family the Weaver has not: ' + c); });
+  const CH = chiefOrder(TR, guide);
+  if (CH.fell.length) console.error('  the guide sets no chiefly order for ' + CH.fell.length + ' of ' + TR.fams.length + ' families (' + CH.fell.join(' ') + '): the Weaver’s own order of the kinds stands in');
+  CH.odd.forEach(s => console.error('  the chiefly order ' + s));
 
   /* the word kinds: the word list, read with the kind's rule (a wide kind reads every tag, a word standing once under its most used tag) */
   const wraw = gunzip(path.join(works, 'library-words.units.gzt')), wl = wraw.indexOf('\n'), rows = wraw.slice(wl + 1).split('\n').filter(Boolean).map(l => l.split('\t'));
-  const wordKinds = {}, seenWord = new Set(); let nWords = 0;
+  const wordKinds = {}, wTest = {}, seenWord = new Set(); let nWords = 0;
   rows.forEach(r => { if (!seenWord.has(r[0])) { seenWord.add(r[0]); nWords++; } });
   TR.kinds.filter(k => k.unit === 'w').forEach(k => {
-    const o = { code: k.code, n: 0, uses: 0, books: 0, acts: {}, words: [] }; wordKinds[k.code] = o; if (!k.prog) return;
-    const test = tester(k.prog), rx = POS[k.what], once = new Set(), top = [];
+    const o = { code: k.code, n: 0, uses: 0, books: 0, acts: {}, words: [], chief: 0, chiefUses: 0 }; wordKinds[k.code] = o; if (!k.prog) return;
+    const test = tester(k.prog), rx = POS[k.what], once = new Set(), top = []; wTest[k.code] = test;
     rows.forEach(r => { if (r[8] === 'x') return; const w = r[0]; if (k.wide) { if (once.has(w)) return; } else if (!rx || !rx.test(r[1])) return;
       if (!test(w)) return; if (k.wide) once.add(w);
       o.n++; o.uses += +r[2] || 0; o.books = Math.max(o.books, +r[3] || 0);
       const a = r[7] || ((+r[6] || 0) >= 2 ? r[5] : ''); if (a) o.acts[a] = (o.acts[a] || 0) + 1;
       top.push([w, r[1], +r[2] || 0]); });
     top.sort((a, b) => b[2] - a[2]); o.words = top.slice(0, 60); });
-  console.log('words read: ' + rows.length + ' rows · ' + nWords + ' words · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+
+  /* the word side's chief: a row is one spelling under one tag, so it stands under one family — and there it goes to the first kind of the
+     family's chiefly order it passes, and to that kind's first child it passes. The rows and the uses divide exactly, with nothing left over. */
+  const famRows = {}, wfamOf = {}, wLoose = {};
+  TR.fams.filter(f => f.unit === 'w').forEach(f => { wfamOf[f.what] = f.code; famRows[f.code] = { rows: 0, uses: 0 }; });
+  const tagKeys = Object.keys(POS); let wUses = 0, wNoFam = 0;
+  rows.forEach(r => { if (r[8] === 'x') return; const w = r[0], u = +r[2] || 0; wUses += u;
+    let fam = ''; for (let i = 0; i < tagKeys.length; i++) if (POS[tagKeys[i]].test(r[1])) { fam = wfamOf[tagKeys[i]] || ''; break; }
+    if (!fam) { wNoFam++; return; }
+    const F = famRows[fam]; F.rows++; F.uses += u;
+    const ord = CH.order[fam]; let took = false;
+    for (let i = 0; i < ord.length && !took; i++) { const t = wTest[ord[i].code]; if (!t || !t(w)) continue; took = true;
+      const o = wordKinds[ord[i].code]; o.chief++; o.chiefUses += u;
+      const kids = ord[i].kids;
+      for (let j = 0; j < kids.length; j++) { const kt = wTest[kids[j]]; if (kt && kt(w)) { const c = wordKinds[kids[j]]; c.chief++; c.chiefUses += u; break; } } }
+    if (!took) wLoose[fam] = (wLoose[fam] || 0) + 1; });
+  if (wNoFam) console.log('  ' + wNoFam + ' word rows carry a tag no family claims');
+  Object.keys(wLoose).forEach(f => console.log('  ' + wLoose[f] + ' rows of ' + f + ' stand under no kind of their own family'));
+  const wRows = Object.keys(famRows).reduce((a, f) => a + famRows[f].rows, 0);   // the rows the word families hold: one spelling under one tag, the held rows left out
+  console.log('words read: ' + rows.length + ' rows · ' + nWords + ' words · ' + wUses + ' uses · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 
   /* the pieces: the workers walk the books */
   const shares = Array.from({ length: workers }, () => []); keys.forEach((k, i) => shares[i % workers].push(k));
   const results = await Promise.all(shares.map((share, w) => new Promise((ok, bad) => {
-    const wk = new Worker(__filename, { workerData: { weaver, works, keys: share, nActs: cat.acts.length, own } }); let last = 0;
+    const wk = new Worker(__filename, { workerData: { weaver, works, keys: share, nActs: cat.acts.length, own, chief: CH.order } }); let last = 0;
     wk.on('message', m => { if (m.progress) { if (w === 0 && m.progress - last >= 50) { last = m.progress; console.log('  worker 0 at book ' + m.progress + ' of ' + share.length + ' · ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } } else if (m.done) ok(m); });
     wk.on('error', bad); wk.on('exit', c => { if (c) bad(new Error('worker ' + w + ' stopped with ' + c)); });
   })));
-  const totals = { s: 0, c: 0, p: 0, w: nWords }, merged = {};
+  const totals = { s: 0, c: 0, p: 0, w: nWords, wRows, wUses }, merged = {}, famN = { s: {}, c: {}, p: {} }, loose = {}, read = [], parts = {};
   results.forEach(r => { totals.s += r.totals.s; totals.c += r.totals.c; totals.p += r.totals.p;
-    r.tally.forEach(t => { let m = merged[t.code]; if (!m) { m = merged[t.code] = { n: 0, books: 0, acts: new Array(t.acts.length).fill(0), gems: [0, 0, 0, 0, 0], forms: {}, res: [], cand: 0 }; }
-      m.n += t.n; m.books += t.books; m.cand += t.cand; t.acts.forEach((v, i) => { m.acts[i] += v; }); t.gems.forEach((v, i) => { m.gems[i] += v; }); Object.keys(t.forms).forEach(f => { m.forms[f] = (m.forms[f] || 0) + t.forms[f]; });
-      m.res = m.res.concat(t.res); }); });
+    ['s', 'c', 'p'].forEach(u => Object.keys(r.totals.fam[u]).forEach(a => { famN[u][a] = (famN[u][a] || 0) + r.totals.fam[u][a]; }));
+    Object.keys(r.loose).forEach(f => { loose[f] = (loose[f] || 0) + r.loose[f]; });
+    r.read.forEach(k => read.push(k));
+    r.tally.forEach(t => { let m = merged[t.code]; if (!m) { m = merged[t.code] = { n: 0, books: 0, chief: 0, own: 0, acts: new Array(t.acts.length).fill(0), gems: [0, 0, 0, 0, 0], forms: {}, res: [], cand: 0 }; }
+      m.n += t.n; m.books += t.books; m.cand += t.cand; m.chief += t.chief; m.own += t.own; t.acts.forEach((v, i) => { m.acts[i] += v; }); t.gems.forEach((v, i) => { m.gems[i] += v; }); Object.keys(t.forms).forEach(f => { m.forms[f] = (m.forms[f] || 0) + t.forms[f]; });
+      m.res = m.res.concat(t.res); (parts[t.code] = parts[t.code] || []).push(t.dis); }); });
+  if (read.length < keys.length) console.log('  ' + (keys.length - read.length) + ' of the ' + keys.length + ' books did not open; the totals are of the ' + read.length + ' that did');
   console.log('pieces read: ' + totals.s + ' sentences · ' + totals.c + ' clauses · ' + totals.p + ' phrases · ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+  const distinct = {}; Object.keys(parts).forEach(c => { distinct[c] = unite(parts[c]); parts[c] = null; });   // the hashes are done with; the main thread lets them go kind by kind
+  results.forEach(r => { r.tally.forEach(t => { t.dis = null; }); });
+  console.log('different texts counted: ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
 
   /* the samples: the reservoir's highest priorities, spread over the acts */
   const actName = i => i >= cat.acts.length || i < 0 ? '-' : cat.acts[i];
@@ -185,18 +292,47 @@ if (!isMainThread) {
     while (out.length < SAMPLES && any) { any = false; for (const a of order) { const it = byAct[a].shift(); if (it) { any = true; out.push([it[0], it[1], it[2], actName(it[3]), it[4]]); if (out.length >= SAMPLES) break; } } }
     return out;
   }
-  const lines = [];
+  const lines = [], kidsOf = {};
+  TR.kinds.forEach(k => { if (k.up) (kidsOf[k.up] = kidsOf[k.up] || []).push(k.code); });
   TR.kinds.forEach(k => {
-    if (k.unit === 'w') { lines.push(k.code + '\t' + JSON.stringify(wordKinds[k.code])); return; }
-    const m = merged[k.code]; if (!m) { lines.push(k.code + '\t' + JSON.stringify({ code: k.code, n: 0, books: 0, acts: {}, forms: {}, gems: [0, 0, 0, 0, 0], samples: [] })); return; }
+    const kids = kidsOf[k.code] || [];
+    if (k.unit === 'w') { const o = wordKinds[k.code];
+      if (kids.length) { const cr = kids.reduce((s, c) => s + wordKinds[c].chief, 0), cu = kids.reduce((s, c) => s + wordKinds[c].chiefUses, 0);
+        if (o.chief > cr) o.rest = o.chief - cr; if (o.chiefUses > cu) o.restUses = o.chiefUses - cu; }   // the rows and the uses the children leave to the kind itself
+      lines.push(k.code + '\t' + JSON.stringify(o)); return; }
+    const m = merged[k.code]; if (!m) { lines.push(k.code + '\t' + JSON.stringify({ code: k.code, n: 0, books: 0, acts: {}, forms: {}, gems: [0, 0, 0, 0, 0], samples: [], chief: 0, distinct: 0, own: 0 })); return; }
     const acts = {}; m.acts.forEach((v, i) => { if (v) acts[actName(i)] = v; });
-    lines.push(k.code + '\t' + JSON.stringify({ code: k.code, n: m.n, books: m.books, acts, forms: m.forms, gems: m.gems, samples: samples(m) }));
+    const o = { code: k.code, n: m.n, books: m.books, acts, forms: m.forms, gems: m.gems, samples: samples(m), chief: m.chief, distinct: distinct[k.code] || 0, own: m.own };
+    if (kids.length) { const cs = kids.reduce((s, c) => s + ((merged[c] && merged[c].chief) || 0), 0); if (m.chief > cs) o.rest = m.chief - cs; }
+    lines.push(k.code + '\t' + JSON.stringify(o));
   });
-  const head = { v: 1, round: 220, weaver: W.version, rules: W.RU.VERSION, made: new Date().toISOString().slice(0, 10), units: totals, books: keys.length, acts: cat.acts, actNames: W.actNames,
-    fmt: 'one line per kind: code \\t JSON {n, books, acts {act: n}, forms {form|ck|pt: n}, gems [n0..n4], samples [[key, sentence, piece (-1 a sentence), act, text], …]}; a word kind: {n words, uses, books, acts, words [[word, tag, count], …]}',
+
+  /* the family's own total, and the two readings of it: the kinds' chief must add up to it, and the catalog's tallies must agree with it */
+  const famCount = {};
+  TR.fams.forEach(f => { famCount[f.code] = f.unit === 'w' ? { rows: famRows[f.code].rows, uses: famRows[f.code].uses } : { n: famN[f.unit][f.what] || 0 }; });
+  ['s', 'c', 'p'].forEach(u => Object.keys(famN[u]).forEach(a => { if (!TR.fams.some(f => f.unit === u && f.what === a))
+    console.log('  the sorter’s ' + u + ' letter ' + a + ' stands under no family of the Weaver: ' + famN[u][a] + ' pieces'); }));
+  const short = [];
+  TR.fams.forEach(f => { const l2 = TR.kinds.filter(k => k.fam === f.code && k.level === 2), C = famCount[f.code];
+    if (f.unit === 'w') { const cr = l2.reduce((s, k) => s + wordKinds[k.code].chief, 0), cu = l2.reduce((s, k) => s + wordKinds[k.code].chiefUses, 0);
+      if (cr !== C.rows || cu !== C.uses) short.push(f.code + ' ' + cr + ' of ' + C.rows + ' rows, ' + cu + ' of ' + C.uses + ' uses');
+    } else { const cs = l2.reduce((s, k) => s + ((merged[k.code] && merged[k.code].chief) || 0), 0);
+      if (cs !== C.n) short.push(f.code + ' ' + cs + ' of ' + C.n); } });
+  console.log(short.length ? 'the drops do not add up: ' + short.join(' · ') : 'the drops add up: in every one of the ' + TR.fams.length + ' families the kinds’ chief is the family’s own total, exactly');
+  Object.keys(loose).forEach(f => console.log('  ' + loose[f] + ' pieces of ' + f + ' stand under no kind of their own family'));
+  const cf = {}, cp = {};                                 // library-catalog's own tallies, over the same books: the sentence forms and the phrase types (it holds no clause letters)
+  read.forEach(key => { const b = cat.books[key] || {};
+    Object.keys(b.f || {}).forEach(a => { cf[a] = (cf[a] || 0) + b.f[a]; }); Object.keys(b.p || {}).forEach(a => { cp[a] = (cp[a] || 0) + b.p[a]; }); });
+  let apart = 0;
+  [['s', cf, 'sentence form'], ['p', cp, 'phrase type']].forEach(e => { const mine = famN[e[0]];
+    Object.keys(Object.assign({}, e[1], mine)).sort().forEach(a => { const d = (mine[a] || 0) - (e[1][a] || 0);
+      if (d) { apart++; console.log('  the walk and the catalog differ on ' + e[2] + ' ' + a + ': ' + (d > 0 ? '+' : '') + d); } }); });
+  if (!apart) console.log('the catalog agrees: every sentence form and every phrase type, over the ' + read.length + ' books read');
+  const head = { v: 1, round: 225, weaver: W.version, rules: W.RU.VERSION, made: new Date().toISOString().slice(0, 10), units: totals, books: keys.length, acts: cat.acts, actNames: W.actNames,
+    fmt: 'one line per kind: code \\t JSON {n, books, acts {act: n}, forms {form|ck|pt: n}, gems [n0..n4: how sure the sorter was of the ACT, never of the cut], samples [[key, sentence, piece (-1 a sentence), act, text], …]}; a word kind: {n words, uses, books, acts, words [[word, tag, count], …]}; and, of the same walk, chief (the pieces this kind is the chief kind of, by the guide’s chiefly order: a family’s kinds’ chief add up to the family’s n, exactly), rest (the chief pieces no child takes), distinct (different texts, not places), own (pieces from the feed’s own works), and for a word kind chief and chiefUses (rows and uses) with rest and restUses; each family in systems carries its own total: n for pieces, rows and uses for words; and units: s, c and p are pieces, w is the different spellings over every row of the words layer, wRows the rows the word families hold and wUses their uses — a spelling under two tags is two rows, and a row never offered on its own is in neither wRows nor wUses, so w and wRows are not the same count',
     sample: { reservoir: RESERVOIR, perBook: PER_BOOK, n: SAMPLES, gem: GEM_MIN, words: WORDS },
     note: guide.note || '',
-    systems: TR.systems.map(S => ({ code: S.code, id: S.id, unit: S.unit, label: S.label, short: S.short, tip: S.tip, families: S.families.map(f => Object.assign({ code: f.code, short: f.short, label: f.label, hint: f.hint, what: f.what, kinds: f.kinds }, guide.families[f.code] || {})) })),
+    systems: TR.systems.map(S => ({ code: S.code, id: S.id, unit: S.unit, label: S.label, short: S.short, tip: S.tip, families: S.families.map(f => Object.assign({ code: f.code, short: f.short, label: f.label, hint: f.hint, what: f.what, kinds: f.kinds }, guide.families[f.code] || {}, famCount[f.code])) })),
     kinds: {}, progs: {} };
   TR.kinds.forEach(k => { const g = guide.kinds[k.code] || {}; head.kinds[k.code] = { label: k.label, level: k.level, up: k.up, fam: k.fam, sys: k.sys, unit: k.unit, what: k.what, rule: k.rule, wide: k.wide, why: k.why, say: g.say || '', read: g.read || [], order: g.order || null }; if (k.prog) head.progs[k.code] = k.prog; });
   const text = JSON.stringify(head) + '\n' + lines.join('\n') + '\n', gz = zlib.gzipSync(Buffer.from(text, 'utf8'), { level: 9 });
