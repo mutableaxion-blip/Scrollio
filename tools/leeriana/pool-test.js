@@ -21,6 +21,9 @@
 //       not its own, or past its own rim
 //   D12 the layer carries chief on every kind and its own total on every family: the fields are asserted, the pool's stand-ins never used
 //   D14 the foot is at most two lines, with a capital after a full stop
+//   D16 every drop below a family has a chief rule, the rule that passes exactly the pieces the drop counts (Readfeed 228): run here over
+//       three fixed books it gives library-chief's cells, the sorts worker's own walk and list of those books give the same cells, and
+//       for the smallest kind of each size the worker's list over every book is as long as the printed number
 // and then the pool's own life: a hold reads, a tap takes, and the two callers honour what they are handed.
 //   node tools/leeriana/pool-test.js
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -42,7 +45,9 @@ const FIXED = {
   WHITE: [255, 255, 255],             /* the brightest anything can be: a halo is judged as if the liquid under it were white */
   BIG_REST: 1e6,                      /* a threshold the suite sets, not a figure it measured: at least one kind screen must leave over a
                                          million pieces to its rest drop, so the rest is proved on a real remainder and not on a rounding */
-  OPEN_MS: 2500, STEP_MS: 700         /* how long to wait after an open and after a pick; the pool paints synchronously, so this is slack */
+  OPEN_MS: 2500, STEP_MS: 700,        /* how long to wait after an open and after a pick; the pool paints synchronously, so this is slack */
+  CHIEF_BOOKS: ['1342', '2701', 'os-biology'],   /* Readfeed 228, SPEC T1.5: the three fixed books D16 walks (a novel, a long novel, a textbook) */
+  LIST_PAGE: 400                      /* the most rows the sorts worker hands over in one list answer (rf-sortwork: limit ≤ 400) */
 };
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.gz': 'application/gzip', '.gzt': 'application/gzip', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp' };
@@ -89,6 +94,14 @@ function layer() {
     const ruled = (kids[p] || []).filter(c => K[c].rule && head.progs[c]);
     return ['@' + p].concat(before.concat(ruled).map(c => '!@' + c)).join(' && '); };
   return { head, rows, K, mz, fam, famOf, unit, kids, own, restOf, drawn, parents, expect, restRule };
+}
+/* Readfeed 228 (D16): library-chief, the kinds layer cut by book — cell(key, node) is how many pieces of that book stand chiefly under the node */
+function chiefTable() {
+  const t = zlib.gunzipSync(fs.readFileSync(path.join(ASSETS, 'works', 'library-chief.units.gzt'))).toString('utf8'), nl = t.indexOf('\n'), head = JSON.parse(t.slice(0, nl)), col = {}, rows = {};
+  head.nodes.forEach((c, i) => { col[c] = i; });
+  t.slice(nl + 1).split('\n').forEach(l => { if (!l) return; const tab = l.indexOf('\t'), v = new Int32Array(head.nodes.length); let at = -1;
+    if (l.slice(tab + 1)) l.slice(tab + 1).split(',').forEach(x => { const c = x.indexOf(':'); at += parseInt(x.slice(0, c), 36); v[at] = parseInt(x.slice(c + 1), 36); }); rows[l.slice(0, tab)] = v; });
+  return { head, col, cell: (key, node) => col[node] === undefined || !rows[key] ? null : rows[key][col[node]] };
 }
 /* the catalog's own tallies, for the one cross-check this suite only reports: f is the sentence form tally, p the phrase type tally */
 function catalog() {
@@ -398,6 +411,63 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
   ok('D5f the rule fetches exactly what the drop counts, over all ' + C.keys.length + ' books, for the smallest rest of each size: ' + sample.map((c, i) => c + ' prints ' + restSeen[c].num + ', fetches ' + N(fetched.got[c])).join(' · '),
     sample.length === 3 && sample.every(c => fetched.got[c] === restSeen[c].m), { fetched: fetched.got, layer: sample.map(c => restSeen[c].m), seconds: Math.round((Date.now() - t5) / 1000) });
   console.log('      NOTE of those pieces, the feed keeps ' + sample.map(c => N(fetched.unsorted[c]) + ' of ' + c + ' under the unsorted chip and ' + N(fetched.copies[c]) + ' as repeats behind one place').join('; ') + '.');
+
+  /* ===== D16 · every drop below a family has a chief rule, and the sorts' lists hold what the drops count (Readfeed 228, SPEC T1.5) ===== */
+  /* a drop counts the pieces that stand chiefly under it, so a pick must fetch by the chief rule, not by the kind's own (SPEC 1.3). Three
+     things are held, on every drop of every family screen and kind screen the walk above read:
+       a  the kinds ask answers its code with a chief rule and the rule's program;
+       b  that program, run here with tools/library-sort/kindswalk.js over the pieces of the drop's own family in three fixed books, passes
+          exactly library-chief's cell for that book and drop — the rule is the count;
+       c  the sorts worker, asked to walk those books (a count with a split, which no table answers) and to list them, finds the same
+          number, hands over a full first page, has a row at the last place and none after it;
+     and, for the smallest kind of each size, d: the worker's list over every book, read to its end, is as long as the number printed on
+     the drop; a word kind's rows are the library's words, and their uses add up to its drop. */
+  const KW = require(path.join(ROOT, 'tools', 'library-sort', 'kindswalk.js')), CT = chiefTable(), t16 = Date.now();
+  const deep = portraitFull.filter(r => r.S.level >= 2), d16 = {};
+  deep.forEach(r => r.S.drops.forEach(d => { d16[d.key] = { key: d.key, unit: r.S.unit, m: d.m, num: d.num, rest: d.rest, kids: d.kids, label: d.label, at: r.S.crumb.join(' › '), exact: r.S.scheme === 'exact' }; }));
+  const all16 = Object.keys(d16).map(k => d16[k]), pieces16 = all16.filter(d => d.unit !== 'w');
+  const asks16 = await pg.evaluate(async ks => { const o = {}; for (const c of ks) { const a = await window.ReadfeedWeaverKinds({ code: c }); o[c] = a && !a.error ? { rule: a.chiefRule || '', prog: a.chiefProg || null, unit: a.unit, what: a.what, wide: !!a.wide } : { error: (a && a.error) || 'no answer' }; } return o; }, all16.map(d => d.key));
+  const noRule = all16.filter(d => { const a = asks16[d.key]; return !a || a.error || !a.rule || !Array.isArray(a.prog) || !a.prog.length; });
+  ok('D16a every drop at levels 2 and 3 has a chief rule, and its program: ' + all16.length + ' drops on ' + deep.length + ' screens (' + pieces16.length + ' of pieces, ' + (all16.length - pieces16.length) + ' of words)', all16.length > 0 && noRule.length === 0,
+    noRule.slice(0, 6).map(d => d.at + ' › ' + d.label + ' (' + d.key + '): ' + JSON.stringify(asks16[d.key]).slice(0, 80)));
+  const ruleBad = [], books16 = {}; let cells16 = 0;
+  FIXED.CHIEF_BOOKS.forEach(key => { const gzt = f => zlib.gunzipSync(fs.readFileSync(path.join(ASSETS, 'works', f))).toString('utf8'), U = KW.parseUnits(gzt(key + '.units.gzt')), T = gzt(key + '.txt.gzt');
+    const P = { s: [], c: [], p: [] };                       /* every piece of the book: its family's letter and its text as the rules read it */
+    for (let i = 0; i < U.n; i++) P.s.push([String.fromCharCode(U.SF[i]), KW.clean(T.slice(U.S0[i], U.S0[i] + U.SL[i]))]);
+    for (let j = 0; j < U.C.length; j += 6) P.c.push([String.fromCharCode(U.C[j + 3]), KW.clean(T.slice(U.C[j + 1], U.C[j + 1] + U.C[j + 2]))]);
+    for (let j = 0; j < U.P.length; j += 4) P.p.push([String.fromCharCode(U.P[j + 3]), KW.clean(T.slice(U.P[j + 1], U.P[j + 1] + U.P[j + 2]))]);
+    books16[key] = { s: P.s.length, c: P.c.length, p: P.p.length };
+    pieces16.forEach(d => { const a = asks16[d.key], want = CT.cell(key, d.key); if (!a || a.error || !a.prog) return;
+      if (want === null) { ruleBad.push(d.key + ' has no column in library-chief'); return; }
+      const test = KW.tester(a.prog); let n = 0; P[a.unit].forEach(x => { if (x[0] === a.what && test(x[1])) n++; });
+      if (want) cells16++; if (n !== want) ruleBad.push(key + ' ' + d.key + ': the rule passes ' + n + ', library-chief holds ' + want); }); });
+  ok('D16b each chief rule, run over the pieces of its own family in ' + FIXED.CHIEF_BOOKS.join(', ') + ', passes exactly library-chief\'s cell: ' + pieces16.length + ' drops × ' + FIXED.CHIEF_BOOKS.length + ' books, ' + N(cells16) + ' of the cells not empty',
+    ruleBad.length === 0 && cells16 > 0, ruleBad.length ? ruleBad.slice(0, 6) : books16);
+  const live16 = await pg.evaluate(async () => { await window.__lexicon.sortsLive(); return window.__lexicon.sortsLiveInfo(); });
+  const worked = await pg.evaluate(async ({ books, nodes, page }) => { const L = window.__lexicon, out = [];
+    for (const key of books) for (const node of nodes) { const o = { key, node };
+      const c = await L.sortsAsk({ type: 'count', node, books: [key], split: { facet: 'len', values: [] } }); o.walked = c.n; o.skipped = (c.skipped || []).length;
+      const a = await L.sortsAsk({ type: 'list', node, books: [key], order: 'book', g: 0, limit: page }); o.n = a.n; o.first = a.items.length; o.gs = a.items.every((it, i) => it.g === i && it.key === key);
+      if (a.n > 0) { const z = await L.sortsAsk({ type: 'list', node, books: [key], order: 'book', g: a.n - 1, limit: page }); o.last = z.items.length === 1 && z.items[0].g === a.n - 1;
+        const e = await L.sortsAsk({ type: 'list', node, books: [key], order: 'book', g: a.n, limit: page }); o.after = e.items.length; } else { o.last = true; o.after = 0; }
+      out.push(o); }
+    return out; }, { books: FIXED.CHIEF_BOOKS, nodes: pieces16.map(d => d.key), page: FIXED.LIST_PAGE });
+  const workBad = worked.filter(o => { const want = CT.cell(o.key, o.node); return o.walked !== want || o.n !== want || o.first !== Math.min(want, FIXED.LIST_PAGE) || !o.gs || !o.last || o.after !== 0 || o.skipped; });
+  ok('D16c the sorts worker (feed "' + live16.feed + '", walker ' + live16.walker + ') walks and lists those three books to library-chief\'s cells: ' + worked.length + ' asks of each kind, the first page full, a row at the last place and none after',
+    worked.length === pieces16.length * FIXED.CHIEF_BOOKS.length && workBad.length === 0 && live16.walker === CT.head.walker, workBad.slice(0, 6).map(o => Object.assign({ cell: CT.cell(o.key, o.node) }, o)));
+  /* the smallest kind of each size: a drop with nothing under it and a name of its own, read off the screens walked */
+  const small16 = ['s', 'c', 'p', 'w'].map(u => all16.filter(d => d.unit === u && !d.kids && !d.rest && d.m > 0).sort((a, b) => a.m - b.m)[0]).filter(Boolean);
+  const whole16 = await pg.evaluate(async ({ ds, page }) => { const L = window.__lexicon, out = {};
+    for (const d of ds) { if (d.unit === 'w') { const r = await L.sortsWordRows(d.key); out[d.key] = { rows: (r.rows || []).length, uses: r.uses, error: r.error || '' }; continue; }
+      let g = 0, n = null, got = 0, inOrder = true, books = 0, skipped = 0; const seen = new Set();
+      for (;;) { const x = await L.sortsAsk({ type: 'list', node: d.key, order: 'book', g, limit: page }); n = x.n; books = (x.perBook || []).length; skipped = (x.skipped || []).length;
+        x.items.forEach((it, i) => { if (it.g !== g + i) inOrder = false; seen.add(it.key + ':' + it.a + ':' + it.l + ':' + it.j); }); got += x.items.length; if (!x.items.length || (g += x.items.length) >= n) break; }
+      out[d.key] = { n, got, distinct: seen.size, inOrder, books, skipped }; }
+    return out; }, { ds: small16, page: FIXED.LIST_PAGE });
+  const wholeBad = small16.filter(d => { const w = whole16[d.key]; return d.unit === 'w' ? (w.uses !== d.m || !(w.rows > 0) || w.error) : (w.n !== d.m || w.got !== d.m || w.distinct !== d.m || !w.inOrder || w.skipped || (d.exact && readNum(d.num, 1) !== d.m)); });
+  ok('D16d for the smallest kind of each size the worker\'s list over every book, read to its end, is as long as the printed number: ' +
+    small16.map(d => d.at + ' › ' + d.label + ' prints ' + d.num + (d.unit === 'w' ? ', its ' + N(whole16[d.key].rows) + ' words hold ' + N(whole16[d.key].uses) + ' uses' : ', lists ' + N(whole16[d.key].got) + ' places in ' + N(whole16[d.key].books) + ' books')).join(' · '),
+    small16.length === 4 && wholeBad.length === 0, { whole: whole16, seconds: Math.round((Date.now() - t16) / 1000) });
 
   /* ===== D6 · every word kind's card against its drop, in uses ===== */
   await pg.evaluate(() => { window.ReadfeedBlobs.open({ box: 'full' }); }); await sleep(FIXED.OPEN_MS);
