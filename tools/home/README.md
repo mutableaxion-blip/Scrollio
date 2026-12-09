@@ -14,12 +14,17 @@ lava pool in which every family of lines is a drop of wax, its size its share of
 `burst-test.js` (Readfeed 201): a drop thrown out of the pool bursts (a flash, three rings, 44 droplets and a jolt of the glass) and the phone gives the epic buzz: a swell that quickens, one 340 ms hit, a crackle that dies away (7 checks). The page keeps every other haptic off (`HAPTICS.ON false`); `HAPTICS.BURST` lets this one through, and `POOL.BURST` holds the look and the pattern.
 
 `sorts-test.js` (Readfeed 228): the sorts as the opening menu, the Menu's Squares layout "Sorts". It opens the app in Chromium at 412×900,
-800×1280 and 1280×800 and checks the switch in its three places (◉ Sorts on the Pool, ≋ Pool in the sorts' head, the Menu sheet, and
+900×412 and 800×1280 and checks the switch in its three places (◉ Sorts on the Pool, ≋ Pool in the sorts' head, the Menu sheet, and
 ⌂ Home in the mini reader's pool with its Undo), the full-screen box, the door pool over the parked home (no white, no pool id twice),
 the pieces list against a walk made outside the page with `tools/library-sort/kindswalk.js` (the whole list, the honest list of one
 book, fifty typed places), the round trip into the reader and back, the back chain, and the fallback to the Pool when the kinds layer
 does not answer. K1 checks the root's kept numbers (`lexicon-feed-sorts.root`): the next launch draws the root from them before the
-layer is read. Run it as `NODE_PATH=/opt/node22/lib/node_modules node tools/home/sorts-test.js`; `--perf` measures the speed budget
+layer is read. The BUG checks hold the fixes from a device-like bug hunt: no scope of rf-blobs or the sorts worker declares a name
+twice (a second `function fill` once emptied every pool) and every box's pool draws its named drops (BUG-a); Back from ⌂ Shelf throws
+nothing and a throwing Back handler is caught by the outermost guard (BUG-b); a kinds layer that answers 4 s late is not a failure,
+since `SORTS.BOOT_MS` (8,000 ms) counts from the later of the ask and DOMContentLoaded and a real error falls back at once (BUG-c).
+T1.2 also checks that the phone's crumb is not cut (its first steps give way to "…"), and T1.6i the list's book order (books A→Z,
+letters before figures, the policies shelf after the books). Run it as `NODE_PATH=/opt/node22/lib/node_modules node tools/home/sorts-test.js`; `--perf` measures the speed budget
 at 4× CPU and writes `perf.json` into `OUT`; `--shots <dir>` saves the screens at device scale 2.
 
 Round 235: while a drop is touched (tap, hold or drag), its name and share show in the header between Feed and the buttons, and fade a few seconds after the touch ends.

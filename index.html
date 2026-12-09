@@ -2988,6 +2988,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sh.hidden = !q0.onShelf; tp.hidden = !q0.onPool; dt.hidden = true;
     if (any && (hd.clientWidth < B.HOME.FOLD_W || S.crumb.clientWidth < B.HOME.CRUMB_MIN || hd.scrollWidth > hd.clientWidth + 1)) { sh.hidden = true; tp.hidden = true; dt.hidden = false; }
     S.folded = !dt.hidden; if (!S.folded) menuShow(false);
+    /* Readfeed 228 fix: the crumb fits a phone's head. Where the whole trail does not, its first steps give way to "…", so the level you
+       stand on is always read whole; the whole trail is the crumb's title */
+    var L = S.level, parts = L && L.crumb && L.crumb.length > 1 ? L.crumb : null;
+    if (parts) { var full = parts.join(' › '); S.crumb.textContent = full; S.crumb.title = full;
+      for (var k = 1; k < parts.length && S.crumb.scrollWidth > S.crumb.clientWidth + 1; k++) S.crumb.textContent = '… › ' + parts.slice(k).join(' › '); }
+    else S.crumb.title = '';
   }
   function menuShow(on) {
     if (!S || !S.home) return; var m = S.root.querySelector('.bb-menu'), dt = S.root.querySelector('.bb-dots'); on = !!on && S.folded;
