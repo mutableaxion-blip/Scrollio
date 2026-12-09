@@ -50,6 +50,7 @@ const FIXED = {
                                          The test does not trust the choice: it walks the book again and fails if the book holds no such line or no repeated line there */
   JUMP: { books: ['2701', '1342'], N: 50, SEED: 228 },   /* SPEC T1.7: 50 places in two books of WHOLE's list, the first of them with repeated lines (asserted); the seed is the round's number */
   WHITE: [255, 255, 255],             /* SPEC T1.4: what a pool whose paint is not found shows */
+  SLOW_MS: 1500,                         /* K1: how late a slow kinds layer answers (the test's; under SORTS.BOOT_MS) */
   HOLD_MS: 900,                       /* a finger held longer than the pool's own hold (cfg.hold.MS is asserted to be shorter) */
   FRAME_MS: 50,                       /* the test's own slack where a deadline is a timer: the frame that draws what the timer decided */
   WEAVER_MS: 6000, FEED_MS: 7000,     /* the Weaver's dock and its mini reader are another page in a frame; these waits are the ones tools/leeriana/pool-test.js uses */
@@ -109,6 +110,7 @@ async function newPage(b, view, opt) {
   await ctx.route(ORIGIN + '/**', r => { const u = r.request().url(), how = opt.kinds ? opt.kinds() : 'ok';
     if (/\/works\/library-kinds\./.test(u) && how === '404') return r.fulfill({ status: 404, body: 'not here' });
     if (/\/works\/library-kinds\./.test(u) && how === 'hang') return;                 /* never answered */
+    if (/\/works\/library-kinds\./.test(u) && how === 'slow') return void setTimeout(() => r.fulfill(serve(u)).catch(() => {}), FIXED.SLOW_MS);   /* answered late */
     return r.fulfill(serve(u)); });
   await pg.goto(ORIGIN + '/index.html', { waitUntil: 'load', timeout: 180000 });
   await pg.waitForFunction(() => window.ReadfeedBlobs && window.ReadfeedWeaverKinds && window.__lexicon && window.__lexicon.sortsSwitch && window.__lexicon.squaresOpen, null, { timeout: 60000 });
@@ -435,8 +437,8 @@ async function main() {
   const launch = async h => { how = h; await F2.pg.reload({ waitUntil: 'load', timeout: 180000 }); await F2.pg.waitForFunction(() => window.__lexicon && window.__lexicon.sortsState, null, { timeout: 60000 }); await sleep(cfg.SORTS.BOOT_MS + 3500);
     return F2.pg.evaluate(({ k, boot, frame }) => { const T = window.__T, L = window.__lexicon, h = document.querySelector('#squares .sq-hint'), ms = x => x == null ? null : Math.round(x - T.sq);
       /* busy: the long tasks the page ran between the moment the layer was due to be given up and the frame that saw it given up; a timer cannot fire while one runs */
-      const due = T.boot == null ? null : T.boot + boot - frame, busy = due == null || T.fell == null ? 0 : Math.round(T.long.filter(x => x[0] + x[1] > due && x[0] < T.fell).reduce((t, x) => t + x[1], 0));
-      return { busy, pool: ms(T.pool), line: ms(T.line), fell: ms(T.fell), home: ms(T.home), asked: ms(T.boot), st: L.sortsState(), hint: h.textContent, hintSeen: h.getClientRects().length > 0, running: !!(L.squares.pool && L.squares.pool.running),
+      const due = T.ask == null ? null : T.ask + boot, busy = due == null || T.fell == null ? 0 : Math.round(T.long.filter(x => x[0] + x[1] > due && x[0] < T.fell).reduce((t, x) => t + x[1], 0));
+      return { busy, pool: ms(T.pool), line: ms(T.line), fell: ms(T.fell), home: ms(T.home), kinds: ms(T.kinds), asked: ms(T.ask), waiting: ms(T.boot), st: L.sortsState(), hint: h.textContent, hintSeen: h.getClientRects().length > 0, running: !!(L.squares.pool && L.squares.pool.running),
         stored: JSON.parse(localStorage.getItem(k)).lay, homeShown: !!(document.querySelector('#rf-home') && document.querySelector('#rf-home').getClientRects().length) }; }, { k: FIXED.KEY, boot: cfg.SORTS.BOOT_MS, frame: FIXED.FRAME_MS }); };
   const A0 = await launch('ok');
   ok('T1.10a launched in Sorts with the layer there, the board opens on the sorts', A0.st.on && !A0.st.fell && A0.homeShown && A0.home != null && !A0.running, { home_ms: A0.home, fell: A0.st.fell });
@@ -446,15 +448,48 @@ async function main() {
   ok('T1.10c the look is kept: sq.lay is still "sorts", in the page and in storage', A1.st.lay === 'sorts' && A1.stored === 'sorts' && A1.st.mode && !A1.st.on, { lay: A1.st.lay, stored: A1.stored });
   const A2 = await launch('hang');
   /* a layer that never answers is given up BOOT_MS after it was asked for (SPEC 2.2), so the Pool cannot be drawn sooner than that. The
-     giving up is a timer: it is held to BOOT_MS from the frame the home said it was waiting, give or take a frame, and later only by as
-     long as the page was busy when it fell due (the long tasks the browser reports there); the Pool and its line to two frames after it */
+     giving up is a timer set in the task that asks: it is held to BOOT_MS from the ask (read at the call itself), seen at the next frame,
+     and later only by as long as the page was busy when it fell due (the long tasks the browser reports there); the Pool and its line
+     to two frames after it */
   const waited = A2.asked == null || A2.fell == null ? null : A2.fell - A2.asked;
-  ok('T1.10d the kinds layer never answering: given up BOOT_MS ' + cfg.SORTS.BOOT_MS + ' after it was asked for (' + waited + ' ms read at frames, the page busy for ' + A2.busy + ' ms of long tasks when it fell due), and the Pool with its line is on the glass within two frames of that (pool ' + (A2.pool - A2.fell) + ' ms, line ' + (A2.line - A2.fell) + ' ms after)',
-    A2.st.fell && A2.running && !A2.homeShown && A2.hint === cfg.SORTS.T.failed && A2.hintSeen && waited != null && waited >= cfg.SORTS.BOOT_MS - FIXED.FRAME_MS && waited <= cfg.SORTS.BOOT_MS + FIXED.FRAME_MS + A2.busy && A2.pool - A2.fell <= 2 * FIXED.FRAME_MS && A2.line - A2.fell <= 2 * FIXED.FRAME_MS && A2.stored === 'sorts',
-    { asked_ms: A2.asked, givenUp_ms: A2.fell, pool_ms: A2.pool, line_ms: A2.line, busy_ms: A2.busy, why: A2.st.why });
+  ok('T1.10d the kinds layer never answering: given up BOOT_MS ' + cfg.SORTS.BOOT_MS + ' after it was asked for (' + waited + ' ms, read at the next frame; the page busy for ' + A2.busy + ' ms of long tasks when it fell due), and the Pool with its line is on the glass within two frames of that (pool ' + (A2.pool - A2.fell) + ' ms, line ' + (A2.line - A2.fell) + ' ms after)',
+    A2.st.fell && A2.running && !A2.homeShown && A2.hint === cfg.SORTS.T.failed && A2.hintSeen && waited != null && waited >= cfg.SORTS.BOOT_MS - 2 && waited <= cfg.SORTS.BOOT_MS + FIXED.FRAME_MS + A2.busy && A2.pool - A2.fell <= 2 * FIXED.FRAME_MS && A2.line - A2.fell <= 2 * FIXED.FRAME_MS && A2.stored === 'sorts',
+    { asked_ms: A2.asked, waiting_ms: A2.waiting, givenUp_ms: A2.fell, pool_ms: A2.pool, line_ms: A2.line, busy_ms: A2.busy, why: A2.st.why });
   const A3 = await launch('ok');
   ok('T1.10e it was for that launch only: with the layer back, the next launch opens the sorts', A3.st.on && !A3.st.fell && A3.homeShown && !A3.running, { fell: A3.st.fell, home_ms: A3.home });
-  ok('no error was thrown on the page across T1.10', F2.errs.length === 0, F2.errs.slice(0, 6));
+
+  /* ===== K1 · the root's kept numbers (SPEC 6.2: "the root's numbers are cached in lexicon-feed-sorts.root; the layer loads after the first frame") ===== */
+  const kept = () => F2.pg.evaluate(async k => { const o = JSON.parse(localStorage.getItem(k) || 'null'), r = await window.ReadfeedWeaverKinds({}), B = window.ReadfeedBlobs, s = B.state();
+    return { root: o && o.root || null, path: o && o.path, layer: { units: r.units, books: r.books, systems: r.systems.map(x => [x.unit, x.code, x.label]) }, head: B.root().querySelector('.bb-n').textContent, drops: s.drops.map(d => [d.key, d.m]), statePath: s.path.join('/') }; }, cfg.SORTS.KEY);
+  const sameRoot = (R, Lr) => !!R && JSON.stringify(R.systems.map(x => [x.unit, x.code, x.label])) === JSON.stringify(Lr.systems) && R.books === Lr.books && R.systems.every(x => R.units[x.unit] === Lr.units[x.unit]) && R.units.wUses === Lr.units.wUses && R.units.wRows === Lr.units.wRows;
+  const total = (Lr, u) => u === 'w' ? Lr.units.wUses : Lr.units[u];
+  const K0 = await kept();
+  ok('K1a after a launch with the layer there, the root\'s numbers are kept in ' + cfg.SORTS.KEY + '.root, and they are the layer\'s own: ' + (K0.root ? K0.root.systems.map(x => x.label + ' ' + N(total(K0.root, x.unit))).join(', ') + '; ' + N(K0.root.books) + ' books (' + JSON.stringify(K0.root).length + ' characters)' : 'nothing kept'),
+    sameRoot(K0.root, K0.layer) && JSON.stringify(K0.root).length <= cfg.SORTS.ROOT_MAX, K0.root);
+  how = 'slow'; const A4 = await launch('slow'), K4 = await kept();
+  ok('K1b the next launch draws the root from them before the layer is read: the root ' + A4.home + ' ms after the board shows, the layer read at ' + A4.kinds + ' ms (answered ' + FIXED.SLOW_MS + ' ms late by the test); no fallback, and the numbers on the glass are the layer\'s',
+    A4.st.on && !A4.st.fell && A4.homeShown && A4.home != null && A4.kinds != null && A4.home < A4.kinds && A4.kinds >= FIXED.SLOW_MS - FIXED.FRAME_MS && K4.drops.length === 4 && K4.drops.every(d => d[1] === total(K4.layer, d[0])) && K4.head === N(K4.layer.books) + ' books',
+    { home_ms: A4.home, kinds_ms: A4.kinds, head: K4.head, drops: K4.drops });
+  /* a pick made while only the keep is on the glass is taken when the layer lands */
+  how = 'slow'; await F2.pg.reload({ waitUntil: 'commit', timeout: 180000 });   /* not the load event: the layer would have landed by then */
+  await F2.pg.waitForFunction(() => window.__T && window.__T.home != null, null, { timeout: 60000, polling: 20 });
+  const P0 = await F2.pg.evaluate(() => { const B = window.ReadfeedBlobs, L = window.__lexicon, had = !!(L.kinds && L.kinds.head); B.pick('s'); return { layerRead: had, path: B.state().path.join('/') }; });
+  await F2.pg.waitForFunction(() => window.__T.kinds != null, null, { timeout: 60000 }); await sleep(600);
+  await F2.pg.waitForLoadState('load'); const P1 = await pool(F2.pg);
+  ok('K1c a drop tapped while only the kept root is on the glass (the layer not yet read) is taken when the layer lands: Sentences opens, ' + P1.drops.length + ' drops',
+    !P0.layerRead && P0.path === '' && P1.path.join('/') === 's' && P1.drops.length > 1 && P1.home && P1.open, { before: P0, after: P1.path });
+  await toRoot(F2.pg); await sleep(300);
+  /* a keep that no longer says what the layer says is drawn over from the layer, and put right in storage */
+  await F2.pg.evaluate(k => { const o = JSON.parse(localStorage.getItem(k)); o.path = []; o.root.books = 7; o.root.units.s = 123; localStorage.setItem(k, JSON.stringify(o)); }, cfg.SORTS.KEY);
+  how = 'slow'; await F2.pg.reload({ waitUntil: 'commit', timeout: 180000 });   /* not the load event: the layer would have landed by then */
+  await F2.pg.waitForFunction(() => window.__T && window.__T.home != null, null, { timeout: 60000, polling: 20 });
+  const S0 = await F2.pg.evaluate(() => { const B = window.ReadfeedBlobs, s = B.state(); return { head: B.root().querySelector('.bb-n').textContent, s: (s.drops.filter(d => d.key === 's')[0] || {}).m, layerRead: !!(window.__lexicon.kinds && window.__lexicon.kinds.head) }; });
+  await F2.pg.waitForFunction(() => window.__T.kinds != null, null, { timeout: 60000 }); await sleep(600);
+  await F2.pg.waitForLoadState('load'); const K5 = await kept();
+  ok('K1d a stale keep (7 books, 123 sentences, written by the test) is shown only until the layer is read, then drawn again from the layer and put right in storage: ' + S0.head + ' → ' + K5.head,
+    !S0.layerRead && S0.head === '7 books' && S0.s === 123 && K5.head === N(K5.layer.books) + ' books' && K5.drops.every(d => d[1] === total(K5.layer, d[0])) && sameRoot(K5.root, K5.layer), { shown: S0, then: { head: K5.head, drops: K5.drops } });
+  how = 'ok';
+  ok('no error was thrown on the page across T1.10 and K1', F2.errs.length === 0, F2.errs.slice(0, 6));
   await F2.ctx.close();
 
   await b.close(); console.log(fails ? fails + ' FAILED, ' + passes + ' passed' : 'all passed (' + passes + ')'); process.exit(fails ? 1 : 0);
@@ -464,16 +499,19 @@ async function main() {
 /* Each mark is the first animation frame at which the thing was true, in the page's own milliseconds: sq (#squares shows), home (the
    sorts' root is drawn: the home pool is on top with its four sizes and has drawn), pool (the lava pool's drops are on the board), line
    (the hint reads that the sorts could not be read), boot (the home says it is waiting for the kinds layer, or has it), fell (the page
-   says it fell back). long: every long task the browser reports. */
+   says it fell back), kinds (the library's kinds layer has been read). long: every long task the browser reports. */
 function SAMPLER() {
   const T = window.__T = { t0: performance.now(), long: [] };
   try { new PerformanceObserver(l => l.getEntries().forEach(e => T.long.push([e.startTime, e.duration]))).observe({ entryTypes: ['longtask'] }); } catch (e) { T.noLong = String(e); }
+  /* ask: the moment the page first asks for the library's kinds picture (ReadfeedWeaverKinds({})), read at the call itself and not at a frame */
+  try { let real; Object.defineProperty(window, 'ReadfeedWeaverKinds', { configurable: true, get: () => real && real.__w, set: f => { real = f; f.__w = function (q) { if (T.ask == null && q && typeof q === 'object' && !Object.keys(q).length) T.ask = performance.now(); return f.apply(this, arguments); }; } }); } catch (e) { T.noAsk = String(e); }
   const look = () => { const now = performance.now(), sq = document.getElementById('squares'), L = window.__lexicon, B = window.ReadfeedBlobs;
     if (T.sq == null && sq && !sq.hidden) T.sq = now;
     if (T.sq != null) {
       if (T.home == null && B && document.querySelector('#rf-home .bb-svg')) { const s = B.state(); if (s.open && s.home && !s.parked && s.drops && s.drops.length === 4 && s.draws > 0) T.home = now; }
       if (T.pool == null) { const p = document.querySelector('#squares .sq-pool'); if (p && !p.hidden && p.querySelectorAll('ellipse').length > 20) T.pool = now; }
       if (T.line == null) { const h = document.querySelector('#squares .sq-hint'); if (h && h.getClientRects().length && /could not be read/.test(h.textContent)) T.line = now; }
+      if (T.kinds == null && L && L.kinds && L.kinds.head) T.kinds = now;
       if (L && L.sortsState) { const st = L.sortsState(); if (T.boot == null && (st.booting || st.ok || st.fell)) T.boot = now; if (T.fell == null && st.fell) T.fell = now; }
     }
     if (now - T.t0 < 30000) requestAnimationFrame(look); };
@@ -487,7 +525,7 @@ async function perf() {
   const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: PF.RATE });
   const out = { made: new Date().toISOString(), test: 'tools/home/sorts-test.js --perf (Readfeed 228, T1.13)', view: FIXED.VIEWS[0], cpuThrottle: PF.RATE,
     how: 'Chromium (Playwright), the page served from the repo over a routed origin; CDP Emulation.setCPUThrottlingRate on the page. Times are the page\'s own performance.now(), read at animation frames; long tasks are the browser\'s longtask entries (50 ms and over).',
-    limits: { root_ms: PF.ROOT_MS, long_ms: PF.LONG_MS, level_ms: PF.LEVEL_MS, list_ms: PF.LIST_MS }, launchPool: [], launchSorts: [], firstOpen: null, reopen: [], levels: [], list: null, verdicts: {} };
+    limits: { root_ms: PF.ROOT_MS, long_ms: PF.LONG_MS, level_ms: PF.LEVEL_MS, list_ms: PF.LIST_MS }, machine: { cores: require('os').cpus().length, loadAtStart: require('os').loadavg().map(x => +x.toFixed(2)) }, launchPool: [], launchSorts: [], firstOpen: null, reopen: [], levels: [], list: null, verdicts: {} };
   const reload = async () => { await pg.reload({ waitUntil: 'load', timeout: 240000 }); await pg.waitForFunction(() => window.__lexicon && window.__lexicon.sortsState && window.ReadfeedBlobs, null, { timeout: 120000 }); await sleep(PF.SETTLE_MS); };
   const marks = () => pg.evaluate(() => { const T = window.__T, r = x => x == null ? null : Math.round(x - T.sq), end = T.home != null ? T.home : T.pool;
     return { squares_at: Math.round(T.sq), root_ms: r(T.home), pool_ms: r(T.pool), fell: !!(window.__lexicon.sortsState().fell),
@@ -530,10 +568,20 @@ async function perf() {
   Object.assign(out.list, { title: (L.perBook[bi] || [])[0], text_gz_bytes: med[1], places: med[2], booksInList: sized.length, cold: mem0.books.indexOf(med[0]) < 0, feed: (await pg.evaluate(() => window.__lexicon.sortsLiveInfo())).feed });
   await toRoot(pg);
 
-  /* the launch in Sorts */
+  /* the launch in Sorts. The home has been open on this page, so the root's numbers are kept (SPEC 6.2), as they are for anyone who has
+     flipped the switch: that is the launch the budget is for. One more launch with the keep taken away is measured and printed beside
+     it (a launch that waits for the layer: storage cleared by hand), and is not held to the budget. */
   await pg.evaluate(() => window.__lexicon.sortsSwitch(true));
+  const keyS = await pg.evaluate(() => window.__lexicon.SORTS.KEY);
+  out.rootKept = await pg.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)).root || null; } catch (e) { return null; } }, keyS);
   for (let i = 0; i < PF.RUNS; i++) { await reload(); out.launchSorts.push(await marks()); }
+  await pg.evaluate(k => { const o = JSON.parse(localStorage.getItem(k)); delete o.root; o.path = []; localStorage.setItem(k, JSON.stringify(o)); }, keyS);
+  await reload(); out.launchSortsNoKeep = await marks();
+  note('a launch in Sorts with nothing kept (the root waits for the layer): the root ' + out.launchSortsNoKeep.root_ms + ' ms after #squares shows, fell back: ' + out.launchSortsNoKeep.fell + ', its longest task while opening ' + worst(out.launchSortsNoKeep.longWhileOpening) + ' ms');
 
+  out.machine.loadAtEnd = require('os').loadavg().map(x => +x.toFixed(2));
+  /* the times are only as good as the machine was quiet: other work on it is said, not hidden */
+  note('the machine: ' + out.machine.cores + ' cores; load average at the start ' + out.machine.loadAtStart.join(' ') + ', at the end ' + out.machine.loadAtEnd.join(' ') + (Math.max(out.machine.loadAtStart[0], out.machine.loadAtEnd[0]) > out.machine.cores ? ' — MORE WORK THAN CORES: other processes were running, and every time below is longer for it' : ''));
   const V = out.verdicts, all = (a, f) => a.length > 0 && a.every(f);
   V.launch_root = all(out.launchSorts, r => !r.fell && r.root_ms != null && r.root_ms <= PF.ROOT_MS);
   V.launch_long = all(out.launchSorts, r => worst(r.longWhileOpening) <= PF.LONG_MS);
@@ -541,7 +589,7 @@ async function perf() {
   V.reopen_root = all(out.reopen, r => r.ms != null && r.ms <= PF.ROOT_MS); V.reopen_long = all(out.reopen, r => worst(r.long) <= PF.LONG_MS);
   V.level = all(out.levels, r => r.painted_ms <= PF.LEVEL_MS); V.level_long = all(out.levels, r => Math.max(0, ...r.long) <= PF.LONG_MS);
   V.list = out.list.ms != null && out.list.cold && out.list.ms <= PF.LIST_MS; V.list_long = Math.max(0, ...out.list.long) <= PF.LONG_MS;
-  ok('T1.13a launched in Sorts at ' + PF.RATE + 'x CPU, the board opens on the sorts (no fallback) in every one of ' + PF.RUNS + ' launches', all(out.launchSorts, r => !r.fell && r.root_ms != null), out.launchSorts.map(r => ({ fell: r.fell, root_ms: r.root_ms })));
+  ok('T1.13a launched in Sorts at ' + PF.RATE + 'x CPU with the root\'s numbers kept, the board opens on the sorts (no fallback) in every one of ' + PF.RUNS + ' launches, and in the one with nothing kept', !!out.rootKept && all(out.launchSorts.concat([out.launchSortsNoKeep]), r => !r.fell && r.root_ms != null), out.launchSorts.map(r => ({ fell: r.fell, root_ms: r.root_ms })));
   ok('T1.13b launch: the root is drawn within ' + PF.ROOT_MS + ' ms of #squares showing: ' + out.launchSorts.map(r => r.root_ms).join(', ') + ' ms', V.launch_root, out.launchSorts.map(r => r.root_ms));
   ok('T1.13c launch: no long task over ' + PF.LONG_MS + ' ms while it opens: the longest ' + out.launchSorts.map(r => worst(r.longWhileOpening)).join(', ') + ' ms', V.launch_long, out.launchSorts.map(r => r.longWhileOpening));
   ok('T1.13d the first opening on a loaded page (◉ Sorts): the root within ' + PF.ROOT_MS + ' ms (' + out.firstOpen.ms + ' ms), no long task over ' + PF.LONG_MS + ' ms (longest ' + worst(out.firstOpen.long) + ' ms)', V.firstOpen_root && V.firstOpen_long, out.firstOpen);
