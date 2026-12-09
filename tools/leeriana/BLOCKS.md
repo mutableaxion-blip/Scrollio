@@ -2,7 +2,7 @@
 
 Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 
-684 blocks, 547 of them packed, 17564 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
+684 blocks, 547 of them packed, 17568 KB as stored. The order is the order of the page: later blocks build on earlier ones. Lines are counted from the page's own first line; the page is inside `index.html`.
 
 | # | line | id | tag | kind | stored | source | opens with |
 | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
@@ -45,7 +45,7 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 37 | 417 | `wt-v037-workshop` | style | plain | 665 | 665 |  |
 | 38 | 423 | `wt-v038-horizontal-rungs` | style | plain | 889 | 889 |  |
 | 39 | 430 | `wt-v075-compact-action-css` | style | packed | 662 | 1969 | v0.75 · OpenAI GPT-5.6 Sol |
-| 40 | 845 | `wayfinder-core-script` | script | packed | 125055 | 494926 | ============================================================ |
+| 40 | 845 | `wayfinder-core-script` | script | packed | 125412 | 495703 | ============================================================ |
 | 41 | 849 | `wayfinder-v291-axis-psychology-style` | style | packed | 2831 | 9956 | Bigger, calmer axis dock. |
 | 42 | 851 | `wayfinder-v291-axis-psychology-script` | script | packed | 8921 | 28292 |  |
 | 43 | 854 | `wf300-style` | style | packed | 1511 | 4064 |  |
@@ -255,7 +255,7 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 247 | 2904 | `lk-style` | style | packed | 2230 | 6204 | LEERIANA-KEYS + CINEMA |
 | 248 | 2905 | `lk-lexicon` | script | packed, lazy (application/json) | 176224 | 360234 |  |
 | 249 | 2906 | `lk-cinema` | script | packed | 120703 | 279016 | LEERIANA-CINEMA: a cinematic text-motion engine. Any range of text (a word up to a paragraph) is lifted glyph  |
-| 250 | 2907 | `lk-keys` | script | packed | 55608 | 166270 | LEERIANA-KEYS: a keyboard native to Leeriana's writing page. Row 1 suggests words from what you are writing (a |
+| 250 | 2907 | `lk-keys` | script | packed | 59229 | 178277 | LEERIANA-KEYS: a keyboard native to Leeriana's writing page. Row 1 suggests words from what you are writing (a |
 | 251 | 2911 | `gwp-words` | script | packed | 7600 | 17568 | ! * Genoba word weight / personality (word-weight.js) * ------------------------------------------------------ |
 | 252 | 2913 | `gwp-style` | style | packed | 645 | 3680 | GENIO-WORDPOP-PATCH css: words on the Ring Reader wheel. CSS transforms only. |
 | 253 | 2914 | `gwp-script` | script | packed | 6206 | 13944 | GENIO-WORDPOP-PATCH: Ring Reader words pop toward the reader and sway, with personalities. CSS transforms only |
@@ -591,7 +591,7 @@ Made by `node tools/leeriana/blocks.js map`. Do not edit by hand.
 | 583 | 4574 | `lr-selpill410` | script | packed | 4945 | 12351 | Leeriana v0.410 · ✂ our own text menu (“Disable the phones native cursor menu in Leeriana and lets add to our  |
 | 584 | 4576 | `lr-v410` | script | packed | 778 | 1175 |  |
 | 585 | 4578 | `lr-v411` | script | packed | 888 | 1309 |  |
-| 586 | 4579 | `lr-corners412` | script | packed | 17070 | 46270 | sculpted acanthus capture corners — art only (shared by the preview and the Leeriana module) |
+| 586 | 4579 | `lr-corners412` | script | packed | 17150 | 46421 | sculpted acanthus capture corners — art only (shared by the preview and the Leeriana module) |
 | 587 | 4581 | `lr-v412` | script | packed | 1206 | 2137 |  |
 | 588 | 4583 | `lr-v413` | script | packed | 634 | 869 |  |
 | 589 | 4585 | `lr-v414` | script | packed | 660 | 983 |  |
