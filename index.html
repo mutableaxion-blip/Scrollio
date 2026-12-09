@@ -13369,13 +13369,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      the sorts on the main menu but make it full screen when on the main menu. That way the whole corpus is accessible and navigable as soon
      as you open the app"). LAY: the Squares layout that makes the library's sorts (rf-blobs' home box) the opening menu; it is a switch, and
      the Pool stays the first look (SQUARES.LAYOUT_V is not bumped). KEY: the sorts' own per-viewer state (the screen last open); BOOT_MS:
-     how long the library's kinds may take before the home falls back to the Pool for this launch. FILES: the shipped layers (library-chief
+     how long the library's kinds may take before the home falls back to the Pool for this launch, counted from the later of the ask and
+     DOMContentLoaded (Readfeed 228 fix: while the page is still being read the parser holds the main thread, so a tablet's slow launch is
+     not a failure; 8 s fits the Tab at its slowest, and an answer that is an error falls back at once). FILES: the shipped layers (library-chief
      in Part 1; the rest later). LIVE: the sorts worker (<script id="rf-sortwork">) and how books reach it: FEED in the order tried — the
      worker's own fetch from the app's asset host (BASE_APP; outside the app, beside the page), the page's fetch handed over, the old app's
      bridge; on the bridge, a book whose text is over BRIDGE_MAX_GZ gzipped is not read (BIG, measured over the shipped works: 674, 3200,
      4200, 12030, 50954, 57333 and rf-wordnet) and is named. KEEP_BOOKS and KEEP_TEXTS: what the worker keeps. TICK_MS: how often a count
      reports. LIST: the pieces list (Part 1's next stage). T: the Menu's words. */
-  const SORTS = { ON: true, LAY: "sorts", KEY: "lexicon-feed-sorts", V: 1, BOOT_MS: 2500, ROOT_MAX: 2000, KEEP_FILTERS: true,
+  const SORTS = { ON: true, LAY: "sorts", KEY: "lexicon-feed-sorts", V: 1, BOOT_MS: 8000, ROOT_MAX: 2000, KEEP_FILTERS: true,
     FILES: { CHIEF: "library-chief", CHAPTERS: "library-chapters", DEEP: "library-deep", TASKS: "library-tasks" },
     LIVE: { FEED: ["worker", "page", "bridge"], BASE_APP: "https://appassets.androidplatform.net/works/", EXT: ".gzt",
             BRIDGE_MAX_GZ: 1500000, BIG: ["674", "3200", "4200", "12030", "50954", "57333", "rf-wordnet"], KEEP_BOOKS: 8, KEEP_TEXTS: 2, AUTO_MS: 2500, TICK_MS: 400, RELAY_MS: 1000,
@@ -14404,7 +14406,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      is kept, the pool's own wait line shows. A failure falls back to the Pool for this launch. */
   function sortsBoot() {
     if (sorts.booting || sorts.ok || sorts.fell) return; sorts.booting = true;
-    const t0 = Date.now(), left = () => Math.max(0, SORTS.BOOT_MS - (Date.now() - t0));
+    let t0 = Date.now(); const left = () => Math.max(0, SORTS.BOOT_MS - (Date.now() - t0));   // Readfeed 228 fix: counted from DOMContentLoaded when the boot starts before it
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { t0 = Date.now(); }, { once: true });
     const fail = why => { if (!sorts.booting) return; sorts.booting = false; sorts.fell = true; sorts.why = why;
       try { if (window.ReadfeedBlobs && window.ReadfeedBlobs.homeEnd) window.ReadfeedBlobs.homeEnd(); } catch (err) { /* not up */ }
       if (squaresOpen()) { sqPlace(null, true); sqSay(""); } };
@@ -14413,7 +14416,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       const B = window.ReadfeedBlobs, K = window.ReadfeedWeaverKinds;
       if (!B || !K || !B.home) { if (document.readyState !== "loading" && !left()) { fail("the sorts are not on this page"); return; } setTimeout(step, 40); return; }   // Readfeed 228: while the page is still being read its own scripts are only late, not missing (at 4x CPU the old count ran out here, and every launch fell back to the Pool)
       if (squaresOpen()) { const q = sortsHooks(); if (sorts.saved) q.path = sorts.saved.path; B.home(q); }   // the glass and its wait line, at once
-      let over = false; const tm = setTimeout(() => { if (!over) { over = true; fail("the library's kinds did not answer in " + SORTS.BOOT_MS + " ms"); } }, SORTS.BOOT_MS);   // Readfeed 228: BOOT_MS is the kinds' own, counted from the ask (SPEC 2.2), not from the board's opening
+      /* Readfeed 228 fix: BOOT_MS is the kinds' own, counted from the ask (SPEC 2.2), but never while the page is still being read: then it
+         starts at DOMContentLoaded. Only a real failure (an error, an empty answer, a throw) falls back at once; silence falls back at BOOT_MS */
+      let over = false, tm = 0; const arm = () => { if (!over && !tm) tm = setTimeout(() => { if (!over) { over = true; fail("the library's kinds did not answer in " + SORTS.BOOT_MS + " ms"); } }, SORTS.BOOT_MS); };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm, { once: true }); else arm();
       Promise.resolve().then(() => K({})).then(r => {
         if (over) return; over = true; clearTimeout(tm);
         if (!r || r.error || !r.systems || !r.systems.length) { fail("the library's kinds are not here" + (r && r.error ? ": " + r.error : "")); return; }
@@ -14463,7 +14469,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         own.forEach(c => { if (said.indexOf(c) < 0) said.push(c); });
         chiefly[f.code] = said.map(c => { const kids = (f.kinds || []).filter(x => kinds[x] && kinds[x].up === c); return [c, kids.filter(x => progs[x]), kids.length > 0]; }); }); });
     const titles = {}, keys = new Set(Object.keys(SCROLIO.works || {}).concat(Object.keys(UNITS.OWN || {}), Object.keys((BOOKSHELF && BOOKSHELF.EXTRA) || {})));
-    keys.forEach(k => { const m = unMeta(k); titles[k] = [m.title, m.author, m.year]; });
+    keys.forEach(k => { const m = unMeta(k); titles[k] = [m.title, m.author, m.year, /^tp-/.test(k) ? 1 : 0]; });   // Readfeed 228 fix: 1 = the policies shelf, whose fragments follow the books in a list by title
     return { type: "init", ver: h.walker || "", progs, kinds, chiefly, systems, titles, base: sortsBase(), chief: SORTS.FILES.CHIEF, resorts: unResorts(),
       keep: { books: SORTS.LIVE.KEEP_BOOKS, texts: SORTS.LIVE.KEEP_TEXTS, tick: SORTS.LIVE.TICK_MS } };
   }
@@ -119276,7 +119282,10 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       var tl = function (b) { return String((titles[bookName(b)] || [])[0] || bookName(b)).toLowerCase().replace(/^[^a-z0-9]+/, '').replace(/^(the|a|an)\s+/, '').replace(/^[^a-z0-9]+/, ''); }   /* Readfeed 228: a title's quotes and an article do not sort it */, yr = function (b) { var y = parseInt((titles[bookName(b)] || [])[2], 10); return isNaN(y) ? 1e9 : y; };
       if (ord === 'year') P.sort(function (x, y) { return yr(x[0]) - yr(y[0]) || (tl(x[0]) < tl(y[0]) ? -1 : 1); });
       else if (ord === 'most') P.sort(function (x, y) { return y[1] - x[1] || (tl(x[0]) < tl(y[0]) ? -1 : 1); });
-      else P.sort(function (x, y) { return tl(x[0]) < tl(y[0]) ? -1 : tl(x[0]) > tl(y[0]) ? 1 : x[0] - y[0]; });
+      /* Readfeed 228 fix: by title, the books first, then the policies shelf's fragments (titles[k][3]); within each, a title that starts
+         with a letter before one that starts with a figure ("37signals and Taxes" does not lead the list) */
+      else { var bk = function (b) { var t = tl(b); return ((titles[bookName(b)] || [])[3] ? '1' : '0') + (/^[a-z]/.test(t) ? 'a' : 'b') + t; };
+        P.sort(function (x, y) { var p = bk(x[0]), q = bk(y[0]); return p < q ? -1 : p > q ? 1 : x[0] - y[0]; }); }
       var n = P.reduce(function (t, x) { return t + x[1]; }, 0), perBook = P.map(function (x) { var k = bookName(x[0]); return [k, x[1], String((titles[k] || [])[0] || k)]; });   /* Readfeed 228: + the title, for the book rail */
       if (ord === 'sample') return sample(m, N, P, n, limit, perBook);
       var pre = [0]; P.forEach(function (x) { pre.push(pre[pre.length - 1] + x[1]); });
