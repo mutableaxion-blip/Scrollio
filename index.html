@@ -3368,7 +3368,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var E = S.listEl, C = E.querySelector('.bb-lcard');
     return { open: true, kind: X.kind, code: X.code, depth: S.lists.length, order: X.order, n: X.n, g0: X.g0, row: X.row, busy: !!X.busy, err: X.err || '', sample: !!X.sample,
       books: X.perBook ? X.perBook.length : 0, rail: E.querySelector('.bb-lrail').hidden ? 0 : E.querySelector('.bb-lrail').children.length,
-      perBook: X.perBook ? X.perBook.map(function (x) { return [x[0], x[1]]; }) : null, uses: X.uses, word: X.word || '', count: X.count || null, next: X.next || null, cur: X.cur || null,
+      perBook: X.perBook ? X.perBook.map(function (x) { return [x[0], x[1], x[2]]; }) : null,   /* Readfeed 228: + the rail's title */ uses: X.uses, word: X.word || '', count: X.count || null, next: X.next || null, cur: X.cur || null,
       crumb: E.querySelector('.bb-lcrumb').textContent, head: E.querySelector('.bb-ln').textContent, say: E.querySelector('.bb-lsay').textContent, foot: E.querySelector('.bb-lat').textContent,
       items: X.kind === 'words' ? (X.all || []).slice(X.g0, X.g0 + LC().PAGE).map(function (r) { return { word: r[0], tag: r[1], uses: r[2], books: r[3] }; })
         : (X.items || []).map(function (it) { return { g: it.g, key: it.key, i: it.i, j: it.j, a: it.a, l: it.l, text: it.text, title: it.title, para: it.para, rep: it.rep || 0 }; }),

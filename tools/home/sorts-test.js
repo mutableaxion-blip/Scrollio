@@ -220,7 +220,7 @@ async function main() {
   const D = dupDecls();
   ok('BUG-a1 no function or var scope in <script id="rf-blobs"> or <script id="rf-sortwork"> declares a function twice, or a function and a var of one name (' + D.scopes + ' scopes read)', D.dups.length === 0, D.dups.slice(0, 6));
   for (const bx of ['keys', 'reader', 'full']) {
-    await pg.evaluate(x => window.ReadfeedBlobs.open({ box: x }), bx);
+    await pg.evaluate(x => { window.ReadfeedBlobs.open({ box: x }); }, bx);   /* open() answers a promise that settles when the pool closes: not awaited here */
     await pg.waitForFunction(() => { const s = window.ReadfeedBlobs.state(); return s.open && s.drops && s.drops.length > 0; }, null, { timeout: 15000 }).catch(() => {}); await sleep(600);
     const A = await pg.evaluate(() => { const B = window.ReadfeedBlobs, s = B.state(), R = B.root(); return { open: s.open, box: s.box, drops: (s.drops || []).length, names: R ? [].filter.call(R.querySelectorAll('text[data-role="name"]'), t => t.textContent.trim()).length : 0 }; });
     ok('BUG-a2 the ' + bx + ' box\'s pool is not empty: ' + A.drops + ' drops, ' + A.names + ' names drawn', A.open && A.box === bx && A.drops >= 4 && A.names >= A.drops, A);
@@ -352,7 +352,7 @@ async function main() {
      article not counted, those that start with a letter first; then the policies shelf (its keys are tp-…), by title too */
   { const P0 = L.perBook, tp = x => /^tp-/.test(x[0]), sk = x => { const t = String(x[2]).toLowerCase().replace(/^[^a-z0-9]+/, '').replace(/^(the|a|an)\s+/, '').replace(/^[^a-z0-9]+/, ''); return (tp(x) ? '1' : '0') + (/^[a-z]/.test(t) ? 'a' : 'b') + t; };
     const firstTp = P0.findIndex(tp), lastBook = P0.map(tp).lastIndexOf(false), bad = []; for (let i = 1; i < P0.length; i++) if (sk(P0[i - 1]) > sk(P0[i])) bad.push(P0[i - 1][2] + ' before ' + P0[i][2]);
-    ok('T1.6i the list by book: ' + P0.length + ' books A→Z, the first "' + P0[0][2] + '"; the policies shelf\'s ' + P0.filter(tp).length + ' fragments follow the books', firstTp > 0 && firstTp > lastBook && !tp(P0[0]) && /^[^a-z0-9]*(the |a |an )?[^a-z0-9]*[a-z]/i.test(P0[0][2]) && bad.length === 0,
+    ok('T1.6i the list by book: ' + P0.length + ' books A→Z, the first "' + P0[0][2] + '"; the policies shelf\'s ' + P0.filter(tp).length + ' fragments follow the books', P0.every(x => typeof x[2] === 'string' && x[2].length > 0) && firstTp > 0 && firstTp > lastBook && !tp(P0[0]) &&   /* every book carries its title, or the order is not judged */ /^[^a-z0-9]*(the |a |an )?[^a-z0-9]*[a-z]/i.test(P0[0][2]) && bad.length === 0,
       { first: P0.slice(0, 5).map(x => x[0] + ' ' + x[2]), firstPolicyAt: firstTp, lastBookAt: lastBook, outOfOrder: bad.slice(0, 5) }); }
   /* a book that holds repeated lines and lines the feed's SKIP drops, under one kind: its rows, one by one, through the screen */
   await walkTo(pg, HN.path); await sleep(400);
