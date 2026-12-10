@@ -11422,11 +11422,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }, { passive: true });
   feed.addEventListener("scrollend", queueStrip);
   let stSeen = "";
+  function stUnderSorts() {                                  // read from the tracker's first, synchronous run too, before the sorts' own consts are set: a throw is a no
+    try { const q = document.getElementById("squares"); return !!(q && !q.hidden && sortsOn()); } catch (e) { return false; } }
   (function stTrack() {                                      // the corners and the rule handles stay glued to their words: if the layout
     if (wrNap(stTrack)) return;                              // v0.505: nothing to follow while the writing page covers the feed
     requestAnimationFrame(stTrack);                          // moves under them for any reason (a late snap, an entrance, a font), they follow
     if ((!strip.on && !feedFramed()) || ball) return;
-    if (sortsOn() && squaresOpen()) return;                  // Readfeed 228: the full-screen sorts home covers the feed: no layout read under it
+    if (stUnderSorts()) return;                              // Readfeed 228: the full-screen sorts home covers the feed: no layout read under it
     const slot = list.length ? slots[current - winStart] : null, el = stripOf(slot);
     if (!el) return;
     const a = el.getBoundingClientRect(), w = stFrame && !stFrame.hidden && stCur.run && !stCur.anim ? stCur.run.first : null, b = w && w.isConnected ? w.getBoundingClientRect() : null;
