@@ -1996,9 +1996,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     LH: 1.32, MID: 0.08, APART: [10, 3], IN: { MIN: 9, MAX: 15 }, OUT: { SIZE: 10, W: 110, LINES: 4 },   /* line height in ems, and how far 'middle' sits above a line's true middle (measured: a line's box runs 0.73 em over it and 0.57 under); APART: how far two names stand apart, across and down, so two names side by side never read as one line; the sizes of a name inside a drop; a name outside: its size, its widest line, its most lines */
     HOLD: { MS: 480, MOVE: 10 },                                       /* the keys' own hold, and not a new number: lk-keys v0.502 HOLD.MS 480, HOLD.MOVE 10 */
     SEEK: { ROWS: 12, LATELY: 4 }, ACTS: 3,
+    /* Readfeed 229 (Jordan, 2026-12-10: "make them look more life like like the other blobs with movement and pixel quality and colors"):
+       the living look. Each drop is drawn on a canvas under the SVG the way the lava lamps are, pixel by pixel: lit from below, a warm
+       heart, a shade darker on top, a thin-film sheen at the rim, a gloss, an uneven outline that slowly reshapes, specks of light inside.
+       RES: canvas pixels per CSS pixel at most; MAXPX: a drop's picture is never wider than this (a larger drop is drawn softer, not slower);
+       BUDGET: ms a frame spent redrawing the pictures, one after another; DRIFT: how far a drop wanders from its place, in px (the layout
+       keeps GOO*2+3 px between two drops, so they never touch); PER: seconds a wander takes; LOBES and LOBE_PX: how uneven an outline is,
+       as a share of its radius and at most in px; HUE: how far, in degrees, a kind's hue steps from its family's. */
+    LIVE: { ON: true, RES: 2, MAXPX: 520, BUDGET: 5, DRIFT: 2.4, PER: [9, 17], LOBES: [0.022, 0.03], LOBE_PX: 5, HUE: 6,
+            HEART: 0.34, UNDER: 0.6, OVER: 0.5, SHEEN: 0.45, GLOSS: 0.5, EDGE: 0.86, SPECK: 0.26, GLOW: 0.1, WOB: 0.06 },
     /* Readfeed 228: the home box. MOUNT: where it stands; HEAD and CHIPS: the head's and the chips' heights (the chips are Part 2's); FPS and
-       QUIET_MS: it moves at 24 a second and goes still after 8 s without a touch; TOAST_MS: how long ⌂ Home's toast stands */
-    HOME: { MOUNT: '#squares .sq-board', HEAD: 48, CHIPS: 36, FOOT: 0, SAFE: true, FPS: 24, QUIET_MS: 8000, TOAST_MS: 5000, FOLD_W: 480, CRUMB_MIN: 110,   /* FOLD_W: a head narrower than this folds ⌂ and ≋ into ⋯ (a phone held upright, 412 px); CRUMB_MIN: or wherever the crumb would keep less than this */
+       QUIET_MS: it moves at 24 a second and goes still after 30 s without a touch (8 s until Readfeed 229); TOAST_MS: how long ⌂ Home's toast stands */
+    HOME: { MOUNT: '#squares .sq-board', HEAD: 48, CHIPS: 36, FOOT: 0, SAFE: true, FPS: 24, QUIET_MS: 30000, TOAST_MS: 5000, FOLD_W: 480, CRUMB_MIN: 110,   /* FOLD_W: a head narrower than this folds ⌂ and ≋ into ⋯ (a phone held upright, 412 px); CRUMB_MIN: or wherever the crumb would keep less than this */
             T: { root: 'The library', list: '\u2630 List', toPool: '\u224b Pool', toSorts: '\u25c9 Sorts', home: '\u2302 Home', shelf: '\u2302 Shelf', more: '\u22ef',
                  homeToast: 'The sorts are now your opening menu', undo: 'Undo', moreLab: 'More',
                  notSum: 'The sizes are in different units and are not added up.',
@@ -2449,6 +2458,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var mount = home ? document.querySelector(B.HOME.MOUNT) : null;
     (mount || document.body).appendChild(root);
     var svg = el('svg', { class: 'bb-svg', preserveAspectRatio: 'xMidYMid meet' }, null), pool = root.querySelector('.bb-pool'); pool.appendChild(svg);
+    var cv = document.createElement('canvas'); cv.className = 'bb-cv'; cv.setAttribute('aria-hidden', 'true'); pool.insertBefore(cv, svg);   /* Readfeed 229: the living look is painted here, under the SVG */
     var defs = el('defs', {}, svg), stop = function (g, o, c, a) { el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g); };
     var g = el('linearGradient', { id: id('bb-liquid'), x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stop(g, 0, '#150A24', 1); stop(g, .55, '#2B1035', 1); stop(g, 1, '#5C1E1A', 1);
     g = el('radialGradient', { id: id('bb-heat'), cx: .5, cy: 1, r: .6 }, defs); stop(g, 0, '#FF7A2E', .55); stop(g, 1, '#FF7A2E', 0);
@@ -2459,7 +2469,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el('feColorMatrix', { in: 'b', mode: 'matrix', values: '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10' }, f);
     var G = { bg: el('g', {}, svg), hol: el('g', {}, svg), goo: el('g', { filter: 'url(#' + id('bb-goo') + ')' }, svg), ring: el('g', { fill: 'none' }, svg), text: el('g', {}, svg) };
     ['bb-liquid', 'bb-heat', 'bb-light', 'bb-glass'].forEach(function (n) { el('rect', { class: 'bb-fill', x: 0, y: 0, width: 384, height: 480, fill: 'url(#' + id(n) + ')' }, G.bg); });   /* the glass's sheen lies on the liquid, under the drops: a name sits on its drop's own hue */
-    return { root: root, svg: svg, G: G, pool: pool, crumb: root.querySelector('.bb-crumb'), nEl: root.querySelector('.bb-n'),
+    return { root: root, svg: svg, cv: cv, G: G, pool: pool, crumb: root.querySelector('.bb-crumb'), nEl: root.querySelector('.bb-n'),
       foot: root.querySelector('.bb-foot'), noneEl: root.querySelector('.bb-none'), back: root.querySelector('.bb-back'), use: root.querySelector('.bb-use'),
       card: root.querySelector('.bb-card'), keysEl: root.querySelector('.bb-keys'), find: root.querySelector('.bb-find'),
       seek: root.querySelector('.bb-seek'), q: root.querySelector('.bb-q'), rows: root.querySelector('.bb-rows'), sfx: s, home: home, mount: mount };
@@ -2481,7 +2491,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       '#rf-pool .bb-head .bb-b{white-space:nowrap}#rf-pool .bb-tohome{flex:none}' +   /* Readfeed 228: a head button never wraps to two lines, so the head keeps its height while ⌂ Home stands in it */
       '#rf-pool .bb-b[disabled]{opacity:.3}#rf-pool .bb-use{background:#F5C451;border-color:#F5C451;color:#2A1030;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
       '#rf-pool .bb-pool{position:relative;flex:1;min-height:0;touch-action:none;cursor:pointer}' +
-      '#rf-pool .bb-svg{display:block;width:100%;height:100%}' +
+      '#rf-pool .bb-svg{display:block;position:relative;width:100%;height:100%}' +
+      '#rf-pool .bb-cv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}' +
       '#rf-pool .bb-none{padding:4px 10px 0;color:#F6E3C6;opacity:.66;font-size:10px;text-align:center;line-height:1.35}' +
       '#rf-pool .bb-none:empty{display:none}' +
       '#rf-pool .bb-foot{padding:3px 10px;color:#F6E3C6;opacity:.6;font-size:10.5px;text-align:center;line-height:1.35;height:2.7em;overflow:hidden;box-sizing:content-box}' +
@@ -2677,7 +2688,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function shade(hex, i) { var m = /^#(..)(..)(..)$/.exec(hex); if (!m) return hex; var k = (i % 5 - 2) * 0.12;
     var c = [1, 2, 3].map(function (j) { var v = parseInt(m[j], 16); v = Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); return ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); });
-    return '#' + c.join(''); }
+    return hueStep('#' + c.join(''), ((i * 3 + 1) % 7 - 3) * (B.LIVE.ON ? B.LIVE.HUE : 0)); }
+  function hueStep(hex, deg) {                               /* Readfeed 229: a kind's hue stands a little to one side of its family's, so two kinds are two colours */
+    if (!deg) return hex; var c = rgbOf(hex), a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), q = (1 - cs) / 3, w = Math.sqrt(1 / 3) * sn;
+    var o = [c[0] * (cs + q) + c[1] * (q - w) + c[2] * (q + w), c[0] * (q + w) + c[1] * (cs + q) + c[2] * (q - w), c[0] * (q - w) + c[1] * (q + w) + c[2] * (cs + q)];
+    return '#' + o.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join(''); }
   function famColour() {                                     /* the hue of the family now open, so its kinds are shades of it */
     if (!S || S.path.length < 2 || !tree) return null;
     var sys = tree.systems.filter(function (x) { return x.unit === S.path[0]; })[0]; if (!sys) return null;
@@ -2858,21 +2873,139 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.opn = b.d.kids && !b.d.rest && b.r > 10 ?            /* a drop that opens carries a ring inside it, in its own ink; a plain drop is the choice */
         el('ellipse', { stroke: b.ink, 'stroke-opacity': 1, 'stroke-width': 1.4 }, G.ring) : null;
       b.lt = el('ellipse', { stroke: '#FFF3DC', 'stroke-opacity': 0.75, 'stroke-width': 2, visibility: 'hidden' }, G.ring);
-      label(G.text, b);
+      b.tg = el('g', {}, G.text); label(b.tg, b);            /* Readfeed 229: a name goes where its drop goes */
     });
-    frame();
+    liveBodies(); frame(); liveSettle();
   }
   function pos(e, x, y, rx, ry) { e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1)); e.setAttribute('rx', Math.max(0, rx).toFixed(1)); e.setAttribute('ry', Math.max(0, ry).toFixed(1)); }
   function frame() {
     if (!S) return; var t = S.t; S.draws = (S.draws || 0) + 1;
+    var live = S.live;
     S.bodies.forEach(function (b) {
       if (!b.e) return;
-      var sw = 1 + 0.035 * Math.sin(t * 0.0016 + b.ph), r = b.r * sw * (1 + b.lit * 0.07), cy = b.y + Math.sin(t * 0.0011 + b.ph) * 2.2;
-      pos(b.e, b.x, cy, r, r * 0.94); if (b.rim) pos(b.rim, b.x, cy, r, r * 0.94);
-      if (b.flr) pos(b.flr, b.x, cy, r + 3.5, r * 0.94 + 3.5);
-      if (b.opn) pos(b.opn, b.x, cy, r - 4, r * 0.94 - 4);
-      b.lt.setAttribute('visibility', b.lit ? 'visible' : 'hidden'); if (b.lit) pos(b.lt, b.x, cy, r + 4, r * 0.94 + 4);
+      var o = live ? (S.quiet ? [0, 0] : sway(b, t * 0.001)) : [0, Math.sin(t * 0.0011 + b.ph) * 2.2];   /* Readfeed 229: each size of text wanders in its own way */
+      var sw = 1 + 0.035 * Math.sin(t * 0.0016 + b.ph) + (live ? 0.012 * Math.sin(t * 0.0031 + b.ph * 2.3) : 0), r = b.r * sw * (1 + b.lit * 0.07), x = b.x + o[0], cy = b.y + o[1];
+      b.ox = o[0]; b.oy = o[1]; b.sw = r / b.r;
+      pos(b.e, x, cy, r, r * 0.94); if (b.rim) pos(b.rim, x, cy, r, r * 0.94);
+      if (b.flr) pos(b.flr, x, cy, r + 3.5, r * 0.94 + 3.5);
+      if (b.opn) pos(b.opn, x, cy, r - 4, r * 0.94 - 4);
+      b.lt.setAttribute('visibility', b.lit ? 'visible' : 'hidden'); if (b.lit) pos(b.lt, x, cy, r + 4, r * 0.94 + 4);
+      if (live && b.tg) b.tg.setAttribute('transform', 'translate(' + o[0].toFixed(2) + ' ' + o[1].toFixed(2) + ')');
     });
+    if (live) { liveWork(performance.now() + B.LIVE.BUDGET); livePaint(t); }
+  }
+  /* ---------- Readfeed 229: the living look ---------- */
+  /* The SVG keeps everything that is read or touched: the names, the rings, the titles, the drops' own ellipses (now unseen). The canvas
+     under it paints the liquid and the wax. A drop's picture is made once, quickly, as a plain gradient, so a screen is up at once; then
+     the pictures are drawn again one after another, pixel by pixel, a few milliseconds a frame, for as long as the pool moves: that is
+     how an outline reshapes and a sheen drifts. Without a 2D canvas the pool is drawn as it was. */
+  function liveInit() {
+    S.live = null; if (!B.LIVE.ON || !S.cv) return; var c = null; try { c = S.cv.getContext('2d'); } catch (e) { c = null; }
+    if (!c) { S.cv.style.display = 'none'; return; }
+    S.live = { ctx: c, k: 1, bg: null, job: null, next: 0, settle: 0, dot: null };
+    S.G.bg.setAttribute('display', 'none'); S.G.goo.removeAttribute('filter'); S.G.goo.setAttribute('opacity', '0');
+  }
+  function liveSize() {
+    var L = S.live; if (!L) return; var k = Math.min(B.LIVE.RES, window.devicePixelRatio || 1), w = Math.max(1, Math.round(S.W * k)), h = Math.max(1, Math.round(S.H * k));
+    L.k = k; if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; } L.bg = null;
+  }
+  function liveBg(L) {                                       /* the liquid, its heat, its light and the glass, as build() lays them in the SVG */
+    var c = document.createElement('canvas'), w = c.width = S.cv.width, h = c.height = S.cv.height, g = c.getContext('2d'), q;
+    q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#150A24'); q.addColorStop(0.55, '#2B1035'); q.addColorStop(1, '#5C1E1A'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    g.save(); g.scale(w, h);
+    q = g.createRadialGradient(0.5, 1, 0, 0.5, 1, 0.6); q.addColorStop(0, 'rgba(255,122,46,.55)'); q.addColorStop(1, 'rgba(255,122,46,0)'); g.fillStyle = q; g.fillRect(0, 0, 1, 1);
+    q = g.createRadialGradient(0.5, 0, 0, 0.5, 0, 0.55); q.addColorStop(0, 'rgba(255,233,184,.28)'); q.addColorStop(1, 'rgba(255,233,184,0)'); g.fillStyle = q; g.fillRect(0, 0, 1, 1);
+    g.restore();
+    q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, 'rgba(255,255,255,.1)'); q.addColorStop(0.12, 'rgba(255,255,255,0)'); q.addColorStop(0.88, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(255,255,255,.06)');
+    g.fillStyle = q; g.fillRect(0, 0, w, h);
+    return c;
+  }
+  function liveDot() { var c = document.createElement('canvas'); c.width = c.height = 48; var g = c.getContext('2d'), q = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    q.addColorStop(0, 'rgba(255,236,204,1)'); q.addColorStop(1, 'rgba(255,236,204,0)'); g.fillStyle = q; g.fillRect(0, 0, 48, 48); return c; }
+  function liveMix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+  function liveBodies() {                                    /* a picture for every drop of this layout, plain for now */
+    var L = S.live; if (!L) return; L.job = null; L.next = 0; var V = B.LIVE;
+    S.bodies.forEach(function (b) {
+      b.L = null; if (b.d.rest || !(b.r > 0)) return;
+      var h = function (n) { var v = Math.sin(b.ph * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+      var cap = Math.min(1, V.LOBE_PX / b.r / (V.LOBES[0] + V.LOBES[1])), a2 = V.LOBES[0] * (0.5 + 0.5 * h(1)) * cap * 2, a3 = V.LOBES[1] * (0.5 + 0.5 * h(2)) * cap, F = 1 + a2 + a3 + 0.02;
+      var k = Math.min(L.k, V.MAXPX / (2 * b.r * F)), n = Math.max(4, Math.ceil(2 * b.r * F * k) + 2), c = document.createElement('canvas'); c.width = c.height = n;
+      var wax = rgbOf(b.col), light = b.ink === INK.light;
+      b.L = { c: c, g: c.getContext('2d'), n: n, k: k, img: null, lit: false, a2: a2, a3: a3, p2: h(3) * 6.283, p3: h(4) * 6.283, turn: (h(5) - 0.5) * 0.3, ph: h(6),
+              per: V.PER[0] + (V.PER[1] - V.PER[0]) * h(7), wax: wax, hot: liveMix(wax, [255, 244, 222], 0.72), deep: liveMix(wax, [34, 12, 30], 0.5), heart: light ? V.HEART * 0.3 : V.HEART,
+              specks: b.r < 18 ? [] : [0, 1, 2, 3].slice(0, b.r > 40 ? 4 : 2).map(function (i) { return { a: h(10 + i) * 6.283, d: 0.18 + 0.42 * h(20 + i), s: 0.05 + 0.05 * h(30 + i), v: (h(40 + i) - 0.5) * 0.5 }; }) };
+      var g = b.L.g, m = n / 2, R = b.r * k, q = g.createRadialGradient(m, m + R * 0.15, 0, m, m, R), css = function (c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; };
+      q.addColorStop(0, css(liveMix(wax, b.L.hot, b.L.heart))); q.addColorStop(0.7, css(wax)); q.addColorStop(1, css(liveMix(wax, b.L.hot, 0.25)));
+      g.fillStyle = q; g.beginPath(); g.arc(m, m, R, 0, 6.2832); g.fill();
+    });
+  }
+  /* one picture drawn again, row by row, until the time is up; it is shown when it is whole */
+  function liveWork(until) {
+    var L = S.live; if (!L) return; var n = S.bodies.length, tries = 0;
+    while (performance.now() < until) {
+      if (!L.job) { var b = null; while (tries++ < n && !b) { b = S.bodies[L.next % n]; L.next = (L.next + 1) % n; if (!b || !b.L) b = null; }
+        if (!b) return; var P = b.L, T = S.quiet ? 0 : S.t * 0.001;
+        if (!P.img) P.img = P.g.createImageData(P.n, P.n);
+        L.job = { b: b, y: 0, c2: P.a2 * Math.cos(2 * (P.p2 + T * P.turn)), s2: P.a2 * Math.sin(2 * (P.p2 + T * P.turn)), c3: P.a3 * Math.cos(3 * (P.p3 - T * P.turn * 0.7)), s3: P.a3 * Math.sin(3 * (P.p3 - T * P.turn * 0.7)), ph: 6.283 * (T * 0.04 + P.ph) }; }
+      if (liveRows(L.job, until)) { var J = L.job; J.b.L.g.putImageData(J.b.L.img, 0, 0); J.b.L.lit = true; L.job = null; if (S.quiet && tries >= n) return; }
+    }
+  }
+  function liveRows(J, until) {
+    var P = J.b.L, V = B.LIVE, n = P.n, D = P.img.data, m = n / 2, R = J.b.r * P.k, W = P.wax, Hc = P.hot, Dp = P.deep, reach = R * (1 + P.a2 + P.a3) + 1.5, reach2 = reach * reach;
+    var hx = -0.3676, hy = -0.5076, hz = 0.7792;              /* halfway between the light (up and to the left) and the eye */
+    for (; J.y < n; J.y++) {
+      if ((J.y & 7) === 7 && performance.now() >= until) return false;
+      var dy = J.y + 0.5 - m, o = J.y * n * 4;
+      for (var px = 0; px < n; px++, o += 4) {
+        var dx = px + 0.5 - m, d2 = dx * dx + dy * dy; if (d2 > reach2) { D[o + 3] = 0; continue; }
+        var d = Math.sqrt(d2) + 1e-6, cs = dx / d, sn = dy / d, c2 = cs * cs - sn * sn, s2 = 2 * cs * sn;
+        var rr = R * (1 + J.c2 * c2 + J.s2 * s2 + J.c3 * (cs * c2 - sn * s2) + J.s3 * (sn * c2 + cs * s2)), e = rr - d;
+        if (e < -1) { D[o + 3] = 0; continue; }
+        var q = d < rr ? d / rr : 1, z = Math.sqrt(1 - q * q), Nx = cs * q, Ny = sn * q, f = 1 - z, rim = f * f, r = W[0], g = W[1], bl = W[2], k;
+        k = z * z * z * P.heart; r += (Hc[0] - r) * k; g += (Hc[1] - g) * k; bl += (Hc[2] - bl) * k;                       /* the warm heart */
+        if (Ny > 0) { k = Ny * rim * V.UNDER; r += (Hc[0] - r) * k; g += (Hc[1] - g) * k; bl += (Hc[2] - bl) * k; }       /* lit from the heat below */
+        else { k = -Ny * f * V.OVER; r += (Dp[0] - r) * k; g += (Dp[1] - g) * k; bl += (Dp[2] - bl) * k; }               /* a shade darker on top */
+        if (rim > 0.03) { var a = 6.283 * (1.4 * q * q + 0.25 * (Nx + Ny)) + J.ph; k = V.SHEEN * rim;                       /* a thin-film sheen at the rim */
+          r += (150 + 105 * (0.5 + 0.5 * Math.cos(a)) - r) * k; g += (150 + 105 * (0.5 + 0.5 * Math.cos(a - 2.094)) - g) * k; bl += (150 + 105 * (0.5 + 0.5 * Math.cos(a - 4.189)) - bl) * k; }
+        var sp = Nx * hx + Ny * hy + z * hz; if (sp > 0) { var s8 = sp * sp; s8 *= s8; s8 *= s8; var s64 = s8 * s8 * s8; s64 *= s64 * s8 * s8; k = s64 * s64 * V.GLOSS + s8 * s8 * 0.06;   /* the gloss */
+          r += (255 - r) * k; g += (250 - g) * k; bl += (240 - bl) * k; }
+        D[o] = r; D[o + 1] = g; D[o + 2] = bl; D[o + 3] = 255 * (e >= 1 ? 1 : (e + 1) / 2) * (rim > 0.6 ? V.EDGE + (1 - V.EDGE) * (1 - rim) / 0.4 : 1);
+      }
+    }
+    return true;
+  }
+  /* how a drop wanders: a sentence drifts a long slow way, a clause turns a circle, a phrase sways from side to side, a word bobs */
+  function sway(b, T) {
+    var P = b.L, A = B.LIVE.DRIFT, per = P ? P.per : 12, w = 6.283 / per, p = b.ph, u = (b.d.node && b.d.node.unit) || b.d.key;
+    if (u === 'w') return [A * 0.35 * Math.sin(T * w * 3.1 + p * 2), A * 0.9 * Math.sin(T * w * 2.3 + p)];
+    if (u === 'p') return [A * Math.sin(T * w + p), A * 0.3 * Math.sin(2 * (T * w + p))];
+    if (u === 'c') return [A * 0.8 * Math.cos(T * w * 1.2 + p), A * 0.8 * Math.sin(T * w * 1.2 + p)];
+    return [A * 0.7 * Math.sin(T * w * 0.7 + p) + A * 0.3 * Math.sin(T * w * 1.9 + 2 * p), A * 0.7 * Math.cos(T * w * 0.9 + p)];
+  }
+  function livePaint(t) {
+    var L = S.live; if (!L || !S.cv.width) return; var g = L.ctx, K = L.k, V = B.LIVE, T = t * 0.001;
+    if (!L.bg) L.bg = liveBg(L); if (!L.dot) L.dot = liveDot();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(L.bg, 0, 0);
+    S.bodies.forEach(function (b) {
+      var P = b.L; if (!P) return; var x = (b.x + (b.ox || 0)) * K, y = (b.y + (b.oy || 0)) * K, sw = b.sw || 1, R = b.r * sw * K, side = P.n * K / P.k * sw;
+      var dt = b.wobT ? t - b.wobT : 1e9, wk = dt >= 0 && dt < 2400 && !S.quiet ? Math.exp(-dt * 0.0032) * Math.sin(dt * 0.018) * V.WOB : 0;   /* a touch: a wobble that dies away */
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = V.GLOW; g.drawImage(L.dot, x - R * 1.1, y - R * 0.1, R * 2.2, R * 1.6);            /* its light on the liquid under it */
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.setTransform(1 + wk, 0, 0, 0.94 - wk, x, y); g.drawImage(P.c, -side / 2, -side / 2, side, side); g.setTransform(1, 0, 0, 1, 0, 0);
+      if (P.specks.length) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = V.SPECK;
+        P.specks.forEach(function (s) { var a = s.a + (S.quiet ? 0 : T * s.v), dd = s.d * R * (0.85 + 0.15 * Math.sin(T * 0.5 + s.a)), rad = Math.max(1.5 * K, Math.min(7 * K, s.s * R));
+          g.drawImage(L.dot, x + Math.cos(a) * dd - rad, y + Math.sin(a) * dd * 0.9 - rad, rad * 2, rad * 2); });
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    });
+  }
+  /* where no frame is coming (the reader asked for less motion, a card is open, the home has gone still) the pictures are still finished */
+  function liveSettle() {
+    var L = S.live; if (!L || L.settle) return;
+    var step = function () { L.settle = 0; if (!S || S.live !== L) return;
+      if (!S.bodies.some(function (b) { return b.L && !b.L.lit; })) return;
+      if (!S.raf && !S.parked) { liveWork(performance.now() + B.LIVE.BUDGET * 2); livePaint(S.t); }
+      L.settle = setTimeout(step, 40); };
+    L.settle = setTimeout(step, 40);
   }
   function num(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n); }   /* the find's rows and the quiet line, which are no screen's parts */
   /* the row beside the pool, out of sight: one button to take each drop and one to read it. A drop moves and a button does not, and a
@@ -2922,6 +3055,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var pr = S.pool.getBoundingClientRect(); S.W = Math.max(60, pr.width || 360); S.H = Math.max(60, pr.height || 240);
     S.svg.setAttribute('viewBox', '0 0 ' + (+S.W.toFixed(2)) + ' ' + (+S.H.toFixed(2)));
     [].forEach.call(S.svg.querySelectorAll('.bb-fill'), function (r) { r.setAttribute('width', S.W); r.setAttribute('height', S.H); });
+    liveSize();
   }
   function useLabel() { var L = S.level, n = L && L.node; return n && n.label ? B.T.useUnit(n.label) : B.T.use; }   /* ✓ names what it takes, at every level */
   /* the foot: at most two lines at every box. The sentences that must stand come first; the rest are kept only while the foot is two
@@ -3401,6 +3535,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
           card: V.card, keysEl: V.keysEl, find: V.find, seek: V.seek, q: V.q, rows: V.rows, cardKey: '', cardFull: false, noneMore: null, down: null, seeking: false,
           q0: q, path: [], level: null, bodies: [], W: 360, H: 300, fit: null, t: 0, raf: 0, sz: 0, drew: -1e9, draws: 0, quiet: still(), done: null, onSize: null,
           home: V.home, sfx: V.sfx, parked: false, asleep: false, heard: false, touched: performance.now(), menuOn: false, folded: false, listing: false, undo: null, toastT: 0, wantPath: null, kept: null };
+    S.cv = V.cv; liveInit();
     if (S.home) H = S;
     var wait = document.createElement('div'); wait.className = 'bb-wait'; wait.textContent = B.T.wait; S.pool.appendChild(wait);
     size();
@@ -3437,7 +3572,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     S.pool.addEventListener('pointerdown', function (e) {
       if (!S.bodies.length || !S.seek.hidden) return;      /* the find stands over the pool: a press in it is not a press on a drop */
       if (e.target && e.target.closest && e.target.closest('.bb-seek, .bb-keys')) return;
-      var b = hit(e); if (b) { b.lit = 1; frame(); }
+      var b = hit(e); if (b) { b.lit = 1; b.wobT = performance.now(); frame(); }
       if (S.down && S.down.t) clearTimeout(S.down.t);
       S.down = b ? { b: b, x: e.clientX, y: e.clientY, held: false, t: 0 } : null;
       if (b) S.down.t = setTimeout(function () {
