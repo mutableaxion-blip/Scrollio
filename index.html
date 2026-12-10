@@ -2004,7 +2004,27 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
        keeps GOO*2+3 px between two drops, so they never touch); PER: seconds a wander takes; LOBES and LOBE_PX: how uneven an outline is,
        as a share of its radius and at most in px; HUE: how far, in degrees, a kind's hue steps from its family's. */
     LIVE: { ON: true, RES: 2, MAXPX: 520, BUDGET: 5, DRIFT: 2.4, PER: [9, 17], LOBES: [0.022, 0.03], LOBE_PX: 5, HUE: 6,
-            HEART: 0.34, UNDER: 0.6, OVER: 0.5, SHEEN: 0.45, GLOSS: 0.5, EDGE: 0.86, SPECK: 0.26, GLOW: 0.1, WOB: 0.06 },
+            HEART: 0.34, UNDER: 0.6, OVER: 0.5, SHEEN: 0.45, GLOSS: 0.5, EDGE: 0.86, SPECK: 0.26, GLOW: 0.1, WOB: 0.06,
+            /* Jordan, 2026-12-10: "enable to toss blobs off the screen like in the pool". A drop is dragged; let go past the glass, or
+               thrown faster than THROW px a second (the Pool's own figure), it bursts at the rim and leaves this screen. What is tossed
+               is kept by screen under TOSS_KEY, and one chip in the glass brings a screen's drops back. The drops left keep their
+               sizes: an area is still its share of the number above. EDGE: the home's glass is as wide as the
+               screen, so no finger can pass it: a drop let go with the finger within EDGE px of the glass's edge counts as past it. PUSH: how hard a dragged drop shoves the drops it is put into. */
+            THROW: 650, EDGE: 12, TOSS_KEY: 'lexicon-feed-sorts-tossed', PUSH: 0.6, BURST: { N: 22, MS: 750 },
+            T: { tossed: function (n) { return '\u21ba ' + n + ' tossed out \u00b7 bring back'; } },
+            /* Jordan, 2026-12-10: "having their own personality pulsing splitting ... the grammar of movement shall be consistent and
+               scale able". The grammar: a family moves by one verb, taken from what its kind of text does, and the same role has the
+               same verb at every size (a noun, a noun phrase, a main clause and a statement all stand; a verb, a verb phrase and a
+               command all go). Every kind inside a family moves by its family's verb, each in its own time, the larger the slower.
+               At the root, where the four sizes stand, each size has a plain path of its own (SIZE). A new family needs one line here.
+               stand: holds its place and breathes · go: glides and leans · orbit: a bead circles inside it · sway: side to side ·
+               lead: darts out and comes back · twin: parts in two and joins again · pop: swells of a sudden and settles ·
+               circle: turns a ring · speak: pulses in bursts · hang: swings from above · jitter: cannot keep still ·
+               rise: lifts and sinks · trail: is followed by a bead · tick: moves by steps · echo: a faint second self · drift, bob */
+            SIZE: { s: 'drift', c: 'circle', p: 'sway', w: 'bob' },
+            VERB: { 'W.N': 'stand', 'PH.N': 'stand', 'CL.M': 'stand', 'SF.d': 'stand', 'W.V': 'go', 'PH.V': 'go', 'SF.i': 'go', 'W.J': 'orbit', 'PH.J': 'orbit', 'CL.R': 'orbit',
+                    'W.R': 'sway', 'PH.R': 'sway', 'W.I': 'lead', 'PH.I': 'lead', 'W.C': 'twin', 'CL.C': 'twin', 'W.U': 'pop', 'SF.e': 'pop', 'SF.q': 'circle', 'CL.Q': 'speak',
+                    'CL.S': 'hang', 'SF.f': 'jitter', 'SF.h': 'rise', 'CL.T': 'trail', 'W.D': 'tick', 'W.M': 'tick', 'W.P': 'echo', 'W.X': 'drift' } },
     /* Readfeed 228: the home box. MOUNT: where it stands; HEAD and CHIPS: the head's and the chips' heights (the chips are Part 2's); FPS and
        QUIET_MS: it moves at 24 a second and goes still after 30 s without a touch (8 s until Readfeed 229); TOAST_MS: how long ⌂ Home's toast stands */
     HOME: { MOUNT: '#squares .sq-board', HEAD: 48, CHIPS: 36, FOOT: 0, SAFE: true, FPS: 24, QUIET_MS: 30000, TOAST_MS: 5000, FOLD_W: 480, CRUMB_MIN: 110,   /* FOLD_W: a head narrower than this folds ⌂ and ≋ into ⋯ (a phone held upright, 412 px); CRUMB_MIN: or wherever the crumb would keep less than this */
@@ -2493,6 +2513,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       '#rf-pool .bb-pool{position:relative;flex:1;min-height:0;touch-action:none;cursor:pointer}' +
       '#rf-pool .bb-svg{display:block;position:relative;width:100%;height:100%}' +
       '#rf-pool .bb-cv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}' +
+      '#rf-pool .bb-untoss{position:absolute;left:8px;bottom:6px;z-index:2;background:rgba(21,10,36,.72)}#rf-pool .bb-untoss[hidden]{display:none}' +
       '#rf-pool .bb-none{padding:4px 10px 0;color:#F6E3C6;opacity:.66;font-size:10px;text-align:center;line-height:1.35}' +
       '#rf-pool .bb-none:empty{display:none}' +
       '#rf-pool .bb-foot{padding:3px 10px;color:#F6E3C6;opacity:.6;font-size:10.5px;text-align:center;line-height:1.35;height:2.7em;overflow:hidden;box-sizing:content-box}' +
@@ -2648,6 +2669,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var maxR = Math.min(W, H) / 2 - B.PAD, big = Math.max.apply(null, raw), k0 = big * B.WOB > maxR ? maxR / (big * B.WOB) : 1;
     var Ps = LADDER.filter(function (s) { return !force || s.name === force; }).map(function (s) { return printed(L, s); }).filter(Boolean);
     if (!Ps.length) Ps = [printed(L, LADDER[0])];
+    S.tossN = 0; ds.forEach(function (d, i) { d.ci = i; });
+    var gone = S.live ? tossed() : [];                       /* Readfeed 229: the drops tossed off this screen are left out; the rest keep their sizes */
+    if (gone.length) { var keepI = []; ds.forEach(function (d, i) { if (gone.indexOf(d.key) < 0) keepI.push(i); });
+      if (keepI.length && keepI.length < n) { S.tossN = n - keepI.length; ds = keepI.map(function (i) { return ds[i]; }); raw = keepI.map(function (i) { return raw[i]; });
+        Ps = Ps.map(function (P) { var Q = Object.create(P); Q.parts = keepI.map(function (i) { return P.parts[i]; }); return Q; }); } }
     var seed0 = hash(L.crumb.join('/') || 'root') || 11, wide = W > B.SIDE * H, sides = wide ? ['right', 'below'] : ['below', 'right'], best = null, t = 0;
     /* each scale is tried in every scheme, exact first, and each scheme with the names under the drops and beside them (the glass's
        own shape first), before the screen is drawn smaller */
@@ -2670,7 +2696,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var bodies = ds.map(function (d, i) {
       var want = raw[i] * k, r = Math.max(B.MIN_R, want), cx = ((i % cols) + 0.5) / cols * W, cy = (Math.floor(i / cols) + 0.5) / rows * H;
       var b = { d: d, r: r, want: want, floor: want < B.MIN_R, x: cx + (r0() - 0.5) * W * 0.12, y: cy + (r0() - 0.5) * H * 0.12,
-               ph: r0() * 6.28, col: colour(d, i), lit: 0, num: P.parts[i], in: null, out: null, cut: false, bw: 0, bh: 0 };
+               ph: r0() * 6.28, col: colour(d, d.ci != null ? d.ci : i), lit: 0, num: P.parts[i], in: null, out: null, cut: false, bw: 0, bh: 0 };
       b.in = inside(b, b.num);
       if (!b.in || !b.in.num) { var nm = b.in ? { lines: [], cut: false } : nameLines(d.label), lines = nm.lines.concat([b.num]);
         b.cut = nm.cut; b.lines = lines; b.bw = Math.max.apply(null, lines.map(function (l) { return tw(l, f); })); b.bh = lines.length * lh; }
@@ -2880,16 +2906,28 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function pos(e, x, y, rx, ry) { e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1)); e.setAttribute('rx', Math.max(0, rx).toFixed(1)); e.setAttribute('ry', Math.max(0, ry).toFixed(1)); }
   function frame() {
     if (!S) return; var t = S.t; S.draws = (S.draws || 0) + 1;
-    var live = S.live;
+    var live = S.live, D = live ? S.dragB || null : null;
+    if (live && !D) S.bodies.some(function (b) { if (b.fly && !b.gone) { D = b; return true; } return false; });
     S.bodies.forEach(function (b) {
-      if (!b.e) return;
-      var o = live ? (S.quiet ? [0, 0] : sway(b, t * 0.001)) : [0, Math.sin(t * 0.0011 + b.ph) * 2.2];   /* Readfeed 229: each size of text wanders in its own way */
-      var sw = 1 + 0.035 * Math.sin(t * 0.0016 + b.ph) + (live ? 0.012 * Math.sin(t * 0.0031 + b.ph * 2.3) : 0), r = b.r * sw * (1 + b.lit * 0.07), x = b.x + o[0], cy = b.y + o[1];
-      b.ox = o[0]; b.oy = o[1]; b.sw = r / b.r;
-      pos(b.e, x, cy, r, r * 0.94); if (b.rim) pos(b.rim, x, cy, r, r * 0.94);
-      if (b.flr) pos(b.flr, x, cy, r + 3.5, r * 0.94 + 3.5);
-      if (b.opn) pos(b.opn, x, cy, r - 4, r * 0.94 - 4);
-      b.lt.setAttribute('visibility', b.lit ? 'visible' : 'hidden'); if (b.lit) pos(b.lt, x, cy, r + 4, r * 0.94 + 4);
+      if (!b.e || b.gone) return;
+      var o = live ? (S.quiet ? [0, 0] : sway(b, t * 0.001)) : [0, Math.sin(t * 0.0011 + b.ph) * 2.2];   /* Readfeed 229: each family moves by its own verb */
+      if (live) {                                            /* a drop in the hand, a drop thrown, a drop coming back, and the drops it is put into */
+        if (b.fly) { var dt = Math.max(0, Math.min(50, t - b.fly.last)) / 1000; b.fly.last = t; b.gx += b.fly.vx * dt; b.gy += b.fly.vy * dt;
+          var fx = b.x + b.gx, fy = b.y + b.gy; if (fx < 0 || fx > S.W || fy < 0 || fy > S.H) { toss(b, fx, fy); return; } }
+        else if (b.back) { b.gx *= 0.78; b.gy *= 0.78; if (Math.abs(b.gx) + Math.abs(b.gy) < 0.3) { b.gx = b.gy = 0; b.back = false; } }
+        var tx = 0, ty = 0;
+        if (D && D !== b) { var ddx = b.x - (D.x + (D.gx || 0)), ddy = b.y - (D.y + (D.gy || 0)), dd = Math.hypot(ddx, ddy) || 0.01, want = b.r + D.r + 6;
+          if (dd < want) { var ps = Math.min(b.r * 0.8 + 10, (want - dd) * B.LIVE.PUSH) / dd; tx = ddx * ps; ty = ddy * ps; if (!b.pushed) { b.pushed = true; b.wobT = t; } } else b.pushed = false; }
+        b.px = (b.px || 0) + (tx - (b.px || 0)) * 0.3; b.py = (b.py || 0) + (ty - (b.py || 0)) * 0.3;
+        o = [o[0] + (b.gx || 0) + b.px, o[1] + (b.gy || 0) + b.py];
+      }
+      var sw = 1 + 0.035 * Math.sin(t * 0.0016 + b.ph) + (live ? 0.012 * Math.sin(t * 0.0031 + b.ph * 2.3) : 0), r0 = b.r * sw * (1 + b.lit * 0.07), x = b.x + o[0], cy = b.y + o[1];
+      var r = r0 * (live && !S.quiet ? (b.mx || 1) * (1 + 0.04 * (b.twin || 0)) : 1), ry = r0 * 0.94 * (live && !S.quiet ? b.my || 1 : 1);
+      b.ox = o[0]; b.oy = o[1]; b.sw = r0 / b.r;
+      pos(b.e, x, cy, r, ry); if (b.rim) pos(b.rim, x, cy, r, ry);
+      if (b.flr) pos(b.flr, x, cy, r + 3.5, ry + 3.5);
+      if (b.opn) pos(b.opn, x, cy, r - 4, ry - 4);
+      b.lt.setAttribute('visibility', b.lit ? 'visible' : 'hidden'); if (b.lit) pos(b.lt, x, cy, r + 4, ry + 4);
       if (live && b.tg) b.tg.setAttribute('transform', 'translate(' + o[0].toFixed(2) + ' ' + o[1].toFixed(2) + ')');
     });
     if (live) { if (!S.fresh) liveWork(performance.now() + B.LIVE.BUDGET); livePaint(t); }
@@ -2902,7 +2940,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function liveInit() {
     S.live = null; if (!B.LIVE.ON || !S.cv) return; var c = null; try { c = S.cv.getContext('2d'); } catch (e) { c = null; }
     if (!c) { S.cv.style.display = 'none'; return; }
-    S.live = { ctx: c, k: 1, bg: null, job: null, next: 0, settle: 0, dot: null };
+    S.live = { ctx: c, k: 1, bg: null, job: null, next: 0, settle: 0, dot: null, fx: [] };
     S.G.bg.setAttribute('display', 'none'); S.G.goo.removeAttribute('filter'); S.G.goo.setAttribute('fill-opacity', '0');
   }
   function liveSize() {
@@ -2974,30 +3012,91 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     }
     return true;
   }
-  /* how a drop wanders: a sentence drifts a long slow way, a clause turns a circle, a phrase sways from side to side, a word bobs */
+  /* the grammar of movement (B.LIVE.VERB): where a drop goes this instant, and how it is shaped while it goes there */
   function sway(b, T) {
-    var P = b.L, A = B.LIVE.DRIFT, per = P ? P.per : 12, w = 6.283 / per, p = b.ph, u = (b.d.node && b.d.node.unit) || b.d.key;
-    if (u === 'w') return [A * 0.35 * Math.sin(T * w * 3.1 + p * 2), A * 0.9 * Math.sin(T * w * 2.3 + p)];
-    if (u === 'p') return [A * Math.sin(T * w + p), A * 0.3 * Math.sin(2 * (T * w + p))];
-    if (u === 'c') return [A * 0.8 * Math.cos(T * w * 1.2 + p), A * 0.8 * Math.sin(T * w * 1.2 + p)];
-    return [A * 0.7 * Math.sin(T * w * 0.7 + p) + A * 0.3 * Math.sin(T * w * 1.9 + 2 * p), A * 0.7 * Math.cos(T * w * 0.9 + p)];
+    var V = B.LIVE, P = b.L, A = V.DRIFT, per = (P ? P.per : 12) * Math.max(0.7, Math.min(1.6, 0.7 + b.r / 90)), w = 6.283 / per, p = b.ph, n = b.d.node || {};
+    var fam = n.famTop ? b.d.key : (S.path.length > 1 ? S.path[1] : ''), v = fam ? V.VERB[fam] || 'stand' : V.SIZE[n.unit || b.d.key] || 'stand', a = T * w + p, s, c;
+    b.mx = 1; b.my = 1; b.twin = 0; b.bud = null; b.echo = 0;
+    switch (v) {
+      case 'stand': s = 0.02 * Math.sin(a * 0.8); b.mx = 1 + s; b.my = 1 + s; return [A * 0.25 * Math.sin(a * 0.6), A * 0.25 * Math.cos(a * 0.45)];
+      case 'go': c = Math.abs(Math.cos(a * 1.3)); b.mx = 1 + 0.035 * c; b.my = 1 - 0.03 * c; return [A * Math.sin(a * 1.3), A * 0.15 * Math.sin(a * 2.6)];
+      case 'orbit': b.bud = [0.74 * Math.cos(a * 2.2), 0.74 * Math.sin(a * 2.2), 0.17]; return [A * 0.3 * Math.sin(a), A * 0.3 * Math.cos(a)];
+      case 'sway': return [A * Math.sin(a), A * 0.3 * Math.sin(2 * a)];
+      case 'lead': s = Math.sin(a * 1.5); s = s * s * s; return [A * 1.1 * s * Math.cos(p), A * 1.1 * s * Math.sin(p)];
+      case 'twin': b.twin = Math.max(0, Math.sin(a * 1.4)); return [A * 0.3 * Math.sin(a * 0.7), A * 0.3 * Math.cos(a * 0.7)];
+      case 'pop': s = (T + p * per) % (per * 0.5); s = 0.08 * Math.exp(-s * 2.6) * Math.cos(s * 13); b.mx = 1 + s; b.my = 1 + s; return [0, A * 0.3 * Math.sin(a)];
+      case 'circle': return [A * 0.9 * Math.cos(a * 1.2), A * 0.9 * Math.sin(a * 1.2)];
+      case 'speak': s = 0.035 * Math.max(0, Math.sin(T * 5.2 + p)) * Math.max(0, Math.sin(a * 2)); b.mx = 1 + s; b.my = 1 + s * 1.4; return [A * 0.3 * Math.sin(a), 0];
+      case 'hang': s = 0.9 * Math.sin(a * 1.5); return [A * Math.sin(s), A * (1 - Math.cos(s)) * 1.5];
+      case 'jitter': return [A * 0.45 * Math.sin(T * 6.1 + p), A * 0.45 * Math.sin(T * 7.7 + p * 2)];
+      case 'rise': return [0, A * Math.sin(a * 0.5)];
+      case 'trail': b.bud = [-0.72 * Math.cos(a), 0.25 * Math.sin(a - 1.2), 0.14]; return [A * Math.sin(a), A * 0.5 * Math.sin(a - 1.2)];
+      case 'tick': s = T * 0.9 + p; c = Math.floor(s); s -= c; s = s < 0.25 ? s * 4 : 1; s = s * s * (3 - 2 * s); c = (c + s) * 0.9; return [A * 0.6 * Math.cos(c), A * 0.6 * Math.sin(c)];
+      case 'echo': b.echo = 0.5 + 0.5 * Math.sin(a * 1.6); return [A * 0.3 * Math.sin(a), A * 0.3 * Math.cos(a * 0.8)];
+      case 'drift': return [A * 0.7 * Math.sin(a * 0.7) + A * 0.3 * Math.sin(a * 1.9 + p), A * 0.7 * Math.cos(a * 0.9)];
+      case 'bob': return [A * 0.35 * Math.sin(a * 3.1 + p), A * 0.9 * Math.sin(a * 2.3)];
+    }
+    return [0, 0];
+  }
+  /* ---------- Readfeed 229: tossing a drop off the screen ---------- */
+  function tossAll() { try { return JSON.parse(localStorage.getItem(B.LIVE.TOSS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function tossKey() { return S.path.join('/') || '~'; }
+  function tossed() { var a = tossAll()[tossKey()]; return a && a.length ? a : []; }
+  function tossSet(list) { var o = tossAll(); if (list.length) o[tossKey()] = list; else delete o[tossKey()]; try { localStorage.setItem(B.LIVE.TOSS_KEY, JSON.stringify(o)); } catch (e) { /* kept for this screen only */ } }
+  function toss(b, cx, cy) {
+    if (b.gone) return; b.gone = true; b.fly = null; if (S.dragB === b) S.dragB = null;
+    ['e', 'rim', 'flr', 'opn', 'lt', 'tg'].forEach(function (k) { if (b[k]) b[k].setAttribute('display', 'none'); });
+    var list = tossed().slice(); if (list.indexOf(b.d.key) < 0) list.push(b.d.key); tossSet(list); buzz([12, 30, 40]);
+    var L = S.live, V = B.LIVE.BURST, bits = [], i;
+    if (L && !S.quiet) { for (i = 0; i < V.N; i++) bits.push({ a: Math.random() * 6.283, v: 30 + Math.random() * 120, s: 1.5 + Math.random() * 3.5 });
+      L.fx.push({ x: Math.max(0, Math.min(S.W, cx)), y: Math.max(0, Math.min(S.H, cy)), col: b.col, t0: performance.now(), bits: bits }); }
+    var me = S; setTimeout(function () { if (S === me && !S.parked) { relay(); wake(); if (!S.raf) frame(); } }, S.quiet ? 0 : 380);
+  }
+  function tossEnd(p, e) {                                      /* the hand lets go of a dragged drop */
+    var b = p.b, a = p.tr[0], z = p.tr[p.tr.length - 1], dt = a && z ? (z[0] - a[0]) / 1000 : 0, vx = dt > 0.01 ? (z[1] - a[1]) / dt : 0, vy = dt > 0.01 ? (z[2] - a[2]) / dt : 0;
+    var cx = b.x + (b.gx || 0), cy = b.y + (b.gy || 0), can = S.bodies.filter(function (x) { return !x.gone; }).length > 1, fast = Math.hypot(vx, vy) > B.LIVE.THROW;
+    var q = S.svg.getBoundingClientRect(), E = B.LIVE.EDGE, edge = !!e && (e.clientX < q.left + E || e.clientX > q.right - E || e.clientY < q.top + E || e.clientY > q.bottom - E);
+    S.dragB = null;
+    if (can && (edge || cx < 0 || cx > S.W || cy < 0 || cy > S.H || (fast && S.quiet))) toss(b, cx, cy);
+    else if (can && fast) b.fly = { vx: vx, vy: vy, last: performance.now() };
+    else b.back = true;
+    wake(); if (!S.raf) { if (S.quiet) { b.gx = b.gy = 0; b.back = false; } frame(); }
+  }
+  function tossChip() {
+    var n = S.tossN || 0, E = S.tossEl;
+    if (!E) { if (!n) return; E = S.tossEl = ce('button', 'bb-b bb-untoss', '', S.pool); E.type = 'button';
+      E.addEventListener('click', function () { if (!S) return; tossSet([]); relay(); wake(); if (!S.raf) frame(); }); }
+    E.hidden = !n; if (n) E.textContent = B.LIVE.T.tossed(n);
   }
   function livePaint(t) {
     var L = S.live; if (!L || !S.cv.width) return; var g = L.ctx, K = L.k, V = B.LIVE, T = t * 0.001;
     if (!L.bg) L.bg = liveBg(L); if (!L.dot) L.dot = liveDot();
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(L.bg, 0, 0, S.cv.width, S.cv.height);
-    S.bodies.forEach(function (b) {
-      var P = b.L; if (!P) return; var x = (b.x + (b.ox || 0)) * K, y = (b.y + (b.oy || 0)) * K, sw = b.sw || 1, R = b.r * sw * K, side = P.n * K / P.k * sw;
+    var order = S.dragB ? S.bodies.filter(function (b) { return b !== S.dragB; }).concat([S.dragB]) : S.bodies;   /* the drop in the hand is over the others */
+    order.forEach(function (b) {
+      var P = b.L; if (!P || b.gone) return; var x = (b.x + (b.ox || 0)) * K, y = (b.y + (b.oy || 0)) * K, sw = b.sw || 1, R = b.r * sw * K, side = P.n * K / P.k * sw;
       var dt = b.wobT ? t - b.wobT : 1e9, wk = dt >= 0 && dt < 2400 && !S.quiet ? Math.exp(-dt * 0.0032) * Math.sin(dt * 0.018) * V.WOB : 0;   /* a touch: a wobble that dies away */
       if (!P.lit) { g.setTransform(sw, 0, 0, sw * 0.94, x, y); g.fillStyle = P.plain; g.beginPath(); g.arc(0, 0, b.r * K, 0, 6.2832); g.fill(); g.setTransform(1, 0, 0, 1, 0, 0); return; }
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = V.GLOW; g.drawImage(L.dot, x - R * 1.1, y - R * 0.1, R * 2.2, R * 1.6);            /* its light on the liquid under it */
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-      g.setTransform(1 + wk, 0, 0, 0.94 - wk, x, y); g.drawImage(P.c, -side / 2, -side / 2, side, side); g.setTransform(1, 0, 0, 1, 0, 0);
+      var mx = S.quiet ? 1 : b.mx || 1, my = S.quiet ? 1 : b.my || 1, tw = S.quiet ? 0 : b.twin || 0;
+      var put = function (ox, oy, sc, al) { g.globalAlpha = al; g.setTransform((1 + wk) * mx * sc, 0, 0, (0.94 - wk) * my * sc, x + ox, y + oy); g.drawImage(P.c, -side / 2, -side / 2, side, side); };
+      if (b.echo && !S.quiet) put(R * 0.09, -R * 0.07, 1, 0.3 * b.echo);                                   /* a faint second self, behind */
+      if (tw > 0.02) { put(-R * 0.13 * tw, 0, 1 - 0.1 * tw, 1); put(R * 0.13 * tw, 0, 1 - 0.1 * tw, 1); }   /* parting in two */
+      else put(0, 0, 1, 1);
+      if (b.bud && !S.quiet) put(b.bud[0] * R, b.bud[1] * R * 0.94, b.bud[2], 1);                          /* its bead */
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
       if (P.specks.length) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = V.SPECK;
         P.specks.forEach(function (s) { var a = s.a + (S.quiet ? 0 : T * s.v), dd = s.d * R * (0.85 + 0.15 * Math.sin(T * 0.5 + s.a)), rad = Math.max(1.5 * K, Math.min(7 * K, s.s * R));
           g.drawImage(L.dot, x + Math.cos(a) * dd - rad, y + Math.sin(a) * dd * 0.9 - rad, rad * 2, rad * 2); });
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     });
+    if (L.fx.length) L.fx = L.fx.filter(function (f) {       /* a tossed drop's burst at the rim: a ring, and droplets that fall away */
+      var k = (performance.now() - f.t0) / V.BURST.MS; if (k >= 1) return false; if (k < 0) k = 0;
+      g.strokeStyle = 'rgba(255,244,214,' + (0.8 * (1 - k)).toFixed(3) + ')'; g.lineWidth = 2 * K; g.beginPath(); g.arc(f.x * K, f.y * K, (8 + 70 * k) * K, 0, 6.2832); g.stroke();
+      g.fillStyle = f.col; g.globalAlpha = 1 - k;
+      f.bits.forEach(function (q) { var d = q.v * (1 - (1 - k) * (1 - k)); g.beginPath(); g.arc((f.x + Math.cos(q.a) * d) * K, (f.y + Math.sin(q.a) * d + 60 * k * k) * K, q.s * (1 - k * 0.6) * K, 0, 6.2832); g.fill(); });
+      g.globalAlpha = 1; return true; });
   }
   /* where no frame is coming (the reader asked for less motion, a card is open, the home has gone still) the pictures are still finished */
   function liveSettle() {
@@ -3106,7 +3205,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var tot = L && !L.root ? nodeMz(L.node) : 0, P = S.fit && S.fit.P;
     S.nEl.textContent = L && L.root ? (+((tree || S.kept || {}).books || 0)).toLocaleString() + ' books' : (P && P.head) || (tot ? (+tot).toLocaleString() : '');
     S.nEl.title = tot ? (+tot).toLocaleString() : '';
-    draw(); keysRow(); setFoot(); cardMore();
+    draw(); keysRow(); setFoot(); cardMore(); tossChip();
   }
   function paint() {
     var L = S.level;
@@ -3572,24 +3671,32 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
        clock go; the clock opens the card and buzzes; the lift after that does nothing at all, so a hold never also chooses. */
     S.pool.addEventListener('pointerdown', function (e) {
       if (!S.bodies.length || !S.seek.hidden) return;      /* the find stands over the pool: a press in it is not a press on a drop */
-      if (e.target && e.target.closest && e.target.closest('.bb-seek, .bb-keys')) return;
+      if (e.target && e.target.closest && e.target.closest('.bb-seek, .bb-keys, .bb-untoss')) return;
       var b = hit(e); if (b) { b.lit = 1; b.wobT = performance.now(); frame(); }
       if (S.down && S.down.t) clearTimeout(S.down.t);
-      S.down = b ? { b: b, x: e.clientX, y: e.clientY, held: false, t: 0 } : null;
+      S.down = b ? { b: b, x: e.clientX, y: e.clientY, held: false, t: 0, drag: false, tr: [[performance.now(), 0, 0]] } : null;
+      if (b && S.live) { try { S.pool.setPointerCapture(e.pointerId); } catch (err) { /* the drag ends at the glass's edge */ } }
       if (b) S.down.t = setTimeout(function () {
         var p = S.down; if (!p || p.b !== b) return; p.t = 0; p.held = true;
         b.lit = 0; frame(); buzz(14); cardOpen(b.d);
       }, B.HOLD.MS);
     });
-    S.pool.addEventListener('pointermove', function (e) { var p = S.down; if (!p || !p.t) return;
-      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > B.HOLD.MOVE) { clearTimeout(p.t); p.t = 0; } });
+    S.pool.addEventListener('pointermove', function (e) { var p = S.down; if (!p) return;
+      var far = Math.hypot(e.clientX - p.x, e.clientY - p.y) > B.HOLD.MOVE;
+      if (p.t && far) { clearTimeout(p.t); p.t = 0; }
+      if (!S.live || p.held || p.b.gone || !(far || p.drag)) return;   /* Readfeed 229: past the hold's own slack the drop goes with the finger */
+      var r = S.svg.getBoundingClientRect(); p.drag = true; S.dragB = p.b; p.b.fly = null; p.b.back = false;
+      p.b.gx = (e.clientX - p.x) * S.W / (r.width || S.W); p.b.gy = (e.clientY - p.y) * S.H / (r.height || S.H);
+      p.tr.push([performance.now(), p.b.gx, p.b.gy]); if (p.tr.length > 5) p.tr.shift();
+      wake(); if (!S.raf) frame(); });
     S.pool.addEventListener('pointerup', function (e) {
       var p = S.down; S.down = null; if (!p) return; if (p.t) clearTimeout(p.t);
       p.b.lit = 0;
       if (p.held) { frame(); return; }                      /* the hold has answered already */
+      if (p.drag) { tossEnd(p, e); return; }                   /* a drag never also chooses */
       if (hit(e) === p.b) go(p.b.d.key); else frame(); });
     S.pool.addEventListener('pointercancel', function () { var p = S.down; S.down = null;
-      if (p) { if (p.t) clearTimeout(p.t); p.b.lit = 0; frame(); } });
+      if (p) { if (p.t) clearTimeout(p.t); p.b.lit = 0; if (p.drag) { S.dragB = null; p.b.back = true; wake(); } frame(); } });
     /* the find: a chip in the head swaps the pool for a short list */
     V.find.addEventListener('click', function () { if (S.seek.hidden) seekShow(); else seekShut(); });
     V.q.addEventListener('input', seekPaint);
@@ -3640,7 +3747,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       scheme: P.name || '', unitSize: P.u || 0, headNum: P.head || '', adds: !!P.adds, fallback: fellOf(L),
       W: S.W, H: S.H, fill: S.W && S.H ? area / (S.W * S.H) : 0, k: F.k || 0, k0: F.k0 || 0, faults: (F.faults || []).slice(),
       list: listState(),   /* Readfeed 228: the pieces list over the glass, where one is open */
-      head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0,
+      head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0, live: !!S.live, tossed: S.tossN || 0,
       card: cardState(), cardWhole: !!S.cardFull, noneMore: S.noneMore ? S.noneMore.map(function (d) { return d.key; }) : null, seek: seekState(), keys: [].map.call(S.keysEl.querySelectorAll('button'), function (b) { return b.textContent; }),
       none: L ? (L.none || []).map(function (d) { var k = d.node || {}; return { key: d.key, label: d.label, n: k.n || 0, rule: !!k.rule, why: k.why || '' }; }) : [],
       drops: S.bodies.map(function (b) { var k = b.d.node || {};
