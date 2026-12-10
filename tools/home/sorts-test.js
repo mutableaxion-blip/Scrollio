@@ -155,13 +155,18 @@ async function pixels(pg, pts) { const png = await pg.screenshot();
   return pg.evaluate(async ({ b64, pts }) => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob()), cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
     const g = cv.getContext('2d'); g.drawImage(im, 0, 0); return pts.map(p => Array.from(g.getImageData(Math.max(0, Math.min(im.width - 1, Math.round(p[0]))), Math.max(0, Math.min(im.height - 1, Math.round(p[1]))), 1, 1).data).slice(0, 3)); },
     { b64: png.toString('base64'), pts }); }
-/* what the top pool paints: a point inside every drop, off its name (up and to the right of its centre), and the liquid at two corners of the glass */
+/* what the top pool paints: six points inside every drop, off its name and inside its rim (0.6 of the radius from the centre: up and down,
+   and the four diagonals), and the liquid at two corners of the glass. A drop whose paint is not found is white all over; a painted dark
+   drop carries a white rim and a white name, so one point alone can be white on a painted drop (the first form of this check read one
+   point at 0.88 of the radius, on the rim of the dark Adverbs drop, and failed a pool that painted). A drop is judged unpainted when half
+   or more of its points are white */
+const PAINT_AT = [[0.42, -0.42], [-0.42, -0.42], [0.42, 0.42], [-0.42, 0.42], [0, -0.6], [0, 0.6]];
 async function paint(pg) {
-  const G = await pg.evaluate(() => { const B = window.ReadfeedBlobs, s = B.state(), R = B.root(), svg = R.querySelector('.bb-svg'), r = svg.getBoundingClientRect(), vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+  const G = await pg.evaluate(AT => { const B = window.ReadfeedBlobs, s = B.state(), R = B.root(), svg = R.querySelector('.bb-svg'), r = svg.getBoundingClientRect(), vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
     const X = x => r.left + x / vb[2] * r.width, Y = y => r.top + y / vb[3] * r.height;
-    return { root: R.id, drops: s.drops.map(d => ({ key: d.key, p: [X(d.cx + d.rr * 0.62), Y(d.cy - d.rr * 0.62)] })), corners: [[r.left + 4, r.top + 4], [r.right - 4, r.bottom - 4]] }; });
-  const px = await pixels(pg, G.drops.map(d => d.p).concat(G.corners)), nd = G.drops.length;
-  return { root: G.root, drops: G.drops.map((d, i) => ({ key: d.key, rgb: px[i] })), liquid: px.slice(nd) };
+    return { root: R.id, drops: s.drops.map(d => ({ key: d.key, p: AT.map(a => [X(d.cx + d.rr * a[0]), Y(d.cy + d.rr * a[1])]) })), corners: [[r.left + 4, r.top + 4], [r.right - 4, r.bottom - 4]] }; }, PAINT_AT);
+  const k = PAINT_AT.length, px = await pixels(pg, [].concat(...G.drops.map(d => d.p)).concat(G.corners)), nd = G.drops.length * k;
+  return { root: G.root, drops: G.drops.map((d, i) => { const c = px.slice(i * k, i * k + k); return { key: d.key, rgb: c[0], white: c.filter(isWhite).length, of: k }; }), liquid: px.slice(nd) };
 }
 const isWhite = c => c[0] === FIXED.WHITE[0] && c[1] === FIXED.WHITE[1] && c[2] === FIXED.WHITE[2];
 /* every id of a pool (its root's and every one inside it) that stands more than once in the page, and every url(#…) of a pool that is not
@@ -299,8 +304,8 @@ async function main() {
     { weaverUp, top: D1.root, box: D1.box, parked: D1.parked, homeHidden });
   ok('T1.4b no id of either pool stands twice in the page, and every url(#…) of a pool is answered inside that pool', ids.twice.length === 0 && ids.stray.length === 0 && ids.pools.length === 2, { twice: ids.twice, stray: ids.stray, pools: ids.pools });
   if (ids.other.length) note('ids that stand twice elsewhere in the page, none of them a pool\'s: ' + ids.other.join(', '));
-  const blank = p => p.drops.filter(d => isWhite(d.rgb)).map(d => d.key).concat(p.liquid.filter(isWhite).map(() => 'the liquid'));
-  ok('T1.4c the door\'s pool paints: no drop\'s pixel is white, nor the liquid behind (' + paint1.drops.length + ' drops)', paint1.root === 'rf-pool' && paint1.drops.length > 0 && blank(paint1).length === 0, { white: blank(paint1), drops: paint1.drops.slice(0, 4), liquid: paint1.liquid });
+  const blank = p => p.drops.filter(d => d.white * 2 >= d.of).map(d => d.key + ' (' + d.white + ' of ' + d.of + ' points white)').concat(p.liquid.filter(isWhite).map(() => 'the liquid'));
+  ok('T1.4c the door\'s pool paints: no drop is white (half or more of six points inside its rim), nor the liquid behind (' + paint1.drops.length + ' drops)', paint1.root === 'rf-pool' && paint1.drops.length > 0 && blank(paint1).length === 0, { white: blank(paint1), drops: paint1.drops.slice(0, 4), liquid: paint1.liquid });
   await pg.evaluate(() => window.ReadfeedBlobs.close()); await sleep(900);
   const H1 = await pool(pg), paint2 = await paint(pg);
   ok('T1.4d the pool closed, the home is back on the same screen with the same numbers', H1.open && H1.root === 'rf-home' && H1.box === 'home' && H1.parked === false && H1.path.join('/') === H0.path.join('/') && H1.head === H0.head && numbers(H1) === numbers(H0) && H0.drops.length > 0,
