@@ -23,7 +23,8 @@
 //         with the layer back opens the sorts again
 //   W1    the worker's walker is tools/library-sort/kindswalk.js, byte for byte, and its sha is the one in library-chief's head
 //   T1.13 (--perf) at 4x CPU (CDP), with a long-task observer in the page: the root drawn after #squares shows, the long tasks while it
-//         opens, a level change to its first frame, a cold list page for a book of median size. Every figure goes to perf.json.
+//         opens, a level change to its first frame, a cold list page for a book of median size, and (Readfeed 228 fix) the launch's first
+//         list until its repeated lines are marked: no long task over 200 ms. Every figure goes to perf.json.
 //
 //   node tools/home/sorts-test.js                 T1.1 – T1.10 and W1
 //   node tools/home/sorts-test.js --perf          T1.13 alone; writes perf.json into OUT (default: the system's temp folder)
@@ -627,7 +628,13 @@ async function perf() {
 
   /* a cold list page for a book of median size: the list of Statements › …, and the rail's row of the book whose text is the median of
      the books that hold any; the worker has not read that book (its mem says so) */
-  await walkTo(pg, ['s', 'SF.d', 'SF.d.1']); await sleep(500); await pg.click('#rf-home .bb-use'); await listIdle(pg);
+  /* Readfeed 228 fix (I8): this is the launch's first list, so its long tasks are kept too, until its repeated lines have been marked
+     (that marking once parsed library-repeats on the page: one task of 1.1 s at 4x, which the cold page below never saw) */
+  await walkTo(pg, ['s', 'SF.d', 'SF.d.1']); await sleep(500);
+  const fl0 = await pg.evaluate(() => performance.now()); await pg.click('#rf-home .bb-use'); await listIdle(pg);
+  await pg.waitForFunction(() => { const E = document.querySelector('#rf-home .bb-list'); return !!(E && E.querySelector('.bb-li')); }, null, { timeout: 60000 }).catch(() => null); await sleep(4000);
+  out.firstList = await pg.evaluate(t0 => { const T = window.__T; return { long: T.long.filter(x => x[0] + x[1] > t0).map(x => Math.round(x[1])), rows: document.querySelectorAll('#rf-home .bb-li').length,
+    rail: document.querySelector('#rf-home .bb-lrail').children.length }; }, fl0);
   const L = await list(pg), sized = L.perBook.map(x => [x[0], fs.statSync(path.join(WORKS, x[0] + '.txt.gzt')).size, x[1]]).sort((x, y) => x[1] - y[1]), med = sized[Math.floor(sized.length / 2)];
   const bi = L.perBook.findIndex(x => x[0] === med[0]), pre = L.perBook.slice(0, bi).reduce((t, x) => t + x[1], 0);
   const mem0 = await pg.evaluate(() => window.__lexicon.sortsAsk({ type: 'mem' }));
@@ -660,6 +667,7 @@ async function perf() {
   V.reopen_root = all(out.reopen, r => r.ms != null && r.ms <= PF.ROOT_MS); V.reopen_long = all(out.reopen, r => worst(r.long) <= PF.LONG_MS);
   V.level = all(out.levels, r => r.painted_ms <= PF.LEVEL_MS); V.level_long = all(out.levels, r => Math.max(0, ...r.long) <= PF.LONG_MS);
   V.list = out.list.ms != null && out.list.cold && out.list.ms <= PF.LIST_MS; V.list_long = Math.max(0, ...out.list.long) <= PF.LONG_MS;
+  V.firstList_long = !!out.firstList && out.firstList.rows > 0 && Math.max(0, ...out.firstList.long) <= PF.LONG_MS;   /* Readfeed 228 fix */
   ok('T1.13a launched in Sorts at ' + PF.RATE + 'x CPU with the root\'s numbers kept, the board opens on the sorts (no fallback) in every one of ' + PF.RUNS + ' launches, and in the one with nothing kept', !!out.rootKept && all(out.launchSorts.concat([out.launchSortsNoKeep]), r => !r.fell && r.root_ms != null), out.launchSorts.map(r => ({ fell: r.fell, root_ms: r.root_ms })));
   ok('T1.13b launch: the root is drawn within ' + PF.ROOT_MS + ' ms of #squares showing: ' + out.launchSorts.map(r => r.root_ms).join(', ') + ' ms', V.launch_root, out.launchSorts.map(r => r.root_ms));
   ok('T1.13c launch: no long task over ' + PF.LONG_MS + ' ms while it opens: the longest ' + out.launchSorts.map(r => worst(r.longWhileOpening)).join(', ') + ' ms', V.launch_long, out.launchSorts.map(r => r.longWhileOpening));
@@ -667,6 +675,7 @@ async function perf() {
   ok('T1.13e the home opened again from the feed: the root within ' + PF.ROOT_MS + ' ms (' + out.reopen.map(r => r.ms).join(', ') + ' ms), no long task over ' + PF.LONG_MS + ' ms (longest ' + out.reopen.map(r => worst(r.long)).join(', ') + ' ms)', V.reopen_root && V.reopen_long, out.reopen);
   ok('T1.13f a level change is painted within ' + PF.LEVEL_MS + ' ms: ' + out.levels.map(r => r.painted_ms).join(', ') + ' ms', V.level && V.level_long, out.levels.map(r => [r.step, r.painted_ms, r.long]));
   ok('T1.13g a cold list page for a book of median size (' + out.list.book + ', ' + N(out.list.text_gz_bytes) + ' bytes of text gz, ' + N(out.list.places) + ' places) within ' + PF.LIST_MS + ' ms: ' + out.list.ms + ' ms', V.list && V.list_long, out.list);
+  ok('T1.13h the launch\'s first list (Statements › Plain, ' + (out.firstList ? out.firstList.rail : 0) + ' books on its rail), with its repeated lines marked: no long task over ' + PF.LONG_MS + ' ms (longest ' + Math.max(0, ...((out.firstList || {}).long || [])) + ' ms)', V.firstList_long, out.firstList);
   ok('no error was thrown on the page', errs.length === 0, errs.slice(0, 6));
   out.passed = passes; out.failed = fails;
   const file = path.join(OUT, 'perf.json'); fs.writeFileSync(file, JSON.stringify(out, null, 1)); console.log('      perf.json: ' + file);
@@ -683,6 +692,8 @@ async function shots(dir) {
     await shot(pg, 'sorts-root-' + tag + '.png');
     if (v === FIXED.VIEWS[0]) {
       await walkTo(pg, ['s', 'SF.q']); await sleep(1200); await shot(pg, 'sorts-family-questions-' + tag + '.png');
+      await pg.evaluate(() => window.ReadfeedBlobs.read('SF.q.1')); await sleep(2500); await shot(pg, 'sorts-card-questions-who-' + tag + '.png');   /* Readfeed 228 fix: the card's acts are its own pieces' (I6) */
+      await pg.evaluate(() => window.ReadfeedBlobs.shut()); await sleep(400);
       await pg.evaluate(() => window.ReadfeedBlobs.pick('SF.q.1')); await sleep(600);
       const st = await pool(pg); if (!st.list.open) { await pg.click('#rf-home .bb-use'); }
       await listIdle(pg); await sleep(900); await shot(pg, 'sorts-list-' + tag + '.png');

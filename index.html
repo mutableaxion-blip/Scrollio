@@ -2032,7 +2032,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
          diff: function (n, u) { return 'at least ' + n + ' different ' + (u === 's' ? 'lines' : 'texts'); },
          famKinds: function (n, m) { return n + ' kinds' + (m ? ' \u00b7 ' + m + ' within them' : ''); },
          famsOf: function (n) { return n + ' families'; },
-         read: 'Read it as', acts: 'The acts its pieces do most', eg: 'From the library', egWords: 'Its words',
+         read: 'Read it as', acts: 'The acts its pieces do most', actsRule: 'The acts the pieces its rule passes do most',   /* Readfeed 228 fix (I6): where the chips are not the drop's own pieces' */ eg: 'From the library', egWords: 'Its words',
          /* the one sentence that says both numbers where a kind's own count is not its share: what it holds, how many of those are
             chiefly it (the measure its drop is drawn by), and where the rest are. A wide kind counts its pieces in every family of its
             size, and a wide word kind its uses under every part of speech, so their rest may stand outside the family too. */
@@ -2259,7 +2259,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var k = d.node || {};
     if (k.unitTop || k.famTop || k.noneList) { cards[key] = { local: true }; return; }  /* a size, a family and the ruleless list are already on the wire */
     var ask = window.ReadfeedWeaverKinds; if (!ask) { cards[key] = { bad: true }; return; }
-    Promise.resolve(ask({ code: d.key })).then(function (r) {
+    Promise.resolve(ask({ code: d.key, chief: 1 })).then(function (r) {   /* Readfeed 228 fix (I6): + the acts of the drop's own pieces */
       r = (r && !r.error) ? r : { bad: true }; cards[key] = r;
       if (S && S.cardKey === key) cardPaint(d, r);
     }, function () { cards[key] = { bad: true }; });
@@ -2330,10 +2330,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (say) ce('p', 'bb-cs', say, C);
     var rd = k.famTop ? ((famOf(d.key) || { fam: {} }).fam.read || []) : (a.read || []);
     if (rd.length) { ce('div', 'bb-csec', B.T.read, C); var ul = ce('ul', 'bb-cr', null, C); rd.slice(0, 3).forEach(function (t) { ce('li', '', t, ul); }); }
-    var acts = (k.unit === 'w' ? [] : (a.acts || [])).slice(0, B.ACTS).filter(function (t) { return t && t.n; });   /* a word does no act: a word kind's tally is a few thousand against millions of uses, and would say nothing true */
+    var own = !!(a.chiefActs && a.chiefActs.length), byRule = !own && !loc && !d.rest && m < ownOf(a) && !!(a.rule || k.rule);   /* Readfeed 228 fix (I6): the chips of the drop's own pieces, where library-chief is here; else they say they are the rule's */
+    var acts = (k.unit === 'w' ? [] : ((own ? a.chiefActs : a.acts) || [])).slice(0, B.ACTS).filter(function (t) { return t && t.n; });   /* a word does no act: a word kind's tally is a few thousand against millions of uses, and would say nothing true */
     var noAct = acts.length > 0 && acts.every(function (t) { return t.code === '-'; });   /* the sorter's non-answer is all there is: say why, not 'unsorted' */
-    if (noAct) { ce('div', 'bb-csec', B.T.acts, C); ce('p', 'bb-cwhy', B.T.noAct((k.fam || a.fam) === 'SF.h'), C); }
-    else if (acts.length) { ce('div', 'bb-csec', B.T.acts, C); var cc = ce('div', 'bb-cc', null, C);
+    if (noAct) { ce('div', 'bb-csec', byRule ? B.T.actsRule : B.T.acts, C); ce('p', 'bb-cwhy', B.T.noAct((k.fam || a.fam) === 'SF.h'), C); }
+    else if (acts.length) { ce('div', 'bb-csec', byRule ? B.T.actsRule : B.T.acts, C); var cc = ce('div', 'bb-cc', null, C);
       acts.forEach(function (t) { var sp = ce('span', '', null, cc); ce('b', '', t.name || t.code, sp); ce('i', '', ' ' + (+t.n).toLocaleString(), sp); }); }
     if (loc) { fit(); return; }
     var e = cardEg(d, r);
@@ -2564,7 +2565,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       '#rf-home .bb-lrows{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:4px 8px 8px}' +
       '#rf-home .bb-lrows.bb-lbusy{opacity:.6}' +
       '#rf-home .bb-lrail{flex:0 0 34%;max-width:200px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border-left:1px solid rgba(255,220,170,.12);padding:2px 0}' +
-      '#rf-home .bb-lr{display:flex;align-items:baseline;gap:4px;width:100%;min-height:30px;padding:4px 7px;border:0;background:none;color:#F6E3C6;text-align:left;font:400 11px system-ui,sans-serif}' +
+      '#rf-home .bb-lr{display:flex;align-items:baseline;gap:4px;width:100%;min-height:30px;padding:4px 7px;border:0;background:none;color:#F6E3C6;text-align:left;font:400 11px system-ui,sans-serif;content-visibility:auto;contain-intrinsic-size:auto 30px}' +   /* Readfeed 228 fix (I8): a rail of a thousand books lays out only the ones in view */
       '#rf-home .bb-lr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rf-home .bb-lr i{font-style:normal;opacity:.65;font-size:10.5px}' +
       '#rf-home .bb-lr[aria-current="true"]{background:rgba(245,196,81,.2);box-shadow:inset 3px 0 0 #F5C451}' +
       '#rf-home .bb-li{display:block;width:100%;margin:0 0 6px;padding:8px 10px;border:0;border-radius:12px;background:rgba(255,232,198,.065);color:#F6E3C6;text-align:left;font:400 14px/1.42 Georgia,"Iowan Old Style",serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
@@ -3074,7 +3075,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       listResume();
       return H.promise;
     }
-    if (S) close(null);
+    /* Readfeed 228 fix: the home first made while a door's pool is open (⌂ Home in the mini reader's pool, over the board): it is made
+       parked under that pool, which stays open with its toast and Undo, and the home shows the moment that pool closes */
+    if (S) { var D = S, hp = make(q); park(); S = D; return hp; }
     return make(q);
   }
   /* Readfeed 228: back from the reader a list's row opened: the list again, at the same row (q.listAt, handed once) */
@@ -3127,7 +3130,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
          wordWide: function (b, t) { return 'a word in ' + lfmt(b) + ' books' + (t ? ': ' + t : ''); },
          wordOf: function (a, b) { return a + '–' + b; },
          open: 'Open here', fromStart: 'Read this book from the start', close: '✕', cardWait: 'Reading around it…' } };
-  function lfmt(n) { return (+n || 0).toLocaleString(); }
+  var LNF = null; try { LNF = new Intl.NumberFormat(); } catch (e) { LNF = null; }   /* Readfeed 228 fix (I8): one formatter; toLocaleString made one a call, 110 ms for a rail of a thousand books at 4x CPU */
+  function lfmt(n) { n = +n || 0; return LNF ? LNF.format(n) : n.toLocaleString(); }
   function lfill(t, o) { return String(t).replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ''; }); }
   function LC() { var q = (S && S.q0 && S.q0.list) || {}, T = q.T || {};
     return { PAGE: Math.max(5, +q.PAGE || 40), LINES: +q.ROW_LINES || 3, AHEAD: q.AHEAD == null ? 1 : +q.AHEAD, ORDERS: q.ORDERS || LB.ORDERS, SEED: +q.SEED || 1, SPAN: +q.SPAN || 150,
@@ -3209,7 +3213,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var want = X.order + ':' + X.g0 + ':' + X.seed; X.want = want;
     pageAsk(X, X.g0).then(function (r) {
       if (S.lists.indexOf(X) < 0 || X.want !== want) return; X.busy = false;
-      X.n = r.n || 0; X.items = r.items || []; X.sample = !!r.sample; X.skipped = r.skipped || [];
+      X.n = r.n || 0; X.items = r.items || []; X.sample = !!r.sample; X.skipped = r.skipped || []; X.failed = r.failed || [];
       if (r.perBook && (!X.perBook || X.perOrder !== X.order)) { X.perBook = r.perBook; X.perOrder = X.order; X.pre = [0]; r.perBook.forEach(function (x) { X.pre.push(X.pre[X.pre.length - 1] + x[1]); }); X.railMade = false; }
       if (lTop() === X) { listPaint(); repeats(X); }
       var A = LC().AHEAD; for (var a = 1; a <= A && !X.sample; a++) { var g = X.g0 + a * LC().PAGE; if (g < X.n) pageAsk(X, g); }
@@ -3249,14 +3253,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function wordPage(X) {
     if (!X.books && X.books !== null) return; X.busy = true; listPaint(); var cur = X.cur;
     S.q0.ask({ type: 'list', node: X.code, order: 'walk', books: X.books || undefined, cursor: cur, limit: LC().PAGE }).then(function (r) {
-      if (S.lists.indexOf(X) < 0 || X.cur !== cur) return; X.busy = false; X.items = r.items || []; X.next = r.cursor || null; X.end = !!r.end; X.skipped = r.skipped || [];
+      if (S.lists.indexOf(X) < 0 || X.cur !== cur) return; X.busy = false; X.items = r.items || []; X.next = r.cursor || null; X.end = !!r.end; X.skipped = r.skipped || []; X.failed = r.failed || [];
       if (lTop() === X) { listPaint(); repeats(X); } }, function (e) { X.busy = false; X.err = String(e && e.message || e); if (lTop() === X) listPaint(); });
   }
   function wordCount(X) {
     X.cjob = 'lc' + (++poolN) + '-' + Date.now();
     S.q0.ask({ type: 'count', job: X.cjob, node: X.code, books: X.books || undefined }, function (m) {
       if (S.lists.indexOf(X) < 0) return; X.count = { d: m.done || 0, of: m.of || 0, n: m.n || 0, books: m.books || 0, done: false, est: m.est_ms || 0 }; if (lTop() === X) listHead(X); }).then(function (m) {
-      if (S.lists.indexOf(X) < 0 || m.type !== 'done') return; X.cjob = ''; X.count = { d: m.done || 0, of: m.of || 0, n: m.n || 0, books: m.books || 0, done: true, est: 0 }; X.n = m.n || 0; X.skipped = m.skipped || X.skipped;
+      if (S.lists.indexOf(X) < 0 || m.type !== 'done') return; X.cjob = ''; X.count = { d: m.done || 0, of: m.of || 0, n: m.n || 0, books: m.books || 0, done: true, est: 0 }; X.n = m.n || 0; X.skipped = m.skipped || X.skipped; X.failed = m.failed || X.failed;
       if (lTop() === X) listPaint(); }, function () {});
   }
   function about(ms) { var s = Math.round(ms / 1000); return s < 90 ? s + ' s' : Math.round(s / 60) + ' min'; }
@@ -3272,9 +3276,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     nEl.textContent = X.n == null ? '' : X.sample ? lfill(C.sample, { k: lfmt((X.items || []).length), n: lfmt(X.n) }) : LB.T.head(X.n, bk);
     say.textContent = C.places + (X.n != null && X.pick.m != null && X.n !== +X.pick.m ? ' · ' + LB.T.notDrop(X.pick.m) : '') + bigLine(X);
   }
-  function bigLine(X) { var k = X.skipped || []; if (!k.length) return ''; var T = lv(), names = S.q0.bigNames ? S.q0.bigNames(k) : k;
-    var t = lfill(T.big || '{n} large books need the app update to be listed: {names}', { n: k.length, names: names.join(', ') });
-    return ' · ' + (k.length === 1 ? t.replace('large books need', 'large book needs') : t); }
+  function bigLine(X) { var k = X.skipped || [], f = X.failed || [], T = lv(), nm = function (x) { return S.q0.bigNames ? S.q0.bigNames(x) : x; }, out = '';
+    if (k.length) { var t = lfill(T.big || '{n} large books need the app update to be listed: {names}', { n: k.length, names: nm(k).join(', ') });
+      out += ' · ' + (k.length === 1 ? t.replace('large books need', 'large book needs') : t); }
+    if (f.length) { var u = lfill(T.unread || '{n} books could not be read here: {names}', { n: f.length, names: nm(f).join(', ') });   /* Readfeed 228 fix: a book this list lost, not the app's age */
+      out += ' · ' + (f.length === 1 ? u.replace('books could not', 'book could not') : u); }
+    return out; }
   function listPaint() {
     var X = lTop(); if (!X || !S.listEl) return; var E = S.listEl, R = E.querySelector('.bb-lrows'), rail = E.querySelector('.bb-lrail'), C = LC();
     listHead(X);
@@ -3288,8 +3295,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (X.err) ce('p', 'bb-lwait', X.err, R);
     else if (X.busy && !(X.items && X.items.length) && !X.all) ce('p', 'bb-lwait', LB.T.wait, R);
     else if (X.kind === 'words') wordRows(X, R);
-    else if (!X.items || !X.items.length) ce('p', 'bb-lwait', X.busy ? LB.T.wait : (X.skipped && X.skipped.length ? bigLine(X).replace(/^ · /, '') : LB.T.none), R);   /* a page that lies wholly in an unread large book says so */
-    else X.items.forEach(function (it, i) { pieceRow(X, it, i, R); });
+    else if (!X.items || !X.items.length) ce('p', 'bb-lwait', X.busy ? LB.T.wait : ((X.skipped && X.skipped.length) || (X.failed && X.failed.length) ? bigLine(X).replace(/^ · /, '') : LB.T.none), R);   /* a page that lies wholly in an unread large book says so */
+    else { var rw = R.clientWidth; X.items.forEach(function (it, i) { pieceRow(X, it, i, R, rw); }); }   /* Readfeed 228 fix (I8): the width read once, not once a row after each row is added (a layout each) */
     R.classList.toggle('bb-lbusy', !!X.busy);
     /* the rail: every book with its exact count, in the list's order; the book in view is lit */
     rail.hidden = !(X.kind === 'pieces' && X.perBook && !X.sample);
@@ -3316,10 +3323,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   /* one place: its text (3 lines; a clause or a phrase marked inside its sentence, the sentence cut before it where it is long), then
      where it stands, and whether its line stands elsewhere too */
-  function pieceRow(X, it, i, R) {
+  function pieceRow(X, it, i, R, rw) {
     var b = ce('button', 'bb-li' + (it.g === X.row ? ' bb-lit' : ''), null, R); b.type = 'button'; b.setAttribute('data-x', i); b.setAttribute('role', 'listitem'); b.setAttribute('data-g', it.g == null ? '' : it.g);
     var t = ce('span', 'bb-lt', null, b), C = LC(); t.style.webkitLineClamp = C.LINES;
-    var span = Math.min(C.SPAN, Math.max(16, Math.floor((R.clientWidth - 36) / 7)));   /* about one line of the row before the mark, so the marked piece is always among the lines shown */
+    var span = Math.min(C.SPAN, Math.max(16, Math.floor(((rw != null ? rw : R.clientWidth) - 36) / 7)));   /* about one line of the row before the mark, so the marked piece is always among the lines shown */
     if (it.sent && it.sa != null && it.a >= it.sa) { var o = it.a - it.sa, pre = it.sent.slice(0, o), post = it.sent.slice(o + it.l);
       if (pre.length > span) { pre = pre.slice(pre.length - span); var sp = pre.indexOf(' '); pre = '…' + (sp >= 0 && sp < 30 ? pre.slice(sp + 1) : pre); }
       t.appendChild(document.createTextNode(pre)); ce('mark', '', it.text, t); t.appendChild(document.createTextNode(post)); }
@@ -8861,7 +8868,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function bksGo(k) { buzz(READ.HAPTIC); return bar.places[k] ? placeGo(k) : openWork(k); }   // back to your place in it, else its beginning
   function bksOpen() { if (!BOOKSHELF.ON) return false; bksMake(); bks.open = true; bks.el.hidden = false; bksRender(); return true; }
-  function bksClose() { if (!bks.open) return false; bks.open = false; bks.el.hidden = true; if (bks.io) bks.io.disconnect(); bks.el.querySelector(".sf-body").innerHTML = ""; return true; }
+  function bksClose() { if (!bks.open) return false; bks.open = false; bks.el.hidden = true; if (bks.io) bks.io.disconnect(); bks.el.querySelector(".sf-body").innerHTML = ""; sortsShelfDrop(); return true; }
   { const st = document.createElement("style");
     st.textContent = "#bookshelf-btn { position: fixed; left: " + BOOKSHELF.LEFT + "px; top: max(12px, env(safe-area-inset-top)); z-index: 7; width: 36px; height: 36px; padding: 0; border-radius: 50%; appearance: none; -webkit-appearance: none; cursor: pointer; display: grid; place-items: center; background: rgba(12,12,14,.4); border: 1px solid rgba(245,245,247,.16); color: rgba(245,245,247,.5); transition: opacity .25s ease, transform .32s cubic-bezier(.3, .7, .3, 1); touch-action: manipulation; }" +
       "#bookshelf-btn[hidden] { display: none; } #bookshelf-btn svg { width: 17px; height: 17px; display: block; } body.top-tuck #bookshelf-btn { opacity: 0; transform: translateY(-150%); pointer-events: none; } #crumple-layer:not([hidden]) ~ #bookshelf-btn { opacity: 0; pointer-events: none; }" +
@@ -13389,7 +13396,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
             BRIDGE_MAX_GZ: 1500000, BIG: ["674", "3200", "4200", "12030", "50954", "57333", "rf-wordnet"], KEEP_BOOKS: 8, KEEP_TEXTS: 2, AUTO_MS: 2500, TICK_MS: 400, RELAY_MS: 1000,
             MS_PER_KP: 25, CALIBRATE: 3, IDB: "rf-sorts", IDB_MB: 50,
             T: { wait: "Not counted yet", count: "Count here", about: "about {t}", counted: "counted in {d} of {n} books",
-                 big: "{n} large books need the app update to be listed: {names}" } },
+                 big: "{n} large books need the app update to be listed: {names}", unread: "{n} books could not be read here: {names}" } },   // Readfeed 228 fix: unread, a book this list could not read
     LIST: { PAGE: 40, ROW_LINES: 3, AHEAD: 1, ORDERS: ["book", "year", "most", "sample", "chapter"], SEED: 1, WORD_CHUNK: 25000, SPAN: 150,   // Readfeed 228: WORD_CHUNK: library-words rows read between yields; SPAN: the most of a sentence shown before its marked piece (and never more than about one line of the row)
             T: { of: "{a}–{b} of {n}", places: "each place counted, repeats included", sample: "a sample of {k} of {n}" } },
     T: { lay: "Sorts", layHint: "the library's sorts, full screen; every piece one tap away", portal: "Sorts open under the Squares gateway",
@@ -13397,7 +13404,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* Readfeed 228: the sorts' state for this launch. fell: the library's kinds did not answer within BOOT_MS, so this launch draws the Pool
      (sq.lay is kept); ret: where to come back to (the screen, and how it was left: via "shelf"); saved: the screen last open, kept per viewer
      in SORTS.KEY (a convenience: the home works without it); live: the sorts worker, once it has started */
-  const sorts = { fell: false, why: "", booting: false, ok: false, ret: null, saved: null, root: null, live: { feed: "", walker: "", chief: null, err: "", ready: false, bridge: false } };
+  const sorts = { fell: false, why: "", booting: false, ok: false, ret: null, saved: null, root: null, live: { feed: "", walker: "", chief: null, acts: null, err: "", ready: false, bridge: false } };
   try { const o = JSON.parse(localStorage.getItem(SORTS.KEY) || "null"); if (o && o.v === SORTS.V && Array.isArray(o.path)) sorts.saved = { path: o.path.filter(x => typeof x === "string").slice(0, 6) };
     if (o && o.v === SORTS.V && o.root && typeof o.root === "object") sorts.root = o.root;   // Readfeed 228 (SPEC 6.2): the root's numbers from the launch before; rf-blobs checks them before it draws from them
   } catch (err) { /* nothing kept, or no storage here */ }
@@ -14346,7 +14353,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   window.addEventListener("keydown", e => {                    // while the squares are open the keys stay with them: Enter or Escape goes in
     if (!squaresOpen()) return;
-    if (e.target && e.target.closest && e.target.closest(".rf-pool input, .rf-pool textarea, .rf-pool select, .bb-sheet")) return;   // Readfeed 228: typing in the sorts' ⌕ (and their sheets, and the list's order) is theirs
+    if (e.target && e.target.closest && e.target.closest(".rf-pool input, .rf-pool textarea, .rf-pool select, .bb-sheet")) {   // Readfeed 228: typing in the sorts' ⌕ (and their sheets, and the list's order) is theirs
+      /* Readfeed 228 fix: but a sheet's buttons type nothing, and nothing in rf-blobs hears their Escape: it steps back (the ⋯ menu shuts) */
+      if (e.key === "Escape" && sortsOn() && !e.target.closest("input, textarea, select") && window.ReadfeedBlobs && window.ReadfeedBlobs.homeBack && window.ReadfeedBlobs.homeBack()) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
     if (sortsOn() && (e.key === "Escape" || e.key === "Backspace")) {   // Readfeed 228: in Sorts, a step back first; the board's own only at the root
       e.preventDefault(); e.stopImmediatePropagation();
       if (window.ReadfeedBlobs && window.ReadfeedBlobs.homeBack && window.ReadfeedBlobs.homeBack()) return;
@@ -14448,6 +14459,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     sorts.ret = { path: sortsPath(), filter: null, list: null, via: "shelf" }; sortsKeep(sorts.ret.path);
     buzz(SQUARES.HAPTIC_TAP); closeSquares(); bksOpen();
   }
+  /* Readfeed 228 fix: the way back is the shelf's own. Its close and Back take it at once (bksClose(); sortsShelfBack()); a shelf left any
+     other way (a Kinds sample, Remix, the gloss) gives it up after this turn, so a later shelf from the feed closes as it always has */
+  function sortsShelfDrop() { const r = sorts.ret; if (r && r.via === "shelf") Promise.resolve().then(() => { if (sorts.ret === r && r.via === "shelf") sorts.ret = null; }); }
   function sortsShelfBack() { if (!sortsMode() || !sorts.ret || sorts.ret.via !== "shelf") return false; sorts.ret.via = "shelf-back"; return goHome(); }
   /* the switch, for ⌂ Home in a door's pool and for the Menu: true makes Sorts the opening look; false puts back the look it replaced */
   function sortsSwitch(on, prev) {
@@ -14490,7 +14504,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (!src || typeof Worker === "undefined" || typeof Blob === "undefined") throw new Error("no worker here");
       const L = window.__lexicon; await L.knLoad(); const h = L.kinds && L.kinds.head; if (!h) throw new Error("the kinds layer is not here");
       const url = URL.createObjectURL(new Blob([src.textContent], { type: "text/javascript" }));
-      sortw.w = new Worker(url);
+      sortw.url = url; sortw.w = new Worker(url);
       sortw.w.onmessage = e => { const m = e.data || {};
         if (m.type === "want") { sortsFeedBook(m.key); return; }
         const J = sortw.jobs.get(m.job); if (!J) return;
@@ -14498,19 +14512,23 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         sortw.jobs.delete(m.job); if (m.type === "error") J.rej(Object.assign(new Error(m.why || "the worker said no"), { reply: m })); else J.res(m); };
       sortw.w.onerror = e => { sorts.live.err = String(e && e.message || e); };
       const r = await sortsSend(sortsInit(h));
-      sorts.live.walker = r.walker || ""; sorts.live.chief = r.chief || null;
+      sorts.live.walker = r.walker || ""; sorts.live.chief = sortsActsOff(r.chief);
       if (r.feed === "worker") sorts.live.feed = "worker";
       else {                                                     // the worker could not fetch: the page tries, then the bridge
         let buf = null; try { const x = await fetch(sortsBase() + SORTS.FILES.CHIEF + ".units.gzt"); if (x.ok) buf = await x.arrayBuffer(); } catch (err) { buf = null; }
         if (buf) sorts.live.feed = "page";
         else { let t = ""; try { if (window.ScrollioBridge && window.ScrollioBridge.units) t = window.ScrollioBridge.units(SORTS.FILES.CHIEF) || ""; } catch (err) { t = ""; }
           if (!t) throw new Error("library-chief could not be read here"); buf = t; sorts.live.feed = "bridge"; }
-        const ok = await sortsSend({ type: "table", name: SORTS.FILES.CHIEF, buf }, typeof buf === "string" ? [] : [buf]); sorts.live.chief = ok.table || null;
+        const ok = await sortsSend({ type: "table", name: SORTS.FILES.CHIEF, buf }, typeof buf === "string" ? [] : [buf]); sorts.live.chief = sortsActsOff(ok.table);
         await sortsSend({ type: "feed", feed: sorts.live.feed });
       }
       sorts.live.ready = true; return sortw.w;
     })();
-    sortw.p.catch(err => { sorts.live.err = String(err && err.message || err); sortw.p = null; });
+    sortw.p.catch(err => { sorts.live.err = String(err && err.message || err); sortw.p = null;
+      /* Readfeed 228 fix: a start that failed gives back its worker and its url, so asks made while it fails do not pile workers up */
+      if (sortw.w) { try { sortw.w.terminate(); } catch (e2) { /* gone */ } sortw.w = null; }
+      if (sortw.url) { try { URL.revokeObjectURL(sortw.url); } catch (e2) { /* gone */ } sortw.url = null; }
+      sortw.jobs.forEach(J => { try { J.rej(new Error(sorts.live.err)); } catch (e2) { /* none */ } }); sortw.jobs.clear(); });
     return sortw.p;
   }
   function sortsFeedBook(key) {                                  // the worker asked for a book it could not fetch
@@ -14533,6 +14551,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* the asks, for the list and the counts: each returns the worker's final answer; onTick hears a count's progress */
   function sortsAsk(m, onTick) { return sortsLive().then(() => sortsSend(Object.assign({}, m), [], onTick)); }
   function sortsCancel(job) { if (sortw.w && job) sortw.w.postMessage({ type: "cancel", job }); }
+  /* Readfeed 228 fix (I6): the acts a drop's own chief pieces do, from library-chief's node × act table (the same source as its number),
+     not the acts of every piece its rule passes. In Sorts the card waits for the worker's table (at most BOOT_MS); elsewhere it uses the
+     table where it is already here. null: the table or the node is not here, and the card says its chips are the rule's */
+  function sortsActsOff(c) { if (!c) return null; sorts.live.acts = c.acts || null; const o = Object.assign({}, c); delete o.acts; return o; }
+  async function sortsChiefActs(code) {
+    if (!sorts.live.acts && sortsOn()) { let tm = 0; try { await Promise.race([sortsLive(), new Promise(r => { tm = setTimeout(r, SORTS.BOOT_MS); })]); } catch (err) { /* below */ } clearTimeout(tm); }
+    const A = sorts.live.acts; return A && A[code] ? A[code] : null;
+  }
   function sortsBigNames(keys) { return (keys || []).map(k => unMeta(k).title || k); }
   function sortsState() {
     const B = window.ReadfeedBlobs, st = B && B.state ? B.state() : null;
@@ -14600,9 +14626,17 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   /* a list's rows whose line stands elsewhere too: how many places the line has in the library (library-repeats, the groups the feed
      shows once); 0 where it stands once. A clause or a phrase is asked by its sentence */
+  /* Readfeed 228 fix (I8): the repeats are read and looked up in the sorts worker, never parsed on the page for a list (that was one task of
+     1.1 s at 4x CPU). Where the page has them parsed already (the reader's groups), it answers at once. Where the worker cannot fetch, the
+     page reads the file (I/O, not parsing) and hands it over once */
   async function sortsRepeats(items) {
-    const rep = await unRep(); if (!rep) return [];
-    return (items || []).map(it => { const b = rep.ix.get(it.key); if (b === undefined || it.sa == null) return 0; const g = unGroupOf(rep, b, it.sa); return g < 0 ? 0 : rep.off[g + 1] - rep.off[g]; });
+    const its = (items || []).map(it => [String(it.key), it.sa == null ? null : +it.sa]);
+    if (un.rep) { const rep = un.rep; return its.map(x => { const b = rep.ix.get(x[0]); if (b === undefined || x[1] == null) return 0; const g = unGroupOf(rep, b, x[1]); return g < 0 ? 0 : rep.off[g + 1] - rep.off[g]; }); }
+    const ask = () => sortsAsk({ type: "repeats", items: its, file: UNITS.GROUP_FILE });
+    let r = await ask();
+    if (r && !r.ok && !sorts.repsSent) { sorts.repsSent = true; const t = await unRaw(UNITS.GROUP_FILE);
+      if (t) { await sortsSend({ type: "table", name: UNITS.GROUP_FILE, kind: "repeats", buf: t }); r = await ask(); } }
+    return r && r.ok ? r.counts : [];
   }
   /* the books to walk for a word, busiest first: the word's own busiest books (library-words names three a row), then the books
      library-where names for it (a word in at most 400 books), or else every book. books: how many hold it, where that is known */
@@ -21824,7 +21858,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   { const hb = document.querySelector("#sheet [data-home]"); if (hb) { hb.textContent = HOME.MENU_LABEL; if (!(HOME.ON && HOME.MENU)) hb.parentElement.hidden = true; } }
   Object.assign(window.__lexicon, { HOME, goHome, homeUp });
   rd.el.querySelector(".rd-back").addEventListener("click", () => { sortsReadBack(); });   // Readfeed 228: the reader's own ‹ after a list's row opened it: the same list and row
-  Object.assign(window.__lexicon, { SORTS, sortsMode, sortsOn, sortsCan, sortsSwitch, sortsState, sortsShelf, sortsAsk, sortsCancel, sortsLive, sortsBigNames, sortsRead, sortsReadBook, sortsWordRows, sortsWordBooks,   // Readfeed 228
+  Object.assign(window.__lexicon, { SORTS, sortsMode, sortsOn, sortsCan, sortsSwitch, sortsState, sortsShelf, sortsAsk, sortsCancel, sortsLive, sortsBigNames, sortsRead, sortsReadBook, sortsWordRows, sortsWordBooks, sortsRepeats,   // Readfeed 228 (+ sortsRepeats, fix: for a test to see the worker's repeats)
     sortsLiveInfo: () => Object.assign({}, sorts.live) });
   Object.assign(window.__lexicon, { VOICE, voiceOf });   // round 222
   // ================= end of round 189 =================
@@ -22136,6 +22170,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     document.addEventListener("pointerdown", function () { clearTimeout(pressT); post({ type: "press", on: true }); }, true);
     document.addEventListener("pointerup", function () { clearTimeout(pressT); pressT = setTimeout(function () { post({ type: "press", on: false }); }, C.PRESS_MS); }, true);
     window.__weaverEnter = function () { if (multi) return false; post({ type: "enter" }); return true; };   // the lifted keys' return hook: Enter in a one-line box is the box's own
+    /* Readfeed 228 fix: a hardware keyboard types into this frame, so its Escape, and Enter in a one-line box, go to the box being typed in,
+       as they would with no keys up (the sorts' find shuts on Escape; a list's place # jumps on Enter). The keys' own handlers come first */
+    addEventListener("keydown", function (e) { if (!e.isTrusted || e.defaultPrevented || e.isComposing || n.dataset.rfkOn !== "1") return;
+      var esc = e.key === "Escape", ent = e.key === "Enter" && !multi && !e.shiftKey; if (!esc && !ent) return;
+      e.preventDefault(); clearTimeout(T); send();            // the box holds what was typed before the key acts on it
+      post(esc ? { type: "key", key: "Escape" } : { type: "enter" }); });
     window.__rfkSeed = function (m) { quiet++; try { multi = !!m.multi; n.setAttribute("aria-multiline", multi ? "true" : "false"); n.style.whiteSpace = multi ? "pre-wrap" : "pre"; n.textContent = String(m.text || "");
         var k = K(); if (k && k.mode && k.mode() !== "keys") k.setMode("keys"); n.dataset.rfkOn = "1";
         try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); }
@@ -22206,6 +22246,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (go && el.form) try { el.form.requestSubmit(); } catch (err) { /* no submit */ }
     if (RFKEYS.CLOSE_ON_ENTER) rkClose();
   }
+  function rkEsc() {                                         // Readfeed 228 fix: Escape goes to the box being typed in, as with no keys up
+    if (!rkAdopt()) return; const el = rk.el; const o = { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true };
+    el.dispatchEvent(new KeyboardEvent("keydown", o)); el.dispatchEvent(new KeyboardEvent("keyup", o));
+  }
   addEventListener("message", e => {
     if (!rk.fr || e.source !== rk.fr.contentWindow) return; const d = e.data; if (!d || d.source !== "rfkeys") return;
     if (d.type === "ready") { rk.ready = true; rkSeed(); }
@@ -22213,6 +22257,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (d.type === "press") { rk.press = !!d.on; rkPlace(); }
     else if (d.type === "text") rkText(d);
     else if (d.type === "enter") rkEnter();
+    else if (d.type === "key" && d.key === "Escape") rkEsc();   // Readfeed 228 fix: a hardware Escape, typed into the keys' frame
     else if (d.type === "phone") { const el = rk.el; if (!el) return; rkClose(); rk.phone = el; rkLet(el); try { el.blur(); el.focus(); } catch (err) { /* fine */ } }   // ⌨: this box, on the phone's keyboard, until it lets go
   });
   document.addEventListener("pointerdown", e => {
@@ -23400,6 +23445,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         const R = knRest(q.code); if (!R) return { error: KINDS.T.noKind, code: q.code }; const PF = knFam(R.fam);
         const o = Object.assign({}, R, { family: PF ? { code: PF.code, label: PF.label, hint: PF.hint || "", say: PF.say || "", read: PF.read || [], what: PF.what, unit: PF.unit } : null,
           forms: [], gems: [], kinds: [], parent: H.kinds[R.up] ? knBrief(R.up) : null, units: H.units || {}, samples: [], words: [], chiefRule: R.rule, chiefProg: R.prog });   // Readfeed 228: a rest's rule is its chief rule
+        if (q.chief) { const CA = await sortsChiefActs(q.code); if (CA) o.chiefActs = knActs(CA, KINDS.ACTS * 2); }   // Readfeed 228 fix (I6): the acts of the drop's own pieces
         if (q.book) o.here = await knHere(R, String(q.book), q.limit);
         return o;
       }
@@ -23407,6 +23453,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       const o = Object.assign(knBrief(q.code), { family: F ? { code: F.code, label: F.label, hint: F.hint || "", say: F.say || "", read: F.read || [], what: F.what, unit: F.unit } : null, acts: knActs(r.acts, KINDS.ACTS * 2), forms: knForms(k, r.forms), gems: r.gems || [],
         kinds: (k.level === 2 ? Object.keys(H.kinds).filter(c => H.kinds[c].up === q.code) : []).map(knBrief), parent: k.up ? knBrief(k.up) : null, units: H.units || {}, prog: H.progs[q.code] || null });
       const CR = knChief(q.code); o.chiefRule = CR ? CR.rule : ""; o.chiefProg = CR ? CR.prog : null;   // Readfeed 228: what its drop counts, as a rule
+      if (q.chief && k.unit !== "w") { const CA = await sortsChiefActs(q.code); if (CA) o.chiefActs = knActs(CA, KINDS.ACTS * 2); }   // Readfeed 228 fix (I6): the acts of the drop's own pieces
       o.samples = (r.samples || []).map(s => { const m = unMeta(s[0]); return { key: s[0], i: s[1], j: s[2], act: s[3], actName: knActName(s[3]), text: s[4], title: m.title, author: m.author, year: m.year }; });
       o.words = knWordsOrdered((r.words || []).map(w => ({ text: w[0] === "i" ? "I" : w[0], key: w[0], pos: w[1], n: w[2] })), k.order);
       if (q.book) o.here = await knHere(Object.assign({ code: q.code }, k), String(q.book), q.limit);
@@ -119146,8 +119193,35 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     lines.forEach(function (ln) { if (!ln) return; var t = ln.indexOf('\t'), b = at[ln.slice(0, t)]; if (b === undefined) return; var sp = ln.slice(t + 1); if (!sp) return;
       var last = -1; sp.split(',').forEach(function (p) { var c = p.indexOf(':'); last += parseInt(p.slice(0, c), 36); T[b * nN + last] = parseInt(p.slice(c + 1), 36); }); });
     chief = { head: head, T: T, nN: nN, nB: nB, at: at, col: col };
-    return { books: nB, nodes: nN, walker: head.walker || '' };
+    return { books: nB, nodes: nN, walker: head.walker || '', acts: head.acts || null };   /* Readfeed 228 fix (I6): + the node × act table, for the card's chips */
   }
+  /* ---------- Readfeed 228 fix (I8): library-repeats, read here and not on the page: parsing it took one main-thread task of 1.1 s at
+     4x CPU the first time a list marked its repeated lines. Per book, its grouped sentence starts in order, and each one's group size ---------- */
+  var reps = null, repsP = null;
+  function parseReps(t) {                                  /* the page's unRepParse, kept to what a lookup needs */
+    var nl = t.indexOf('\n'); if (nl < 0) return null; var H = JSON.parse(t.slice(0, nl)); if (!H || !Array.isArray(H.books) || !(H.members > 0)) return null;
+    var lines = t.slice(nl + 1).split('\n'), G = lines.length, NB = H.books.length, off = new Int32Array(G + 1), mb = new Uint16Array(H.members), ms = new Int32Array(H.members), per = new Int32Array(NB), m = 0, g, k, x;
+    for (g = 0; g < G; g++) { off[g] = m; var parts = lines[g].split(';');
+      for (k = 0; k < parts.length; k++) { var dot = parts[k].indexOf('.'), b = parseInt(parts[k].slice(0, dot), 36), st = parts[k].slice(dot + 1).split(','), pos = 0;
+        for (x = 0; x < st.length; x++) { pos += parseInt(st[x], 36); mb[m] = b; ms[m] = pos; per[b]++; m++; } } }
+    off[G] = m; if (m !== H.members) return null; lines = null;
+    var at = new Int32Array(NB + 1); for (b = 0; b < NB; b++) at[b + 1] = at[b] + per[b];
+    var fill = at.slice(0, NB), slot = new Int32Array(m); for (k = 0; k < m; k++) slot[k] = fill[mb[k]]++;
+    var bs = new Int32Array(m), bg = new Int32Array(m);
+    for (g = 0; g < G; g++) for (k = off[g]; k < off[g + 1]; k++) { bs[slot[k]] = ms[k]; bg[slot[k]] = g; }
+    for (b = 0; b < NB; b++) { var lo = at[b], n = at[b + 1] - lo; if (n < 2) continue;
+      var ord = []; for (x = 0; x < n; x++) ord.push(x); ord.sort(function (p, q) { return bs[lo + p] - bs[lo + q]; });
+      var s2 = new Int32Array(n), g2 = new Int32Array(n); for (x = 0; x < n; x++) { s2[x] = bs[lo + ord[x]]; g2[x] = bg[lo + ord[x]]; } bs.set(s2, lo); bg.set(g2, lo); }
+    var ix = {}; H.books.forEach(function (k2, i2) { ix[k2] = i2; });
+    return { ix: ix, off: off, at: at, bs: bs, bg: bg, groups: G, members: m };
+  }
+  function repsLoad(file) {                                /* fetched here where the worker reads its own books; else the page hands it over (table) */
+    if (reps) return Promise.resolve(reps); if (feed !== 'worker') return Promise.resolve(null);
+    if (!repsP) repsP = fetchText(cfg.base + (file || 'library-repeats') + '.units.gzt').then(function (tx) { reps = parseReps(tx); repsP = null; return reps; }, function () { repsP = null; return null; });
+    return repsP;
+  }
+  function repsOf(R, key, sa) { var b = R.ix[key]; if (b === undefined || sa == null || sa < 0) return 0; var x = R.at[b], y = R.at[b + 1] - 1;
+    while (x <= y) { var md = (x + y) >> 1, v = R.bs[md]; if (v === sa) { var g = R.bg[md]; return R.off[g + 1] - R.off[g]; } if (v < sa) x = md + 1; else y = md - 1; } return 0; }
   /* a node's count in one book, from the table: a size is the sum of its families */
   function cell(b, code) {
     if (!chief) return null; var c = chief.col[code]; if (c !== undefined) return chief.T[b * chief.nN + c];
@@ -119174,9 +119248,10 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     var got = feed === 'worker'
       ? Promise.all([fetchText(cfg.base + key + '.units.gzt'), fetchText(cfg.base + key + '.txt.gzt')]).then(function (r) { return { units: r[0], text: r[1] }; })
       : new Promise(function (res) { var w = wants.get(key); if (w) { w.push(res); return; } wants.set(key, [res]); post({ type: 'want', key: key }); }).then(function (m) {
-          if (!m || m.big || m.units == null || m.text == null) return null; return Promise.all([gz(m.units), gz(m.text)]).then(function (r) { return { units: r[0], text: r[1] }; }); });
+          if (m && m.big) { skipped[key] = 'big'; return null; }   /* Readfeed 228 fix: why a book is not here: too large for the bridge, or not read */
+          if (!m || m.units == null || m.text == null) return null; return Promise.all([gz(m.units), gz(m.text)]).then(function (r) { return { units: r[0], text: r[1] }; }); });
     return got.then(function (r) {
-      if (!r) { skipped[key] = 1; return null; }
+      if (!r) { skipped[key] = skipped[key] || 1; return null; }
       var u = KW.parseUnits(r.units); if (!u) { skipped[key] = 1; return null; }
       if (r.text.length > KEEP.BIG_TEXT) texts.clear();       /* 3200 and its like are held alone */
       keep(units, key, u, KEEP.BOOKS); keep(texts, key, r.text, KEEP.TEXTS); return { U: u, T: r.text };
@@ -119237,6 +119312,10 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function done(m, o) { o.job = m.job; o.filterSig = sig(m.filter); post(o); }
   function stopped(m) { if (!cancelled[m.job]) return false; delete cancelled[m.job]; done(m, { type: 'cancelled' }); return true; }
   function bookName(b) { return chief ? chief.head.keys[b] : cfg.catalog[b]; }
+  /* Readfeed 228 fix: the books this one ask could not read, split by why: skipped (too large for the old app's bridge) and failed (not
+     read here). Never the worker's whole history: a list names only the books it walked and lost */
+  function lost(miss) { var o = { skipped: [], failed: [] }; (miss || []).forEach(function (k) { (skipped[k] === 'big' ? o.skipped : o.failed).push(k); }); return o; }
+  function lose(miss, key) { if (miss.indexOf(key) < 0) miss.push(key); }
   /* Readfeed 228: the books an ask walks: those the page names, in its order (a word's busiest books first), or those the filter keeps */
   function bsOf(m) {
     if (!Array.isArray(m.books)) return booksOf(m.filter);
@@ -119259,7 +119338,7 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
     var held = 0, todo = N.word ? bs : chief ? bs.filter(function (b) { var c = cell(b, N.sys ? m.node : (N.famRest || N.kindRest || N.kind !== undefined ? m.node : N.fam)); return c == null || c > 0; }) : bs;
     var vals = sp ? (sp.values || []) : [], groups = vals.map(function () { return 0; }), rest = 0, total = 0, d = 0, t0 = Date.now(), lastTick = t0, miss = [];
     var tick = function (type) { var el = Date.now() - t0; done(m, { type: type, done: d, of: todo.length, est_ms: d ? Math.round(el / d * (todo.length - d)) : 0, n: total, groups: groups.slice(), rest: rest,
-      counted: d, wait: todo.length - d, skipped: miss.slice(), exact: !miss.length, books: held }); };   /* Readfeed 228: books, those that hold any */
+      counted: d, wait: todo.length - d, skipped: lost(miss).skipped, failed: lost(miss).failed, exact: !miss.length, books: held }); };   /* Readfeed 228: books, those that hold any */
     var step = function () {
       if (stopped(m)) return; if (d >= todo.length) return tick('done');
       var b = todo[d], key = bookName(b);
@@ -119296,12 +119375,13 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       if (ord === 'sample') return sample(m, N, P, n, limit, perBook);
       var pre = [0]; P.forEach(function (x) { pre.push(pre[pre.length - 1] + x[1]); });
       var g = Math.max(0, Math.min(n, +m.g || 0)), b = 0; while (b < P.length && pre[b + 1] <= g) b++;
-      var items = [], gg = g, end = Math.min(n, g + limit);   /* Readfeed 228: a page is the places g … g + limit, so the next page never repeats a row where a book could not be read */
+      var items = [], gg = g, end = Math.min(n, g + limit), miss = [];   /* Readfeed 228: a page is the places g … g + limit, so the next page never repeats a row where a book could not be read */
       var step = function () {
         if (stopped(m)) return;
-        if (gg >= end || b >= P.length) return done(m, { type: 'items', g: g, n: n, order: ord, items: items, perBook: perBook, skipped: Object.keys(skipped) });
+        if (gg >= end || b >= P.length) { var L = lost(miss); return done(m, { type: 'items', g: g, n: n, order: ord, items: items, perBook: perBook, skipped: L.skipped, failed: L.failed }); }
         var key = bookName(P[b][0]);
         piecesIn(key, N, m.filter).then(function (ids) { return book(key).then(function (B) {
+          if (!(ids && B)) lose(miss, key);
           if (ids && B) for (var u = gg - pre[b]; u < ids.length && gg < end; u++, gg++) { var it = item(key, N, ids[u], B, P[b][0]); it.g = gg; items.push(it); }
           if (gg < end || !(ids && B)) gg = pre[b + 1];       /* the next book begins at its own place, whatever this one gave */
           b++; setTimeout(step, 0); }); });
@@ -119312,13 +119392,14 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function sample(m, N, P, n, limit, perBook) {             /* seeded, round-robin over the books, never shown as the whole */
     var r = rnd(m.seed || 1), books = P.map(function (x) { return x[0]; }), i, items = [], used = {};
     for (i = books.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = books[i]; books[i] = books[j]; books[j] = t; }
-    var round = 0, at = 0;
+    var round = 0, at = 0, miss = [];
     var step = function () {
       if (stopped(m)) return;
-      if (items.length >= limit || !books.length || round > limit) return done(m, { type: 'items', g: 0, n: n, order: 'sample', sample: true, items: items, perBook: perBook, skipped: Object.keys(skipped) });
+      if (items.length >= limit || !books.length || round > limit) { var L = lost(miss); return done(m, { type: 'items', g: 0, n: n, order: 'sample', sample: true, items: items, perBook: perBook, skipped: L.skipped, failed: L.failed }); }
       if (at >= books.length) { at = 0; round++; }
       var b = books[at++], key = bookName(b);
       piecesIn(key, N, m.filter).then(function (ids) { return book(key).then(function (B) {
+        if (!(ids && B)) lose(miss, key);
         if (ids && B && ids.length) { var u = used[key] || (used[key] = {}), left = ids.length - Object.keys(u).length;
           if (left > 0) { var k = Math.floor(r() * ids.length), tries = 0; while (u[k] && tries++ < ids.length) k = (k + 1) % ids.length; u[k] = 1; items.push(item(key, N, ids[k], B, b)); } }
         setTimeout(step, 0); }); });
@@ -119329,15 +119410,16 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   /* Readfeed 228: a list in the walk's own order, from a cursor {d: the book's place in the walk, u: the match in it, g: places before}:
      for a node no table counts (a word), so the first page comes as soon as it is found, and the next page goes on from where this ended */
   function walk(m, N, bs, limit) {
-    var c = m.cursor || {}, d = Math.max(0, +c.d || 0), u = Math.max(0, +c.u || 0), g = Math.max(0, +c.g || 0), g0 = g, items = [], read = 0;
+    var c = m.cursor || {}, d = Math.max(0, +c.d || 0), u = Math.max(0, +c.u || 0), g = Math.max(0, +c.g || 0), g0 = g, items = [], read = 0, miss = [];
     var step = function () {
       if (stopped(m)) return;
-      if (items.length >= limit || d >= bs.length) return done(m, { type: 'items', g: g0, order: 'walk', items: items, cursor: d >= bs.length ? null : { d: d, u: u, g: g }, end: d >= bs.length, read: read, of: bs.length, skipped: Object.keys(skipped) });
+      if (items.length >= limit || d >= bs.length) { var L = lost(miss); return done(m, { type: 'items', g: g0, order: 'walk', items: items, cursor: d >= bs.length ? null : { d: d, u: u, g: g }, end: d >= bs.length, read: read, of: bs.length, skipped: L.skipped, failed: L.failed }); };
       var b = bs[d], key = bookName(b);
       piecesIn(key, N, m.filter).then(function (ids) { return ids && ids.length > u ? book(key).then(function (B) { return [ids, B]; }) : [ids, null]; }).then(function (r) {
-        var ids = r[0], B = r[1]; read++;
+        var ids = r[0], B = r[1], gone = !ids || (!B && ids.length > u); read++;   /* Readfeed 228 fix: a book not read is named in this list, and passed */
+        if (gone) lose(miss, key);
         if (ids && B) for (; u < ids.length && items.length < limit; u++, g++) { var it = item(key, N, ids[u], B, b); it.g = g; items.push(it); }
-        if (!ids || u >= ids.length) { d++; u = 0; }
+        if (gone || u >= ids.length) { d++; u = 0; }
         setTimeout(step, 0); });
     };
     step();
@@ -119362,8 +119444,11 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
         }).then(function (r) { done(m, { type: 'ready', feed: feed, walker: walker, chief: r }); });
       }
       else if (t === 'feed') { feed = m.feed || feed; done(m, { type: 'ok', feed: feed }); }
-      else if (t === 'table') { gz(m.buf).then(function (tx) { var r = m.name === 'library-chief' || !m.name ? parseChief(tx) : null; done(m, { type: 'ok', name: m.name, table: r }); }, function (err) { done(m, { type: 'error', why: String(err && err.message || err) }); }); }
+      else if (t === 'table') { gz(m.buf).then(function (tx) { var r = m.kind !== 'repeats' && (m.name === 'library-chief' || !m.name) ? parseChief(tx) : null;
+          if (m.kind === 'repeats') { reps = parseReps(tx); r = reps ? { groups: reps.groups, members: reps.members } : null; }   /* Readfeed 228 fix (I8) */
+          done(m, { type: 'ok', name: m.name, table: r }); }, function (err) { done(m, { type: 'error', why: String(err && err.message || err) }); }); }
       else if (t === 'book') { var w = wants.get(m.key); wants.delete(m.key); (w || []).forEach(function (f) { f(m); }); done(m, { type: 'ok', key: m.key }); }
+      else if (t === 'repeats') repsLoad(m.file).then(function (R) { done(m, { type: 'repeats', ok: !!R, counts: R ? (m.items || []).map(function (x) { return repsOf(R, String(x[0]), x[1]); }) : [] }); });   /* Readfeed 228 fix (I8) */
       else if (t === 'sum') sum(m);
       else if (t === 'count') count(m);
       else if (t === 'list') list(m);
