@@ -153,7 +153,8 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
   const pool = () => pg.evaluate(() => window.ReadfeedBlobs.state());
   const pick = k => pg.evaluate(x => window.ReadfeedBlobs.pick(x), k);
   const cfg = await pg.evaluate(() => { const B = window.ReadfeedBlobs.cfg;
-    return { hold: B.HOLD, box: B.BOX, fps: B.FPS, FILL: B.FILL, GOO: B.GOO, WOB: B.WOB, MIN_R: B.MIN_R, T: { cardWait: B.T.cardWait, rootFoot: B.T.rootFoot, floor: B.T.floor, fellChief: B.T.fellChief, fellSpell: B.T.fellSpell } }; });
+    return { hold: B.HOLD, box: B.BOX, fps: B.FPS, FILL: B.FILL, GOO: B.GOO, WOB: B.WOB, MIN_R: B.MIN_R, DRIFT: B.LIVE && B.LIVE.ON ? B.LIVE.DRIFT : 0,   /* Readfeed 229: how far a living drop wanders from its place */
+             T: { cardWait: B.T.cardWait, rootFoot: B.T.rootFoot, floor: B.T.floor, fellChief: B.T.fellChief, fellSpell: B.T.fellSpell } }; });
 
   /* ===== A · every screen the pool can reach, at every box, turned both ways ===== */
   /* one snapshot a screen, taken in the page: the pool's own state() and what is on the glass — every text with its box in the drawing's
@@ -227,7 +228,7 @@ const suffix = s => (/[kM]$/.exec(String(s).trim()) || [''])[0];
         S.drops.forEach(d => { const wr = d.want * d.want / d.m; if (mid && Math.abs(wr / mid - 1) > FIXED.AREA_TOL) fault('D2b every drop\'s wanted radius follows its share', at + ' › ' + d.label);
           if (d.floor) { tally('floor-marked drops');
             if (!(d.want < d.rr) || d.rr < cfg.MIN_R - 1e-6) fault('D2c a floor-marked drop is drawn larger than its share, at the floor', at + ' › ' + d.label + ' want ' + d.want.toFixed(1) + ' drawn ' + d.rr.toFixed(1));
-            if (!r.E.some(e => e.dash && Math.abs(e.cx - d.cx) < 0.6 && e.rx > d.rr)) fault('D2d a floor-marked drop wears its dashed ring', at + ' › ' + d.label); }
+            if (!r.E.some(e => e.dash && Math.abs(e.cx - d.cx) < 0.6 + cfg.DRIFT && e.rx > d.rr)) fault('D2d a floor-marked drop wears its dashed ring', at + ' › ' + d.label); }
           else if (Math.abs(d.rr - d.want) > d.want * FIXED.AREA_TOL / 2) fault('D2 every drop drawn at its share has the area of its share', at + ' › ' + d.label + ': drawn ' + d.rr.toFixed(2) + ', its share ' + d.want.toFixed(2) + ', and no mark'); });
         const area = S.drops.reduce((t, d) => t + Math.PI * d.want * d.want, 0);
         if (area > cfg.FILL * W * H * (1 + 1e-6)) fault('D2e the drops at their shares take no more than FILL of the drawing', at + ': ' + (area / (W * H)).toFixed(3) + ' of it');
