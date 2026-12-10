@@ -2875,7 +2875,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.lt = el('ellipse', { stroke: '#FFF3DC', 'stroke-opacity': 0.75, 'stroke-width': 2, visibility: 'hidden' }, G.ring);
       b.tg = el('g', {}, G.text); label(b.tg, b);            /* Readfeed 229: a name goes where its drop goes */
     });
-    liveBodies(); frame(); liveSettle();
+    liveBodies(); S.fresh = true; frame(); S.fresh = false; liveSettle();   /* a new screen's first frame draws the plain pictures and no more */
   }
   function pos(e, x, y, rx, ry) { e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1)); e.setAttribute('rx', Math.max(0, rx).toFixed(1)); e.setAttribute('ry', Math.max(0, ry).toFixed(1)); }
   function frame() {
@@ -2892,7 +2892,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.lt.setAttribute('visibility', b.lit ? 'visible' : 'hidden'); if (b.lit) pos(b.lt, x, cy, r + 4, r * 0.94 + 4);
       if (live && b.tg) b.tg.setAttribute('transform', 'translate(' + o[0].toFixed(2) + ' ' + o[1].toFixed(2) + ')');
     });
-    if (live) { liveWork(performance.now() + B.LIVE.BUDGET); livePaint(t); }
+    if (live) { if (!S.fresh) liveWork(performance.now() + B.LIVE.BUDGET); livePaint(t); }
   }
   /* ---------- Readfeed 229: the living look ---------- */
   /* The SVG keeps everything that is read or touched: the names, the rings, the titles, the drops' own ellipses (now unseen). The canvas
@@ -2903,14 +2903,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     S.live = null; if (!B.LIVE.ON || !S.cv) return; var c = null; try { c = S.cv.getContext('2d'); } catch (e) { c = null; }
     if (!c) { S.cv.style.display = 'none'; return; }
     S.live = { ctx: c, k: 1, bg: null, job: null, next: 0, settle: 0, dot: null };
-    S.G.bg.setAttribute('display', 'none'); S.G.goo.removeAttribute('filter'); S.G.goo.setAttribute('opacity', '0');
+    S.G.bg.setAttribute('display', 'none'); S.G.goo.removeAttribute('filter'); S.G.goo.setAttribute('fill-opacity', '0');
   }
   function liveSize() {
     var L = S.live; if (!L) return; var k = Math.min(B.LIVE.RES, window.devicePixelRatio || 1), w = Math.max(1, Math.round(S.W * k)), h = Math.max(1, Math.round(S.H * k));
-    L.k = k; if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; } L.bg = null;
+    L.k = k; if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; L.bg = null; }
   }
   function liveBg(L) {                                       /* the liquid, its heat, its light and the glass, as build() lays them in the SVG */
-    var c = document.createElement('canvas'), w = c.width = S.cv.width, h = c.height = S.cv.height, g = c.getContext('2d'), q;
+    var c = document.createElement('canvas'), w = c.width = Math.max(2, Math.round(S.W / 4)), h = c.height = Math.max(2, Math.round(S.H / 4)), g = c.getContext('2d'), q;   /* soft light, so a quarter of the size is enough and a new glass costs little */
     q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#150A24'); q.addColorStop(0.55, '#2B1035'); q.addColorStop(1, '#5C1E1A'); g.fillStyle = q; g.fillRect(0, 0, w, h);
     g.save(); g.scale(w, h);
     q = g.createRadialGradient(0.5, 1, 0, 0.5, 1, 0.6); q.addColorStop(0, 'rgba(255,122,46,.55)'); q.addColorStop(1, 'rgba(255,122,46,0)'); g.fillStyle = q; g.fillRect(0, 0, 1, 1);
@@ -2929,14 +2929,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.L = null; if (b.d.rest || !(b.r > 0)) return;
       var h = function (n) { var v = Math.sin(b.ph * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
       var cap = Math.min(1, V.LOBE_PX / b.r / (V.LOBES[0] + V.LOBES[1])), a2 = V.LOBES[0] * (0.5 + 0.5 * h(1)) * cap * 2, a3 = V.LOBES[1] * (0.5 + 0.5 * h(2)) * cap, F = 1 + a2 + a3 + 0.02;
-      var k = Math.min(L.k, V.MAXPX / (2 * b.r * F)), n = Math.max(4, Math.ceil(2 * b.r * F * k) + 2), c = document.createElement('canvas'); c.width = c.height = n;
+      var k = Math.min(L.k, V.MAXPX / (2 * b.r * F)), n = Math.max(4, Math.ceil(2 * b.r * F * k) + 2);
       var wax = rgbOf(b.col), light = b.ink === INK.light;
-      b.L = { c: c, g: c.getContext('2d'), n: n, k: k, img: null, lit: false, a2: a2, a3: a3, p2: h(3) * 6.283, p3: h(4) * 6.283, turn: (h(5) - 0.5) * 0.3, ph: h(6),
+      b.L = { c: null, g: null, plain: null, n: n, k: k, img: null, lit: false, a2: a2, a3: a3, p2: h(3) * 6.283, p3: h(4) * 6.283, turn: (h(5) - 0.5) * 0.3, ph: h(6),
               per: V.PER[0] + (V.PER[1] - V.PER[0]) * h(7), wax: wax, hot: liveMix(wax, [255, 244, 222], 0.72), deep: liveMix(wax, [34, 12, 30], 0.5), heart: light ? V.HEART * 0.3 : V.HEART,
               specks: b.r < 18 ? [] : [0, 1, 2, 3].slice(0, b.r > 40 ? 4 : 2).map(function (i) { return { a: h(10 + i) * 6.283, d: 0.18 + 0.42 * h(20 + i), s: 0.05 + 0.05 * h(30 + i), v: (h(40 + i) - 0.5) * 0.5 }; }) };
-      var g = b.L.g, m = n / 2, R = b.r * k, q = g.createRadialGradient(m, m + R * 0.15, 0, m, m, R), css = function (c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; };
-      q.addColorStop(0, css(liveMix(wax, b.L.hot, b.L.heart))); q.addColorStop(0.7, css(wax)); q.addColorStop(1, css(liveMix(wax, b.L.hot, 0.25)));
-      g.fillStyle = q; g.beginPath(); g.arc(m, m, R, 0, 6.2832); g.fill();
+      var R = b.r * L.k, q = L.ctx.createRadialGradient(0, R * 0.15, 0, 0, 0, R), css = function (c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; };   /* the plain picture: a gradient laid straight on the glass, until the drop's own is drawn */
+      q.addColorStop(0, css(liveMix(wax, b.L.hot, b.L.heart))); q.addColorStop(0.7, css(wax)); q.addColorStop(1, css(liveMix(wax, b.L.hot, 0.25))); b.L.plain = q;
     });
   }
   /* one picture drawn again, row by row, until the time is up; it is shown when it is whole */
@@ -2945,6 +2944,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     while (performance.now() < until) {
       if (!L.job) { var b = null; while (tries++ < n && !b) { b = S.bodies[L.next % n]; L.next = (L.next + 1) % n; if (!b || !b.L) b = null; }
         if (!b) return; var P = b.L, T = S.quiet ? 0 : S.t * 0.001;
+        if (!P.c) { P.c = document.createElement('canvas'); P.c.width = P.c.height = P.n; P.g = P.c.getContext('2d', { willReadFrequently: true }); }
         if (!P.img) P.img = P.g.createImageData(P.n, P.n);
         L.job = { b: b, y: 0, c2: P.a2 * Math.cos(2 * (P.p2 + T * P.turn)), s2: P.a2 * Math.sin(2 * (P.p2 + T * P.turn)), c3: P.a3 * Math.cos(3 * (P.p3 - T * P.turn * 0.7)), s3: P.a3 * Math.sin(3 * (P.p3 - T * P.turn * 0.7)), ph: 6.283 * (T * 0.04 + P.ph) }; }
       if (liveRows(L.job, until)) { var J = L.job; J.b.L.g.putImageData(J.b.L.img, 0, 0); J.b.L.lit = true; L.job = null; if (S.quiet && tries >= n) return; }
@@ -2985,10 +2985,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function livePaint(t) {
     var L = S.live; if (!L || !S.cv.width) return; var g = L.ctx, K = L.k, V = B.LIVE, T = t * 0.001;
     if (!L.bg) L.bg = liveBg(L); if (!L.dot) L.dot = liveDot();
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(L.bg, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(L.bg, 0, 0, S.cv.width, S.cv.height);
     S.bodies.forEach(function (b) {
       var P = b.L; if (!P) return; var x = (b.x + (b.ox || 0)) * K, y = (b.y + (b.oy || 0)) * K, sw = b.sw || 1, R = b.r * sw * K, side = P.n * K / P.k * sw;
       var dt = b.wobT ? t - b.wobT : 1e9, wk = dt >= 0 && dt < 2400 && !S.quiet ? Math.exp(-dt * 0.0032) * Math.sin(dt * 0.018) * V.WOB : 0;   /* a touch: a wobble that dies away */
+      if (!P.lit) { g.setTransform(sw, 0, 0, sw * 0.94, x, y); g.fillStyle = P.plain; g.beginPath(); g.arc(0, 0, b.r * K, 0, 6.2832); g.fill(); g.setTransform(1, 0, 0, 1, 0, 0); return; }
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = V.GLOW; g.drawImage(L.dot, x - R * 1.1, y - R * 0.1, R * 2.2, R * 1.6);            /* its light on the liquid under it */
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       g.setTransform(1 + wk, 0, 0, 0.94 - wk, x, y); g.drawImage(P.c, -side / 2, -side / 2, side, side); g.setTransform(1, 0, 0, 1, 0, 0);
