@@ -8,6 +8,7 @@
 //   X4  a drop dragged a little and let go comes back to its place, and is not opened
 //   X5  a drop thrown fast toward an edge flies out by itself
 //   X6  the last drop of a screen cannot be tossed
+//   N1-N5  a last kind opens its lines as drops; more lines; a tap reads the line in its book; back returns to the lines, then the kinds
 //   node tools/home/toss-test.js [dir for screenshots]      Needs Playwright (NODE_PATH to where it is installed).
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), ORIGIN = 'https://scrollio.test', SHOTS = process.argv[2] || '';
@@ -73,5 +74,19 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   let s6 = await st(); const last = s6.drops[0], pl = at(s6, last); await drag(last.key, [s6.box[0] + 3, pl[1]], 8, 15); await sleep(1500); s6 = await st();
   ok('X6 the last drop of a screen cannot be tossed', s6.drops.length === 1 && s6.tossed === s0.drops.length - 1, { n: s6.drops.length, tossed: s6.tossed });
   await pg.click('#rf-home .bb-untoss'); await sleep(600);
+  // N: drops down to the single line (a leaf kind opens its lines)
+  const ln = () => pg.evaluate(() => { const s = window.ReadfeedBlobs.state(), r = document.querySelector('#reader'); return { path: s.path, head: s.head, lines: s.lines, reader: !!(r && r.getClientRects().length), drops: s.drops.map(d => ({ key: d.key, label: d.label })) }; });
+  const leaf = (await st()).drops.map(d => d.key).find(k => k === 'SF.q.3') || (await st()).drops[0].key;
+  await tap(leaf); await sleep(2500); const n1 = await ln(), L1 = n1.drops.filter(d => /^~line:/.test(d.key));
+  ok('N1 a tap on a last kind opens its lines as drops, each named by how its line begins, with one drop for more', !!n1.lines && L1.length >= 2 && L1.length <= 10 && L1.every(d => d.label && !/[<>]/.test(d.label)) && n1.drops.some(d => d.key === '~more') && /of/.test(n1.head || ''), { head: n1.head, lines: n1.lines, drops: n1.drops.slice(0, 4) });
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'lines.png') });
+  await tap('~more'); await sleep(2000); const n2 = await ln();
+  ok('N2 the drop for more brings other lines', !!n2.lines && n2.drops.filter(d => /^~line:/.test(d.key)).map(d => d.label).join('|') !== L1.map(d => d.label).join('|'), n2.drops.slice(0, 3));
+  await tap('~line:0'); await sleep(3000); const n3 = await ln();
+  ok('N3 a tap on a line reads it in its book', n3.reader, { reader: n3.reader });
+  await pg.evaluate(() => window.__scrollioBack()); await sleep(2500); const n4 = await ln();
+  ok('N4 back from the book returns to the same lines', !n4.reader && !!n4.lines && n4.drops.map(d => d.label).join('|') === n2.drops.map(d => d.label).join('|'), { lines: n4.lines, drops: n4.drops.slice(0, 3) });
+  await pg.evaluate(() => window.__scrollioBack()); await sleep(1500); const n5 = await ln();
+  ok('N5 back again returns to the kinds', !n5.lines && n5.path.join('/') === 's/SF.q' && n5.drops.length === s0.drops.length, { path: n5.path, n: n5.drops.length });
   ok('no error was thrown on the page', errs.length === 0, errs);
   console.log(fails ? fails + ' FAILED, ' + passes + ' passed' : 'all passed (' + passes + ')'); await b.close(); process.exit(fails ? 1 : 0); })();

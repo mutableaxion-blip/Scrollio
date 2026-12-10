@@ -36,3 +36,5 @@ phrase, a main clause and a statement all stand; a verb, a verb phrase and a com
 and its kinds move by their family's verb. A drop can be dragged: it shoves the drops it is put into, comes back when let go, and leaves
 the screen when let go at the glass's edge or thrown (10 checks: the canvas paints, the drops move with their names, a drag out, what is
 tossed is kept by screen, the chip brings it back, a small drag opens nothing, a throw, the last drop stays). Pass a folder to save screens.
+
+Readfeed 229, the lines: a tap on a drop with nothing under it (not a word) opens its lines as drops (`B.LIVE.LINES`), each named by how its line begins; "More lines" brings another handful, a tap reads the line in its book, Back returns to the same lines, and ☰ List still opens the whole list. `toss-test.js` checks this (N1–N5); `sorts-test.js` reaches a leaf's list through ☰ List.

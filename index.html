@@ -2008,9 +2008,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
             /* Jordan, 2026-12-10: "enable to toss blobs off the screen like in the pool". A drop is dragged; let go past the glass, or
                thrown faster than THROW px a second (the Pool's own figure), it bursts at the rim and leaves this screen. What is tossed
                is kept by screen under TOSS_KEY, and one chip in the glass brings a screen's drops back. The drops left keep their
-               sizes: an area is still its share of the number above. EDGE: the home's glass is as wide as the
-               screen, so no finger can pass it: a drop let go with the finger within EDGE px of the glass's edge counts as past it. PUSH: how hard a dragged drop shoves the drops it is put into. */
-            THROW: 650, EDGE: 12, TOSS_KEY: 'lexicon-feed-sorts-tossed', PUSH: 0.6, BURST: { N: 22, MS: 750 },
+               sizes: an area is still its share of the number above. TOSS_EDGE: the home's glass is as wide as the
+               screen, so no finger can pass it: a drop let go with the finger within TOSS_EDGE px of the glass's edge counts as past it. PUSH: how hard a dragged drop shoves the drops it is put into. */
+            THROW: 650, TOSS_EDGE: 12, TOSS_KEY: 'lexicon-feed-sorts-tossed', PUSH: 0.6, BURST: { N: 22, MS: 750 },
             T: { tossed: function (n) { return '\u21ba ' + n + ' tossed out \u00b7 bring back'; } },
             /* Jordan, 2026-12-10: "having their own personality pulsing splitting ... the grammar of movement shall be consistent and
                scale able". The grammar: a family moves by one verb, taken from what its kind of text does, and the same role has the
@@ -2021,6 +2021,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
                lead: darts out and comes back · twin: parts in two and joins again · pop: swells of a sudden and settles ·
                circle: turns a ring · speak: pulses in bursts · hang: swings from above · jitter: cannot keep still ·
                rise: lifts and sinks · trail: is followed by a bead · tick: moves by steps · echo: a faint second self · drift, bob */
+            /* Readfeed 229, down to the line (Jordan, 2026-12-10: "more layers of blobs going even more specific"): on the home, a drop
+               with nothing under it opens on its own lines. N of them, a sample of the whole kind drawn by the list's own sampler, each a
+               drop that says how its line begins (at most WORDS words); a tap reads the line in its book, a touch says it in the foot,
+               the hollow drop draws another sample, and ☰ List lists every place as before. Words keep their list. */
+            LINES: { ON: true, N: 10, WORDS: 9, SEED: 229, T: { more: 'More lines', foot: 'Each drop is one line of the library. Tap a drop to read it in its book.',
+                     wait: 'Finding lines\u2026', none: 'No line could be shown here.', head: function (k, n) { return k + ' of ' + (+n).toLocaleString(); } } },
             SIZE: { s: 'drift', c: 'circle', p: 'sway', w: 'bob' },
             VERB: { 'W.N': 'stand', 'PH.N': 'stand', 'CL.M': 'stand', 'SF.d': 'stand', 'W.V': 'go', 'PH.V': 'go', 'SF.i': 'go', 'W.J': 'orbit', 'PH.J': 'orbit', 'CL.R': 'orbit',
                     'W.R': 'sway', 'PH.R': 'sway', 'W.I': 'lead', 'PH.I': 'lead', 'W.C': 'twin', 'CL.C': 'twin', 'W.U': 'pop', 'SF.e': 'pop', 'SF.q': 'circle', 'CL.Q': 'speak',
@@ -2893,7 +2899,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         b.e = el('ellipse', { fill: b.col, 'fill-opacity': 0.14 }, G.hol);
         b.rim = el('ellipse', { stroke: b.col, 'stroke-opacity': 0.8, 'stroke-width': 1.6 }, G.ring);
       } else { b.e = el('ellipse', { fill: b.col }, G.goo); b.rim = null; }
-      el('title', {}, b.e).textContent = b.d.label + B.SEP + sayNum(b.d) + (b.floor ? B.SEP + B.T.floorTip : '');   /* the drawn label is short; the title carries the whole number */
+      el('title', {}, b.e).textContent = b.d.line ? b.d.full : b.d.more ? b.d.label : b.d.label + B.SEP + sayNum(b.d) + (b.floor ? B.SEP + B.T.floorTip : '');   /* the drawn label is short; the title carries the whole number */
       b.flr = b.floor ? el('ellipse', { stroke: '#FFEBCB', 'stroke-opacity': 0.8, 'stroke-width': 1.3, 'stroke-dasharray': '3 3' }, G.ring) : null;
       b.ink = inkOf(b);
       b.opn = b.d.kids && !b.d.rest && b.r > 10 ?            /* a drop that opens carries a ring inside it, in its own ink; a plain drop is the choice */
@@ -3054,13 +3060,52 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function tossEnd(p, e) {                                      /* the hand lets go of a dragged drop */
     var b = p.b, a = p.tr[0], z = p.tr[p.tr.length - 1], dt = a && z ? (z[0] - a[0]) / 1000 : 0, vx = dt > 0.01 ? (z[1] - a[1]) / dt : 0, vy = dt > 0.01 ? (z[2] - a[2]) / dt : 0;
-    var cx = b.x + (b.gx || 0), cy = b.y + (b.gy || 0), can = S.bodies.filter(function (x) { return !x.gone; }).length > 1, fast = Math.hypot(vx, vy) > B.LIVE.THROW;
-    var q = S.svg.getBoundingClientRect(), E = B.LIVE.EDGE, edge = !!e && (e.clientX < q.left + E || e.clientX > q.right - E || e.clientY < q.top + E || e.clientY > q.bottom - E);
+    var cx = b.x + (b.gx || 0), cy = b.y + (b.gy || 0), can = !S.lines && S.bodies.filter(function (x) { return !x.gone; }).length > 1, fast = Math.hypot(vx, vy) > B.LIVE.THROW;
+    var q = S.svg.getBoundingClientRect(), E = B.LIVE.TOSS_EDGE, edge = !!e && (e.clientX < q.left + E || e.clientX > q.right - E || e.clientY < q.top + E || e.clientY > q.bottom - E);
     S.dragB = null;
     if (can && (edge || cx < 0 || cx > S.W || cy < 0 || cy > S.H || (fast && S.quiet))) toss(b, cx, cy);
     else if (can && fast) b.fly = { vx: vx, vy: vy, last: performance.now() };
     else b.back = true;
     wake(); if (!S.raf) { if (S.quiet) { b.gx = b.gy = 0; b.back = false; } frame(); }
+  }
+  /* ---------- Readfeed 229: down to the line ---------- */
+  function linesOpen(p, seed) {
+    var L = S.level, L2 = Object.create(L); cardClose(); menuShow(false);
+    S.lines = { pick: p, code: String(p.code), label: p.label || p.code, seed: +seed || B.LIVE.LINES.SEED, items: null, n: null, busy: true, err: '', say: '' };
+    L2.crumb = L.crumb.concat([S.lines.label]); S.level = L2; linesLoad(); paint();
+  }
+  function linesLoad() {
+    var X = S.lines, me = S, V = B.LIVE.LINES; X.busy = true; X.err = ''; X.say = '';
+    var done = function (r, err) { if (S !== me || S.lines !== X) return; X.busy = false; X.err = err || ''; X.n = (r && r.n) || 0; X.items = ((r && r.items) || []).slice(0, V.N); paint(); };
+    try { S.q0.ask({ type: 'list', node: X.code, order: 'sample', g: 0, limit: V.N, seed: X.seed }).then(function (r) { done(r, ''); }, function (e) { done(null, String(e && e.message || e)); }); }
+    catch (e) { done(null, String(e && e.message || e)); }
+  }
+  function linesShut() { if (!S.lines) return; S.lines = null; S.level = levelOf(tree, S.path); paint(); }
+  function lineGo(key) {
+    var X = S.lines, d = null; S.bodies.forEach(function (b) { if (b.d.key === key) d = b.d; }); if (!d) return; buzz(10);
+    if (d.more) { X.seed++; linesLoad(); setFoot(); return; }
+    if (d.line && S.q0.onRead) S.q0.onRead(d.line, [{ lines: true, pick: slim(X.pick), seed: X.seed }]);
+  }
+  function lineSay(d) { var X = S.lines; if (!X || !d) return; X.say = d.line ? '\u201c' + String(d.full).replace(/\s+/g, ' ') + '\u201d' + (d.line.title ? ' \u2014 ' + d.line.title : '') : ''; setFoot(); }
+  function linesLayout() {
+    var X = S.lines, V = B.LIVE.LINES, W = S.W, H = S.H, its = X.items || [];
+    S.bodies = []; S.tossN = 0; S.famCol = famColour(); S.fit = { P: { name: 'exact', parts: [] }, k: 1, k0: 1, tries: 0, side: 'below', faults: [] };
+    if (!its.length) return;
+    var ds = its.map(function (it, i) { return { key: '~line:' + i, label: '', full: String(it.text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), n: 1, kids: 0, line: it, ci: i, node: { unit: X.pick.unit || S.path[0], n: 1, line: true } }; });
+    if (X.n > its.length) ds.push({ key: '~more', label: V.T.more, full: V.T.more, n: 1, kids: 0, rest: true, more: true, ci: its.length, node: { unit: X.pick.unit || S.path[0], n: 1 } });
+    var m = ds.length, A = B.FILL * W * H, wt = ds.map(function (d) { return d.more ? 0.45 : Math.max(0.7, Math.min(1.5, Math.sqrt(d.full.length / 90))); }), sum = wt.reduce(function (t, v) { return t + v; }, 0);
+    var maxR = Math.min(W, H) / 2 - B.PAD, r0 = rnd(hash(X.code + ':' + X.seed) || 7), cols = Math.max(1, Math.min(m, Math.ceil(Math.sqrt(m * W / Math.max(1, H))))), rows = Math.ceil(m / cols);
+    var bodies = ds.map(function (d, i) {
+      var r = Math.max(B.NAME_R + 4, Math.min(maxR, Math.sqrt(wt[i] / sum * A / Math.PI)));
+      var b = { d: d, r: r, want: r, floor: false, x: ((i % cols) + 0.5) / cols * W + (r0() - 0.5) * W * 0.12, y: (Math.floor(i / cols) + 0.5) / rows * H + (r0() - 0.5) * H * 0.12,
+                ph: r0() * 6.28, col: colour(d, i), lit: 0, num: '', in: null, out: null, cut: false, bw: 0, bh: 0 };
+      if (d.more) { b.in = inside(b, ''); return b; }
+      var ws = d.full.replace(/\s+/g, ' ').trim().split(' ');   /* how the line begins: as many of its first words as stand in the drop */
+      for (var k = Math.min(V.WORDS, ws.length); k >= 1 && !b.in; k--) { d.label = ws.slice(0, k).join(' ').replace(/[,;:\u2014\u2013-]+$/, '') + (k < ws.length ? '\u2026' : ''); b.in = inside(b, ''); }
+      return b;
+    });
+    for (var q = 0; q < B.RELAX; q++) relax(bodies, W, H, 'below');
+    S.bodies = bodies;
   }
   function tossChip() {
     var n = S.tossN || 0, E = S.tossEl;
@@ -3171,7 +3216,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return t;
   }
   function setFoot() {
-    var F = S.foot; if (S.cardKey) { F.textContent = B.T.holdOne; return; }
+    var F = S.foot; if (S.lines) { var LX = S.lines; F.textContent = LX.say || (LX.busy ? B.LIVE.LINES.T.wait : LX.err || (LX.items && LX.items.length ? B.LIVE.LINES.T.foot : B.LIVE.LINES.T.none)); return; }
+    if (S.cardKey) { F.textContent = B.T.holdOne; return; }
     var keep = footParts(S.level), say = function () { F.textContent = keep.map(function (p) { return p[0]; }).join(' '); };
     say();
     while (F.scrollHeight > F.clientHeight + 1) { var i = -1; keep.forEach(function (p, j) { if (!p[1]) i = j; }); if (i < 0) break; keep.splice(i, 1); say(); }
@@ -3193,6 +3239,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function lay() {
     var L = S.level;
+    if (S.lines) { quiet(null, null); size(); linesLayout(); return; }
     quiet(L, null); size(); layout();
     if (L && L.left && S.fit && S.fit.P.name !== 'exact') { quiet(L, S.fit.P); size(); layout(S.fit.P.name); }
   }
@@ -3205,6 +3252,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var tot = L && !L.root ? nodeMz(L.node) : 0, P = S.fit && S.fit.P;
     S.nEl.textContent = L && L.root ? (+((tree || S.kept || {}).books || 0)).toLocaleString() + ' books' : (P && P.head) || (tot ? (+tot).toLocaleString() : '');
     S.nEl.title = tot ? (+tot).toLocaleString() : '';
+    if (S.lines) { var LX = S.lines; S.nEl.textContent = LX.n ? B.LIVE.LINES.T.head((LX.items || []).length, LX.n) : ''; S.nEl.title = ''; }
     draw(); keysRow(); setFoot(); cardMore(); tossChip();
   }
   function paint() {
@@ -3238,8 +3286,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     m.hidden = !on; S.menuOn = on; dt.setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) wake();
   }
   /* Readfeed 228: a tap on a drop with nothing under it, on the home: the caller's list (onLeaf) where it gives one, else the drop's card */
-  function homeLeaf(d) { var f = S.q0.onLeaf; if (f) f(stamp(d.node, mz(d))); else { var k = cKey(d); if (S.cardKey !== k) cardOpen(d); } }
+  function homeLeaf(d) { var k0 = d.node || {};
+    if (B.LIVE.LINES.ON && S.live && k0.unit !== 'w' && !d.rest && k0.code && S.q0.ask && S.q0.onRead) { linesOpen(stamp(d.node, mz(d))); return; }   /* Readfeed 229: its own lines, as drops */
+    var f = S.q0.onLeaf; if (f) f(stamp(d.node, mz(d))); else { var k = cKey(d); if (S.cardKey !== k) cardOpen(d); } }
   function go(key) {
+    if (S.lines) { lineGo(key); return; }
     var L = S.level; if (!L) return; var d = null; L.drops.forEach(function (x) { if (x.key === key) d = x; });
     if (!d) return; buzz(10); cardClose();
     if (!d.kids) { if (S.home) homeLeaf(d); else close(stamp(d.node, mz(d))); return; }   /* Readfeed 228: the home is never closed by a pick */
@@ -3248,7 +3299,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!nx || !nx.drops.length) { S.path = S.path.slice(0, -1); if (S.home) homeLeaf(d); else close(stamp(d.node, mz(d))); return; }
     S.level = nx; paint();
   }
-  function back() { if (!S.path.length) return; buzz(8); cardClose(); S.path = S.path.slice(0, -1); S.level = levelOf(tree, S.path); paint(); }
+  function back() { if (S.lines) { buzz(8); linesShut(); return; } if (!S.path.length) return; buzz(8); cardClose(); S.path = S.path.slice(0, -1); S.level = levelOf(tree, S.path); paint(); }
   function hit(e) {
     var r = S.svg.getBoundingClientRect(), x = (e.clientX - r.left) * S.W / (r.width || S.W), y = (e.clientY - r.top) * S.H / (r.height || S.H), best = null, bd = 1e9;
     S.bodies.forEach(function (b) { var d = Math.hypot(b.x - x, b.y - y) - b.r; if (d < bd) { bd = d; best = b; } });
@@ -3315,7 +3366,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return make(q);
   }
   /* Readfeed 228: back from the reader a list's row opened: the list again, at the same row (q.listAt, handed once) */
-  function listResume() { if (!S || !S.home || !S.level) return; var a = S.q0.listAt; if (!a) return; S.q0.listAt = null; listRestore(a); }
+  function listResume() { if (!S || !S.home || !S.level) return; var a = S.q0.listAt; if (!a) return; S.q0.listAt = null;
+    if (a[0] && a[0].lines && a[0].pick) { linesOpen(a[0].pick, a[0].seed); return; }   /* Readfeed 229: back from a line read out of its drop: the same lines */
+    listRestore(a); }
   /* Readfeed 228: the home board shut (closeSquares): the home rests where it stands */
   function homeStop() { if (!H) return; H.asleep = true; if (S === H) rest(H); }
   /* Readfeed 228: the home given up (the layout is no longer Sorts) */
@@ -3665,20 +3718,20 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     V.noneEl.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && S && S.noneMore) { e.preventDefault(); noneCard(); } });
     V.card.addEventListener('scroll', cardMore, { passive: true });
     V.use.addEventListener('click', function () { var L = S.level; if (!L || !L.node) return;
-      if (S.home) { if (S.q0.onList) S.q0.onList(stamp(L.node, nodeMz(L.node))); return; }   /* Readfeed 228: on the home ✓ is ☰ List, which lists the whole node */
+      if (S.home) { if (S.q0.onList) S.q0.onList(S.lines ? S.lines.pick : stamp(L.node, nodeMz(L.node))); return; }   /* Readfeed 228: on the home ✓ is ☰ List, which lists the whole node */
       close(stamp(L.node, nodeMz(L.node))); });   /* a size on its own may be taken too: at the top of a size, ✓ takes that size alone */
     /* the gesture, in one place: down lights the drop and starts the hold's clock; a finger that drifts more than HOLD.MOVE lets the
        clock go; the clock opens the card and buzzes; the lift after that does nothing at all, so a hold never also chooses. */
     S.pool.addEventListener('pointerdown', function (e) {
       if (!S.bodies.length || !S.seek.hidden) return;      /* the find stands over the pool: a press in it is not a press on a drop */
       if (e.target && e.target.closest && e.target.closest('.bb-seek, .bb-keys, .bb-untoss')) return;
-      var b = hit(e); if (b) { b.lit = 1; b.wobT = performance.now(); frame(); }
+      var b = hit(e); if (b) { b.lit = 1; b.wobT = performance.now(); frame(); if (S.lines) lineSay(b.d); }
       if (S.down && S.down.t) clearTimeout(S.down.t);
       S.down = b ? { b: b, x: e.clientX, y: e.clientY, held: false, t: 0, drag: false, tr: [[performance.now(), 0, 0]] } : null;
       if (b && S.live) { try { S.pool.setPointerCapture(e.pointerId); } catch (err) { /* the drag ends at the glass's edge */ } }
       if (b) S.down.t = setTimeout(function () {
         var p = S.down; if (!p || p.b !== b) return; p.t = 0; p.held = true;
-        b.lit = 0; frame(); buzz(14); cardOpen(b.d);
+        b.lit = 0; frame(); buzz(14); if (S.lines) lineSay(b.d); else cardOpen(b.d);
       }, B.HOLD.MS);
     });
     S.pool.addEventListener('pointermove', function (e) { var p = S.down; if (!p) return;
@@ -3747,7 +3800,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       scheme: P.name || '', unitSize: P.u || 0, headNum: P.head || '', adds: !!P.adds, fallback: fellOf(L),
       W: S.W, H: S.H, fill: S.W && S.H ? area / (S.W * S.H) : 0, k: F.k || 0, k0: F.k0 || 0, faults: (F.faults || []).slice(),
       list: listState(),   /* Readfeed 228: the pieces list over the glass, where one is open */
-      head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0, live: !!S.live, tossed: S.tossN || 0,
+      head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0, live: !!S.live, tossed: S.tossN || 0, lines: S.lines ? { code: S.lines.code, n: S.lines.n, busy: !!S.lines.busy, seed: S.lines.seed, foot: S.foot.textContent } : null,
       card: cardState(), cardWhole: !!S.cardFull, noneMore: S.noneMore ? S.noneMore.map(function (d) { return d.key; }) : null, seek: seekState(), keys: [].map.call(S.keysEl.querySelectorAll('button'), function (b) { return b.textContent; }),
       none: L ? (L.none || []).map(function (d) { var k = d.node || {}; return { key: d.key, label: d.label, n: k.n || 0, rule: !!k.rule, why: k.why || '' }; }) : [],
       drops: S.bodies.map(function (b) { var k = b.d.node || {};
