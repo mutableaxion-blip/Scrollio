@@ -28,6 +28,8 @@ let fails = 0; const ok = (n, c, m) => { if (!c) fails++; console.log((c ? 'PASS
   await lf.evaluate(() => { const n = document.getElementById('note-content'); n.focus(); const r = document.createRange(); r.selectNodeContents(n); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); });
   await pg.keyboard.type(' The water was cold.', { delay: 15 }); await pg.waitForTimeout(900);
   ok('4 what is typed is kept in the notebook\'s own store', await lf.evaluate(() => { const d = JSON.parse(localStorage.getItem('notebook_docs_v1') || '{}')[localStorage.getItem('notebook_current_id')]; return !!d && /water was cold/.test(d.html); }));
+  await lf.evaluate(() => { document.activeElement && document.activeElement.blur(); getSelection().removeAllRanges(); }); await pg.touchscreen.tap(200, 640); await pg.waitForTimeout(500);
+  ok('4b a tap on the bare paper below the text puts the cursor on the page', await lf.evaluate(() => { const n = document.getElementById('note-content'), s = getSelection(); return document.activeElement === n && s.rangeCount > 0 && n.contains(s.anchorNode || n); }));
   let p = await at('keys'); if (p) await tap(p); await pg.waitForTimeout(1200); await shot('2-keys');
   const letters = await lf.evaluate(() => [...document.querySelectorAll('#lk-panel .lk-k')].filter(k => k.getBoundingClientRect().width > 0).length);
   ok('5 ⌨ brings up Leeriana\'s keys: the letters, the suggestion line, the tool bar', letters > 25 && !!(await at('x:reader')), { letters });

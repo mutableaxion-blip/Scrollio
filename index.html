@@ -120002,7 +120002,11 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
 #save-status { font: 500 11.5px/1.2 system-ui, sans-serif; color: var(--wl-soft); letter-spacing: .02em; }
 #wl-count { font: 500 11.5px/1.2 system-ui, sans-serif; color: var(--wl-soft); }
 #format-toolbar { display: none; }
-#wl-paper { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 40vh; }
+#wl-err { font: 500 11.5px/1.3 system-ui, sans-serif; color: #9a2a12; overflow-wrap: anywhere; }
+#wl-err[hidden] { display: none; }
+#editor-stage { min-height: 100%; }
+#wl-paper { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 0; }
+#editor-stage { padding-bottom: 40vh; }
 #note-content { max-width: 720px; margin: 0 auto; min-height: 60vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--wl-gold); }
 #note-content:empty::before { content: attr(data-placeholder); color: rgba(45,31,18,.4); font-style: italic; }
 #note-content p, #note-content div { margin: 0; }
@@ -120024,6 +120028,15 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
 <script id="wl-early">
 /* inside Readfeed's frame: say so before the door (lr-readfeed-bridge) and the keys read it */
 (function () { var framed = false; try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; } if (framed) window.__readfeedFramed = true; window.__writeLite = true; })();
+/* what goes wrong is said on the page itself, under the title (a phone has no console to read): the last error, tap to hide. The same counts as the notebook's
+   (window.__rfSeen: errors, files not loaded, touches, clicks) for the page check Readfeed's quill can ask for. */
+(function () { var RE = window.__rfSeen = { errs: 0, last: '', files: 0, file: '', downs: 0, clicks: 0, keys: 0, inputs: 0 };
+  function say(t) { var el = document.getElementById('wl-err'); if (!el) return; el.textContent = '⚠ ' + t; el.hidden = false; }
+  addEventListener('error', function (e) { try { if (e && e.target && e.target !== window && !e.message) { RE.files++; return; } RE.errs++; RE.last = String((e && (e.message || (e.error && e.error.message))) || 'error').slice(0, 140) + (e && e.lineno ? ' @' + e.lineno : ''); say(RE.last); } catch (x) {} }, true);
+  addEventListener('unhandledrejection', function (e) { try { RE.errs++; RE.last = 'promise: ' + String((e && e.reason && (e.reason.message || e.reason)) || '').slice(0, 140); say(RE.last); } catch (x) {} });
+  addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) RE.downs++; }, true); addEventListener('click', function () { RE.clicks++; }, true);
+  addEventListener('keydown', function () { RE.keys++; }, true); addEventListener('input', function () { RE.inputs++; }, true);
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'wl-err') e.target.hidden = true; }); })();
 <\/script>
 </head>
 <body>
@@ -120033,11 +120046,12 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
     <div id="wl-head">
       <input id="doc-title" type="text" value="Untitled" aria-label="Title" autocomplete="off" spellcheck="false">
       <div><span id="save-status" class="saved">Saved</span> · <span id="wl-count">0 words</span></div>
+      <div id="wl-err" role="button" hidden title="Tap to hide"></div>
     </div>
     <button type="button" class="wl-ib" id="wl-new-btn" aria-label="New document" title="New document">＋</button>
   </header>
   <div id="format-toolbar"></div>
-  <main id="wl-paper"><div id="note-content" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Begin writing…"></div></main>
+  <main id="wl-paper"><div id="editor-stage"><div id="note-content" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Begin writing…"></div></div></main>
 </div>
 <div id="wl-docs" hidden><div class="wl-sheet">
   <h2><span>Your documents</span><button type="button" class="wl-ib" id="wl-docs-x" aria-label="Close">✕</button></h2>
