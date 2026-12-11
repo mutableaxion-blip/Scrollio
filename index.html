@@ -120038,6 +120038,17 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
 <script id="wl-early">
 /* inside Readfeed's frame: say so before the door (lr-readfeed-bridge) and the keys read it */
 (function () { var framed = false; try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; } if (framed) window.__readfeedFramed = true; window.__writeLite = true; })();
+/* a hard click under the finger for every key of Leeriana's keys (Jordan: "including haptic per key press"; round 160: "Make a hard haptic click everytime a key
+   is pressed"): the app's own heavy click (ScrollioBridge.haptic, the Android side), on the press itself, not the lift. The keys' own buzzes (navigator.vibrate)
+   go to the same click, and one that follows a press within HAPTIC.SAME ms is the same press, not a second buzz. Off: localStorage write-lite-haptic = '0'. */
+(function () { var HAPTIC = { ON: true, KEY: 'heavy', CHIP: 'click', SAME: 90, KEYS: '.lk-k, .ww .ww-w, .ww-word, [data-wv]', CHIPS: '.lk-chip, #lk-sugg [role=button], #lk-sugg .lk-s, .wl-ib, .wl-doc' }, last = 0;
+  try { if (localStorage.getItem('write-lite-haptic') === '0') HAPTIC.ON = false; } catch (e) {}
+  function bridge() { try { if (window.ScrollioBridge && window.ScrollioBridge.haptic) return window.ScrollioBridge; } catch (e) {} try { if (window.parent !== window && window.parent.ScrollioBridge && window.parent.ScrollioBridge.haptic) return window.parent.ScrollioBridge; } catch (e) {} return null; }
+  var vib = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
+  function click(kind) { if (!HAPTIC.ON) return; last = Date.now(); var b = bridge(); if (b) { try { b.haptic(kind); return; } catch (e) {} } try { vib && vib(kind === 'heavy' ? 24 : 12); } catch (e) {} }
+  try { navigator.vibrate = function (p) { if (!HAPTIC.ON) return true; if (Date.now() - last < HAPTIC.SAME) return true; var ms = Array.isArray(p) ? p[0] : +p; if (!(ms > 0)) return true; click(ms >= 20 ? 'heavy' : 'click'); return true; }; } catch (e) {}
+  addEventListener('pointerdown', function (e) { var t = e.target; if (!t || !t.closest) return; if (t.closest(HAPTIC.KEYS)) click(HAPTIC.KEY); else if (t.closest(HAPTIC.CHIPS)) click(HAPTIC.CHIP); }, true);
+  window.WriteLiteHaptic = { cfg: HAPTIC, click: click }; })();
 /* what goes wrong is said on the page itself, under the title (a phone has no console to read): the last error, tap to hide. The same counts as the notebook's
    (window.__rfSeen: errors, files not loaded, touches, clicks) for the page check Readfeed's quill can ask for. */
 (function () { var RE = window.__rfSeen = { errs: 0, last: '', files: 0, file: '', downs: 0, clicks: 0, keys: 0, inputs: 0 };
