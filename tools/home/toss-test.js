@@ -5,7 +5,7 @@
 //   X1  a drop dragged to the glass's edge leaves the screen: one drop fewer, the others the size they were, the chip says one is out
 //   X2  what is tossed is kept: the same screen opened again is still one drop short
 //   X3  the chip brings it back
-//   X4  a drop dragged a little and let go comes back to its place, and is not opened
+//   X4  a drop dragged a little and let go stays where it is put (Readfeed 230; it came back before), and is not opened
 //   X5  a drop thrown fast toward an edge flies out by itself
 //   X6  the last drop of a screen cannot be tossed
 //   N1-N5  a last kind opens its lines as drops; more lines; a tap reads the line in its book; back returns to the lines, then the kinds
@@ -29,8 +29,8 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   await up();
   const st = () => pg.evaluate(() => { const B = window.ReadfeedBlobs, s = B.state(), R = B.root(), r = R.querySelector('.bb-svg').getBoundingClientRect(), chip = R.querySelector('.bb-untoss');
     return { path: s.path, live: s.live, tossed: s.tossed, W: s.W, H: s.H, box: [r.left, r.top, r.width, r.height], chip: chip && !chip.hidden ? chip.textContent : '',
-      drops: s.drops.map(d => ({ key: d.key, x: d.cx, y: d.cy, r: d.rr })) }; });
-  const at = (s, d, dx, dy) => [s.box[0] + (d.x + (dx || 0)) * s.box[2] / s.W, s.box[1] + (d.y + (dy || 0)) * s.box[3] / s.H];
+      drops: s.drops.map(d => ({ key: d.key, x: d.cx, y: d.cy, r: d.rr, gx: d.gx, gy: d.gy, fused: d.fused, mark: d.mark, parts: d.parts, pz: d.pz })) }; });
+  const at = (s, d, dx, dy) => [s.box[0] + (d.x + (d.gx || 0) + (dx || 0)) * s.box[2] / s.W, s.box[1] + (d.y + (d.gy || 0) + (dy || 0)) * s.box[3] / s.H];   /* Readfeed 230: a drop is where it was put */
   const tap = async key => { const s = await st(), d = s.drops.find(x => x.key === key), p = at(s, d); await pg.mouse.click(p[0], p[1]); await sleep(900); };
   const drag = async (key, to, steps, wait) => { const s = await st(), d = s.drops.find(x => x.key === key), p = at(s, d); await pg.mouse.move(p[0], p[1]); await pg.mouse.down();
     for (let i = 1; i <= steps; i++) { await pg.mouse.move(p[0] + (to[0] - p[0]) * i / steps, p[1] + (to[1] - p[1]) * i / steps); if (wait) await sleep(wait); } await pg.mouse.up(); };
@@ -49,12 +49,41 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const w0 = await where(); await sleep(1200); const w1 = await where();
   ok('L2 the drops move, and a name goes with its drop', w0.e !== w1.e && w0.t !== w1.t && /translate/.test(w1.t || ''), [w0, w1]);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'living-questions.png') });
+  // Readfeed 230, the spirits. P1: the drops are the SVG's own flat wax under the goo. P2: a question pulls itself into its mark at a touch
+  // (a hold's start, let go by a small move, so nothing is opened) and melts back. P3: a drop put into another has joined it. P4: a kind carries a pattern.
+  const sp0 = await pg.evaluate(() => { const R = window.ReadfeedBlobs.root(), g = R.querySelector('.bb-svg g[filter]'); return { goo: !!g, shown: g ? g.getAttribute('fill-opacity') !== '0' : false, n: g ? g.querySelectorAll('ellipse').length : 0 }; });
+  ok('P1 the drops are flat wax under the goo, with their parts', sp0.goo && sp0.shown && sp0.n > s0.drops.length, sp0);
+  const bigq = s0.drops.slice().sort((a, b) => b.r - a.r)[0], pq = at(s0, bigq);
+  await pg.mouse.move(pq[0], pq[1]); await pg.mouse.down(); await sleep(60); await pg.mouse.move(pq[0] + 14, pq[1]); await pg.mouse.move(pq[0], pq[1]); await pg.mouse.up(); await sleep(1500);
+  let sq = await st(); const m1 = (sq.drops.find(d => d.key === bigq.key) || {}).mark; if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'spirit-question-mark.png') });
+  let m2 = 1; for (let i = 0; i < 24 && m2 > 0.05; i++) { await sleep(500); sq = await st(); m2 = (sq.drops.find(d => d.key === bigq.key) || {}).mark; }   /* it also makes its mark by itself now and then, so it is watched until it has melted */
+  ok('P2 a question touched makes its mark of itself, and melts back, unopened', m1 > 0.9 && m2 <= 0.05 && sq.path.join('/') === 's/SF.q', { formed: m1, later: m2 });
+  ok('P4 a kind carries a pattern of light in its own colour', sq.drops.filter(d => d.parts > 0).length > 0, sq.drops.map(d => d.parts));
+  const two = sq.drops.slice().sort((a, b) => a.r - b.r).slice(2, 4), pa = at(sq, two[1]);
+  await drag(two[0].key, [pa[0] + 4, pa[1] + 4], 30, 40); await sleep(600); sq = await st(); const fz = sq.drops.find(d => d.key === two[0].key) || {};
+  ok('P3 a drop put into another has joined it, and stays there', fz.fused >= 1 && sq.drops.length === s0.drops.length && sq.path.join('/') === 's/SF.q', { fused: fz.fused, gx: fz.gx, gy: fz.gy });
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'spirit-fused.png') });
+  // P5: two fingers on a drop, parting, draw it larger with its name; closing, smaller; it is not opened (real touch points, through the browser's own input)
+  { const cdp = await ctx.newCDPSession(pg), s1 = await st(), bq = s1.drops.slice().sort((a, b) => b.r - a.r)[1], c = at(s1, bq);
+    const touch = (type, half) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: c[0] - half, y: c[1], id: 1 }, { x: c[0] + half, y: c[1], id: 2 }] });
+    const pinch = async (from, to) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c[0] - from, y: c[1], id: 1 }] }); await sleep(40); await touch('touchStart', from); for (let i = 1; i <= 8; i++) { await touch('touchMove', from + (to - from) * i / 8); await sleep(30); } await touch('touchEnd'); await sleep(400); };
+    await pinch(20, 36); let s2 = await st(); const zUp = (s2.drops.find(d => d.key === bq.key) || {}).pz; if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'spirit-pinched-larger.png') });
+    await pinch(40, 16); s2 = await st(); const zDn = (s2.drops.find(d => d.key === bq.key) || {}).pz;
+    ok('P5 a reverse pinch draws a drop larger and a pinch smaller, and neither opens it', zUp > 1.5 && zDn < zUp * 0.6 && s2.path.join('/') === 's/SF.q' && s2.drops.length === s1.drops.length, { larger: zUp, thenSmaller: zDn, path: s2.path }); }
+  // the other screens, for the pictures: back to the top one step at a time, then down again by taps
+  const top = async () => { for (let i = 0; i < 6 && (await st()).path.length; i++) { await pg.click('#rf-home .bb-back'); await sleep(700); } };
+  if (SHOTS) { await pg.click('#rf-home .bb-back'); await sleep(900); await pg.screenshot({ path: path.join(SHOTS, 'spirit-sentences.png') });
+    await top(); await pg.screenshot({ path: path.join(SHOTS, 'spirit-sizes.png') });
+    await tap('w'); await sleep(500); await pg.screenshot({ path: path.join(SHOTS, 'spirit-words.png') });
+    await top(); await tap('c'); await sleep(500); await pg.screenshot({ path: path.join(SHOTS, 'spirit-clauses.png') });
+    await top(); await tap('s'); await tap('SF.q'); }
   // X4: a small drag, let go
   const small = s0.drops.slice().sort((a, b) => a.r - b.r)[1], p0 = at(s0, small);
   await drag(small.key, [p0[0] + 40, p0[1] + 30], 6, 20); await sleep(1500); let s = await st();
-  ok('X4 a drop dragged a little comes back, and is not opened', s.path.join('/') === 's/SF.q' && s.drops.length === s0.drops.length && s.tossed === 0, { path: s.path, n: s.drops.length });
+  const put = s.drops.find(d => d.key === small.key) || {};
+  ok('X4 a drop dragged a little stays where it is put (Readfeed 230), and is not opened', s.path.join('/') === 's/SF.q' && s.drops.length === s0.drops.length && s.tossed === 0 && Math.hypot(put.gx, put.gy) > 20, { path: s.path, n: s.drops.length, gx: put.gx, gy: put.gy });
   // X1: dragged out over the right edge
-  await drag(small.key, [s0.box[0] + s0.box[2] - 4, p0[1]], 10, 25); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'toss-burst.png') });
+  await drag(small.key, [s0.box[0] + s0.box[2] - 4, p0[1] + 30], 10, 25); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'toss-burst.png') });
   await sleep(1200); s = await st();
   const same = s.drops.every(d => { const o = s0.drops.find(x => x.key === d.key); return o && Math.abs(o.r - d.r) < 0.01; });
   ok('X1 a drop dragged past the edge leaves: one fewer, the rest the size they were, the chip says so', s.drops.length === s0.drops.length - 1 && !s.drops.find(d => d.key === small.key) && same && s.tossed === 1 && /1 tossed out/.test(s.chip), { n: s.drops.length, chip: s.chip, same });
