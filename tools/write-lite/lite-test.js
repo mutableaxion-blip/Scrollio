@@ -19,7 +19,8 @@ let fails = 0; const ok = (n, c, m) => { if (!c) fails++; console.log((c ? 'PASS
   ok('1 Readfeed carries the light page (under 2 MB) beside the notebook', await pg.evaluate(() => { const h = document.getElementById('write-lite-src'); return !!(h && h.textContent.length < 2e6 && document.getElementById('leeriana-src')); }));
   const t0 = Date.now(); await pg.evaluate(() => window.__lexicon.wrOpen([{ op: 'add', item: { text: 'The river ran under the old bridge.', uid: '', src: 'A test', at: '' } }]));
   await pg.waitForFunction(() => { const l = document.querySelector('#write .w-load'); return l && l.hidden; }, null, { timeout: 60000 }); const secs = (Date.now() - t0) / 1000;
-  const fe = await pg.$('#write iframe'), lf = await fe.contentFrame();
+  const fe = await pg.$('#write iframe'), lf = fe ? await fe.contentFrame() : pg.mainFrame();
+  ok('2a the page is set in Readfeed\'s own page, no frame (Readfeed 233)', !fe && await pg.evaluate(() => !!document.querySelector('#write > #wl-root #note-content')));
   ok('2 the quill opens the light page, and it says ready', secs < 10 && await lf.evaluate(() => !!(window.__writeLite && window.LeerianaReadfeed && document.getElementById('note-content'))), { secs });
   await pg.waitForTimeout(3000); await shot('1-page');
   ok('3 a sentence from the feed is set down on the page, with its source', await lf.evaluate(() => { const q = document.querySelector('#note-content [data-rf-src]'); return !!q && /old bridge/.test(q.textContent); }));
@@ -33,6 +34,10 @@ let fails = 0; const ok = (n, c, m) => { if (!c) fails++; console.log((c ? 'PASS
   let p = await at('keys'); if (p) await tap(p); await pg.waitForTimeout(1200); await shot('2-keys');
   const letters = await lf.evaluate(() => [...document.querySelectorAll('#lk-panel .lk-k')].filter(k => k.getBoundingClientRect().width > 0).length);
   ok('5 ⌨ brings up Leeriana\'s keys: the letters, the suggestion line, the tool bar', letters > 25 && !!(await at('x:reader')), { letters });
+  { const before = await lf.evaluate(() => document.getElementById('note-content').textContent.length);
+    for (const ch of 'tap') { const k = await lf.evaluate(c => { const x = [...document.querySelectorAll('#lk-panel .lk-k')].find(k => k.textContent.trim().toLowerCase() === c && k.getBoundingClientRect().width > 0); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, ch); if (k) await pg.touchscreen.tap(k.x, k.y); await pg.waitForTimeout(120); }
+    await pg.waitForTimeout(500); const after = await lf.evaluate(() => document.getElementById('note-content').textContent);
+    ok('5a a finger on the keys types on the page', after.length >= before + 3 && /tap/i.test(after.slice(-12)), after.slice(-30)); }
   const yarn = await lf.evaluate(() => { const k = [...document.querySelectorAll('#lk-panel .lk-k')].find(x => /🧶/.test(x.textContent) && x.getBoundingClientRect().width > 0); if (!k) return null; const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   if (yarn) await tap(yarn); await pg.waitForTimeout(2000); await shot('3-weaver-keys');
   const modes = await lf.evaluate(() => [...document.querySelectorAll('.wv443-modes b')].map(b => b.dataset.wv));
@@ -47,7 +52,7 @@ let fails = 0; const ok = (n, c, m) => { if (!c) fails++; console.log((c ? 'PASS
   const rd = await pg.evaluate(() => ({ open: window.ReadfeedWeaver.isOpen(), reading: window.ReadfeedWeaver.reading(), h: window.ReadfeedWeaver.docked() }));
   ok('8 📖 opens the mini reader docked', !!p && rd.open && rd.reading && rd.h > 200, rd);
   await pg.evaluate(() => window.ReadfeedWeaver.close()); await pg.waitForTimeout(800);
-  await lf.evaluate(() => document.getElementById('wl-docs-btn').click()); await pg.waitForTimeout(600); await shot('6-documents');
+  { const r = await lf.evaluate(() => { const b = document.getElementById('wl-docs-btn').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await pg.touchscreen.tap(r.x, r.y); } await pg.waitForTimeout(600); await shot('6-documents');
   ok('9 ☰ lists the documents, with a way to the whole notebook', await lf.evaluate(() => !document.getElementById('wl-docs').hidden && document.querySelectorAll('#wl-list .wl-doc').length >= 2 && !!document.getElementById('wl-full')));
   await lf.evaluate(() => document.getElementById('wl-full').click()); await pg.waitForTimeout(400);
   await pg.waitForFunction(() => document.querySelector('#write .w-load').hidden, null, { timeout: 90000 }); await pg.waitForTimeout(2500);
