@@ -38,6 +38,11 @@ html, body { margin: 0; height: 100%; }
 #wl-paper { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 0; }
 #editor-stage { padding-bottom: 40vh; }
 #note-content { max-width: 720px; margin: 0 auto; min-height: 60vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--wl-gold); }
+/* a document from the whole notebook can carry pieces set over the screen (its overlays, kept in the text): here they lie in the text like the rest */
+#note-content { position: relative; contain: layout; }
+#note-content [style*="position"] { position: static !important; }
+#note-content [style*="pointer-events"] { pointer-events: auto !important; }
+#note-content script, #note-content style, #note-content iframe { display: none !important; }
 #note-content:empty::before { content: attr(data-placeholder); color: rgba(45,31,18,.4); font-style: italic; }
 #note-content p, #note-content div { margin: 0; }
 #wl-docs { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; background: rgba(40,26,10,.38); }
@@ -119,7 +124,7 @@ function cleanHtml(n) { var c = n.cloneNode(true); c.querySelectorAll('mark.find
 /* a document written in the whole notebook can carry its view state inside the text: parts set not to be edited (contenteditable="false": the notebook's
    View only, its marks and place-holders). Here the whole page is always written on: those are taken off. */
 function editable(n) { n = n || $wl('note-content'); if (!n) return; if (n.getAttribute('contenteditable') !== 'true') n.setAttribute('contenteditable', 'true');
-  n.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); }); n.querySelectorAll('[inert]').forEach(function (x) { x.removeAttribute('inert'); }); }
+  n.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); }); n.querySelectorAll('[inert]').forEach(function (x) { x.removeAttribute('inert'); }); n.querySelectorAll('script, iframe, style').forEach(function (x) { x.remove(); }); }
 /* the typing check, shown in ☰ (a phone has no console): where the focus and the cursor are, and what the keyboard has sent */
 function typingCheck() { var R = window.__rfSeen || {}, n = $wl('note-content'), a = document.activeElement, s = getSelection(), an = s && s.anchorNode, where = '';
   try { var e = an && (an.nodeType === 1 ? an : an.parentNode); where = e ? (n && n.contains(e) ? (e === n ? 'the page' : 'in the page (' + e.tagName.toLowerCase() + (e.isContentEditable ? '' : ', NOT editable') + ')') : (e.id || e.tagName.toLowerCase())) : 'nowhere'; } catch (x) { where = '?'; }
@@ -164,7 +169,7 @@ function focusEnd() { var n = $wl('note-content'); try { n.focus({ preventScroll
   $wl('wl-new-btn').onclick = function () { createNewDocument(); focusEnd(); };
   /* for now (Jordan's tablet: "Nothing shows up when I type", "None of the buttons work"): the typing check, live, in one faint line under the title, so one
      screenshot after trying says where the touches and the letters go. Off: localStorage write-lite-diag = '0'. */
-  var diagOn = false; try { diagOn = localStorage.getItem('write-lite-diag') === '1'; } catch (e) {}
+  var diagOn = true; try { diagOn = localStorage.getItem('write-lite-diag') !== '0'; } catch (e) {}
   if (diagOn) setInterval(function () { var d = $wl('wl-diag'), R = window.__rfSeen || {}; if (d) d.textContent = typingCheck().replace('Typing check · ', '') + ' · last touch on ' + (R.lastDown || '-') + ' · clicks ' + (R.clicks || 0); }, 700);
   addEventListener('pagehide', saveCurrentDocument); document.addEventListener('visibilitychange', function () { if (document.hidden) saveCurrentDocument(); });
   if (currentDocId) loadDocument(currentDocId); else { var s = sorted(); if (s.length) loadDocument(s[0].id); else createNewDocument(); } 
