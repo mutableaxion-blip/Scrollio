@@ -1928,7 +1928,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
    hooks are the sorts home's own (ask, genreOf, onRead). Nothing here changes the sorts' own screens. */
 (function () {
   'use strict';
-  var F = { ON: true, FAMS: ['SF.d', 'SF.q', 'SF.i', 'SF.e'], PRIOR: 0.6, GUESS_P: 0.55, MIN_Q: 3, MAX_Q: 12, LINES_N: 9, BOOKS_N: 8, BOOKS_COVER: 0.85,
+  var F = { ON: true, FAMS: ['SF.d', 'SF.q', 'SF.i', 'SF.e'], PRIOR: 0.6, GUESS_P: 0.55, MIN_Q: 3, MAX_Q: 12, LINES_N: 12, BOOKS_N: 8, BOOKS_COVER: 0.85,
     SCAN_BOOKS: 14, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', LEARN_MAX: 60, CONC: 4, GOO: 8,
     FAMC: { 'SF.d': '#C9A6FF', 'SF.q': '#B07CFF', 'SF.i': '#8E6CFF', 'SF.e': '#E07CC8' }, MARK: { 'SF.d': '.', 'SF.q': '?', 'SF.e': '!' },
     /* the colours of the other units' families: clauses lilac to rose, phrases amber to coral, words sky to sea */
@@ -2168,10 +2168,32 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       return { it: it, t: t, c: c.length ? c : [1], end: e, col: col, dark: F.DARK.test(t), x: st.W / 2 + (Math.random() - 0.5) * 60, y: st.H + 20, vx: 0, vy: 0, R: 4, tR: 16, ph: (i * 0.618) % 1, spk: null, lit: 0, tx: 0, ty: 0, line: true }; });
     if (!st.lines.length) { setText(F.T.lost); return wordAsk(); }
     var mine = st.lines.some(function (l) { return l.it.mine; }); if (mine) hint(F.T.learned);
-    setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); layout();
+    st.page = 0; setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); layout(); cards();
   }
+  /* Readfeed 235 (Jordan: "Geenie should offer multiple quotes instead of just one at a time"): at a guess the lines are cards, read
+     together, as many as the glass holds (two columns on a wide one), each with That's it and Not it; its drop sits at the card's edge
+     and speaks it at a tap. More lines turns to the next cards, then draws new lines. A drop tapped in the pool still opens one line alone */
+  function perPage() { if (!V) return 3; var top = (Q.y + Q.R * 1.95) * st.s + 44, bot = st.H * 0.8 * st.s - 56, cols = V.pool.clientWidth > 720 ? 2 : 1;
+    return Math.max(2, Math.min(8, cols * Math.floor((bot - top + 8) / (cols > 1 ? 100 : 92)))); }
+  function shown() { var n = perPage(), p = st.page || 0; if (p * n >= st.lines.length) p = st.page = 0; return { n: n, list: st.lines.slice(p * n, p * n + n) }; }
+  function cards() {
+    if (!V) return; V.cards.replaceChildren(); var on = st.mode === 'lines' && !st.sel && st.lines.length; V.cards.classList.toggle('ff-fade', !on); if (!on) { layout(); return; }
+    var S = shown(), cols = V.pool.clientWidth > 720 ? 2 : 1, top = (Q.y + Q.R * 1.95) * st.s + 44;
+    V.cards.style.top = top + 'px'; V.cards.style.bottom = (V.pool.clientHeight - (st.H * 0.8 * st.s - 56)) + 'px'; V.cards.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    S.list.forEach(function (l) { var c = ce('div', 'ff-card' + (l.it.mine ? ' ff-mine' : ''), null, V.cards); c.setAttribute('role', 'group');
+      var body = ce('div', 'ff-cbody', null, c), q = ce('q', /^["\u201c\u2018']/.test(l.t) ? 'ff-own' : '', l.t, body);   /* a line that opens with its own quote mark is not given a second one */ ce('span', 'ff-by', [l.it.title, l.it.author].filter(Boolean).join(', ') + (l.it.mine ? ' \u00b7 ' + F.T.learned : ''), body);
+      var acts = ce('div', 'ff-cacts', null, c), y = ce('button', 'ff-b ff-yes', F.T.that, acts), nn = ce('button', 'ff-b ff-no', F.T.not, acts); y.type = nn.type = 'button';
+      y.addEventListener('click', function (e) { e.stopPropagation(); if (st.busy) return; st.busy = true; V.cards.replaceChildren(); l.lit = 1; Q.pulse = 1; found(l); });
+      nn.addEventListener('click', function (e) { e.stopPropagation(); if (st.busy) return; chime(196, 0, 0.6, [1, 0.84]); buzz(12); notIt(l); });
+      body.addEventListener('click', function () { speak(l); });
+      l.card = c; });
+    st.lines.forEach(function (l) { if (S.list.indexOf(l) < 0) l.card = null; });
+    requestAnimationFrame(function () { if (V) layout(); });
+  }
+  function notIt(l) { st.lines = st.lines.filter(function (x) { return x !== l; }); l.card = null;
+    if (!st.lines.length) { st.seed++; showLines(st.kti); return; } if ((st.page || 0) * perPage() >= st.lines.length) st.page = Math.max(0, (st.page || 0) - 1); cards(); }
   function pickLine(l) {
-    st.sel = l; l.lit = 1; setText(F.T.pick); quote(l);
+    st.sel = l; l.lit = 1; setText(F.T.pick); quote(l); cards();
     setOpts([{ v: 'that', lab: F.T.that, col: '#F5C451' }, { v: 'not', lab: F.T.not, col: '#7F8CF0' }, { v: 'back', lab: F.T.back, col: '#C9B8E8', small: true }]); layout(); speak(l);
   }
   function found(l) {
@@ -2230,7 +2252,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 
   /* ---------- the answer drops ---------- */
   function setOpts(list) { st.opts.forEach(function (o) { if (o.state !== 'fly') o.state = 'fade'; });
-    list.forEach(function (o) { o.state = 'in'; o.ph = Math.random(); o.x = st.W / 2; o.y = st.H + 40; o.R = 0; o.vx = o.vy = 0; st.opts.push(o); }); placeOpts(); renderBtns(); }
+    list.forEach(function (o) { o.state = 'in'; o.ph = Math.random(); o.x = st.W / 2; o.y = st.H + 40; o.R = 0; o.vx = o.vy = 0; st.opts.push(o); }); placeOpts(); renderBtns(); if (V && st.mode !== 'lines') { V.cards.replaceChildren(); V.cards.classList.add('ff-fade'); } }
   function placeOpts() { var L = st.opts.filter(function (o) { return o.state === 'in'; }), n = L.length; if (!n) return;
     var W = st.W, H = st.H, rows = n > 4 && W < 700 ? 2 : 1, per = Math.ceil(n / rows), sp = Math.min(W / per, 150), base = Math.min(sp * 0.36, 40);
     L.forEach(function (o, i) { var r = Math.floor(i / per), c = i % per, inRow = r < rows - 1 ? per : n - per * (rows - 1); o.tx = W / 2 + (c - (inRow - 1) / 2) * sp; o.ty = H * (rows > 1 ? 0.68 + r * 0.15 : 0.8);
@@ -2274,14 +2296,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (v === 'like' || v === 'unlike') { feedTraits(o.traits, v === 'like' ? 1 : -1); return; }
       if (st.mode === 'ask') { answer(o); return; }
       st.busy = false;
+      if (v === 'more' && ((st.page || 0) + 1) * perPage() < st.lines.length) { st.page = (st.page || 0) + 1; setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); cards(); return; }
       if (v === 'more') { st.seed++; st.misses = (st.misses || 0) + 1; if (st.misses >= 3) { st.misses = 0; setText(F.T.lost); wordAsk(); } else showLines(st.kti); return; }
       if (v === 'askmore') { st.hold = st.n + 3; st.seed++; st.lines = []; next(); return; }
       if (v === 'word') { wordAsk(); return; }
       if (v === 'look') { wordLook(st.word); return; }
-      if (v === 'back') { st.sel = null; if (st.lines.length) { setText(F.T.lines); quote(null); setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); st.mode = 'lines'; layout(); } else showLines(st.kti); return; }
+      if (v === 'back') { st.sel = null; if (st.lines.length) { setText(F.T.lines); quote(null); setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); st.mode = 'lines'; layout(); cards(); } else showLines(st.kti); return; }
       if (v === 'that' && st.sel) { found(st.sel); return; }
       if (v === 'not' && st.sel) { var l = st.sel; st.sel = null; st.lines = st.lines.filter(function (x) { return x !== l; }); quote(null);
-        if (!st.lines.length) { st.seed++; showLines(st.kti); } else { setText(F.T.lines); setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); layout(); } return; }
+        if (!st.lines.length) { st.seed++; showLines(st.kti); } else { setText(F.T.lines); setOpts([{ v: 'more', lab: F.T.more, col: '#F5C451' }, { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8' }, { v: 'word', lab: F.T.word, col: '#9AD0E6' }]); layout(); cards(); } return; }
       if (v === 'again') { restart(); return; }
     }, 350);
   }
@@ -2309,6 +2332,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function layout() { kindDrops();
     var L = st.lines, n = L.length, cx = st.W / 2, cy = st.H * (st.W < st.H ? 0.5 : 0.54), ax = st.W * 0.4, ay = st.H * (st.W < st.H ? 0.16 : 0.13);
     L.forEach(function (l, k) { if (st.sel === l) { l.tx = cx; l.ty = st.H * (st.W > st.H * 1.4 ? 0.43 : 0.38); l.tR = Math.max(30, Math.min(st.W, st.H) * 0.07); return; }
+      if (!st.sel && l.card && l.card.isConnected && V) { var pr = V.pool.getBoundingClientRect(), cr = l.card.getBoundingClientRect(); l.out = false;
+        l.tx = (cr.left - pr.left + 22) / st.s; l.ty = (cr.top - pr.top + Math.min(cr.height / 2, 34)) / st.s; l.tR = 11; return; }
+      if (!st.sel && st.mode === 'lines') { l.out = true; l.tx = 16 + ((k * 37) % Math.max(1, st.W - 32)); l.ty = st.H - 14 - (k % 2) * 10; l.tR = 6; return; }
+      l.out = false;
       if (st.sel) { var side = k % 2 ? 1 : -1; l.tx = cx + side * (st.W * 0.5 - Math.min(56, st.W * 0.11)); l.ty = st.H * 0.3 + (k >> 1) * Math.min(34, st.H * 0.08); l.tR = 9; return; }
       var cols = Math.min(n, st.W > st.H ? 5 : 3), rows = Math.ceil(n / cols), r = Math.floor(k / cols), c = k % cols, inRow = r < rows - 1 ? cols : n - cols * (rows - 1);
       l.tx = cx + (c - (inRow - 1) / 2) * (ax * 2 / Math.max(cols, 1)); l.ty = cy - ay + (rows > 1 ? r * (ay * 2 / (rows - 1)) : ay); l.tR = Math.max(13, Math.min(22, st.W / cols / 5.5)); });
@@ -2371,7 +2398,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (d.out && d.R < 11) ell('B', d.x, d.y, d.R * 1.3, d.R * 0.75, c, 0.85); else { quoteShape(d, d.x, d.y, d.R, c, 'D'); if (d.R > 15) label(d.x, d.y + d.R * 1.05 + 11, d.k.label.length > 22 ? d.k.label.slice(0, 21) + '…' : d.k.label, Math.min(1, (d.R - 15) / 6) * 0.85); } });
     st.lines.forEach(function (l) { var sh = mood > 0.3 && l.dark ? Math.sin(t * 37 + l.ph * 9) * mood * 1.4 : 0, c = l.lit ? mix(l.col, '#FFF3E0', l.lit * 0.35) : l.col;
       quoteShape(l, l.x + sh, l.y, l.R, l === st.sel ? mix(c, '#FFF3E0', 0.08 + 0.08 * Math.sin(t * 3)) : c, l === st.sel ? 'S' : 'D');
-      if (l !== st.sel && !st.sel && l.R > 10) { var w = l.t.split(' ').slice(0, 4).join(' '); label(l.x, l.y + l.R * 1.05 + 11, w + (l.t.split(' ').length > 4 ? ' …' : ''), 0.85); } });
+      if (l !== st.sel && !st.sel && l.R > 10 && !l.card) { var w = l.t.split(' ').slice(0, 4).join(' '); label(l.x, l.y + l.R * 1.05 + 11, w + (l.t.split(' ').length > 4 ? ' …' : ''), 0.85); } });
     var qa = mix('#B07CFF', '#6B3FA8', mood), qb = mix('#C9A6FF', '#8A5CC8', mood);
     Q.parts.forEach(function (p, i) { ell('S', p.x + (mood > 0.3 ? Math.sin(t * 31 + i) * mood * 0.9 : 0), p.y, p.r, null, i % 3 === 1 ? qb : qa); });
     if (Q.R > 20) { var a = t * 0.3; ell('S', Q.x + Math.cos(a) * Q.R * 0.12, Q.y + Math.sin(a) * Q.R * 0.12 - Q.R * 0.05, Q.R * 0.3 * (1 - Math.max(Q.mq, Q.me)), null, mix(qa, '#FFF3E0', 0.25)); }
@@ -2437,6 +2464,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-fade{opacity:0!important;pointer-events:none}' +
     '.ff-o{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:50%;cursor:pointer;color:#2A1030;font:700 13px/1.1 system-ui,sans-serif;padding:0;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none}' +
     '.ff-root .ff-o{color:#2A1030!important;text-shadow:none!important;box-shadow:none!important}.ff-o span{pointer-events:none;max-width:110px}.ff-under span{position:absolute;top:100%;margin-top:2px;color:#F0DCD0;font-weight:600;white-space:nowrap;max-width:none}' +
+    '.ff-cards{position:absolute;left:50%;transform:translateX(-50%);width:min(94%,1040px);display:grid;gap:8px;align-content:center;overflow:auto;transition:opacity .3s}' +
+    '.ff-card{display:flex;gap:8px;align-items:center;min-height:78px;padding:7px 10px 7px 44px;border-radius:16px;background:linear-gradient(90deg,rgba(21,10,36,0) 0,rgba(21,10,36,.62) 40px);border:1px solid rgba(255,230,210,.14);box-sizing:border-box}' +
+    'q.ff-own{quotes:none}.ff-card.ff-mine{border-color:rgba(245,196,81,.55)}.ff-cbody{flex:1;min-width:0;cursor:pointer}' +
+    '.ff-card q{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-style:italic;font-size:clamp(14px,1.6vw,17px);line-height:1.3;color:#FFF3E0}' +
+    '.ff-card .ff-by{margin-top:3px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ff-cacts{display:flex;flex-direction:column;gap:6px;flex:none}.ff-cacts .ff-b{min-height:32px;min-width:84px;padding:0 12px;font-size:12.5px}.ff-yes{background:#F5C451!important;color:#2A1030!important;border-color:#F5C451!important}' +
     '.ff-foot{padding:4px 12px 8px;min-height:2.6em;color:#F6E3C6;opacity:.7;font-size:12px;text-align:center;line-height:1.35}' +
     '.ff-svg text{fill:#F6E3C6;font:600 10.5px system-ui,sans-serif;pointer-events:none}' +
     '@media (prefers-reduced-motion:reduce){.ff-ask,.ff-quote{transition:none}}';
@@ -2450,7 +2483,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var crumb = ce('span', 'ff-crumb', F.T.title, head), sb = ce('button', 'ff-b ff-snd', '', head); sb.type = 'button';
     var again = ce('button', 'ff-b ff-again', F.T.again, head); again.type = 'button'; var x = ce('button', 'ff-b ff-x', '✕', head); x.type = 'button'; x.setAttribute('aria-label', 'Close');
     var pool = ce('div', 'ff-pool', null, root), svg = mk('svg', { class: 'ff-svg', role: 'img', 'aria-label': 'The Question above a pool of sentence kinds' }, pool);
-    var askEl = ce('p', 'ff-ask', '', pool); askEl.setAttribute('aria-live', 'polite'); var quoteEl = ce('div', 'ff-quote ff-fade', null, pool), opts = ce('div', 'ff-opts', null, pool), foot = ce('div', 'ff-foot', '', root); foot.setAttribute('aria-live', 'polite');
+    var askEl = ce('p', 'ff-ask', '', pool); askEl.setAttribute('aria-live', 'polite'); var quoteEl = ce('div', 'ff-quote ff-fade', null, pool), cardsEl = ce('div', 'ff-cards ff-fade', null, pool), opts = ce('div', 'ff-opts', null, pool), foot = ce('div', 'ff-foot', '', root); foot.setAttribute('aria-live', 'polite');
     var defs = mk('defs', {}, svg), stop = function (g, o, c, a) { return mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g); };
     var g = mk('linearGradient', { id: 'ff-liq', x1: 0, y1: 0, x2: 0, y2: 1 }, defs), MS = [stop(g, 0, '#150A24', 1), stop(g, 0.55, '#2B1035', 1), stop(g, 1, '#5C1E1A', 1)];
     g = mk('radialGradient', { id: 'ff-heat', cx: 0.5, cy: 1, r: 0.6 }, defs); MS.push(stop(g, 0, '#FF7A2E', 0.55)); stop(g, 1, '#FF7A2E', 0);
@@ -2462,7 +2495,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var halo = mk('circle', { fill: 'url(#ff-halo)' }, svg);
     var G = { B: mk('g', {}, svg), D: mk('g', { filter: 'url(#ff-goo)' }, svg), S: mk('g', { filter: 'url(#ff-goo)' }, svg), rings: mk('g', { fill: 'none' }, svg), text: mk('g', {}, svg) };
     mount.appendChild(root);
-    V = { root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, G: G, MS: MS };
+    V = { root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, G: G, MS: MS };
     free = { B: [], D: [], S: [], ring: [], text: [] };
     st = { hooks: hooks, scope: sc, title: sc ? F.T.titleIn(sc.label || sc.title || 'this book') : F.T.title, offers: sc ? [] : (q.offers || []), mode: 'start', t: 0, s: 1, W: 384, H: 600, w: null, asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, seed: 1 + (Date.now() % 997), opts: [], lines: [], kd: null, blend: [], rip: [], sp: [], mood: 0, ld: [0, 1], busy: false };
     var sndShow = function () { sb.textContent = snd() ? '♪' : '♪̸'; sb.setAttribute('aria-label', snd() ? 'Sound on' : 'Sound off'); sb.setAttribute('aria-pressed', snd() ? 'true' : 'false'); }; sndShow();
@@ -2473,7 +2506,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', function () { if (lDrag) lDrag.l.drag = false; lDrag = null; });
     var size = function () { if (!V) return; var bw = pool.clientWidth || 384, bh = pool.clientHeight || 600; st.s = Math.max(0.8, Math.min(bw / 384, bh / 560)); st.W = bw / st.s; st.H = bh / st.s;
       svg.setAttribute('viewBox', '0 0 ' + st.W.toFixed(1) + ' ' + st.H.toFixed(1)); fills.forEach(function (r) { r.setAttribute('width', st.W); r.setAttribute('height', st.H); });
-      Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); };
+      Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); if (st.mode === 'lines' && !st.sel && V.cards.childNodes.length) cards(); };
     V.ro = new ResizeObserver(size); V.ro.observe(pool); size(); Q.parts.forEach(function (p) { p.x = Q.x; p.y = Q.y; p.r = Q.R * 0.5; });
     restart();
     var me = st, prep = !sc ? Promise.resolve() : Promise.resolve(window.ReadfeedWeaverToc ? window.ReadfeedWeaverToc({ key: sc.key }) : null).then(function (r) {
@@ -2493,9 +2526,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     setOpts([{ v: 'go', lab: F.T.go, col: '#F5C451' }].concat(st.offers.map(function (o) { return { v: 'scope', lab: F.T.only(o.label || o.title), col: '#9AD0E6', scope: o, under: true }; }))); hint(''); layout(); status(); }
   function close() { if (!V) return; cancelAnimationFrame(raf); clearInterval(V.iv); try { V.ro.disconnect(); } catch (e) { /* none */ } if (V.root.parentNode) V.root.parentNode.removeChild(V.root); V = null; st = null; return true; }
   window.ReadfeedFinder = { open: open, close: close, isOpen: function () { return !!V; }, cfg: F,
-    state: function () { return st ? { mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, unit: st.unit, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', lines: st.lines.map(function (l) { return { t: l.t, key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
+    state: function () { return st ? { mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, unit: st.unit, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', cards: V ? [].map.call(V.cards.querySelectorAll('.ff-card q'), function (q) { return q.textContent; }) : [], lines: st.lines.map(function (l) { return { t: l.t, key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
     pick: function (i) { var o = st && st.opts.filter(function (x) { return x.state === 'in'; })[i]; if (o) pick(o); return !!o; },
     pickLabel: function (lab) { var o = st && st.opts.filter(function (x) { return x.state === 'in' && x.lab === lab; })[0]; if (o) pick(o); return !!o; },
+    cardSay: function (i, yes) { var b = V && V.cards.querySelectorAll(yes ? '.ff-yes' : '.ff-no')[i]; if (b) b.click(); return !!b; },
     line: function (i) { var l = st && st.lines[i]; if (l && st.mode === 'lines') pickLine(l); return !!l; },
     cells: function () { if (!D || !D.scope) return null; var out = []; for (var i = 0; i < D.cK.length; i++) out.push({ code: D.kinds[D.cK[i]].code, part: D.cB[i], n: D.cC[i], a: D.cI[i][Math.floor(D.cI[i].length / 2)].a, a0: D.books[D.cB[i]].a0, a1: D.books[D.cB[i]].a1 }); return out; },
     answerAt: function (code, at) { /* for the tests, inside a book: what a person thinking of the line of this kind at this place would answer now */ if (!st || !st.cur || !D || !D.scope) return null; var q = st.cur, pa = D.partAt(at), ci = -1;

@@ -9,6 +9,7 @@
 //   G8  a line tapped shows its words; That's it opens it in its book, closes the finder and keeps the line
 //   G9  the next game offers a line found before first, once the answers lead to its kind
 //   G10 the phone's back closes the finder first
+//   G19 several lines at once as cards (Not it, More lines)
 //   G17-G18 a clause sought instead of a sentence (the first question is the unit)
 //   G11-G16 Find a line kept to one book (from the book panel, and offered on the home for the book last read) or to the part being read
 //   node tools/home/finder-test.js [dir for screenshots] [width height]
@@ -66,6 +67,13 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   s = await until(x => x.lines.length > 0, 30000);
   ok('G3 answered for a Why question, it comes to that kind and brings up real lines of it', s.mode === 'lines' && s.kind === 'SF.q.5' && s.lines.length >= 3 && s.lines.every(l => /\?/.test(l.t)), { said, crumbs: s.crumbs, kind: s.kind, n: s.n, lines: s.lines.slice(0, 3).map(l => l.t.slice(0, 60)) });
   await sleep(1200); await shot('finder-5-lines');
+  // G19 several lines at once: cards, read together, each with That's it and Not it; Not it takes one away; More lines turns to the next cards
+  { const c0 = await fs_(), geo = await pg.evaluate(() => { const C = [].map.call(document.querySelectorAll('.ff-card'), c => c.getBoundingClientRect()), P = document.querySelector('.ff-pool').getBoundingClientRect(), O = [].map.call(document.querySelectorAll('.ff-o'), b => b.getBoundingClientRect());
+      return { n: C.length, inside: C.every(r => r.top >= P.top && r.bottom <= P.bottom + 1), clearOfDrops: C.every(r => O.every(o => o.top >= r.bottom - 1 || o.bottom <= r.top + 1 || o.right <= r.left || o.left >= r.right)), buttons: document.querySelectorAll('.ff-card .ff-yes').length }; });
+    await pg.evaluate(() => window.ReadfeedFinder.cardSay(0, false)); await sleep(700); const c1 = await fs_();
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('More lines')); await sleep(2200); const c2 = await fs_();
+    ok('G19 several lines at once, as cards to read together; Not it takes one away; More lines turns to the next', geo.n >= 2 && geo.n === c0.cards.length && geo.buttons === geo.n && geo.inside && geo.clearOfDrops && c0.cards.every(t => c0.lines.some(l => l.t === t)) && c1.lines.length === c0.lines.length - 1 && c1.cards.indexOf(c0.cards[0]) < 0 && c2.mode === 'lines' && c2.cards.length > 0 && c2.cards[0] !== c1.cards[0], { geo, first: c0.cards.slice(0, 2).map(t => t.slice(0, 40)), after: c1.cards.length, next: c2.cards.slice(0, 2).map(t => t.slice(0, 40)) });
+    await shot('finder-5b-more'); }
   // G6
   const nBefore = s.n; await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Ask more')); await sleep(2200); let s6 = await fs_();
   ok('G6 Ask more asks again before it shows lines', s6.mode === 'ask' && s6.hold >= nBefore + 3, { mode: s6.mode, hold: s6.hold, n: s6.n });
