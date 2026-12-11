@@ -33,10 +33,13 @@ const page = B.unwrap(file); if (!page) throw new Error('no Leeriana holder in '
 const blocks = B.read(page);
 const parts = BLOCKS.map(id => {
   const hits = blocks.filter(b => b.id === id); if (hits.length !== 1) throw new Error(id + ': ' + hits.length + ' blocks');
-  const b = hits[0], text = B.source(b), tag = b.tag;
+  const b = hits[0], tag = b.tag; let text = B.source(b);
   if (new RegExp('</' + tag, 'i').test(text)) throw new Error(id + ' closes its own tag');
   const type = b.attrs && b.attrs.type ? ' type="' + b.attrs.type + '"' : '';
   // a script is held as text and run by core.html's loader (wlRun), so the plain page (no keys) can leave it unrun
+  // Readfeed 234: the light page keeps its keys' settings apart from the whole notebook's (a setting left by the notebook, such as the phone's keyboard
+  // sent away or the keys folded, must not leave the light page with no keyboard at all): its own names in localStorage.
+  text = text.split("'leeriana_keys_v1'").join("'write_lite_keys_v1'").split("'leeriana.keys-x.v1'").join("'write-lite.keys-x.v1'").split("'leeriana.toolbar.v1'").join("'write-lite.toolbar.v1'").split("'leeriana_weave_v1'").join("'write_lite_weave_v1'");
   if (tag === 'script' && !type) return '<script type="text/plain" data-wl-run id="' + id + '">' + text + '</script>';
   return '<' + tag + ' id="' + id + '"' + type + '>' + text + '</' + tag + '>';
 });
