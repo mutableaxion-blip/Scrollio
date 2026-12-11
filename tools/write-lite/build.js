@@ -36,11 +36,13 @@ const parts = BLOCKS.map(id => {
   const b = hits[0], text = B.source(b), tag = b.tag;
   if (new RegExp('</' + tag, 'i').test(text)) throw new Error(id + ' closes its own tag');
   const type = b.attrs && b.attrs.type ? ' type="' + b.attrs.type + '"' : '';
+  // a script is held as text and run by core.html's loader (wlRun), so the plain page (no keys) can leave it unrun
+  if (tag === 'script' && !type) return '<script type="text/plain" data-wl-run id="' + id + '">' + text + '</script>';
   return '<' + tag + ' id="' + id + '"' + type + '>' + text + '</' + tag + '>';
 });
 const core = fs.readFileSync(path.join(__dirname, 'core.html'), 'utf8');
 if (!core.includes('<!--WL-BLOCKS-->')) throw new Error('core.html has no <!--WL-BLOCKS-->');
-const lite = core.replace('<!--WL-BLOCKS-->', () => '<!-- ═══ from the notebook: ' + BLOCKS.join(', ') + ' ═══ -->\n' + parts.join('\n'));
+const lite = core.replace('<!--WL-BLOCKS-->', () => '<!-- ═══ from the notebook: ' + BLOCKS.join(', ') + ' ═══ -->\n' + parts.join('\n') + '\n<script id="wl-run">wlRun();</script>');
 if (/[\r\0]/.test(lite)) throw new Error('the page has a carriage return or a NUL');
 if (out) fs.writeFileSync(out, lite);
 
