@@ -50,6 +50,7 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
 .wl-doc small { flex: none; font: 12px system-ui, sans-serif; color: var(--wl-soft); }
 .wl-doc .wl-del { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--wl-soft); font: 16px system-ui; cursor: pointer; }
 .wl-new { font: 600 15px system-ui, sans-serif; justify-content: center; background: linear-gradient(180deg, #fff6e2, #f3dfb2); }
+#wl-check { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(120,84,36,.08); font: 11.5px/1.45 system-ui, sans-serif; color: var(--wl-soft); overflow-wrap: anywhere; }
 #wl-full { margin-top: 10px; border: 0; background: none; color: var(--wl-soft); font: 12.5px system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
 #lk-toast { z-index: 40; }
 </style>
@@ -64,6 +65,8 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
   addEventListener('unhandledrejection', function (e) { try { RE.errs++; RE.last = 'promise: ' + String((e && e.reason && (e.reason.message || e.reason)) || '').slice(0, 140); say(RE.last); } catch (x) {} });
   addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) RE.downs++; }, true); addEventListener('click', function () { RE.clicks++; }, true);
   addEventListener('keydown', function () { RE.keys++; }, true); addEventListener('input', function () { RE.inputs++; }, true);
+  addEventListener('beforeinput', function (e) { RE.bi = (RE.bi || 0) + 1; RE.biType = e.inputType || ''; setTimeout(function () { if (e.defaultPrevented) RE.biStopped = (RE.biStopped || 0) + 1; }, 0); }, true);
+  addEventListener('compositionstart', function () { RE.comp = (RE.comp || 0) + 1; }, true);
   document.addEventListener('click', function (e) { if (e.target && e.target.id === 'wl-err') e.target.hidden = true; }); })();
 </script>
 </head>
@@ -95,13 +98,21 @@ function $wl(id) { return document.getElementById(id); }
 function setSaveStatus(state, label) { var el = $wl('save-status'); if (!el) return; el.className = state; el.textContent = label || (state === 'saving' ? 'Saving…' : state === 'dirty' ? 'Editing…' : 'Saved'); }
 function persistDocs() { try { localStorage.setItem(DOCS_KEY, JSON.stringify(docs)); if (currentDocId) localStorage.setItem(CURRENT_KEY, currentDocId); return true; } catch (e) { setSaveStatus('dirty', 'Not saved: the save space is full'); return false; } }
 function cleanHtml(n) { var c = n.cloneNode(true); c.querySelectorAll('mark.find-hit,.tappable-word').forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent || '')); }); return c.innerHTML; }
+/* a document written in the whole notebook can carry its view state inside the text: parts set not to be edited (contenteditable="false": the notebook's
+   View only, its marks and place-holders). Here the whole page is always written on: those are taken off. */
+function editable(n) { n = n || $wl('note-content'); if (!n) return; if (n.getAttribute('contenteditable') !== 'true') n.setAttribute('contenteditable', 'true');
+  n.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); }); n.querySelectorAll('[inert]').forEach(function (x) { x.removeAttribute('inert'); }); }
+/* the typing check, shown in ☰ (a phone has no console): where the focus and the cursor are, and what the keyboard has sent */
+function typingCheck() { var R = window.__rfSeen || {}, n = $wl('note-content'), a = document.activeElement, s = getSelection(), an = s && s.anchorNode, where = '';
+  try { var e = an && (an.nodeType === 1 ? an : an.parentNode); where = e ? (n && n.contains(e) ? (e === n ? 'the page' : 'in the page (' + e.tagName.toLowerCase() + (e.isContentEditable ? '' : ', NOT editable') + ')') : (e.id || e.tagName.toLowerCase())) : 'nowhere'; } catch (x) { where = '?'; }
+  return 'Typing check · focus: ' + (a ? (a.id || a.tagName.toLowerCase()) : '-') + ' · cursor: ' + where + ' · page editable: ' + (n && n.isContentEditable) + ' · keys ' + (R.keys || 0) + ' · before-input ' + (R.bi || 0) + (R.biStopped ? ' (' + R.biStopped + ' stopped)' : '') + (R.biType ? ', last ' + R.biType : '') + ' · input ' + (R.inputs || 0) + ' · ime ' + (R.comp || 0) + ' · touches ' + (R.downs || 0) + ' · errors ' + (R.errs || 0) + (R.last ? ' (' + R.last + ')' : '') + ' · ' + innerWidth + '×' + innerHeight + (WL_PLAIN ? ' · plain' : ''); }
 function updateDocumentStats() { var n = $wl('note-content'), t = n ? (n.innerText || '').trim() : '', w = t ? t.split(/\s+/).length : 0; var c = $wl('wl-count'); if (c) c.textContent = w + (w === 1 ? ' word' : ' words'); }
 function snapshotCurrentDoc(touch) { if (!currentDocId || !docs[currentDocId]) return; var d = docs[currentDocId]; d.html = cleanHtml($wl('note-content')); d.title = ($wl('doc-title').value || '').trim() || 'Untitled'; if (touch !== false) d.modified = Date.now(); }
 function saveCurrentDocument() { if (!currentDocId) return; setSaveStatus('saving'); snapshotCurrentDoc(); if (persistDocs()) setTimeout(function () { setSaveStatus('saved'); }, 160); }
 function scheduleSave() { setSaveStatus('dirty'); clearTimeout(saveTimer); saveTimer = setTimeout(saveCurrentDocument, 450); }
 function uid() { return 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
 function loadDocument(id) { if (!docs[id]) return; if (currentDocId && currentDocId !== id && docs[currentDocId]) { snapshotCurrentDoc(false); }
-  currentDocId = id; var d = docs[id]; $wl('doc-title').value = d.title || 'Untitled'; var n = $wl('note-content'); n.innerHTML = d.html || ''; n.contentEditable = 'true';
+  currentDocId = id; var d = docs[id]; $wl('doc-title').value = d.title || 'Untitled'; var n = $wl('note-content'); n.innerHTML = d.html || ''; n.contentEditable = 'true'; editable(n);
   persistDocs(); updateDocumentStats(); setSaveStatus('saved'); $wl('wl-paper').scrollTop = 0; renderLibraryList(); }
 function createNewDocument(opts) { opts = opts || {}; if (currentDocId && docs[currentDocId]) snapshotCurrentDoc(false); var id = uid(), now = Date.now();
   docs[id] = { id: id, title: opts.title || 'Untitled', html: opts.html || '', created: now, modified: now, folder: opts.folder || '' }; loadDocument(id); return id; }
@@ -114,12 +125,22 @@ function renderLibraryList() { var L = $wl('wl-list'); if (!L || $wl('wl-docs').
     var x = document.createElement('button'); x.type = 'button'; x.className = 'wl-del'; x.textContent = '🗑'; x.setAttribute('aria-label', 'Delete ' + (d.title || 'Untitled'));
     x.onclick = function (e) { e.stopPropagation(); if (x.dataset.sure) { deleteDocument(d.id); } else { x.dataset.sure = '1'; x.textContent = 'Delete?'; x.style.width = 'auto'; setTimeout(function () { if (document.contains(x)) { delete x.dataset.sure; x.textContent = '🗑'; x.style.width = ''; } }, 3000); } };
     b.onclick = function () { if (d.id !== currentDocId) loadDocument(d.id); closeDocs(); }; b.append(t, s, x); L.append(b); });
-  var f = document.createElement('button'); f.type = 'button'; f.id = 'wl-full'; f.textContent = 'Open the full Leeriana notebook instead (slow to start)'; f.onclick = function () { saveCurrentDocument(); try { window.parent.postMessage({ rf: 1, type: 'notebook' }, '*'); } catch (e) {} }; if (window.__readfeedFramed) L.append(f); }
-function openDocs() { saveCurrentDocument(); try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {} $wl('wl-docs').hidden = false; renderLibraryList(); }
+  var f = document.createElement('button'); f.type = 'button'; f.id = 'wl-full'; f.textContent = 'Open the full Leeriana notebook instead (slow to start)'; f.onclick = function () { saveCurrentDocument(); try { window.parent.postMessage({ rf: 1, type: 'notebook' }, '*'); } catch (e) {} }; var ck = document.createElement('div'); ck.id = 'wl-check'; ck.textContent = openDocs.check || typingCheck(); L.append(ck); var pl = document.createElement('button'); pl.type = 'button'; pl.id = 'wl-plain'; pl.className = 'wl-doc wl-new'; pl.textContent = WL_PLAIN ? '⌨ Bring back Leeriana\u2019s keys' : '✎ Plain page: the phone\u2019s keyboard only, no Leeriana keys'; pl.onclick = function () { setPlain(!WL_PLAIN); }; L.append(pl);
+  if (window.__readfeedFramed) L.append(f); }
+/* the plain page: Leeriana's keys and their layers left unrun (wlRun), the page alone with the phone's own keyboard. Chosen in ☰, kept in localStorage
+   write-lite-plain; the door to Readfeed (lr-readfeed-bridge) always runs. */
+var WL_PLAIN = false; try { WL_PLAIN = localStorage.getItem('write-lite-plain') === '1'; } catch (e) {}
+function wlRun() { var hs = document.querySelectorAll('script[data-wl-run]'); for (var i = 0; i < hs.length; i++) { var h = hs[i];
+  if (WL_PLAIN && h.id !== 'lr-readfeed-bridge') continue; var sc = document.createElement('script'); sc.textContent = h.textContent; sc.dataset.from = h.id;
+  try { h.parentNode.insertBefore(sc, h.nextSibling); } catch (e) {} }
+  if (WL_PLAIN) { var st = document.createElement('style'); st.textContent = '#lk-panel,#lk-moves,.lk-sheet{display:none!important}'; document.head.appendChild(st); } }
+function setPlain(on) { saveCurrentDocument(); try { localStorage.setItem('write-lite-plain', on ? '1' : '0'); } catch (e) {} location.reload(); }
+function openDocs() { openDocs.check = typingCheck(); saveCurrentDocument(); try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {} $wl('wl-docs').hidden = false; renderLibraryList(); }
 function closeDocs() { $wl('wl-docs').hidden = true; }
 function focusEnd() { var n = $wl('note-content'); try { n.focus({ preventScroll: true }); var r = document.createRange(); r.selectNodeContents(n); r.collapse(false); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
 (function () { var n = $wl('note-content');
   n.addEventListener('input', function () { scheduleSave(); updateDocumentStats(); });
+  n.addEventListener('focus', function () { editable(n); });
   $wl('doc-title').addEventListener('input', scheduleSave); $wl('doc-title').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); focusEnd(); } });
   $wl('wl-docs-btn').onclick = openDocs; $wl('wl-docs-x').onclick = closeDocs; $wl('wl-docs').addEventListener('click', function (e) { if (e.target === this) closeDocs(); });
   $wl('wl-new-btn').onclick = function () { createNewDocument(); focusEnd(); };
