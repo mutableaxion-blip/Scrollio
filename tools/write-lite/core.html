@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#efd7a8">
+<title>Write</title>
+<!-- ═══ Readfeed 232 · the light writing page (Jordan: "The writing page still doesn't work. Can you just make like a writing document page with the Weaver keys
+     in it only, like not Leeriana … the writer document page and the Weaver keys, and the mini reader and all that").
+     Leeriana is an 18 MB page of about 680 layers. A phone has to read it, unpack it and start every layer before one letter can be typed, and inside
+     Readfeed's own 47 MB file that start did not finish on Jordan's phone. This page is the part of it that writing needs and nothing else:
+     · the document: a title and one page of text, kept in Leeriana's own store (notebook_docs_v1), so the same documents open here and in the full notebook;
+     · ☰ the documents: open one, begin a new one, delete one;
+     · Leeriana's keys, taken whole from the notebook (blocks lk-style, lk-lexicon, lk-keys, lr-lkx288, lr-weave404): the suggestion line, the tool bar,
+       the letters, and the 🧶 Wonder Weaver keys with the Weaver's four modes;
+     · the door to Readfeed, taken whole (block lr-readfeed-bridge): Readfeed's quotes set down here, the Weaver docked over the keys typing at the cursor,
+       📖 the mini reader, the tool bar you arrange.
+     Built by tools/write-lite/build.js from this file and those blocks; Readfeed carries the result in the holder #write-lite-src. ═══ -->
+<style id="wl-style">
+:root { --wl-paper: #f6e7c8; --wl-ink: #2d1f12; --wl-soft: rgba(45,31,18,.62); --wl-line: rgba(120,84,36,.28); --wl-bar: #e9cf98; --wl-bar2: #dcb874; --wl-chip: #fbf3df; --wl-gold: #b07f2a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-paper) 55%, #ecd3a4 100%) fixed; color: var(--wl-ink); font: 17px/1.75 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+#wl { position: fixed; inset: 0; display: flex; flex-direction: column; }
+#wl-top { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: linear-gradient(180deg, var(--wl-bar), var(--wl-bar2)); border-bottom: 1px solid var(--wl-line); box-shadow: 0 2px 10px rgba(80,50,10,.12); }
+.wl-ib { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(120,84,36,.35); background: var(--wl-chip); color: var(--wl-ink); font: 600 18px/1 system-ui, sans-serif; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.wl-ib:active { transform: scale(.94); }
+#wl-head { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#doc-title { width: 100%; border: 0; background: transparent; color: var(--wl-ink); font: 700 19px/1.25 Georgia, serif; padding: 2px 0; outline: none; text-overflow: ellipsis; }
+#save-status { font: 500 11.5px/1.2 system-ui, sans-serif; color: var(--wl-soft); letter-spacing: .02em; }
+#wl-count { font: 500 11.5px/1.2 system-ui, sans-serif; color: var(--wl-soft); }
+#format-toolbar { display: none; }
+#wl-paper { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 40vh; }
+#note-content { max-width: 720px; margin: 0 auto; min-height: 60vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--wl-gold); }
+#note-content:empty::before { content: attr(data-placeholder); color: rgba(45,31,18,.4); font-style: italic; }
+#note-content p, #note-content div { margin: 0; }
+#wl-docs { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; background: rgba(40,26,10,.38); }
+#wl-docs[hidden] { display: none; }
+#wl-docs .wl-sheet { margin-top: auto; max-height: 82%; display: flex; flex-direction: column; background: var(--wl-paper); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(40,26,10,.3); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+#wl-docs h2 { margin: 0 0 10px; font: 700 18px/1.2 Georgia, serif; display: flex; align-items: center; gap: 8px; }
+#wl-docs h2 span { flex: 1; }
+#wl-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.wl-doc { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--wl-line); background: var(--wl-chip); text-align: left; font: 15px/1.3 Georgia, serif; color: var(--wl-ink); cursor: pointer; }
+.wl-doc.on { border-color: var(--wl-gold); box-shadow: inset 0 0 0 1px var(--wl-gold); }
+.wl-doc b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-doc small { flex: none; font: 12px system-ui, sans-serif; color: var(--wl-soft); }
+.wl-doc .wl-del { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--wl-soft); font: 16px system-ui; cursor: pointer; }
+.wl-new { font: 600 15px system-ui, sans-serif; justify-content: center; background: linear-gradient(180deg, #fff6e2, #f3dfb2); }
+#wl-full { margin-top: 10px; border: 0; background: none; color: var(--wl-soft); font: 12.5px system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
+#lk-toast { z-index: 40; }
+</style>
+<script id="wl-early">
+/* inside Readfeed's frame: say so before the door (lr-readfeed-bridge) and the keys read it */
+(function () { var framed = false; try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; } if (framed) window.__readfeedFramed = true; window.__writeLite = true; })();
+</script>
+</head>
+<body>
+<div id="wl">
+  <header id="wl-top">
+    <button type="button" class="wl-ib" id="wl-docs-btn" aria-label="Your documents" title="Your documents">☰</button>
+    <div id="wl-head">
+      <input id="doc-title" type="text" value="Untitled" aria-label="Title" autocomplete="off" spellcheck="false">
+      <div><span id="save-status" class="saved">Saved</span> · <span id="wl-count">0 words</span></div>
+    </div>
+    <button type="button" class="wl-ib" id="wl-new-btn" aria-label="New document" title="New document">＋</button>
+  </header>
+  <div id="format-toolbar"></div>
+  <main id="wl-paper"><div id="note-content" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Begin writing…"></div></main>
+</div>
+<div id="wl-docs" hidden><div class="wl-sheet">
+  <h2><span>Your documents</span><button type="button" class="wl-ib" id="wl-docs-x" aria-label="Close">✕</button></h2>
+  <div id="wl-list"></div>
+</div></div>
+<script id="wl-core">
+/* the document: Leeriana's own store, so a document is the same here and in the full notebook. Only title, html and modified are written here; every
+   other field a document carries (nests, meanings, ink …) is kept as it was. The names below are the ones the keys and the door ask for. */
+var DOCS_KEY = 'notebook_docs_v1', CURRENT_KEY = 'notebook_current_id', docs = {}, currentDocId = null, saveTimer = 0;
+(function () { try { var d = JSON.parse(localStorage.getItem(DOCS_KEY) || '{}'); if (d && typeof d === 'object' && !Array.isArray(d)) docs = d; } catch (e) { docs = {}; }
+  try { currentDocId = localStorage.getItem(CURRENT_KEY); } catch (e) { currentDocId = null; } if (currentDocId && !docs[currentDocId]) currentDocId = null; })();
+function $wl(id) { return document.getElementById(id); }
+function setSaveStatus(state, label) { var el = $wl('save-status'); if (!el) return; el.className = state; el.textContent = label || (state === 'saving' ? 'Saving…' : state === 'dirty' ? 'Editing…' : 'Saved'); }
+function persistDocs() { try { localStorage.setItem(DOCS_KEY, JSON.stringify(docs)); if (currentDocId) localStorage.setItem(CURRENT_KEY, currentDocId); return true; } catch (e) { setSaveStatus('dirty', 'Not saved: the save space is full'); return false; } }
+function cleanHtml(n) { var c = n.cloneNode(true); c.querySelectorAll('mark.find-hit,.tappable-word').forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent || '')); }); return c.innerHTML; }
+function updateDocumentStats() { var n = $wl('note-content'), t = n ? (n.innerText || '').trim() : '', w = t ? t.split(/\s+/).length : 0; var c = $wl('wl-count'); if (c) c.textContent = w + (w === 1 ? ' word' : ' words'); }
+function snapshotCurrentDoc(touch) { if (!currentDocId || !docs[currentDocId]) return; var d = docs[currentDocId]; d.html = cleanHtml($wl('note-content')); d.title = ($wl('doc-title').value || '').trim() || 'Untitled'; if (touch !== false) d.modified = Date.now(); }
+function saveCurrentDocument() { if (!currentDocId) return; setSaveStatus('saving'); snapshotCurrentDoc(); if (persistDocs()) setTimeout(function () { setSaveStatus('saved'); }, 160); }
+function scheduleSave() { setSaveStatus('dirty'); clearTimeout(saveTimer); saveTimer = setTimeout(saveCurrentDocument, 450); }
+function uid() { return 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+function loadDocument(id) { if (!docs[id]) return; if (currentDocId && currentDocId !== id && docs[currentDocId]) { snapshotCurrentDoc(false); }
+  currentDocId = id; var d = docs[id]; $wl('doc-title').value = d.title || 'Untitled'; var n = $wl('note-content'); n.innerHTML = d.html || ''; n.contentEditable = 'true';
+  persistDocs(); updateDocumentStats(); setSaveStatus('saved'); $wl('wl-paper').scrollTop = 0; renderLibraryList(); }
+function createNewDocument(opts) { opts = opts || {}; if (currentDocId && docs[currentDocId]) snapshotCurrentDoc(false); var id = uid(), now = Date.now();
+  docs[id] = { id: id, title: opts.title || 'Untitled', html: opts.html || '', created: now, modified: now, folder: opts.folder || '' }; loadDocument(id); return id; }
+function deleteDocument(id) { if (!docs[id]) return; delete docs[id]; if (id === currentDocId) { currentDocId = null; var ids = sorted(); if (ids.length) loadDocument(ids[0].id); else createNewDocument(); } else persistDocs(); renderLibraryList(); }
+function sorted() { var a = []; for (var k in docs) if (docs[k] && docs[k].id) a.push(docs[k]); a.sort(function (x, y) { return (y.modified || 0) - (x.modified || 0); }); return a; }
+function renderLibraryList() { var L = $wl('wl-list'); if (!L || $wl('wl-docs').hidden) return; L.textContent = '';
+  var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'wl-doc wl-new'; nb.textContent = '＋ New document'; nb.onclick = function () { createNewDocument(); closeDocs(); focusEnd(); }; L.append(nb);
+  sorted().forEach(function (d) { var b = document.createElement('div'); b.className = 'wl-doc' + (d.id === currentDocId ? ' on' : ''); b.setAttribute('role', 'button'); b.tabIndex = 0;
+    var t = document.createElement('b'); t.textContent = d.title || 'Untitled'; var s = document.createElement('small'); try { s.textContent = d.modified ? new Date(d.modified).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''; } catch (e) {}
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'wl-del'; x.textContent = '🗑'; x.setAttribute('aria-label', 'Delete ' + (d.title || 'Untitled'));
+    x.onclick = function (e) { e.stopPropagation(); if (x.dataset.sure) { deleteDocument(d.id); } else { x.dataset.sure = '1'; x.textContent = 'Delete?'; x.style.width = 'auto'; setTimeout(function () { if (document.contains(x)) { delete x.dataset.sure; x.textContent = '🗑'; x.style.width = ''; } }, 3000); } };
+    b.onclick = function () { if (d.id !== currentDocId) loadDocument(d.id); closeDocs(); }; b.append(t, s, x); L.append(b); });
+  var f = document.createElement('button'); f.type = 'button'; f.id = 'wl-full'; f.textContent = 'Open the full Leeriana notebook instead (slow to start)'; f.onclick = function () { saveCurrentDocument(); try { window.parent.postMessage({ rf: 1, type: 'notebook' }, '*'); } catch (e) {} }; if (window.__readfeedFramed) L.append(f); }
+function openDocs() { saveCurrentDocument(); try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {} $wl('wl-docs').hidden = false; renderLibraryList(); }
+function closeDocs() { $wl('wl-docs').hidden = true; }
+function focusEnd() { var n = $wl('note-content'); try { n.focus({ preventScroll: true }); var r = document.createRange(); r.selectNodeContents(n); r.collapse(false); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
+(function () { var n = $wl('note-content');
+  n.addEventListener('input', function () { scheduleSave(); updateDocumentStats(); });
+  $wl('doc-title').addEventListener('input', scheduleSave); $wl('doc-title').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); focusEnd(); } });
+  $wl('wl-docs-btn').onclick = openDocs; $wl('wl-docs-x').onclick = closeDocs; $wl('wl-docs').addEventListener('click', function (e) { if (e.target === this) closeDocs(); });
+  $wl('wl-new-btn').onclick = function () { createNewDocument(); focusEnd(); };
+  addEventListener('pagehide', saveCurrentDocument); document.addEventListener('visibilitychange', function () { if (document.hidden) saveCurrentDocument(); });
+  if (currentDocId) loadDocument(currentDocId); else { var s = sorted(); if (s.length) loadDocument(s[0].id); else createNewDocument(); } 
+  /* the cursor on the page from the start, at the end of the text, as the notebook puts it there when its cover opens: the keys draw their tool bar for a page in hand */
+  addEventListener('load', function () { setTimeout(function () { var a = document.activeElement; if (!a || a === document.body) focusEnd(); }, 60); }); })();
+</script>
+<!--WL-BLOCKS-->
+</body>
+</html>
