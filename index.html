@@ -119873,6 +119873,15 @@ body:not(.explore-mode) .definition-card:not(.visible), body:not(.explore-mode) 
    and what is written is saved on this device (the gate is Leeriana's own setting, and it is only set here if it has never been set). Outside a frame nothing changes. ═══ */
 (function () { var framed = false; try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; }
   if (!framed) return; window.__readfeedFramed = true;
+  /* Readfeed 230 (Jordan, with a picture of a blank page under the words "Open your Genoba notebook": "fix the genoba notebook loading error").
+     The cover is opened for the reader while the page is still starting. Its picture and words then fade at once, but the cover itself is only put
+     away by a timer, and a starting page is too busy to run one: on a phone that left a blank cover over everything for as long as the start took.
+     Inside Readfeed a cover that is opening keeps its picture and says what it is doing, so there is never a blank page. */
+  try { var cv = document.createElement('style'); cv.id = 'lr-readfeed-cover230';
+    cv.textContent = '#wf-book.wf-book-opening #wf-book-cover{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}' +
+      '#wf-book.wf-book-opening #wf-book-open,#wf-book.wf-book-opening #wf-book-continue{opacity:.45!important}' +
+      '#wf-book.wf-book-opening::after{content:"Opening your notebook\\2026";position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:2;padding:10px 18px;border-radius:999px;background:rgba(27,58,46,.92);color:#f4e9c9;font:600 15px/1.2 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}';
+    (document.head || document.documentElement).appendChild(cv); } catch (e) {}
   /* Readfeed 121: counted from the first moment, for the page check Readfeed can ask for: what goes wrong (scripts, promises, files that would not load) and every touch and click, before any other script can take them */
   try { var RE = window.__rfSeen = { errs: 0, last: '', files: 0, file: '', downs: 0, clicks: 0 };
     window.addEventListener('error', function (e) { try { if (e && e.target && e.target !== window && !e.message) { RE.files++; var u = String(e.target.currentSrc || e.target.src || e.target.href || (e.target.tagName || '')); RE.file = u.slice(0, 5) === 'data:' ? u.slice(0, 22) : u.split(/[?#]/)[0].slice(-44); return; } RE.errs++; RE.last = String((e && (e.message || (e.error && e.error.message))) || 'error').slice(0, 140) + (e && e.lineno ? ' @' + e.lineno : ''); } catch (x) {} }, true);
@@ -124657,7 +124666,7 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
   function ready() { var ok = false; try { ok = typeof currentDocId === 'string' && !!currentDocId && typeof createNewDocument === 'function' && !!$('note-content'); } catch (e) { ok = false; }
     if (!ok && ++tries < CFG.readyTries) { setTimeout(ready, CFG.readyEvery); return; }
     watchNote(); var go = function () { try { if (window.LeerianaGuard443) LeerianaGuard443.thaw('ready'); } catch (x) {} var c = cur(); seen = c ? c.id + '\n' + c.title : ''; state('ready', { ok: ok }); watch(); };
-    try { if (CFG.skipCover && window.StarSeekerCover && typeof window.StarSeekerCover.open === 'function') { var p = window.StarSeekerCover.open(), done = false, once = function () { if (!done) { done = true; go(); } }; if (p && p.then) p.then(once, once); setTimeout(once, 2500); return; } } catch (e) {}
+    try { if (CFG.skipCover && window.StarSeekerCover && typeof window.StarSeekerCover.open === 'function') { var p = window.StarSeekerCover.open(), done = false, once = function () { if (!done) { done = true; try { var cv = $('wf-book'); if (cv && !cv.hidden && cv.classList.contains('wf-book-opening')) cv.hidden = true; } catch (x) {} /* Readfeed 230: a cover still half open when the page is ready is put away here, not left over the page */ go(); } }; if (p && p.then) p.then(once, once); setTimeout(once, 2500); return; } } catch (e) {}
     go(); }
   window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, check: check, weaver: weaver, typeAt: typeAt, page: pageNow, caretTo: caretTo,
     get watch() { return (window.LeerianaGuard443 || {}).watch; }, get breath() { return (window.LeerianaGuard443 || {}).breath; }, thaw: function (why) { var G = window.LeerianaGuard443; return G && G.thaw ? G.thaw(why) : 0; },   /* the guard's own, under the names Readfeed 121 gave them */
