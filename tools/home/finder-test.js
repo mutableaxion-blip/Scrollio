@@ -9,6 +9,7 @@
 //   G8  a line tapped shows its words; That's it opens it in its book, closes the finder and keeps the line
 //   G9  the next game offers a line found before first, once the answers lead to its kind
 //   G10 the phone's back closes the finder first
+//   G11-G16 Find a line kept to one book (from the book panel, and offered on the home for the book last read) or to the part being read
 //   node tools/home/finder-test.js [dir for screenshots] [width height]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), ORIGIN = 'https://scrollio.test', SHOTS = process.argv[2] || '';
@@ -50,6 +51,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const said = []; let shotQ = false;
   for (let i = 0; i < 18; i++) { s = await fs_(); if (s.mode !== 'ask') break; if (i === 2 && !shotQ) { shotQ = true; await shot('finder-3-question'); }
     if (i === 1 && s.opts.length > 3 && s.opts.indexOf('Yes') < 0) { // G5 on a choice question: drag the first choice drop onto the second
+      await sleep(1500);   /* the drops have risen and settled */
       const pos = await pg.evaluate(() => [].map.call(document.querySelectorAll('.ff-o'), b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.textContent]; }));
       if (pos.length > 3) { await pg.mouse.move(pos[0][0], pos[0][1]); await pg.mouse.down(); for (let k = 1; k <= 12; k++) { await pg.mouse.move(pos[0][0] + (pos[1][0] - pos[0][0]) * k / 12, pos[0][1] + (pos[1][1] - pos[0][1]) * k / 12); await sleep(30); } await pg.mouse.up(); await sleep(700);
         const s5 = await fs_(); ok('G5 two choice drops dragged together are one answer holding both', s5.opts.some(o => / or /.test(o) && o.indexOf(pos[0][2]) >= 0) && s5.opts.length === s.opts.length - 1, { before: s.opts, after: s5.opts }); await shot('finder-4-fused');
@@ -68,8 +70,9 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   s = await until(x => x.lines.length > 0, 30000);
   // G7
   await pg.evaluate(() => window.ReadfeedFinder.pickLabel('A word in it')); await sleep(1500);
+  /* the word goes in as the app's own keys would leave it: they hold the box while it has the focus, so it is let go first */
   const word = (target.text.match(/[A-Za-z]{5,}/g) || ['what'])[0];
-  await pg.fill('.ff-word input', word); await shot('finder-6-word'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look')); 
+  await sleep(600); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); i.blur(); try { window.__lexicon.rkClose(); } catch (e) {} i.value = w; }, word); await shot('finder-6-word'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look')); 
   const s7 = await until(x => x.mode === 'lines' && x.lines.length > 0 || /No line/.test(x.q), 60000);
   const re = new RegExp('\\b' + word + '\\b', 'i');
   ok('G7 a word: the sentences that hold it come up as lines', s7.mode === 'lines' && s7.lines.length > 0 && s7.lines.every(l => re.test(l.t)), { word, q: s7.q, lines: s7.lines.slice(0, 3).map(l => l.t.slice(0, 80)) });
@@ -84,12 +87,47 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const L = s8.learned[0];
   await pg.evaluate(() => { window.__lexicon.openSquares(); }); await sleep(1500); await pg.evaluate(() => window.__lexicon.sqSetLayout('sorts'));
   await pg.waitForFunction(() => { const s = window.ReadfeedBlobs.state(); return s.open && s.home; }, null, { timeout: 30000 }); await sleep(800);
-  await pg.click('#rf-home .bb-guess'); await sleep(600); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1500);
+  await pg.click('#rf-home .bb-guess'); await sleep(600); const startOpts = (await fs_()).opts; await shot('finder-9-offer'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1500);
   for (let i = 0; i < 18; i++) { s = await fs_(); if (s.mode !== 'ask') break; await answer(); }
   s = await until(x => x.lines.length > 0, 30000);
   ok('G9 a line found before is offered first when the answers lead to its kind and book', L.code !== 'SF.q.5' || s.lines.some(l => l.mine), { code: L.code, kind: s.kind, mine: s.lines.filter(l => l.mine).length });
   await sleep(1200); await shot('finder-9-again');
+  // G11-G15: inside one book, and one part of it (Jordan: "Enable a quote finder per book per section of book"). The reader is open on the line found in G8.
+  { const off = startOpts.filter(o => /^Only in /.test(o));
+    await pg.evaluate(() => window.ReadfeedFinder.close()); await pg.evaluate(l => window.__lexicon.sortsRead({ key: l.key, a: l.a, l: l.l }, null), L); await sleep(2500);   /* back in the book of the line found */
+    const rk = await pg.evaluate(() => window.__lexicon.rdHere());
+    await pg.evaluate(() => { window.__lexicon.rdFinder('book'); }); await sleep(800);
+    let b = await until(x => x.ready, 120000);
+    ok('G11 the book panel opens Find a line kept to the book, cut in the book\u2019s own parts (and the home offers the book last read)', b && b.ready && b.scope && b.scope.key === rk.key && b.scope.parts.length >= 3 && off.length === 1 && rk.open, { home: off, here: rk, scope: b && b.scope && { key: b.scope.key, parts: b.scope.parts.slice(0, 6), n: b.scope.parts.length } });
+    await shot('finder-10-book');
+    const cells = await pg.evaluate(() => window.ReadfeedFinder.cells()), mid = cells.filter(c => c.code !== 'SF.d.1' && c.n >= 4).sort((x, y) => y.n - x.n)[0];
+    const ans = async () => { const b4 = await fs_(), a = await pg.evaluate(t => window.ReadfeedFinder.answerAt(t.code, t.a), mid); await pg.evaluate(a => window.ReadfeedFinder.pickLabel(a) || window.ReadfeedFinder.pickLabel('Not sure'), a);
+      await until(x => x.n > b4.n && !x.busy && (x.mode !== 'ask' || x.opts.length > 0), 15000); await sleep(300); return a; };
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1500);
+    const said = []; for (let i = 0; i < 18; i++) { const x = await fs_(); if (x.mode !== 'ask') break; if (i === 2) await shot('finder-11-book-question'); said.push([x.q, await ans()]); }
+    b = await until(x => x.lines.length > 0, 20000);
+    ok('G12 inside the book it comes to the kind and the part in mind, and its lines are from that part alone', b.mode === 'lines' && b.kind === mid.code && b.lines.length > 0 && b.lines.every(l => l.key === rk.key && (l.mine || (+l.a >= mid.a0 && +l.a < mid.a1))), { mid, said, kind: b.kind, bad: b.lines.filter(l => !(l.key === rk.key && (l.mine || (+l.a >= mid.a0 && +l.a < mid.a1)))).map(l => [l.key, l.a, l.mine]), lines: b.lines.slice(0, 3).map(l => [l.a, l.t.slice(0, 50)]) });
+    await sleep(1200); await shot('finder-12-book-lines');
+    // G13 the word, inside the book
+    const w = (b.lines[0].t.match(/[A-Za-z]{5,}/g) || ['which'])[0], re = new RegExp('\\b' + w + '\\b', 'i');
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('A word in it')); await sleep(1500); await sleep(600); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); i.blur(); try { window.__lexicon.rkClose(); } catch (e) {} i.value = w; }, w); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look'));
+    const bw = await until(x => x.mode === 'lines' && x.lines.length > 0 || /No line/.test(x.q), 30000);
+    ok('G13 a word, inside the book: the sentences of this book that hold it', bw.mode === 'lines' && bw.lines.length > 0 && bw.lines.every(l => l.key === rk.key && re.test(l.t)), { w, lines: bw.lines.slice(0, 3).map(l => l.t.slice(0, 60)) });
+    await sleep(1000);
+    // G14 That's it goes to the line in the reader
+    await pg.evaluate(() => window.ReadfeedFinder.line(0)); await sleep(1200); const pick = await fs_(); const pa = pick.lines.find(l => l.t === pick.sel);
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('That\u2019s it')); await sleep(3200);
+    const after = await pg.evaluate(() => ({ open: window.ReadfeedFinder.isOpen(), here: window.__lexicon.rdHere() }));
+    ok('G14 That\u2019s it, inside the book, closes the finder and turns the reader to the line', !after.open && after.here.open && after.here.key === rk.key && pa && Math.abs(after.here.a - pa.a) < 3000, { to: pa && pa.a, at: after.here });
+    // G15 the part being read
+    await pg.evaluate(() => { window.__lexicon.rdFinder('here'); }); await sleep(800);
+    const bp = await until(x => x.ready, 120000);
+    ok('G15 the part being read: Find a line kept to it, cut in its own parts or in fifths', bp && bp.ready && bp.scope.a0 <= after.here.a && (bp.scope.a1 == null || bp.scope.a1 > after.here.a) && bp.scope.parts.length >= 2, bp && bp.scope);
+    await shot('finder-13-part');
+    const bk = await pg.evaluate(() => { const d = window.__scrollioBack(); return { d, open: window.ReadfeedFinder.isOpen(), reader: window.__lexicon.rdHere().open }; });
+    ok('G16 the phone\u2019s back, over a book, shuts the finder and leaves the book open', bk.d && !bk.open && bk.reader, bk); }
   // G10
+  await pg.evaluate(() => window.ReadfeedFinder.open({ mount: window.ReadfeedBlobs.root(), hooks: {} }));
   const g10 = await pg.evaluate(() => { const a = window.ReadfeedBlobs.homeBack(); return { took: a, open: window.ReadfeedFinder.isOpen(), home: window.ReadfeedBlobs.state().home }; });
   ok('G10 back closes the finder first, and the home stays', g10.took && !g10.open && g10.home, g10);
   ok('no page errors', errs.length === 0, errs);
