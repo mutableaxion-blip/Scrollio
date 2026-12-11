@@ -1929,15 +1929,20 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 (function () {
   'use strict';
   var F = { ON: true, FAMS: ['SF.d', 'SF.q', 'SF.i', 'SF.e'], PRIOR: 0.6, GUESS_P: 0.55, MIN_Q: 3, MAX_Q: 12, LINES_N: 9, BOOKS_N: 8, BOOKS_COVER: 0.85,
-    SCAN_BOOKS: 14, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', LEARN_MAX: 60, CONC: 4, GOO: 8,
+    SCAN_BOOKS: 14, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', LEARN_MAX: 60, CONC: 4, GOO: 8,
     FAMC: { 'SF.d': '#C9A6FF', 'SF.q': '#B07CFF', 'SF.i': '#8E6CFF', 'SF.e': '#E07CC8' }, MARK: { 'SF.d': '.', 'SF.q': '?', 'SF.e': '!' },
+    /* the colours of the other units' families: clauses lilac to rose, phrases amber to coral, words sky to sea */
+    UNITC: { s: ['#C9A6FF'], c: ['#D9A6F2', '#E8A0C8', '#C98FE0', '#F0B0D0', '#B88CE8', '#E0B8F0'], p: ['#F5C451', '#F7B267', '#F09A6A', '#E8C27A', '#F4A98C'],
+      w: ['#9AD0E6', '#7FB6FF', '#8FE0D0', '#A8C8F0', '#7FD4B8', '#B0E0F0', '#88C0E8', '#9EE0C8', '#78C8E0', '#A0D8F8', '#8CC8D8'] },
     GENC: ['#FFB3C1', '#F5C451', '#7FB6FF', '#9AD0E6', '#C9C24A', '#F7B267', '#E07CC8', '#8A7FC0'],
     DARK: /\b(death|dead|die|dies|died|dying|grave|graves|tomb|blood|bloody|night|dark|darkness|fear|feared|afraid|terror|horror|ghost|ghosts|kill|killed|murder|sorrow|weep|wept|tears|despair|doom|hell|curse|cursed|ruin|wretched|grief|cruel|corpse|shadow|shadows|perish|slain)\b/i,
     T: { title: 'Find a line', start: 'Think of a line from the library. Keep it in mind, and I will find it.', go: 'I have one',
       wait: function (d, n) { return 'Reading the library’s kinds… ' + d + ' of ' + n; }, fail: 'The library’s kinds could not be read here.',
+      unit: 'What are you looking for?', unitOpt: { s: 'a sentence', c: 'a clause', p: 'a phrase', w: 'a word' }, unitSure: 'A sentence, then: the usual.',
+      famOf: { c: 'What sort of clause is it?', p: 'What sort of phrase is it?', w: 'What sort of word is it?' },
       fam: 'What sort of sentence is it?', famOpt: { 'SF.d': 'a statement', 'SF.q': 'a question', 'SF.i': 'a command', 'SF.e': 'an exclamation' },
       genre: 'What kind of book is it in?', other: 'Other books', era: function (y) { return 'Was its book written before ' + y + '?'; },
-      author: 'Who wrote it?', book: 'Which book is it in?', elseA: 'Someone else', elseB: 'Another book', unsure: 'Not sure',
+      author: 'Who wrote it?', elseFam: 'Another sort', book: 'Which book is it in?', elseA: 'Someone else', elseB: 'Another book', unsure: 'Not sure',
       kind: function (l) { return 'Is it this kind: ' + l + '?'; }, yes: 'Yes', sort: 'Sort of', no: 'No',
       lines: 'Is it one of these?', more: 'More lines', askMore: 'Ask more', word: 'A word in it', look: 'Look', back: 'Back to the lines',
       pick: 'Is it this line?', that: 'That’s it', not: 'Not it', found: 'Found it. Opening it in its book…',
@@ -1963,21 +1968,23 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 
   /* ---------- what it knows: the sentence kinds, and each kind's sentences per book ---------- */
   var CACHE = {}, LOADS = {};
-  function scopeKey(sc) { return sc ? sc.key + '@' + (sc.a0 || 0) + '-' + (sc.a1 == null ? '' : sc.a1) : 'lib'; }
-  function load(hooks, tick, sc) {
-    var ck = scopeKey(sc); if (CACHE[ck]) return Promise.resolve(CACHE[ck]); if (LOADS[ck]) return LOADS[ck];
+  function scopeKey(sc, u) { return (u || 's') + ':' + (sc ? sc.key + '@' + (sc.a0 || 0) + '-' + (sc.a1 == null ? '' : sc.a1) : 'lib'); }
+  function load(hooks, tick, sc, unit) {
+    unit = unit || 's'; var ck = scopeKey(sc, unit); if (CACHE[ck]) return Promise.resolve(CACHE[ck]); if (LOADS[ck]) return LOADS[ck];
     var ask = window.ReadfeedWeaverKinds; if (!ask || !hooks || !hooks.ask) return Promise.reject(new Error('no kinds'));
     var LOADING = LOADS[ck] = Promise.resolve(ask({})).then(function (r) {
-      var sys = r && r.systems ? r.systems.filter(function (x) { return x.unit === 's'; })[0] : null; if (!sys) throw new Error('no sentence sorts');
-      var fams = (sys.families || []).filter(function (f) { return F.FAMS.indexOf(f.code) >= 0; }), kinds = [];
-      fams.forEach(function (f) { (f.kinds || []).forEach(function (k) { if (k.level === 2 && k.rule && (k.n || 0) > 0) kinds.push({ code: k.code, fam: f.code, label: k.label, say: k.say || '', per: null }); }); });
+      var sys = r && r.systems ? r.systems.filter(function (x) { return x.unit === unit; })[0] : null; if (!sys) throw new Error('no such sorts: ' + unit);
+      /* sentences: the four families a line is remembered by (not fragments or headings); the other units: every family with a ruled kind */
+      var fams = (sys.families || []).filter(function (f) { return unit === 's' ? F.FAMS.indexOf(f.code) >= 0 : (f.kinds || []).some(function (k) { return k.level === 2 && k.rule; }); }), kinds = [];
+      fams.forEach(function (f, fi) { if (!F.FAMC[f.code]) F.FAMC[f.code] = F.UNITC[unit][fi % F.UNITC[unit].length];
+        (f.kinds || []).forEach(function (k) { if (k.level === 2 && k.rule && (k.n == null || k.n > 0)) kinds.push({ code: k.code, fam: f.code, label: k.label, say: k.say || '', per: null }); }); });
       var done = 0, i = 0;
       return new Promise(function (res) {
         var run = function () { if (i >= kinds.length) { if (done >= kinds.length) res(); return; } var k = kinds[i++];
           (sc ? inBook(hooks, k, sc) : Promise.resolve(hooks.ask({ type: 'list', node: k.code, order: 'sample', g: 0, limit: 1, seed: 1 })).then(function (x) { k.per = (x && x.perBook) || []; }, function () { k.per = []; }))
             .then(function () { done++; if (tick) tick(done, kinds.length); if (done >= kinds.length) res(); else run(); }); };
         for (var c = 0; c < F.CONC; c++) run();
-      }).then(function () { return sc ? buildScope(fams, kinds, sc) : build(fams, kinds, hooks); });
+      }).then(function () { var d = sc ? buildScope(fams, kinds, sc) : build(fams, kinds, hooks); d.unit = unit; return d; });
     }).then(function (d) { CACHE[ck] = d; delete LOADS[ck]; return d; }, function (e) { delete LOADS[ck]; throw e; });
     return LOADING;
   }
@@ -1985,10 +1992,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      kind are read from the worker page by page in the book's order (a part stops the reading where it ends), and the book's own contents
      (ReadfeedWeaverToc) cut it into parts. The parts then play the role the books play across the library */
   function inBook(hooks, k, sc) {
-    k.its = []; var g = 0, a1 = sc.a1 == null ? Infinity : sc.a1;
+    k.its = []; k.scale = 1; var g = 0, a1 = sc.a1 == null ? Infinity : sc.a1;
+    var keep = function (it) { var a = +it.a || 0; if (a >= a1 || a < (sc.a0 || 0)) return; k.its.push({ key: it.key, a: a, l: +it.l || 0, i: it.i, text: it.text, sent: it.sent, title: it.title, author: it.author }); };
     var page = function () { return Promise.resolve(hooks.ask({ type: 'list', node: k.code, order: 'book', g: g, limit: 400, books: [sc.key] })).then(function (x) {
       var its = (x && x.items) || [], n = (x && x.n) || 0, past = false;
-      its.forEach(function (it) { var a = +it.a || 0; if (a >= a1) { past = true; return; } if (a >= (sc.a0 || 0)) k.its.push({ key: it.key, a: a, l: +it.l || 0, i: it.i, text: it.text, title: it.title, author: it.author }); });
+      /* a kind with more than BOOK_ALL pieces in the book (a word's kinds run to many thousands) is sampled, each sample standing for its share */
+      if (!g && n > F.BOOK_ALL) return Promise.resolve(hooks.ask({ type: 'list', node: k.code, order: 'sample', g: 0, limit: 400, seed: 1, books: [sc.key] })).then(function (y) {
+        var ys = (y && y.items) || []; k.scale = ys.length ? n / ys.length : 1; ys.forEach(keep); });
+      its.forEach(function (it) { if ((+it.a || 0) >= a1) past = true; else keep(it); });
       g += its.length; if (!past && its.length && g < n) return page(); }, function () { /* this kind is not read */ }); };
     return page();
   }
@@ -1998,7 +2009,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var at = function (a) { var lo = 0, hi = books.length - 1, r = 0; while (lo <= hi) { var m = (lo + hi) >> 1; if (books[m].a0 <= a) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
     var cK = [], cB = [], cC = [], cI = [];
     kinds.forEach(function (k, ki) { var by = {}; (k.its || []).forEach(function (it) { var bi = at(it.a); (by[bi] || (by[bi] = [])).push(it); });
-      Object.keys(by).forEach(function (bi) { cK.push(ki); cB.push(+bi); cC.push(by[bi].length); cI.push(by[bi]); }); });
+      Object.keys(by).forEach(function (bi) { cK.push(ki); cB.push(+bi); cC.push(by[bi].length * (k.scale || 1)); cI.push(by[bi]); }); });
     return { scope: sc, fams: fams.map(function (f) { return { code: f.code, label: f.label }; }), kinds: kinds.map(function (k) { return { code: k.code, fam: k.fam, label: k.label, say: k.say }; }),
       books: books, cK: Int16Array.from(cK), cB: Int32Array.from(cB), cC: Float64Array.from(cC), cI: cI, gcol: {}, partAt: at };
   }
@@ -2037,8 +2048,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function topOf(m, n) { return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, n); }
   function questions(S) {
     var Q = [], tot = S.tot;
-    if (!st.asked.fam) Q.push({ id: 'fam', kind: 'ch', q: F.T.fam, key: function (i) { return D.kinds[D.cK[i]].fam; }, shares: S.F,
-      opts: D.fams.map(function (f) { return { v: f.code, lab: F.T.famOpt[f.code] || f.label, col: F.FAMC[f.code], mark: F.MARK[f.code] }; }) });
+    if (!st.asked.fam) { var fo = D.unit === 's' ? D.fams.map(function (f) { return f.code; }) : topOf(S.F, 6).map(function (x) { return x[0]; }), fl = {}; D.fams.forEach(function (f) { fl[f.code] = f.label; });
+      Q.push({ id: 'fam', kind: 'ch', q: D.unit === 's' ? F.T.fam : F.T.famOf[D.unit], key: function (i) { return D.kinds[D.cK[i]].fam; }, shares: S.F, other: fo.length < D.fams.length ? F.T.elseFam : null,
+        opts: fo.map(function (c) { return { v: c, lab: F.T.famOpt[c] || fl[c], col: F.FAMC[c], mark: F.MARK[c] }; }) }); }
     if (D.scope) return scopeQs(S, Q);
     if (!st.asked.genre) { var tg = topOf(S.G, 6); Q.push({ id: 'genre', kind: 'ch', q: F.T.genre, key: function (i) { return D.books[D.cB[i]].genre; }, shares: S.G,
       opts: tg.map(function (x) { return { v: x[0], lab: x[0], col: D.gcol[x[0]] || '#C9B8E8' }; }) }); }
@@ -2090,7 +2102,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* ---------- the game ---------- */
   function fresh() { var w = new Float64Array(D.cC.length); for (var i = 0; i < w.length; i++) w[i] = Math.pow(D.cC[i], F.PRIOR); return w; }
   function next() {
-    if (!D) { if (st.pend.length === 0 && !st.asked.fam) return askFam(); setText(F.T.wait(st.ld[0], st.ld[1])); st.waiting = true; return; }
+    if (!st.unit) return askUnit();
+    if (!D) { if (st.unit === 's' && !st.asked.fam) return askFam(); setText(F.T.wait(st.ld[0], st.ld[1])); st.waiting = true; return; }
     st.waiting = false; while (st.pend.length) { var p = st.pend.shift(); apply(p[0], p[1]); }
     var S = sums(), Q = score(questions(S), S.tot), best = null; Q.forEach(function (q) { if (!best || q.score > best.score) best = q; });
     var kt = 0, kti = 0; for (var i = 0; i < S.K.length; i++) if (S.K[i] > kt) { kt = S.K[i]; kti = i; }
@@ -2098,6 +2111,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if ((st.n >= Math.max(F.MIN_Q, hold) && share >= F.GUESS_P) || st.n >= F.MAX_Q + (hold ? 3 : 0) || !best || best.score < 0.2) return showLines(kti, S);
     ask(best, S);
   }
+  /* Readfeed 235 (Jordan: "Geenie should ask what semantic unit is being seeked or if that's relevant"): the first question is the unit,
+     since everything after it (the families, the kinds, how many of each a book holds) is that unit's; Not sure keeps to sentences */
+  function askUnit() {
+    ask({ id: 'unit', kind: 'ch', q: F.T.unit, key: function () { return null; }, opts: ['s', 'c', 'p', 'w'].map(function (u, i) { return { v: u, lab: F.T.unitOpt[u], col: ['#C9A6FF', '#E8A0C8', '#F5C451', '#9AD0E6'][i] }; }) }, null);
+  }
+  function setUnit(u) { st.unit = u; D = CACHE[scopeKey(st.scope, u)] || null; st.kd = null; st.w = D ? fresh() : null; st.ld = [0, 1]; if (!D) startLoad(); }
   function askFam() {   /* the first question needs no more than the tree's families, so it is put while the kinds are still read */
     var q = { id: 'fam', kind: 'ch', q: F.T.fam, key: function (i) { return D.kinds[D.cK[i]].fam; }, opts: F.FAMS.map(function (c) { return { v: c, lab: F.T.famOpt[c], col: F.FAMC[c], mark: F.MARK[c] }; }) };
     ask(q, null);
@@ -2110,10 +2129,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       L.push({ v: 'unsure', lab: F.T.unsure, col: '#C9B8E8', small: true }); setOpts(L); }
     Q.qT = st.t; hint(q.hint ? q.label || q.hint : ''); if (q.hint) hint(q.hint); else status(); layout();
   }
-  function snapshot() { st.hist.push({ w: st.w ? Float64Array.from(st.w) : null, asked: Object.assign({}, st.asked), crumbs: st.crumbs.slice(), n: st.n, cur: st.cur, pend: st.pend.slice(), mode: st.mode }); }
+  function snapshot() { st.hist.push({ unit: st.unit, D: D, w: st.w ? Float64Array.from(st.w) : null, asked: Object.assign({}, st.asked), crumbs: st.crumbs.slice(), n: st.n, cur: st.cur, pend: st.pend.slice(), mode: st.mode }); }
   function answer(o) {
     var q = st.cur; snapshot(); st.asked[q.id] = 1; st.n++;
     var v = o.v === 'multi' ? o.vals : o.v;
+    if (q.id === 'unit') { var u = typeof v === 'string' && F.T.unitOpt[v] ? v : 's'; st.crumbs.push(F.T.unitOpt[u]); if (v === 'unsure') hint(F.T.unitSure); setUnit(u);
+      layout(); status(); later(function () { st.busy = false; next(); }, 900); return; }
     if (v !== 'unsure') st.crumbs.push(q.kind === 'yn' ? (v === 'no' ? 'not ' + q.say : v === 'sort' ? 'a bit ' + q.say : q.say) : o.lab);
     if (!D) st.pend.push([q, v]); else apply(q, v);
     st.hold = st.hold && st.n >= st.hold ? 0 : st.hold; layout(); status(); later(function () { st.busy = false; next(); }, 900);
@@ -2192,7 +2213,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function learned() { try { var L = JSON.parse(localStorage.getItem(F.LEARN_KEY) || '[]'); return Array.isArray(L) ? L.filter(function (x) { return x && x.key && x.text; }) : []; } catch (e) { return []; } }
   function learn(l) { var it = l.it, k = D && st.kti != null ? D.kinds[st.kti] : null, L = learned().filter(function (x) { return !(x.key === it.key && +x.a === +it.a); });
-    L.unshift({ key: String(it.key), a: +it.a || 0, l: +it.l || 0, text: l.t, title: it.title || '', author: it.author || '', code: k ? k.code : '', fam: k ? k.fam : '' });
+    L.unshift({ key: String(it.key), a: +it.a || 0, l: +it.l || 0, text: l.t, title: it.title || '', author: it.author || '', code: k ? k.code : '', fam: k ? k.fam : '', sent: it.sent || '' });
     try { localStorage.setItem(F.LEARN_KEY, JSON.stringify(L.slice(0, F.LEARN_MAX))); } catch (e) { /* private mode */ } }
   function cellTraits(bi) { var b = D.books[bi]; return D.scope ? ['p:' + bi] : ['b:' + b.key, 'a:' + b.author, 'g:' + b.genre]; }
   function traitsOf(l) { if (D && D.scope) return ['p:' + D.partAt(+l.it.a || 0)]; var it = l.it, b = null; if (D) D.books.forEach(function (x) { if (x.key === String(it.key)) b = x; });
@@ -2367,7 +2388,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function hint(x) { if (V) V.foot.textContent = x || ''; }
   function status() { if (!V) return; V.crumb.textContent = st.crumbs.join(' · ') || st.title; V.undo.disabled = !st.hist.length || st.busy;
     if (st.mode === 'ask' && D && st.w) { var S = sums(), b = 0; S.B.forEach(function (x) { if (x > 0.02) b++; }); hint(F.T.hintAsk(st.kIn || 0, b)); } }
-  function quote(l) { if (!V) return; if (!l) { V.quote.classList.add('ff-fade'); return; } V.quote.replaceChildren(); var q = ce('q', '', l.t, V.quote), it = l.it;
+  function quote(l) { if (!V) return; if (!l) { V.quote.classList.add('ff-fade'); return; } V.quote.replaceChildren(); var it = l.it, q = ce('q', '', null, V.quote);
+    var sent = String(it.sent || '').replace(/\s+/g, ' ').trim(), at = sent && sent !== l.t ? sent.indexOf(l.t) : -1;   /* a clause, a phrase, a word: shown lit inside its sentence */
+    if (at >= 0) { q.appendChild(document.createTextNode(sent.slice(0, at))); ce('mark', 'ff-mark', l.t, q); q.appendChild(document.createTextNode(sent.slice(at + l.t.length))); } else q.textContent = l.t;
     ce('span', 'ff-by', [it.title, it.author].filter(Boolean).join(', '), V.quote); if (it.mine) ce('span', 'ff-kind', F.T.learned, V.quote);
     V.quote.classList.remove('ff-fade'); quotePos(); }
   function quotePos() { if (!V) return; V.ask.style.top = ((Q.y + Q.R * 1.95) * st.s) + 'px'; V.quote.style.top = (st.H * (st.mode === 'word' || st.mode === 'wordwait' ? 0.38 : st.W > st.H * 1.4 ? 0.555 : 0.49) * st.s) + 'px'; }
@@ -2409,7 +2432,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-pool{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}.ff-svg{display:block;width:100%;height:100%}' +
     '.ff-ask{position:absolute;left:50%;transform:translateX(-50%);width:min(92%,640px);text-align:center;margin:0;color:#FFF3E0;font-weight:600;font-size:clamp(17px,2.4vw,24px);line-height:1.25;pointer-events:none;text-shadow:0 2px 12px rgba(20,6,30,.6);transition:opacity .3s}' +
     '.ff-quote{position:absolute;left:50%;transform:translateX(-50%);width:min(90%,600px);text-align:center;margin:0;color:#FFF3E0;transition:opacity .35s;max-height:30%;overflow:auto}' +
-    '.ff-quote q{display:block;font-size:clamp(16px,2.1vw,21px);font-style:italic;line-height:1.35}.ff-by{display:block;margin-top:6px;font-size:13px;color:#E6CFC0}.ff-kind{display:block;margin-top:6px;font-size:13px;color:#F5C451}' +
+    '.ff-mark{background:rgba(245,196,81,.28);color:#FFF3E0;border-radius:4px;padding:0 2px}.ff-quote q{display:block;font-size:clamp(16px,2.1vw,21px);font-style:italic;line-height:1.35}.ff-by{display:block;margin-top:6px;font-size:13px;color:#E6CFC0}.ff-kind{display:block;margin-top:6px;font-size:13px;color:#F5C451}' +
     '.ff-word input{width:min(100%,360px);font:16px system-ui,sans-serif;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,230,210,.35);background:rgba(255,243,224,.1);color:#FFF3E0;box-sizing:border-box}' +
     '.ff-fade{opacity:0!important;pointer-events:none}' +
     '.ff-o{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:50%;cursor:pointer;color:#2A1030;font:700 13px/1.1 system-ui,sans-serif;padding:0;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none}' +
@@ -2420,7 +2443,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function open(q) {
     q = q || {}; if (!F.ON) return false; if (V) close(); var mount = q.mount || document.body, hooks = q.hooks || {}, sc = q.scope || null;
     if (sc) { sc = Object.assign({}, sc); sc.key = String(sc.key); if (sc.a0 == null) sc.a0 = 0; }
-    D = CACHE[scopeKey(sc)] || null; OPENQ = q;
+    D = null; OPENQ = q;
     if (!document.getElementById('ff-css')) { var sEl = document.createElement('style'); sEl.id = 'ff-css'; sEl.textContent = CSS; document.head.appendChild(sEl); }
     var root = ce('div', 'ff-root', null, null); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', F.T.title); if (q.z) root.style.zIndex = q.z; if (q.fixed) root.style.position = 'fixed';
     var head = ce('div', 'ff-head', null, root), undo = ce('button', 'ff-b ff-undo', '↶', head); undo.type = 'button'; undo.setAttribute('aria-label', 'Undo the last answer');
@@ -2445,7 +2468,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var sndShow = function () { sb.textContent = snd() ? '♪' : '♪̸'; sb.setAttribute('aria-label', snd() ? 'Sound on' : 'Sound off'); sb.setAttribute('aria-pressed', snd() ? 'true' : 'false'); }; sndShow();
     sb.addEventListener('click', function () { try { localStorage.setItem(F.SOUND_KEY, snd() ? 'off' : 'on'); } catch (e) { /* none */ } sndShow(); chime(330, 0, 0.5, [1, 1.25]); });
     x.addEventListener('click', function () { close(); }); again.addEventListener('click', function () { if (!st.busy) restart(); });
-    undo.addEventListener('click', function () { if (st.busy || !st.hist.length) return; var h = st.hist.pop(); if (h.w) st.w = h.w; st.asked = h.asked; st.crumbs = h.crumbs; st.n = h.n; st.pend = h.pend; st.lines = []; st.sel = null; st.blend = [];
+    undo.addEventListener('click', function () { if (st.busy || !st.hist.length) return; var h = st.hist.pop(); if (h.D !== D) st.kd = null; st.unit = h.unit; D = h.D; st.w = h.w; st.asked = h.asked; st.crumbs = h.crumbs; st.n = h.n; st.pend = h.pend; st.lines = []; st.sel = null; st.blend = [];
       chime(247, 0, 0.5, [1, 0.75]); if (h.cur) ask(h.cur, D && st.w ? sums() : null); else next(); status(); });
     svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', function () { if (lDrag) lDrag.l.drag = false; lDrag = null; });
     var size = function () { if (!V) return; var bw = pool.clientWidth || 384, bh = pool.clientHeight || 600; st.s = Math.max(0.8, Math.min(bw / 384, bh / 560)); st.W = bw / st.s; st.H = bh / st.s;
@@ -2453,20 +2476,24 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); };
     V.ro = new ResizeObserver(size); V.ro.observe(pool); size(); Q.parts.forEach(function (p) { p.x = Q.x; p.y = Q.y; p.r = Q.R * 0.5; });
     restart();
-    var me = st, prep = !sc || D ? Promise.resolve() : Promise.resolve(window.ReadfeedWeaverToc ? window.ReadfeedWeaverToc({ key: sc.key }) : null).then(function (r) {
+    var me = st, prep = !sc ? Promise.resolve() : Promise.resolve(window.ReadfeedWeaverToc ? window.ReadfeedWeaverToc({ key: sc.key }) : null).then(function (r) {
       sc.toc = r && !r.error ? r.toc || [] : []; if (r && !r.error) { sc.title = sc.title || r.title; sc.author = sc.author || r.author; } if (!sc.parts) sc.parts = partsOf(sc); });
-    prep.then(function () { return load(hooks, function (d, n) { if (st !== me) return; st.ld = [d, n]; if (st.waiting) setText(F.T.wait(d, n)); }, sc); }).then(function (d) { if (st !== me || !V) return; D = d; st.w = fresh(); layout(); status(); if (st.waiting) next(); },
-      function () { if (st !== me || !V) return; setText(F.T.fail); setOpts([]); });
+    st.prep = prep;
     var last = 0, tick = function (now) { if (!V) return; var dt = last ? Math.min(0.04, (now - last) / 1000) : 0; last = now; if (dt) step(dt); draw(); raf = requestAnimationFrame(tick); };
     if (reduce) { for (var i = 0; i < 60; i++) step(0.03); draw(); V.iv = setInterval(function () { step(0.05); draw(); }, 120); } else raf = requestAnimationFrame(tick);
     buzz(10); return true;
   }
-  function restart() { if (D) st.w = fresh(); Object.assign(st, { mode: 'start', asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, lines: [], sel: null, blend: [], busy: false, misses: 0, lineBooks: null, kti: null });
+  function startLoad() {
+    var me = st, u = st.unit; st.prep.then(function () { return load(st.hooks, function (d, n) { if (st !== me || st.unit !== u) return; st.ld = [d, n]; if (st.waiting && !D) setText(F.T.wait(d, n)); }, st.scope, u); })
+      .then(function (d) { if (st !== me || !V || st.unit !== u) return; D = d; st.kd = null; st.w = fresh(); layout(); status(); if (st.waiting) next(); },
+        function () { if (st !== me || !V || st.unit !== u) return; setText(F.T.fail); setOpts([]); });
+  }
+  function restart() { D = null; Object.assign(st, { unit: null, w: null, kd: null, mode: 'start', asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, lines: [], sel: null, blend: [], busy: false, misses: 0, lineBooks: null, kti: null });
     setText(st.scope ? F.T.startIn(st.scope.label || st.scope.title || 'this book') : F.T.start); quote(null);
     setOpts([{ v: 'go', lab: F.T.go, col: '#F5C451' }].concat(st.offers.map(function (o) { return { v: 'scope', lab: F.T.only(o.label || o.title), col: '#9AD0E6', scope: o, under: true }; }))); hint(''); layout(); status(); }
   function close() { if (!V) return; cancelAnimationFrame(raf); clearInterval(V.iv); try { V.ro.disconnect(); } catch (e) { /* none */ } if (V.root.parentNode) V.root.parentNode.removeChild(V.root); V = null; st = null; return true; }
   window.ReadfeedFinder = { open: open, close: close, isOpen: function () { return !!V; }, cfg: F,
-    state: function () { return st ? { mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', lines: st.lines.map(function (l) { return { t: l.t, key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
+    state: function () { return st ? { mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, unit: st.unit, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', lines: st.lines.map(function (l) { return { t: l.t, key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
     pick: function (i) { var o = st && st.opts.filter(function (x) { return x.state === 'in'; })[i]; if (o) pick(o); return !!o; },
     pickLabel: function (lab) { var o = st && st.opts.filter(function (x) { return x.state === 'in' && x.lab === lab; })[0]; if (o) pick(o); return !!o; },
     line: function (i) { var l = st && st.lines[i]; if (l && st.mode === 'lines') pickLine(l); return !!l; },

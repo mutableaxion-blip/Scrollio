@@ -9,6 +9,7 @@
 //   G8  a line tapped shows its words; That's it opens it in its book, closes the finder and keeps the line
 //   G9  the next game offers a line found before first, once the answers lead to its kind
 //   G10 the phone's back closes the finder first
+//   G17-G18 a clause sought instead of a sentence (the first question is the unit)
 //   G11-G16 Find a line kept to one book (from the book panel, and offered on the home for the book last read) or to the part being read
 //   node tools/home/finder-test.js [dir for screenshots] [width height]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -38,13 +39,15 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   ok('G1 ? stands in the home head and opens Find a line over the home', g1.btn && g1.seen && g1.head && g1b && g1b.covers && g1b.open, [g1, g1b]);
   await shot('finder-1-start');
   // G2
-  await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1600);
-  let s = await fs_(); const first = { cur: s.cur, opts: s.opts, ready: s.ready };
+  await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1800);
+  let s = await fs_(); const unitQ = { cur: s.cur, opts: s.opts }; await shot('finder-2-unit');
+  await pg.evaluate(() => window.ReadfeedFinder.pickLabel('a sentence'));
+  s = await until(x => x.cur !== 'unit' && !x.busy && x.opts.length > 0, 20000); const first = { cur: s.cur, opts: s.opts, ready: s.ready, unit: s.unit };
   await shot('finder-2-family');
   // the line in mind: a Why question from a library book
   const target = await pg.evaluate(async () => { const r = await window.__lexicon.sortsAsk({ type: 'list', node: 'SF.q.5', order: 'sample', g: 0, limit: 5, seed: 3 }); const it = r.items[0]; return { key: it.key, a: it.a, text: it.text, title: it.title }; });
   s = await until(x => x.ready, 90000);
-  ok('G2 a first question is put at once (what sort of sentence, if the kinds are still being read), and the kinds are read', (first.ready ? !!first.cur : first.cur === 'fam' && first.opts.indexOf('a question') >= 0) && s.ready, { first, ready: s.ready });
+  ok('G2 it asks first what is sought (a sentence, a clause, a phrase, a word); for a sentence, what sort, while the kinds are read', unitQ.cur === 'unit' && ['a sentence', 'a clause', 'a phrase', 'a word'].every(x => unitQ.opts.indexOf(x) >= 0) && first.unit === 's' && (first.ready ? !!first.cur : first.cur === 'fam' && first.opts.indexOf('a question') >= 0) && s.ready, { unitQ, first, ready: s.ready });
   // G3
   const answer = async () => { const a = await pg.evaluate(t => window.ReadfeedFinder.answerFor(t.key, 'SF.q.5'), target); const b4 = await fs_(); await pg.evaluate(a => window.ReadfeedFinder.pickLabel(a) || window.ReadfeedFinder.pickLabel('Not sure'), a);
     await until(x => x.n > b4.n && !x.busy && (x.mode !== 'ask' || x.opts.length > 0), 15000); await sleep(300); return a; };
@@ -87,7 +90,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const L = s8.learned[0];
   await pg.evaluate(() => { window.__lexicon.openSquares(); }); await sleep(1500); await pg.evaluate(() => window.__lexicon.sqSetLayout('sorts'));
   await pg.waitForFunction(() => { const s = window.ReadfeedBlobs.state(); return s.open && s.home; }, null, { timeout: 30000 }); await sleep(800);
-  await pg.click('#rf-home .bb-guess'); await sleep(600); const startOpts = (await fs_()).opts; await shot('finder-9-offer'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1500);
+  await pg.click('#rf-home .bb-guess'); await sleep(600); const startOpts = (await fs_()).opts; await shot('finder-9-offer'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('a sentence')); await sleep(1500);
   for (let i = 0; i < 18; i++) { s = await fs_(); if (s.mode !== 'ask') break; await answer(); }
   s = await until(x => x.lines.length > 0, 30000);
   ok('G9 a line found before is offered first when the answers lead to its kind and book', L.code !== 'SF.q.5' || s.lines.some(l => l.mine), { code: L.code, kind: s.kind, mine: s.lines.filter(l => l.mine).length });
@@ -96,14 +99,15 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   { const off = startOpts.filter(o => /^Only in /.test(o));
     await pg.evaluate(() => window.ReadfeedFinder.close()); await pg.evaluate(l => window.__lexicon.sortsRead({ key: l.key, a: l.a, l: l.l }, null), L); await sleep(2500);   /* back in the book of the line found */
     const rk = await pg.evaluate(() => window.__lexicon.rdHere());
-    await pg.evaluate(() => { window.__lexicon.rdFinder('book'); }); await sleep(800);
+    const go = async () => { await sleep(800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('a sentence')); };
+    await pg.evaluate(() => { window.__lexicon.rdFinder('book'); }); await go();
     let b = await until(x => x.ready, 120000);
     ok('G11 the book panel opens Find a line kept to the book, cut in the book\u2019s own parts (and the home offers the book last read)', b && b.ready && b.scope && b.scope.key === rk.key && b.scope.parts.length >= 3 && off.length === 1 && rk.open, { home: off, here: rk, scope: b && b.scope && { key: b.scope.key, parts: b.scope.parts.slice(0, 6), n: b.scope.parts.length } });
     await shot('finder-10-book');
     const cells = await pg.evaluate(() => window.ReadfeedFinder.cells()), mid = cells.filter(c => c.code !== 'SF.d.1' && c.n >= 4).sort((x, y) => y.n - x.n)[0];
     const ans = async () => { const b4 = await fs_(), a = await pg.evaluate(t => window.ReadfeedFinder.answerAt(t.code, t.a), mid); await pg.evaluate(a => window.ReadfeedFinder.pickLabel(a) || window.ReadfeedFinder.pickLabel('Not sure'), a);
       await until(x => x.n > b4.n && !x.busy && (x.mode !== 'ask' || x.opts.length > 0), 15000); await sleep(300); return a; };
-    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1500);
+    await until(x => !x.busy && x.opts.length > 0, 15000);
     const said = []; for (let i = 0; i < 18; i++) { const x = await fs_(); if (x.mode !== 'ask') break; if (i === 2) await shot('finder-11-book-question'); said.push([x.q, await ans()]); }
     b = await until(x => x.lines.length > 0, 20000);
     ok('G12 inside the book it comes to the kind and the part in mind, and its lines are from that part alone', b.mode === 'lines' && b.kind === mid.code && b.lines.length > 0 && b.lines.every(l => l.key === rk.key && (l.mine || (+l.a >= mid.a0 && +l.a < mid.a1))), { mid, said, kind: b.kind, bad: b.lines.filter(l => !(l.key === rk.key && (l.mine || (+l.a >= mid.a0 && +l.a < mid.a1)))).map(l => [l.key, l.a, l.mine]), lines: b.lines.slice(0, 3).map(l => [l.a, l.t.slice(0, 50)]) });
@@ -120,12 +124,26 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     const after = await pg.evaluate(() => ({ open: window.ReadfeedFinder.isOpen(), here: window.__lexicon.rdHere() }));
     ok('G14 That\u2019s it, inside the book, closes the finder and turns the reader to the line', !after.open && after.here.open && after.here.key === rk.key && pa && Math.abs(after.here.a - pa.a) < 3000, { to: pa && pa.a, at: after.here });
     // G15 the part being read
-    await pg.evaluate(() => { window.__lexicon.rdFinder('here'); }); await sleep(800);
+    await pg.evaluate(() => { window.__lexicon.rdFinder('here'); }); await go();
     const bp = await until(x => x.ready, 120000);
     ok('G15 the part being read: Find a line kept to it, cut in its own parts or in fifths', bp && bp.ready && bp.scope.a0 <= after.here.a && (bp.scope.a1 == null || bp.scope.a1 > after.here.a) && bp.scope.parts.length >= 2, bp && bp.scope);
     await shot('finder-13-part');
     const bk = await pg.evaluate(() => { const d = window.__scrollioBack(); return { d, open: window.ReadfeedFinder.isOpen(), reader: window.__lexicon.rdHere().open }; });
     ok('G16 the phone\u2019s back, over a book, shuts the finder and leaves the book open', bk.d && !bk.open && bk.reader, bk); }
+  // G17 a clause in mind: the game runs on clauses, and its lines are clauses shown in their sentences
+  { const tgt = await pg.evaluate(async () => { const K = await window.ReadfeedWeaverKinds({}), c = K.systems.find(u => u.unit === 'c'), f = c.families.find(x => x.code === 'CL.S') || c.families[0], k = f.kinds.find(x => x.level === 2 && x.rule);
+      const r = await window.__lexicon.sortsAsk({ type: 'list', node: k.code, order: 'sample', g: 0, limit: 3, seed: 5 }); const it = r.items[0]; return { code: k.code, label: k.label, key: it.key, text: it.text }; });
+    await pg.evaluate(() => window.ReadfeedFinder.open({ mount: document.body, fixed: true, z: 9100, hooks: { ask: window.__lexicon.sortsAsk, genreOf: k => (window.__lexicon.unMeta(k) || {}).kind || '', onRead: () => {} } }));
+    await sleep(800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('a clause'));
+    let c = await until(x => x.ready && x.mode === 'ask' && !x.busy && x.opts.length, 120000); const fq = { q: c.q, opts: c.opts }; await shot('finder-14-clause-question');
+    const said = []; for (let i = 0; i < 20; i++) { const x = await fs_(); if (x.mode !== 'ask') break; const a = await pg.evaluate(t => window.ReadfeedFinder.answerFor(t.key, t.code), tgt);
+      await pg.evaluate(a => window.ReadfeedFinder.pickLabel(a) || window.ReadfeedFinder.pickLabel('Not sure'), a); await until(y => y.n > x.n && !y.busy && (y.mode !== 'ask' || y.opts.length > 0), 15000); await sleep(300); said.push(a); }
+    c = await until(x => x.lines.length > 0, 30000);
+    ok('G17 a clause sought: it asks what sort of clause, comes to the clause\u2019s kind and brings up clauses', c.unit === 'c' && (said.concat(fq.opts)).some(x => / clauses$/.test(x)) && c.kind === tgt.code && c.lines.length > 0, { tgt, fq, said, kind: c.kind, lines: c.lines.slice(0, 3).map(l => l.t.slice(0, 60)) });
+    await sleep(1000); await pg.evaluate(() => window.ReadfeedFinder.line(0)); await sleep(1500); await shot('finder-15-clause-pick');
+    const mk = await pg.evaluate(() => { const m = document.querySelector('.ff-quote mark'); return m ? m.textContent : null; }); const c2 = await fs_();
+    ok('G18 a clause tapped is shown lit inside its sentence', !!mk && mk === c2.sel, { mark: mk, sel: c2.sel });
+    await pg.evaluate(() => window.ReadfeedFinder.close()); }
   // G10
   await pg.evaluate(() => window.ReadfeedFinder.open({ mount: window.ReadfeedBlobs.root(), hooks: {} }));
   const g10 = await pg.evaluate(() => { const a = window.ReadfeedBlobs.homeBack(); return { took: a, open: window.ReadfeedFinder.isOpen(), home: window.ReadfeedBlobs.state().home }; });
