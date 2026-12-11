@@ -21,3 +21,15 @@ The notebook is one 18 MB page of about 680 layers. Inside Readfeed's own file i
 In `index.html`: `WRITE.LITE` (true) picks the light page; false brings back the whole notebook behind the quill. The light page can ask for the notebook with `{ rf: 1, type: 'notebook' }` (`wrFull`).
 
 ☰ also shows a **typing check** (where the focus and the cursor are, and what the keyboard has sent: keys, before-input, input, IME), so a screenshot of it says why typing fails on a device. ☰ can switch to the **plain page**: the same page with Leeriana's keys and their layers left unrun (the notebook's scripts are held as `text/plain` and run by `wlRun()` in `core.html`; the door to Readfeed always runs). A document from the whole notebook has its `contenteditable="false"` parts made editable when it opens here.
+
+## Readfeed 233: no frame
+
+On Jordan's tablet nothing reached the light page while it sat in an iframe, so Readfeed now sets the page into its own document (`WRITE.INLINE`, `wiMake` / `wiBuild` in index.html):
+
+- the page's styles go into Readfeed's head, `#wl-root` into `#write`, and `#wl-docs` plus whatever the keys add to `<body>` are marked `.wl-owned` (hidden unless `body.writing`, skipped by RFKEYS);
+- its scripts run in Readfeed's window, with three text swaps so the door works unchanged: `window.parent.postMessage(` → `window.__wlUp(`, `e.source !== window.parent` → `e.source !== window.__wlDown`, and the "am I framed" test → `window.__readfeedFramed`;
+- `wr.frame` is a stand-in whose `contentWindow` (`wi.W`) delivers Readfeed's messages to the page, so every listener on both sides is as it was;
+- Readfeed's own feed keys (space, j/k, arrows, r/p/e/m) step aside while the page is open;
+- ☰ → the full notebook still opens in a real frame (`wiFull`).
+
+`lite-test.js` check 2a confirms there is no frame, and 5a types with a finger on the keys.
