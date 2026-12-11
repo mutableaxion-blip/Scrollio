@@ -8966,6 +8966,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // The same documents, the same door (every message below is the same). Its ☰ list can still ask for the whole notebook ({ type: "notebook" }: wrFull), and
   // WRITE.LITE false brings back the notebook for good.
   function wrPacked() { if (!WRITE.PACKED) return ""; const h = document.getElementById(wr.full || !WRITE.LITE ? WRITE.PACK_ID : WRITE.LITE_ID) || document.getElementById(WRITE.PACK_ID); return h ? h.textContent.replace(/^\n/, "").replace(/<\\/g, "<") : ""; }
+  // Readfeed 232 fix (Jordan's tablet: "None of the buttons work" on the light page): while the writing page is up, the touches Readfeed itself takes
+  // (none should reach it but the bar's) are counted and named in one faint line at the foot of the screen, so a screenshot says whether something of
+  // Readfeed's lies over the page. Off: WRITE.DIAG false.
+  WRITE.DIAG = true; const wrDiag = { n: 0, last: "" };
+  document.addEventListener("pointerdown", e => { if (!WRITE.DIAG || !wr.open) return; wrDiag.n++; const t = e.target; wrDiag.last = t ? (t.id ? "#" + t.id : t.tagName.toLowerCase() + (t.className && typeof t.className === "string" ? "." + t.className.trim().split(/\s+/)[0] : "")) : "-";
+    let el = document.getElementById("write-diag"); if (!el) { el = document.createElement("div"); el.id = "write-diag"; el.style.cssText = "position:fixed;left:8px;bottom:4px;z-index:" + (WRITE.Z + 3) + ";pointer-events:none;font:500 10.5px/1.2 system-ui,sans-serif;color:rgba(60,30,10,.7);background:rgba(255,240,210,.85);padding:2px 8px;border-radius:8px"; document.body.appendChild(el); }
+    el.hidden = false; el.textContent = "Readfeed took " + wrDiag.n + " touches over the writing page · last on " + wrDiag.last + " at " + Math.round(e.clientX) + "," + Math.round(e.clientY); }, true);
   function wrFull() {                                        // Readfeed 232: the light page asked for the whole notebook: the same frame is given it
     if (!wr.frame || wr.full) return; wr.full = true; wr.ready = false; wr.sent = 0; wr.load.hidden = false; wr.load.textContent = WRITE.T.loading; wrSrcSet(wr.frame); }
   // fix 227a (Jordan: "won't even load writing mode", then "Open but broken"): a tap on the quill while the file was still being read handed the
@@ -9049,7 +9056,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   addEventListener("weaver:dock", e => { if (wr.weave.on) { wr.weave.h = (e.detail && e.detail.h) || innerHeight; wrPost({ type: "weaver-open", h: wr.weave.h, mode: wr.weave.mode }); } });   // the docked Weaver changed its height (its rows from the books stand taller than its other views)
   function wrClose() {
     if (wr.weave.on) { try { window.ReadfeedWeaver.close(); } catch (err) { wr.weave.on = false; } }   // round 147: the docked Weaver goes with the page it was typing on
-    if (!wr.open) return false; wr.open = false; wr.el.hidden = true; wr.chip.hidden = true; document.body.classList.remove("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.remove("cur");
+    if (!wr.open) return false; wr.open = false; wr.el.hidden = true; { const dg = document.getElementById("write-diag"); if (dg) dg.hidden = true; } wr.chip.hidden = true; document.body.classList.remove("writing"); const q = bar.el && bar.el.querySelector('[data-item="write"]'); if (q) q.classList.remove("cur");
     wrWake(); if (wr.ready) wrPost({ type: "leave" }); if (!WRITE.KEEP) { wr.el.remove(); wr.el = wr.frame = null; wr.ready = false; clearTimeout(wr.readyT); } return true;
   }
   function wrChip(m) { wr.src = { uid: m.uid, at: m.at, src: m.src }; wr.chip.textContent = ""; const s = document.createElement("span"); s.textContent = m.src || "source"; const b = document.createElement("b"); b.textContent = WRITE.T.back; wr.chip.append(s, b);
@@ -120004,6 +120011,8 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
 #format-toolbar { display: none; }
 #wl-err { font: 500 11.5px/1.3 system-ui, sans-serif; color: #9a2a12; overflow-wrap: anywhere; }
 #wl-err[hidden] { display: none; }
+#wl-diag { font: 500 10.5px/1.3 system-ui, sans-serif; color: rgba(45,31,18,.55); overflow-wrap: anywhere; }
+#wl-diag:empty { display: none; }
 #editor-stage { min-height: 100%; }
 #wl-paper { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 0; }
 #editor-stage { padding-bottom: 40vh; }
@@ -120035,7 +120044,7 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
   function say(t) { var el = document.getElementById('wl-err'); if (!el) return; el.textContent = '⚠ ' + t; el.hidden = false; }
   addEventListener('error', function (e) { try { if (e && e.target && e.target !== window && !e.message) { RE.files++; return; } RE.errs++; RE.last = String((e && (e.message || (e.error && e.error.message))) || 'error').slice(0, 140) + (e && e.lineno ? ' @' + e.lineno : ''); say(RE.last); } catch (x) {} }, true);
   addEventListener('unhandledrejection', function (e) { try { RE.errs++; RE.last = 'promise: ' + String((e && e.reason && (e.reason.message || e.reason)) || '').slice(0, 140); say(RE.last); } catch (x) {} });
-  addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) RE.downs++; }, true); addEventListener('click', function () { RE.clicks++; }, true);
+  addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) RE.downs++; try { var t = e.target; RE.lastDown = t ? (t.id ? '#' + t.id : (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\s+/)[0] : t.tagName.toLowerCase())) : '-'; } catch (x) {} }, true); addEventListener('click', function () { RE.clicks++; }, true);
   addEventListener('keydown', function () { RE.keys++; }, true); addEventListener('input', function () { RE.inputs++; }, true);
   addEventListener('beforeinput', function (e) { RE.bi = (RE.bi || 0) + 1; RE.biType = e.inputType || ''; setTimeout(function () { if (e.defaultPrevented) RE.biStopped = (RE.biStopped || 0) + 1; }, 0); }, true);
   addEventListener('compositionstart', function () { RE.comp = (RE.comp || 0) + 1; }, true);
@@ -120050,6 +120059,7 @@ body { background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-pape
       <input id="doc-title" type="text" value="Untitled" aria-label="Title" autocomplete="off" spellcheck="false">
       <div><span id="save-status" class="saved">Saved</span> · <span id="wl-count">0 words</span></div>
       <div id="wl-err" role="button" hidden title="Tap to hide"></div>
+      <div id="wl-diag" aria-hidden="true"></div>
     </div>
     <button type="button" class="wl-ib" id="wl-new-btn" aria-label="New document" title="New document">＋</button>
   </header>
@@ -120116,6 +120126,10 @@ function focusEnd() { var n = $wl('note-content'); try { n.focus({ preventScroll
   $wl('doc-title').addEventListener('input', scheduleSave); $wl('doc-title').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); focusEnd(); } });
   $wl('wl-docs-btn').onclick = openDocs; $wl('wl-docs-x').onclick = closeDocs; $wl('wl-docs').addEventListener('click', function (e) { if (e.target === this) closeDocs(); });
   $wl('wl-new-btn').onclick = function () { createNewDocument(); focusEnd(); };
+  /* for now (Jordan's tablet: "Nothing shows up when I type", "None of the buttons work"): the typing check, live, in one faint line under the title, so one
+     screenshot after trying says where the touches and the letters go. Off: localStorage write-lite-diag = '0'. */
+  var diagOn = true; try { diagOn = localStorage.getItem('write-lite-diag') !== '0'; } catch (e) {}
+  if (diagOn) setInterval(function () { var d = $wl('wl-diag'), R = window.__rfSeen || {}; if (d) d.textContent = typingCheck().replace('Typing check · ', '') + ' · last touch on ' + (R.lastDown || '-') + ' · clicks ' + (R.clicks || 0); }, 700);
   addEventListener('pagehide', saveCurrentDocument); document.addEventListener('visibilitychange', function () { if (document.hidden) saveCurrentDocument(); });
   if (currentDocId) loadDocument(currentDocId); else { var s = sorted(); if (s.length) loadDocument(s[0].id); else createNewDocument(); } 
   /* the cursor on the page from the start, at the end of the text, as the notebook puts it there when its cover opens: the keys draw their tool bar for a page in hand */
