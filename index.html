@@ -2042,7 +2042,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
                with nothing under it opens on its own lines. N of them, a sample of the whole kind drawn by the list's own sampler, each a
                drop that says how its line begins (at most WORDS words); a tap reads the line in its book, a touch says it in the foot,
                the hollow drop draws another sample, and ☰ List lists every place as before. Words keep their list. */
-            LINES: { ON: true, N: 10, WORDS: 9, SEED: 229, T: { more: 'More lines', foot: 'Each drop is one line of the library. Tap a drop to read it in its book.',
+            /* Readfeed 231 (Jordan, 2026-12-10, of the lines: "Replace more lines with forward and back arrows and give every quote a number in its
+               section"; "Enable to toggle by book by genre multiple books or multiple genres make all blobs"). The drop for more is two arrow
+               drops: on to other lines, and back to the ones before. Every line carries its number: its place among all the lines of its
+               kind, books by title, so a line keeps its number whatever is shown with it. Two more drops open the books and the kinds of
+               book that hold this kind's lines, each a drop as large as its share; a tap takes one or lets it go, any number of them, and the
+               lines are then drawn from those alone. PICK: how many books stand on one screen. */
+            LINES: { ON: true, N: 10, WORDS: 9, SEED: 229, PICK: 14, NAV_R: 24, T: { more: 'More lines', prev: '\u25c0', next: '\u25b6', quotes: 'Lines', books: 'Books', genres: 'Genres', clear: 'All books',
+                     no: function (n) { return 'No. ' + (+n).toLocaleString(); }, chosen: function (l, k) { return l + ' \u00b7 ' + k; }, other: 'Other books',
+                     footBooks: 'Each drop is a book that holds these lines. Tap one to keep only its lines; tap again to let it go. Any number may be chosen.',
+                     footGenres: 'Each drop is a kind of book. Tap one to keep only its books\u2019 lines; tap again to let it go. Any number may be chosen.',
+                     headPick: function (k, n) { return k ? k + ' of ' + n + ' chosen' : n + (n === 1 ? ' to choose from' : ' to choose from'); },
+                     foot: 'Each drop is one line of the library. Tap a drop to read it in its book.',
                      wait: 'Finding lines\u2026', none: 'No line could be shown here.', head: function (k, n) { return k + ' of ' + (+n).toLocaleString(); } } },
             SIZE: { s: 'drift', c: 'circle', p: 'sway', w: 'bob' },
             VERB: { 'W.N': 'stand', 'PH.N': 'stand', 'CL.M': 'stand', 'SF.d': 'stand', 'W.V': 'go', 'PH.V': 'go', 'SF.i': 'go', 'W.J': 'orbit', 'PH.J': 'orbit', 'CL.R': 'orbit',
@@ -2916,7 +2927,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         b.e = el('ellipse', { fill: b.col, 'fill-opacity': 0.14 }, G.hol);
         b.rim = el('ellipse', { stroke: b.col, 'stroke-opacity': 0.8, 'stroke-width': 1.6 }, G.ring);
       } else { b.e = el('ellipse', { fill: b.col }, G.goo); b.rim = null; }
-      el('title', {}, b.e).textContent = b.d.line ? b.d.full : b.d.more ? b.d.label : b.d.label + B.SEP + sayNum(b.d) + (b.floor ? B.SEP + B.T.floorTip : '');   /* the drawn label is short; the title carries the whole number */
+      el('title', {}, b.e).textContent = b.d.line ? b.d.full : b.d.more || b.d.nav ? b.d.full : b.d.label + B.SEP + sayNum(b.d) + (b.floor ? B.SEP + B.T.floorTip : '');   /* the drawn label is short; the title carries the whole number */
       b.flr = b.floor ? el('ellipse', { stroke: '#FFEBCB', 'stroke-opacity': 0.8, 'stroke-width': 1.3, 'stroke-dasharray': '3 3' }, G.ring) : null;
       b.ink = inkOf(b);
       b.opn = b.d.kids && !b.d.rest && b.r > 10 ?            /* a drop that opens carries a ring inside it, in its own ink; a plain drop is the choice */
@@ -2952,7 +2963,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (sk >= 0) pos(b.e, x, cy, r * sk, ry * sk); else pos(b.e, x, cy, r, ry); if (b.rim) pos(b.rim, x, cy, r, ry);
       if (b.flr) pos(b.flr, x, cy, r + 3.5, ry + 3.5);
       if (b.opn) { if (sk >= 0) pos(b.opn, x, cy, 0, 0); else pos(b.opn, x, cy, r - 4, ry - 4); }   /* a spirit carries no ring: its shape is its sign */
-      b.lt.setAttribute('visibility', b.lit ? 'visible' : 'hidden'); if (b.lit) pos(b.lt, x, cy, r + 4, ry + 4);
+      b.lt.setAttribute('visibility', b.lit || b.sel ? 'visible' : 'hidden'); if (b.lit || b.sel) pos(b.lt, x, cy, r + 4, ry + 4);   /* Readfeed 231: a book or a kind of book that is chosen keeps its ring */
       if (live && b.tg) b.tg.setAttribute('transform', 'translate(' + o[0].toFixed(2) + ' ' + o[1].toFixed(2) + ')' + (b.pz && b.pz !== 1 ? ' translate(' + b.x.toFixed(1) + ' ' + b.y.toFixed(1) + ') scale(' + b.pz.toFixed(3) + ') translate(' + (-b.x).toFixed(1) + ' ' + (-b.y).toFixed(1) + ')' : ''));   /* a pinched drop's name is drawn at its drop's size */
     });
     if (live) { if (!S.fresh) liveWork(performance.now() + B.LIVE.BUDGET); livePaint(t); }
@@ -2961,8 +2972,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* which family a drop belongs to and how deep it is: a family's drop, a kind's (its code), or a line's (the kind it was opened from) */
   function spiritOf(b) {
     if (b.spId !== undefined) return b.spId;
+    if (b.d.pickBook || b.d.pickGenre || b.d.nav) return (b.spId = null);   /* Readfeed 231: a book, a kind of book and an arrow are not sorts: plain drops */
     var n = b.d.node || {}, c = n.famTop ? String(b.d.key) : n.unitTop ? '' : String(n.code || (S.lines && S.lines.code) || ''), a = c.split('.');
-    b.spId = a.length >= 2 && /^(W|PH|CL|SF)$/.test(a[0]) ? { lvl: a[0], pos: a[1], segs: a.slice(2).map(function (v) { return +v || 0; }).concat(b.d.line ? [Math.floor(b.ph * 97)] : []) } : null;
+    b.spId = a.length >= 2 && /^(W|PH|CL|SF)$/.test(a[0]) ? { lvl: a[0], pos: a[1], segs: a.slice(2).map(function (v) { return +v || 0; }).concat(b.d.line ? [Math.floor(b.ph * 97)] : []), read: !!b.d.line } : null;   /* read: a line is there to be read, so it never turns into its mark */
     return b.spId;
   }
   function spiritEnd(b, n) { for (var i = n; i < b.sp.length; i++) if (b.sp[i].__on) { b.sp[i].setAttribute('rx', 0); b.sp[i].setAttribute('ry', 0); b.sp[i].__on = false; } }
@@ -2994,7 +3006,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       else if (q === 'M') { E(-1.14, 0, 0.34); E(1.14, 0, 0.34); }                                               /* a number stands in a row */
       else { E(0.8, -0.8, 0.3); E(-0.9, 0.7, 0.22); } };                                                         /* a word apart: lopsided */
     var mark = function (pts, blobR) {                       /* a drop that pulls itself into its mark: each part goes from inside the drop to its place in the mark */
-      var m = R >= V.MARK_R && !quiet && !S.still ? spiritMark(b, T) : 0, N = pts.length; b.sm = m; sk = 1 - m;
+      var m = R >= V.MARK_R && !quiet && !S.still && !id.read ? spiritMark(b, T) : 0, N = pts.length; b.sm = m; sk = 1 - m;
       if (m <= 0.001) return; md = 2;
       for (i = 0; i < N; i++) { var a2 = i * 2.4 + ph, bx = cs(a2) * 0.36, by = sn(a2) * 0.32, e = Math.min(1, Math.max(0, m * 1.25 - (i / N) * 0.25)), q = pts[i];
         E(bx + (q[0] - bx) * e, by + (q[1] - by) * e, blobR + (q[2] - blobR) * e); } md = 1; };
@@ -3201,44 +3213,88 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     wake(); if (!S.raf) { if (S.quiet) { b.gx = b.gy = 0; b.back = false; } frame(); }
   }
   /* ---------- Readfeed 229: down to the line ---------- */
-  function linesOpen(p, seed) {
+  function linesOpen(p, seed, st) {
     var L = S.level, L2 = Object.create(L); cardClose(); menuShow(false);
-    S.lines = { pick: p, code: String(p.code), label: p.label || p.code, seed: +seed || B.LIVE.LINES.SEED, items: null, n: null, busy: true, err: '', say: '' };
+    S.lines = { pick: p, code: String(p.code), label: p.label || p.code, seed: +seed || B.LIVE.LINES.SEED, items: null, n: null, busy: true, err: '', say: '',
+                view: 'lines', books: {}, genres: {}, perBook: null, page: 0 };   /* Readfeed 231: what is shown (lines, books, genres), and the books and kinds of book chosen */
+    if (st && st.books) st.books.forEach(function (k) { S.lines.books[k] = 1; }); if (st && st.genres) st.genres.forEach(function (k) { S.lines.genres[k] = 1; });
     L2.crumb = L.crumb.concat([S.lines.label]); S.level = L2; linesLoad(); paint();
+  }
+  /* Readfeed 231: a book's kind, as the shelf names it; the books the lines are kept to (those chosen, and every book of a kind chosen) */
+  function lineGenre(key) { var g = ''; try { g = S.q0.genreOf ? S.q0.genreOf(key) || '' : ''; } catch (e) { g = ''; } return g || B.LIVE.LINES.T.other; }
+  function lineBooks() {
+    var X = S.lines, nb = Object.keys(X.books), ng = Object.keys(X.genres); if (!nb.length && !ng.length) return null;
+    var out = {}; nb.forEach(function (k) { out[k] = 1; }); if (ng.length) (X.perBook || []).forEach(function (r) { if (X.genres[lineGenre(r[0])]) out[r[0]] = 1; });
+    return Object.keys(out);
   }
   function linesLoad() {
     var X = S.lines, me = S, V = B.LIVE.LINES; X.busy = true; X.err = ''; X.say = '';
-    var done = function (r, err) { if (S !== me || S.lines !== X) return; X.busy = false; X.err = err || ''; X.n = (r && r.n) || 0; X.items = ((r && r.items) || []).slice(0, V.N); paint(); };
-    try { S.q0.ask({ type: 'list', node: X.code, order: 'sample', g: 0, limit: V.N, seed: X.seed }).then(function (r) { done(r, ''); }, function (e) { done(null, String(e && e.message || e)); }); }
+    var done = function (r, err) { if (S !== me || S.lines !== X) return; X.busy = false; X.err = err || ''; X.n = (r && r.n) || 0; X.items = ((r && r.items) || []).slice(0, V.N); if (r && r.perBook) X.perBook = r.perBook; X.dirty = false; paint(); };
+    try { S.q0.ask({ type: 'list', node: X.code, order: 'sample', g: 0, limit: V.N, seed: X.seed, books: lineBooks() || undefined }).then(function (r) { done(r, ''); }, function (e) { done(null, String(e && e.message || e)); }); }
     catch (e) { done(null, String(e && e.message || e)); }
   }
   function linesShut() { if (!S.lines) return; S.lines = null; S.level = levelOf(tree, S.path); paint(); }
+  function lineView(v) { var X = S.lines; X.view = v; X.page = 0; X.say = ''; if (v === 'lines' && X.dirty) { X.seed = B.LIVE.LINES.SEED; linesLoad(); } paint(); }
   function lineGo(key) {
     var X = S.lines, d = null; S.bodies.forEach(function (b) { if (b.d.key === key) d = b.d; }); if (!d) return; buzz(10);
-    if (d.more) { X.seed++; linesLoad(); setFoot(); return; }
-    if (d.line && S.q0.onRead) S.q0.onRead(d.line, [{ lines: true, pick: slim(X.pick), seed: X.seed }]);
+    if (d.nav) {                                             /* Readfeed 231: the arrows, and the drops that change what is shown */
+      if (d.nav === 'next' || d.nav === 'prev') { var by = d.nav === 'next' ? 1 : -1; if (X.view === 'lines') { X.seed = Math.max(B.LIVE.LINES.SEED, X.seed + by); linesLoad(); setFoot(); } else { X.page = Math.max(0, X.page + by); paint(); } return; }
+      if (d.nav === 'clear') { X.books = {}; X.genres = {}; X.dirty = true; paint(); return; }
+      lineView(d.nav); return; }
+    if (d.pickBook) { if (X.books[d.pickBook]) delete X.books[d.pickBook]; else X.books[d.pickBook] = 1; X.dirty = true; paint(); return; }
+    if (d.pickGenre) { if (X.genres[d.pickGenre]) delete X.genres[d.pickGenre]; else X.genres[d.pickGenre] = 1; X.dirty = true; paint(); return; }
+    if (d.line && S.q0.onRead) S.q0.onRead(d.line, [{ lines: true, pick: slim(X.pick), seed: X.seed, books: Object.keys(X.books), genres: Object.keys(X.genres) }]);
   }
-  function lineSay(d) { var X = S.lines; if (!X || !d) return; X.say = d.line ? '\u201c' + String(d.full).replace(/\s+/g, ' ') + '\u201d' + (d.line.title ? ' \u2014 ' + d.line.title : '') : ''; setFoot(); }
+  function lineSay(d) { var X = S.lines; if (!X || !d) return;
+    X.say = d.line ? (d.line.g !== undefined ? B.LIVE.LINES.T.no(d.line.g + 1) + B.SEP : '') + '“' + String(d.full).replace(/\s+/g, ' ') + '”' + (d.line.title ? ' — ' + d.line.title : '') : d.pickBook || d.pickGenre ? d.full + B.SEP + (+d.n).toLocaleString() : ''; setFoot(); }
   function linesLayout() {
-    var X = S.lines, V = B.LIVE.LINES, W = S.W, H = S.H, its = X.items || [];
+    var X = S.lines, V = B.LIVE.LINES, T = V.T, W = S.W, H = S.H, its = X.items || [], unit = X.pick.unit || S.path[0];
     S.bodies = []; S.tossN = 0; S.famCol = famColour(); S.fit = { P: { name: 'exact', parts: [] }, k: 1, k0: 1, tries: 0, side: 'below', faults: [] };
-    if (!its.length) return;
-    var ds = its.map(function (it, i) { return { key: '~line:' + i, label: '', full: String(it.text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), n: 1, kids: 0, line: it, ci: i, node: { unit: X.pick.unit || S.path[0], n: 1, line: true } }; });
-    if (X.n > its.length) ds.push({ key: '~more', label: V.T.more, full: V.T.more, n: 1, kids: 0, rest: true, more: true, ci: its.length, node: { unit: X.pick.unit || S.path[0], n: 1 } });
-    var m = ds.length, A = B.FILL * W * H, wt = ds.map(function (d) { return d.more ? 0.45 : Math.max(0.7, Math.min(1.5, Math.sqrt(d.full.length / 90))); }), sum = wt.reduce(function (t, v) { return t + v; }, 0);
-    var maxR = Math.min(W, H) / 2 - B.PAD, r0 = rnd(hash(X.code + ':' + X.seed) || 7), cols = Math.max(1, Math.min(m, Math.ceil(Math.sqrt(m * W / Math.max(1, H))))), rows = Math.ceil(m / cols);
+    var nb = Object.keys(X.books).length, ng = Object.keys(X.genres).length, ds = [], navs = [], pages = 1;
+    var nav = function (what, label) { navs.push({ key: '~nav:' + what, label: label, full: label, n: 1, kids: 0, rest: true, nav: what, node: { unit: unit, n: 1 } }); };
+    if (X.view === 'lines') {
+      ds = its.map(function (it, i) { return { key: '~line:' + i, label: '', full: String(it.text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), n: 1, kids: 0, line: it, ci: i, node: { unit: unit, n: 1, line: true } }; });
+      if (X.seed > V.SEED) nav('prev', T.prev);
+      if (X.perBook) { nav('books', nb ? T.chosen(T.books, nb) : T.books); if (S.q0.genreOf) nav('genres', ng ? T.chosen(T.genres, ng) : T.genres); }
+      if (X.n > its.length) nav('next', T.next);
+    } else {
+      var rows = [];                                         /* [key, count, name] for each book, or each kind of book, that holds these lines: the largest first */
+      if (X.view === 'books') rows = (X.perBook || []).map(function (r) { return [r[0], r[1], r[2]]; });
+      else { var by = {}; (X.perBook || []).forEach(function (r) { var g = lineGenre(r[0]); by[g] = (by[g] || 0) + r[1]; }); rows = Object.keys(by).map(function (g) { return [g, by[g], g.charAt(0).toUpperCase() + g.slice(1)]; }); }
+      rows.sort(function (a, c) { return c[1] - a[1] || (a[2] < c[2] ? -1 : 1); });
+      pages = Math.max(1, Math.ceil(rows.length / V.PICK)); X.page = Math.min(X.page, pages - 1); X.rows = rows.length;
+      ds = rows.slice(X.page * V.PICK, X.page * V.PICK + V.PICK).map(function (r, i) { var sel = X.view === 'books' ? !!X.books[r[0]] : !!X.genres[r[0]];
+        var d = { key: (X.view === 'books' ? '~book:' : '~genre:') + r[0], label: r[2], full: r[2], n: r[1], kids: 0, ci: i + X.page * V.PICK, sel: sel, node: { unit: unit, n: r[1] } };
+        if (X.view === 'books') d.pickBook = r[0]; else d.pickGenre = r[0]; return d; });
+      if (X.page > 0) nav('prev', T.prev);
+      nav('lines', T.quotes); if (X.view === 'books') { if (S.q0.genreOf) nav('genres', ng ? T.chosen(T.genres, ng) : T.genres); } else nav('books', nb ? T.chosen(T.books, nb) : T.books);
+      if (nb || ng) nav('clear', T.clear);
+      if (X.page < pages - 1) nav('next', T.next);
+    }
+    if (!ds.length && X.view === 'lines') return;
+    var Hn = H - (navs.length ? V.NAV_R * 2 + 14 : 0);        /* the arrows and the switches stand in a row along the foot of the glass, clear of the drops */
+    var m = ds.length, A = B.FILL * W * Hn, wt = ds.map(function (d) { return d.line ? Math.max(0.7, Math.min(1.5, Math.sqrt(d.full.length / 90))) : Math.max(0.25, Math.sqrt(d.n)); }), sum = wt.reduce(function (t, v) { return t + v; }, 0) || 1;
+    if (!ds.some(function (d) { return d.line; })) { var mx = Math.max.apply(null, wt.concat([1])); wt = wt.map(function (v) { return Math.max(mx * 0.3, v); }); sum = wt.reduce(function (t, v) { return t + v; }, 0) || 1; }   /* a book's drop grows with its share, and the least can still be named */
+    var maxR = Math.min(W, Hn) / 2 - B.PAD, r0 = rnd(hash(X.code + ':' + X.view + ':' + (X.view === 'lines' ? X.seed : X.page)) || 7), cols = Math.max(1, Math.min(m, Math.ceil(Math.sqrt(m * W / Math.max(1, Hn))))), rws = Math.ceil(m / cols) || 1;
+    var anySel = ds.some(function (d) { return d.sel; });
     var bodies = ds.map(function (d, i) {
       var r = Math.max(B.NAME_R + 4, Math.min(maxR, Math.sqrt(wt[i] / sum * A / Math.PI)));
-      var b = { d: d, r: r, want: r, floor: false, x: ((i % cols) + 0.5) / cols * W + (r0() - 0.5) * W * 0.12, y: (Math.floor(i / cols) + 0.5) / rows * H + (r0() - 0.5) * H * 0.12,
-                ph: r0() * 6.28, col: colour(d, i), lit: 0, num: '', in: null, out: null, cut: false, bw: 0, bh: 0 };
-      if (d.more) { b.in = inside(b, ''); return b; }
-      var ws = d.full.replace(/\s+/g, ' ').trim().split(' ');   /* how the line begins: as many of its first words as stand in the drop */
-      for (var k = Math.min(V.WORDS, ws.length); k >= 1 && !b.in; k--) { d.label = ws.slice(0, k).join(' ').replace(/[,;:\u2014\u2013-]+$/, '') + (k < ws.length ? '\u2026' : ''); b.in = inside(b, ''); }
+      var b = { d: d, r: r, want: r, floor: false, x: ((i % cols) + 0.5) / cols * W + (r0() - 0.5) * W * 0.12, y: (Math.floor(i / cols) + 0.5) / rws * Hn + (r0() - 0.5) * Hn * 0.12,
+                ph: r0() * 6.28, col: colour(d, d.ci === undefined ? i : d.ci), lit: 0, num: '', in: null, out: null, cut: false, bw: 0, bh: 0, sel: !!d.sel };
+      if (anySel && !d.sel && !d.line) b.col = spiritHex(b.col, '#2B1035', 0.55);                       /* what is not chosen stands back */
+      var ws = d.full.replace(/\s+/g, ' ').trim().split(' '), num = d.line ? (d.line.g !== undefined ? T.no(d.line.g + 1) : '') : (+d.n).toLocaleString();   /* how the line begins: as many of its first words as stand in the drop; under them its number in its section */
+      for (var k = Math.min(V.WORDS, ws.length); k >= 1 && !b.in; k--) { d.label = ws.slice(0, k).join(' ').replace(/[,;:—–-]+$/, '') + (k < ws.length ? '…' : ''); b.in = inside(b, num); }
       return b;
     });
-    for (var q = 0; q < B.RELAX; q++) relax(bodies, W, H, 'below');
+    for (var q = 0; q < B.RELAX; q++) relax(bodies, W, Hn, 'below');
+    navs.forEach(function (d, i) {                           /* the row at the foot: back at the left, on at the right, the switches between */
+      var wide = d.nav !== 'prev' && d.nav !== 'next', r = wide ? V.NAV_R + 8 : V.NAV_R, mid = navs.filter(function (x) { return x.nav !== 'prev' && x.nav !== 'next'; }), j = mid.indexOf(d);
+      var x = d.nav === 'prev' ? r + 8 : d.nav === 'next' ? W - r - 8 : W / 2 + (j - (mid.length - 1) / 2) * Math.min((r * 2 + 12), (W - 4 * V.NAV_R - 40) / Math.max(1, mid.length));
+      var b = { d: d, r: r, want: r, floor: false, x: x, y: H - V.NAV_R - 6, ph: i * 1.7, col: colour(d, i), lit: 0, num: '', in: null, out: null, cut: false, bw: 0, bh: 0, still: true };
+      b.in = inside(b, ''); if (!b.in && wide) { var w2 = d.label.split(' '); for (var k = w2.length - 1; k >= 1 && !b.in; k--) { d.label = w2.slice(0, k).join(' '); b.in = inside(b, ''); } } bodies.push(b); });
     S.bodies = bodies;
   }
+  function spiritHex(a, c, k) { var x = rgbOf(a), y = rgbOf(c), h = function (v) { v = Math.round(v).toString(16); return v.length < 2 ? '0' + v : v; }; return '#' + h(x[0] + (y[0] - x[0]) * k) + h(x[1] + (y[1] - x[1]) * k) + h(x[2] + (y[2] - x[2]) * k); }
   function tossChip() {
     var n = S.tossN || 0, E = S.tossEl;
     if (!E) { if (!n) return; E = S.tossEl = ce('button', 'bb-b bb-untoss', '', S.pool); E.type = 'button';
@@ -3350,7 +3406,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return t;
   }
   function setFoot() {
-    var F = S.foot; if (S.lines) { var LX = S.lines; F.textContent = LX.say || (LX.busy ? B.LIVE.LINES.T.wait : LX.err || (LX.items && LX.items.length ? B.LIVE.LINES.T.foot : B.LIVE.LINES.T.none)); return; }
+    var F = S.foot; if (S.lines) { var LX = S.lines; F.textContent = LX.say || (LX.view === 'books' ? B.LIVE.LINES.T.footBooks : LX.view === 'genres' ? B.LIVE.LINES.T.footGenres : LX.busy ? B.LIVE.LINES.T.wait : LX.err || (LX.items && LX.items.length ? B.LIVE.LINES.T.foot : B.LIVE.LINES.T.none)); return; }
     if (S.cardKey) { F.textContent = B.T.holdOne; return; }
     var keep = footParts(S.level), say = function () { F.textContent = keep.map(function (p) { return p[0]; }).join(' '); };
     say();
@@ -3386,7 +3442,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var tot = L && !L.root ? nodeMz(L.node) : 0, P = S.fit && S.fit.P;
     S.nEl.textContent = L && L.root ? (+((tree || S.kept || {}).books || 0)).toLocaleString() + ' books' : (P && P.head) || (tot ? (+tot).toLocaleString() : '');
     S.nEl.title = tot ? (+tot).toLocaleString() : '';
-    if (S.lines) { var LX = S.lines; S.nEl.textContent = LX.n ? B.LIVE.LINES.T.head((LX.items || []).length, LX.n) : ''; S.nEl.title = ''; }
+    if (S.lines) { var LX = S.lines; S.nEl.textContent = LX.view !== 'lines' ? B.LIVE.LINES.T.headPick(Object.keys(LX.view === 'books' ? LX.books : LX.genres).length, LX.rows || 0) : LX.n ? B.LIVE.LINES.T.head((LX.items || []).length, LX.n) : ''; S.nEl.title = ''; }
     draw(); keysRow(); setFoot(); cardMore(); tossChip();
   }
   function paint() {
@@ -3501,7 +3557,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   /* Readfeed 228: back from the reader a list's row opened: the list again, at the same row (q.listAt, handed once) */
   function listResume() { if (!S || !S.home || !S.level) return; var a = S.q0.listAt; if (!a) return; S.q0.listAt = null;
-    if (a[0] && a[0].lines && a[0].pick) { linesOpen(a[0].pick, a[0].seed); return; }   /* Readfeed 229: back from a line read out of its drop: the same lines */
+    if (a[0] && a[0].lines && a[0].pick) { linesOpen(a[0].pick, a[0].seed, a[0]); return; }   /* Readfeed 229: back from a line read out of its drop: the same lines */
     listRestore(a); }
   /* Readfeed 228: the home board shut (closeSquares): the home rests where it stands */
   function homeStop() { if (!H) return; H.asleep = true; if (S === H) rest(H); }
@@ -3937,7 +3993,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       scheme: P.name || '', unitSize: P.u || 0, headNum: P.head || '', adds: !!P.adds, fallback: fellOf(L),
       W: S.W, H: S.H, fill: S.W && S.H ? area / (S.W * S.H) : 0, k: F.k || 0, k0: F.k0 || 0, faults: (F.faults || []).slice(),
       list: listState(),   /* Readfeed 228: the pieces list over the glass, where one is open */
-      head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0, live: !!S.live, tossed: S.tossN || 0, lines: S.lines ? { code: S.lines.code, n: S.lines.n, busy: !!S.lines.busy, seed: S.lines.seed, foot: S.foot.textContent } : null,
+      head: S.nEl.textContent, foot: S.foot.textContent, noneLine: S.noneEl.textContent, quiet: !!S.quiet, draws: S.draws || 0, live: !!S.live, tossed: S.tossN || 0, lines: S.lines ? { code: S.lines.code, n: S.lines.n, busy: !!S.lines.busy, seed: S.lines.seed, foot: S.foot.textContent, view: S.lines.view, books: Object.keys(S.lines.books), genres: Object.keys(S.lines.genres), page: S.lines.page, nums: (S.lines.items || []).map(function (it) { return it.g; }) } : null,
       card: cardState(), cardWhole: !!S.cardFull, noneMore: S.noneMore ? S.noneMore.map(function (d) { return d.key; }) : null, seek: seekState(), keys: [].map.call(S.keysEl.querySelectorAll('button'), function (b) { return b.textContent; }),
       none: L ? (L.none || []).map(function (d) { var k = d.node || {}; return { key: d.key, label: d.label, n: k.n || 0, rule: !!k.rule, why: k.why || '' }; }) : [],
       drops: S.bodies.map(function (b) { var k = b.d.node || {};
@@ -3984,7 +4040,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function door(q) { var o = {}, k; for (k in (q || {})) o[k] = q[k]; o.box = (q && q.box) || 'full';
     return open(o).then(function (r) { if (r && r.code) shelfAt(r); return r; }); }
-  window.ReadfeedBlobs = { open: open, door: door, close: function () { close(null); }, cfg: B, state: state, measure: mz,
+  window.ReadfeedBlobs = { linesNow: function () { return S && S.lines && S.lines.items ? S.lines.items.map(function (it) { return { key: it.key, g: it.g, title: it.title }; }) : []; }, open: open, door: door, close: function () { close(null); }, cfg: B, state: state, measure: mz,
     pick: function (key) { go(key); }, read: function (key) { cardOpen(dropAt(key)); }, shut: function () { cardClose(); seekShut(); },
     find: function (t) { if (!S) return null; seekShow(); if (t != null) { S.q.value = t; seekPaint(); } return seekState(); },
     back: back,
@@ -14843,6 +14899,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
          kind's from the library's words; a row's tap opens the reader at the piece */
       onLeaf: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); }, onList: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); },
       root: sorts.root, onRoot: sortsRoot,                     // Readfeed 228 (SPEC 6.2): the root's kept numbers, in and out
+      genreOf: k => { try { return unMeta(String(k)).kind || ""; } catch (err) { return ""; } },   // Readfeed 231: a book's kind, as the shelf names it
       ask: sortsAsk, cancel: sortsCancel, onRead: sortsRead, onBook: sortsReadBook, words: sortsWordRows, wordBooks: sortsWordBooks, repeats: sortsRepeats, list: SORTS.LIST, live: SORTS.LIVE, bigNames: sortsBigNames };
   }
   function sortsGo(board) {                                      // the home board in Sorts: the library's sorts, filling it
@@ -119793,7 +119850,8 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
   function list(m) {
     var N = nodeOf(m.node); if (!N) return done(m, { type: 'error', why: 'no such node: ' + m.node });
     var bs = bsOf(m), pf = pieceFilter(m.filter), limit = Math.max(1, Math.min(400, +m.limit || 40)), ord = m.order || 'book', titles = cfg.titles || {};
-    if (N.word || ord === 'walk') return walk(m, N, bs, limit);   /* Readfeed 228: no table counts a word: its places come in the walk's order */
+    if (N.word || ord === 'walk') return walk(m, N, bs, limit);
+    var only = null; if (ord === 'sample' && Array.isArray(m.books)) { only = {}; bs.forEach(function (b) { only[b] = 1; }); bs = booksOf(m.filter); }   /* Readfeed 231: a sample kept to some books: every book is still counted, so each line keeps its number in the whole section and the page can name every book */   /* Readfeed 228: no table counts a word: its places come in the walk's order */
     var per = function () {
       if (chief && !pf && cell(0, m.node) != null) return Promise.resolve(bs.map(function (b) { return [b, cell(b, m.node) || 0]; }).filter(function (x) { return x[1] > 0; }));
       var out = [], d = 0; return new Promise(function (res) { var step = function () { if (d >= bs.length) return res(out); var b = bs[d++];
@@ -119809,7 +119867,9 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       else { var bk = function (b) { var t = tl(b); return ((titles[bookName(b)] || [])[3] ? '1' : '0') + (/^[a-z]/.test(t) ? 'a' : 'b') + t; };
         P.sort(function (x, y) { var p = bk(x[0]), q = bk(y[0]); return p < q ? -1 : p > q ? 1 : x[0] - y[0]; }); }
       var n = P.reduce(function (t, x) { return t + x[1]; }, 0), perBook = P.map(function (x) { var k = bookName(x[0]); return [k, x[1], String((titles[k] || [])[0] || k)]; });   /* Readfeed 228: + the title, for the book rail */
-      if (ord === 'sample') return sample(m, N, P, n, limit, perBook);
+      if (ord === 'sample') { var place = {}, acc = 0; P.forEach(function (x) { place[bookName(x[0])] = acc; acc += x[1]; });   /* Readfeed 231: where each book's lines begin in the section, by title */
+        if (only) { P = P.filter(function (x) { return only[x[0]]; }); n = P.reduce(function (t, x) { return t + x[1]; }, 0); }
+        return sample(m, N, P, n, limit, perBook, place, acc); }
       var pre = [0]; P.forEach(function (x) { pre.push(pre[pre.length - 1] + x[1]); });
       var g = Math.max(0, Math.min(n, +m.g || 0)), b = 0; while (b < P.length && pre[b + 1] <= g) b++;
       var items = [], gg = g, end = Math.min(n, g + limit), miss = [];   /* Readfeed 228: a page is the places g … g + limit, so the next page never repeats a row where a book could not be read */
@@ -119826,19 +119886,19 @@ cmF5SW50bzogZnVuY3Rpb24gKGkpIHsgdHJheUludG8oaSk7IH0sIGxlbnNTYXZlOiBmdW5jdGlvbiAo
       step();
     });
   }
-  function sample(m, N, P, n, limit, perBook) {             /* seeded, round-robin over the books, never shown as the whole */
+  function sample(m, N, P, n, limit, perBook, place, all) {             /* seeded, round-robin over the books, never shown as the whole */
     var r = rnd(m.seed || 1), books = P.map(function (x) { return x[0]; }), i, items = [], used = {};
     for (i = books.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = books[i]; books[i] = books[j]; books[j] = t; }
     var round = 0, at = 0, miss = [];
     var step = function () {
       if (stopped(m)) return;
-      if (items.length >= limit || !books.length || round > limit) { var L = lost(miss); return done(m, { type: 'items', g: 0, n: n, order: 'sample', sample: true, items: items, perBook: perBook, skipped: L.skipped, failed: L.failed }); }
+      if (items.length >= limit || !books.length || round > limit) { var L = lost(miss); return done(m, { type: 'items', g: 0, n: n, all: all || n, order: 'sample', sample: true, items: items, perBook: perBook, skipped: L.skipped, failed: L.failed }); }
       if (at >= books.length) { at = 0; round++; }
       var b = books[at++], key = bookName(b);
       piecesIn(key, N, m.filter).then(function (ids) { return book(key).then(function (B) {
         if (!(ids && B)) lose(miss, key);
         if (ids && B && ids.length) { var u = used[key] || (used[key] = {}), left = ids.length - Object.keys(u).length;
-          if (left > 0) { var k = Math.floor(r() * ids.length), tries = 0; while (u[k] && tries++ < ids.length) k = (k + 1) % ids.length; u[k] = 1; items.push(item(key, N, ids[k], B, b)); } }
+          if (left > 0) { var k = Math.floor(r() * ids.length), tries = 0; while (u[k] && tries++ < ids.length) k = (k + 1) % ids.length; u[k] = 1; var it = item(key, N, ids[k], B, b); if (place && place[key] !== undefined) it.g = place[key] + k; items.push(it); } }
         setTimeout(step, 0); }); });
     };
     step();
