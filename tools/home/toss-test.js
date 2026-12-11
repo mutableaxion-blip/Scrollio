@@ -8,7 +8,8 @@
 //   X4  a drop dragged a little and let go stays where it is put (Readfeed 230; it came back before), and is not opened
 //   X5  a drop thrown fast toward an edge flies out by itself
 //   X6  the last drop of a screen cannot be tossed
-//   N1-N5  a last kind opens its lines as drops; more lines; a tap reads the line in its book; back returns to the lines, then the kinds
+//   N1-N5  a last kind opens its lines as drops, each with its number; arrows on and back (Readfeed 231; one drop for more before); a tap reads the line in its book; back returns to the lines, then the kinds
+//   B1-B6  the books and the kinds of book that hold the lines, as drops: any number chosen, the lines drawn from those alone
 //   node tools/home/toss-test.js [dir for screenshots]      Needs Playwright (NODE_PATH to where it is installed).
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..', '..'), ASSETS = path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'), ORIGIN = 'https://scrollio.test', SHOTS = process.argv[2] || '';
@@ -107,14 +108,35 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const ln = () => pg.evaluate(() => { const s = window.ReadfeedBlobs.state(), r = document.querySelector('#reader'); return { path: s.path, head: s.head, lines: s.lines, reader: !!(r && r.getClientRects().length), drops: s.drops.map(d => ({ key: d.key, label: d.label })) }; });
   const leaf = (await st()).drops.map(d => d.key).find(k => k === 'SF.q.3') || (await st()).drops[0].key;
   await tap(leaf); await sleep(2500); const n1 = await ln(), L1 = n1.drops.filter(d => /^~line:/.test(d.key));
-  ok('N1 a tap on a last kind opens its lines as drops, each named by how its line begins, with one drop for more', !!n1.lines && L1.length >= 2 && L1.length <= 10 && L1.every(d => d.label && !/[<>]/.test(d.label)) && n1.drops.some(d => d.key === '~more') && /of/.test(n1.head || ''), { head: n1.head, lines: n1.lines, drops: n1.drops.slice(0, 4) });
+  const lbl = n => n.drops.filter(d => /^~line:/.test(d.key)).map(d => d.label).join('|'), has = (n, k) => n.drops.some(d => d.key === k);
+  ok('N1 a tap on a last kind opens its lines as drops, each named by how its line begins and numbered in its section (Readfeed 231), with an arrow on and none back yet',
+    !!n1.lines && L1.length >= 2 && L1.length <= 10 && L1.every(d => d.label && !/[<>]/.test(d.label)) && has(n1, '~nav:next') && !has(n1, '~nav:prev') && !has(n1, '~more') && /of/.test(n1.head || '') &&
+    n1.lines.nums.length === L1.length && n1.lines.nums.every(g => Number.isInteger(g) && g >= 0 && g < n1.lines.n) && new Set(n1.lines.nums).size === L1.length, { head: n1.head, lines: n1.lines, drops: n1.drops.slice(0, 4) });
+  const shown = await pg.evaluate(() => [].map.call(window.ReadfeedBlobs.root().querySelectorAll('.bb-svg text[data-role="count"]'), t => t.textContent).filter(t => /^No\. /.test(t)));
+  ok('N1b the numbers are written on the drops', shown.length >= Math.min(3, L1.length), shown.slice(0, 4));
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'lines.png') });
-  await tap('~more'); await sleep(2000); const n2 = await ln();
-  ok('N2 the drop for more brings other lines', !!n2.lines && n2.drops.filter(d => /^~line:/.test(d.key)).map(d => d.label).join('|') !== L1.map(d => d.label).join('|'), n2.drops.slice(0, 3));
+  await tap('~nav:next'); await sleep(2000); const n2 = await ln();
+  ok('N2 the arrow on brings other lines, and now there is an arrow back', !!n2.lines && lbl(n2) !== lbl(n1) && has(n2, '~nav:prev') && has(n2, '~nav:next'), n2.drops.slice(0, 3));
+  await tap('~nav:prev'); await sleep(2000); const n2b = await ln();
+  ok('N2b the arrow back brings the lines before, with their numbers', lbl(n2b) === lbl(n1) && n2b.lines.nums.join() === n1.lines.nums.join() && !has(n2b, '~nav:prev'), n2b.lines.nums);
+  // B: the books and the kinds of book as drops, any number chosen
+  await tap('~nav:books'); await sleep(900); const b1 = await ln(), bk = b1.drops.filter(d => /^~book:/.test(d.key));
+  ok('B1 the books that hold these lines stand as drops', b1.lines.view === 'books' && bk.length >= 2 && bk.every(d => d.label) && has(b1, '~nav:lines'), { head: b1.head, drops: bk.slice(0, 4) });
+  await tap(bk[0].key); await tap(bk[1].key); await sleep(400); const b2 = await ln(); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'lines-books.png') });
+  ok('B2 a tap takes a book, and a second book with it', b2.lines.books.length === 2 && b2.lines.view === 'books' && has(b2, '~nav:clear'), { books: b2.lines.books, head: b2.head });
+  await tap('~nav:lines'); await sleep(2500); const b3 = await ln(), from = await pg.evaluate(() => { const B = window.ReadfeedBlobs; return (B.linesNow ? B.linesNow() : []).map(it => String(it.key)); });
+  ok('B3 the lines are then drawn from those books alone, and keep their numbers in the whole section', b3.lines.view === 'lines' && from.length >= 1 && from.every(k => b2.lines.books.indexOf(k) >= 0) && b3.lines.n < n1.lines.n && b3.lines.nums.every(g => Number.isInteger(g)), { n: b3.lines.n, of: n1.lines.n, from, nums: b3.lines.nums });
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'lines-two-books.png') });
+  await tap('~nav:genres'); await sleep(900); const g1 = await ln(), gs = g1.drops.filter(d => /^~genre:/.test(d.key)); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'lines-genres.png') });
+  ok('B4 the kinds of book stand as drops too', g1.lines.view === 'genres' && gs.length >= 2, gs.slice(0, 8));
+  await tap(gs[gs.length - 1].key); await sleep(300); await tap('~nav:clear'); await sleep(400); const g2 = await ln();
+  ok('B5 one drop lets every choice go', g2.lines.books.length === 0 && g2.lines.genres.length === 0 && !has(g2, '~nav:clear'), { books: g2.lines.books, genres: g2.lines.genres });
+  await tap('~nav:lines'); await sleep(2500); await tap('~nav:next'); await sleep(2000); const n2c = await ln();
+  ok('B6 with nothing chosen the lines are the whole section again', n2c.lines.n === n1.lines.n && lbl(n2c) === lbl(n2), { n: n2c.lines.n });
   await tap('~line:0'); await sleep(3000); const n3 = await ln();
   ok('N3 a tap on a line reads it in its book', n3.reader, { reader: n3.reader });
   await pg.evaluate(() => window.__scrollioBack()); await sleep(2500); const n4 = await ln();
-  ok('N4 back from the book returns to the same lines', !n4.reader && !!n4.lines && n4.drops.map(d => d.label).join('|') === n2.drops.map(d => d.label).join('|'), { lines: n4.lines, drops: n4.drops.slice(0, 3) });
+  ok('N4 back from the book returns to the same lines', !n4.reader && !!n4.lines && lbl(n4) === lbl(n2), { lines: n4.lines, drops: n4.drops.slice(0, 3) });
   await pg.evaluate(() => window.__scrollioBack()); await sleep(1500); const n5 = await ln();
   ok('N5 back again returns to the kinds', !n5.lines && n5.path.join('/') === 's/SF.q' && n5.drops.length === s0.drops.length, { path: n5.path, n: n5.drops.length });
   ok('no error was thrown on the page', errs.length === 0, errs);
