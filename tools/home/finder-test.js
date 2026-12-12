@@ -22,7 +22,7 @@
 //   G39 action blobs on question blobs
 //   G40 the scope layer: ask about the line, the book, the author
 //   G49 the task toggle on the rail
-//   G45 hold a quote, tap: options pop out (pin, trace, scope, deeper, split, full text); G51 pop-out gestures and the inquiry tree; G52 the thought garden (header question, beads, seeds, fusing, ripening); G53 the first layer of questions: per kind of book, attuned to the book; G46 flick a quote down into a field; G47 the question blob drags; G48 picks open and close questions
+//   G45 hold a quote, tap: options pop out (pin, trace, scope, deeper, split, full text); G51 pop-out gestures and the inquiry tree; G52 the thought garden (header question, beads, seeds, fusing, ripening); G53 the first layer of questions: per kind of book, attuned to the book; G54 quotes make room, words never overlap; G46 flick a quote down into a field; G47 the question blob drags; G48 picks open and close questions
 //   G41 every book typed; G42 several questions at once, any blob on any; G43 what it is for, type your own; G44 lines ranked by use
 //   G26 tap an action blob to pick it up, tap a quote to send it in
 //   G19-G24 several lines at once as quote blobs; the action rail (That's it, Not it, Closer, Further, More like this, Ask about, Only some books)
@@ -154,7 +154,16 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
       const c2 = [moved.left + moved.width / 2, moved.top + moved.height / 2];
       await tp('touchStart', [[c2[0] - 12, c2[1]], [c2[0] + 12, c2[1]]]); for (let k = 1; k <= 8; k++) { await tp('touchMove', [[c2[0] - 12 - k * 6, c2[1]], [c2[0] + 12 + k * 6, c2[1]]]); await sleep(30); } await tp('touchEnd', []); await sleep(600);
       const m2 = await pg.evaluate(() => window.ReadfeedFinder.quoteAt(1)), big = await pg.evaluate(() => document.querySelectorAll('.ff-card')[1].getBoundingClientRect().width); const s38 = await fs_(); await shot('finder-5p-moved');
-      ok('G38 a quote blob dragged stays where it is put, and two fingers pinch it bigger, words and all', m1.dx < -30 && m1.dy > 25 && m2.us > 1.2 && big > at[2] * 1.15 && s38.mode === 'lines' && !s38.sel, { m1, m2, w0: at[2], big }); }
+      ok('G38 a quote blob dragged stays where it is put, and two fingers pinch it bigger, words and all', m1.dx < -30 && m1.dy > 25 && m2.us > 1.2 && big > at[2] * 1.15 && s38.mode === 'lines' && !s38.sel, { m1, m2, w0: at[2], big });
+      // G54 quotes make room (Jordan: "Make sure when quote blobs come together the text never overlaps no palimpsest"): after the drag and the pinch, and after
+      // one more quote is carried onto a neighbour's edge and let go there, no two quotes' words cross
+      const tx = () => pg.evaluate(() => { const R = [...document.querySelectorAll('.ff-card:not(.ff-note)')].filter(c => +getComputedStyle(c).opacity > 0.3).map(c => { const q = c.querySelector('.ff-cbody'); const r = (q || c).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), o = [];
+        for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j], w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w > 2 && h > 2) o.push([i, j, Math.round(w), Math.round(h)]); } return { n: R.length, o }; });
+      await sleep(900); const t1 = await tx();
+      const ab = await pg.evaluate(() => { const c = document.querySelectorAll('.ff-card:not(.ff-note)'), a = c[0] && c[0].getBoundingClientRect(), b = c[2] && c[2].getBoundingClientRect(); return a && b ? [a.left + a.width / 2, a.top + a.height / 2, b.left + b.width * 0.15, b.top + b.height * 0.1, b.left, b.top] : null; });
+      if (ab) { await pg.mouse.move(ab[0], ab[1]); await pg.mouse.down(); for (let k = 1; k <= 12; k++) { await pg.mouse.move(ab[0] + (ab[4] - 30 - ab[0]) * k / 12, ab[1] + (ab[5] - 20 - ab[1]) * k / 12); await sleep(25); } await pg.mouse.up(); await sleep(1200); }
+      const t2 = await tx(), s54 = await fs_();
+      ok('G54 quotes make room: after a drag, a pinch and a quote let go against another, no two quotes’ words overlap', t1.n > 1 && t1.o.length === 0 && t2.o.length === 0 && s54.mode === 'lines', { t1, t2, mode: s54.mode }); }
   // G30 blobs you type in (Jordan: "Give each blob a transparent input or contenteditable div stacked on top … saves back into that blob's data object on blur"; "The blobs you type in may appear and combine alongside the quotes and I may open up new blank fields of blobs")
   { await until(x => x.mode === 'lines' && !x.busy && x.opts.indexOf('+ Blob') >= 0, 20000); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('+ Blob')); await sleep(900);
     const f0 = await pg.evaluate(() => { const n = document.querySelector('.ff-card.ff-note .ff-nt'); return { has: !!n, focus: window.ReadfeedFinder.typing(), editable: n && n.isContentEditable, quotes: document.querySelectorAll('.ff-card:not(.ff-note)').length }; });
