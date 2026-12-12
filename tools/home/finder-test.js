@@ -22,7 +22,7 @@
 //   G39 action blobs on question blobs
 //   G40 the scope layer: ask about the line, the book, the author
 //   G49 the task toggle on the rail
-//   G45 hold a quote, tap: options pop out (pin, trace, scope, deeper, split, full text); G51 pop-out gestures and the inquiry tree; G52 the thought garden (header question, beads, seeds, fusing, ripening); G53 the first layer of questions: per kind of book, attuned to the book; G46 flick a quote down into a field; G47 the question blob drags; G48 picks open and close questions
+//   G45 hold a quote, tap: options pop out (pin, trace, scope, deeper, split, full text); G51 pop-out gestures and the inquiry tree; G52 the thought garden (header question, beads, seeds, fusing, ripening); G53 the first layer of questions: per kind of book, attuned to the book; G54 quotes make room, words never overlap; G55 groupings as background blobs, edge trace, zoom, action forms; G56 the question swiped and split; G46 flick a quote down into a field; G47 the question blob drags; G48 picks open and close questions
 //   G41 every book typed; G42 several questions at once, any blob on any; G43 what it is for, type your own; G44 lines ranked by use
 //   G26 tap an action blob to pick it up, tap a quote to send it in
 //   G19-G24 several lines at once as quote blobs; the action rail (That's it, Not it, Closer, Further, More like this, Ask about, Only some books)
@@ -154,7 +154,16 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
       const c2 = [moved.left + moved.width / 2, moved.top + moved.height / 2];
       await tp('touchStart', [[c2[0] - 12, c2[1]], [c2[0] + 12, c2[1]]]); for (let k = 1; k <= 8; k++) { await tp('touchMove', [[c2[0] - 12 - k * 6, c2[1]], [c2[0] + 12 + k * 6, c2[1]]]); await sleep(30); } await tp('touchEnd', []); await sleep(600);
       const m2 = await pg.evaluate(() => window.ReadfeedFinder.quoteAt(1)), big = await pg.evaluate(() => document.querySelectorAll('.ff-card')[1].getBoundingClientRect().width); const s38 = await fs_(); await shot('finder-5p-moved');
-      ok('G38 a quote blob dragged stays where it is put, and two fingers pinch it bigger, words and all', m1.dx < -30 && m1.dy > 25 && m2.us > 1.2 && big > at[2] * 1.15 && s38.mode === 'lines' && !s38.sel, { m1, m2, w0: at[2], big }); }
+      ok('G38 a quote blob dragged stays where it is put, and two fingers pinch it bigger, words and all', m1.dx < -30 && m1.dy > 25 && m2.us > 1.2 && big > at[2] * 1.15 && s38.mode === 'lines' && !s38.sel, { m1, m2, w0: at[2], big });
+      // G54 quotes make room (Jordan: "Make sure when quote blobs come together the text never overlaps no palimpsest"): after the drag and the pinch, and after
+      // one more quote is carried onto a neighbour's edge and let go there, no two quotes' words cross
+      const tx = () => pg.evaluate(() => { const R = [...document.querySelectorAll('.ff-card:not(.ff-note)')].filter(c => +getComputedStyle(c).opacity > 0.3).map(c => { const q = c.querySelector('.ff-cbody'); const r = (q || c).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), o = [];
+        for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j], w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w > 2 && h > 2) o.push([i, j, Math.round(w), Math.round(h)]); } return { n: R.length, o }; });
+      await sleep(900); const t1 = await tx();
+      const ab = await pg.evaluate(() => { const c = document.querySelectorAll('.ff-card:not(.ff-note)'), a = c[0] && c[0].getBoundingClientRect(), b = c[2] && c[2].getBoundingClientRect(); return a && b ? [a.left + a.width / 2, a.top + a.height / 2, b.left + b.width * 0.15, b.top + b.height * 0.1, b.left, b.top] : null; });
+      if (ab) { await pg.mouse.move(ab[0], ab[1]); await pg.mouse.down(); for (let k = 1; k <= 12; k++) { await pg.mouse.move(ab[0] + (ab[4] - 30 - ab[0]) * k / 12, ab[1] + (ab[5] - 20 - ab[1]) * k / 12); await sleep(25); } await pg.mouse.up(); await sleep(1200); }
+      const t2 = await tx(), s54 = await fs_();
+      ok('G54 quotes make room: after a drag, a pinch and a quote let go against another, no two quotes’ words overlap', t1.n > 1 && t1.o.length === 0 && t2.o.length === 0 && s54.mode === 'lines', { t1, t2, mode: s54.mode }); }
   // G30 blobs you type in (Jordan: "Give each blob a transparent input or contenteditable div stacked on top … saves back into that blob's data object on blur"; "The blobs you type in may appear and combine alongside the quotes and I may open up new blank fields of blobs")
   { await until(x => x.mode === 'lines' && !x.busy && x.opts.indexOf('+ Blob') >= 0, 20000); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('+ Blob')); await sleep(900);
     const f0 = await pg.evaluate(() => { const n = document.querySelector('.ff-card.ff-note .ff-nt'); return { has: !!n, focus: window.ReadfeedFinder.typing(), editable: n && n.isContentEditable, quotes: document.querySelectorAll('.ff-card:not(.ff-note)').length }; });
@@ -181,6 +190,11 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   // G6
   const nBefore = s.n; await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Ask more')); await sleep(2200); let s6 = await fs_();
   ok('G6 Ask more asks again before it shows lines', s6.mode === 'ask' && s6.hold >= nBefore + 3, { mode: s6.mode, hold: s6.hold, n: s6.n });
+  // G56 the question swiped and split (Jordan: "swipe up or down like tik tock to change the nature of the question or left and right 2 different axis … or I may split the question to make 2 of them identical by pulling them apart with my thumbs")
+  { await until(x => x.mode === 'ask' && !x.busy, 15000); const c0 = (await fs_()).cur, h = await pg.evaluate(() => window.ReadfeedFinder.swipe('h', 1)); await sleep(900); const c1 = (await fs_()).cur;
+    const v = await pg.evaluate(() => window.ReadfeedFinder.swipe('v', 1)); await sleep(900); const c2 = (await fs_()).cur;
+    const sp = await pg.evaluate(() => window.ReadfeedFinder.split()); await sleep(900); const kept = await pg.evaluate(() => window.ReadfeedFinder.kept()), kc = await pg.evaluate(() => [].some.call(document.querySelectorAll('.ff-card'), c => /Kept/.test(c.textContent))); await shot('finder-6b-split');
+    ok('G56 the question swiped: across to another question on its subject, up or down to another subject; pulled apart, a copy is kept beside it as a blob of its own', h && c1 !== c0 && (!v || c2 !== c1) && sp && kept[0] === c2 && kc, { c0, c1, c2, h, v, sp, kept, kc }); }
   for (let i = 0; i < 6 && (await fs_()).mode === 'ask'; i++) await answer();
   s = await until(x => x.lines.length > 0, 30000);
   // G7
@@ -374,6 +388,18 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
       let fz = false; for (let i = 0; i < Math.min(c0, 6) && !fz; i++) for (let j = i + 1; j < Math.min(c0, 6) && !fz; j++) fz = await F_('fuse', i, j); await sleep(1800); const g3 = await F_('garden'); await shot('finder-37-fuse');
       await F_('orbit', 0); await sleep(6200); const g4 = await F_('garden'), os = await F_('orbitState'); await shot('finder-38-ripe'); await F_('orbitClose'); await sleep(400);
       ok('G52 the garden: the question is a header blob at the top centre above the quotes; cells are joined by beads of light; a quote shrunk to a seed leaves the lines and rests on the soil, a tap grows it back; two quotes pressed together grow a cell of what they share; a quote left open ripens fruit that is not counted among its own options', g0.on && ask.top < 40 && ask.mid < 4 && ask.above && g0.beads > 6 && g0.air > 10 && g1.seeds.length === 1 && n1 === n0 - 1 && sb === 1 && g2.seeds.length === 0 && n2 === n0 && (!fz || !!g3.fuse) && g4.fruit.length >= 2 && os.length === 0, { ask, beads: g0.beads, air: g0.air, seeds: [g1.seeds.length, g2.seeds.length], n: [n0, n1, n2], fz, fuse: g3.fuse, fruit: g4.fruit, os }); }
+    // G55 groupings are blobs behind their quotes; the screen is a blob whose edge, traced, turns what it gathers by; zoom; an action's forms; the question swiped and split
+    // (Jordan: "Maybe it's not a frame but a background of a blob" · "I imagine tracing my finger along the frame to rotate something meaningful" · "add a zoom out and zoom in feature" · "Build the real thing now")
+    { const F_ = (f, ...a) => pg.evaluate(([f, a]) => window.ReadfeedFinder[f](...a), [f, a]); await until(x => x.mode === 'lines' && !x.busy && x.cards.length > 1, 20000);
+      const seen = {}; for (let k = 0; k < 5; k++) { const by = await F_('byTurn', 1); await sleep(700); const g = await F_('groups'); seen[by] = g.n; } await shot('finder-39-groups');
+      while (await F_('by') !== 'kind') await F_('byTurn', 1); await sleep(800); const gk = await F_('groups'); await shot('finder-39b-kind');
+      const by0 = await F_('by'), pr = await pg.evaluate(() => { const r = document.querySelector('.ff-pool').getBoundingClientRect(); return [r.right - 6, r.top + r.height * 0.3, r.height]; });
+      await pg.mouse.move(pr[0], pr[1]); await pg.mouse.down(); for (let k = 1; k <= 12; k++) { await pg.mouse.move(pr[0], pr[1] + k * 12); await sleep(30); } await pg.mouse.up(); await sleep(400); const by1 = await F_('by'), m55 = await fs_();
+      const zv = await pg.evaluate(() => { const z = document.querySelector('.ff-zoom'); return !!z && !z.hidden; }), wide = await pg.evaluate(() => document.querySelector('.ff-pool').clientWidth >= 700);
+      await F_('pickLabel', 'Closer'); await sleep(500); const fl = await F_('forms'), lab = await F_('form', 2); await sleep(300); await shot('finder-39c-forms'); await F_('pickLabel', lab || 'Closer'); await sleep(300); const fl2 = await F_('forms');
+      ok('G55 groupings are blobs behind their quotes and the screen is a blob; tracing its edge turns what it gathers by; zoom blobs on a wide screen; a tapped action shows its forms, one picked renames it',
+        gk.screen && Object.values(seen).some(n => n > 0) && seen.none === 0 && by1 !== by0 && m55.mode === 'lines' && zv === wide && fl.length >= 5 && /^Closer · /.test(lab || '') && fl2.length === 0, { seen, gk, by0, by1, zv, wide, fl, lab, fl2 });
+      while (await F_('by') !== 'book') await F_('byTurn', 1); }
     // G46 a quote flicked down falls into a field; the ⤓ blob changes where tosses land (Jordan: "throw a quote downward to place it on a field that you can add on or change the destination of the downward toss")
     { await sleep(600); const n0 = (await fs_()).lines.length, c = await pg.evaluate(() => { const r = document.querySelectorAll('.ff-card')[1].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), to0 = await pg.evaluate(() => window.ReadfeedFinder.tossTo());
       await pg.mouse.move(c[0], c[1]); await pg.mouse.down(); for (let k = 1; k <= 3; k++) await pg.mouse.move(c[0], c[1] + k * 80); await pg.mouse.up(); await sleep(300); await shot('finder-33-toss'); await sleep(900);
