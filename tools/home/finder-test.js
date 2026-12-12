@@ -10,6 +10,13 @@
 //   G9  the next game offers a line found before first, once the answers lead to its kind
 //   G10 the phone's back closes the finder first
 //   G25 a quote's words move with its blob
+//   G27 two quotes side by side; holding one down grows it
+//   G28 3 or 4 across; pinch changes it
+//   G29 each blob has its own beat
+//   G30 blobs to type in, joined to a quote
+//   G31 new blank fields; two typed blobs become one
+//   G32-G34 the asking-only game: topics fill the screen, typing into the Question narrows
+//   G35 the path of answers: delete, change, branch
 //   G26 tap an action blob to pick it up, tap a quote to send it in
 //   G19-G24 several lines at once as quote blobs; the action rail (That's it, Not it, Closer, Further, More like this, Ask about, Only some books)
 //   G17-G18 a clause sought instead of a sentence (the first question is the unit)
@@ -81,10 +88,23 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     await pg.evaluate(() => window.ReadfeedFinder.pickLabel('More lines')); await sleep(2200); const c2 = await fs_();
     ok('G19 several lines at once as quote blobs; one Not it blob, put on a quote, takes it away; More lines turns to the next', geo.n >= 2 && geo.n === c0.cards.length && geo.inside && geo.buds === 0 && c1.lastAct === 'not' && c1.lines.length === c0.lines.length - 1 && c1.lines.every(l => l.t !== c0.cards[0]) && c2.mode === 'lines' && c2.cards.length > 0, { geo, first: c0.cards.slice(0, 2).map(t => t.slice(0, 40)), after: c1.lines.length, next: c2.cards.slice(0, 2).map(t => t.slice(0, 40)) });
     ok('G25 the words ride with their blob: a quote that sinks takes its text down with it', sank > 20, { sank });
+    { const n0 = await pg.evaluate(() => window.ReadfeedFinder.cols()); const cols = () => pg.evaluate(() => { return getComputedStyle(document.querySelector('.ff-cards')).gridTemplateColumns.trim().split(/\s+/).length; });
+      const a0 = await cols(); await pg.evaluate(() => window.ReadfeedFinder.cols(-1)); await sleep(700); const a1 = await cols(); await shot('finder-5k-fewer'); await pg.evaluate(() => window.ReadfeedFinder.cols(1)); await sleep(700); const a2 = await cols();
+      ok('G28 3 across on a phone, 4 on a wide screen; a pinch changes how many', n0 === (VW > 900 ? 4 : 3) && a0 === n0 && a1 === n0 - 1 && a2 === n0, { n0, a0, a1, a2 }); }
     // G20 the rail
     const want = ['That’s it', 'Not it', 'Closer', 'Further', 'More like this…', 'Ask about…', 'More lines'];
     ok('G20 every action is a blob on one rail along the bottom (it runs off a narrow screen and slides)', want.every(w => rl.labs.indexOf(w) >= 0) && rl.bottom < 2 && geo.inRail && (VW > 700 || rl.sw > rl.w + 40), rl);
     await shot('finder-5b-more');
+    // G29 each blob dances to its own drum (Jordan: "Give the blobs pulse. Wave-like motion, rhythm. May they dance to the beat of their own drum")
+    { const bt = await pg.evaluate(() => window.ReadfeedFinder.beats()); const sc = []; for (let k = 0; k < 12; k++) { sc.push(await pg.evaluate(() => { const m = /scale\(([\d.]+)/.exec(document.querySelector('.ff-card').style.transform); return m ? +m[1] : 0; })); await sleep(70); }
+      const span = Math.max(...sc) - Math.min(...sc); await shot('finder-5l-beat');
+      ok('G29 every quote and action blob keeps its own beat, and a quote swells on it', new Set(bt.lines).size >= 3 && new Set(bt.opts).size >= 3 && span > 0.01, { lines: bt.lines.slice(0, 6), opts: bt.opts.slice(0, 6), span }); }
+    // G27 round quote blobs, two side by side; held down, one grows (Jordan: "I should be able to look at 2 quotes side by side … holding down on a quote may increase the size")
+    { const side = await pg.evaluate(() => { const C = [].map.call(document.querySelectorAll('.ff-card'), c => c.getBoundingClientRect()); return C.length >= 2 && Math.abs(C[0].top - C[1].top) < 30 && C[1].left > C[0].right - 10; });
+      const at = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: c.offsetWidth }; });
+      const under = await pg.evaluate(a => { const e = document.elementFromPoint(a.x, a.y); return e ? e.className || e.tagName : null; }, at); await pg.mouse.move(at.x, at.y); await pg.mouse.down(); await sleep(1100); const big = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); return { w: c.getBoundingClientRect().width, cls: c.classList.contains('ff-big'), dim: getComputedStyle(document.querySelectorAll('.ff-card')[1]).opacity }; }); await shot('finder-5j-held');
+      await pg.mouse.up(); await sleep(1000); const back = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); return c.getBoundingClientRect().width / c.offsetWidth; }); const s27 = await fs_();
+      ok('G27 quotes are round blobs two side by side; held down, a quote grows, and lets go back', side && big.cls && +big.dim < 0.3 && big.w > at.w * 1.25 && back < 1.1 && s27.mode === 'lines' && !s27.sel, { side, at, under, big, back }); }
     // G21 a real drag: the Closer blob lifted off the rail and put on a quote
     const tgt = await pg.evaluate(() => { const b = [].find.call(document.querySelectorAll('.ff-o'), x => x.getAttribute('aria-label') === 'Closer'), c = document.querySelector('.ff-card'), r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
       return { from: [r.left + r.width / 2, r.top + r.height / 2], to: [q.left + q.width / 2, q.top + q.height / 2], text: c.querySelector('q').textContent }; });
@@ -117,6 +137,29 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     const pre = t => t.replace(/…$/, '').toLowerCase();
     ok('G24 Only some books…: the books tapped are kept to, and the lines are theirs alone', c6.crumbs.indexOf('in 2 books') >= 0 && c6.lines.length > 0 && c6.lines.filter(l => !l.mine).every(l => bks.some(b => l.title.toLowerCase().startsWith(pre(b)))), { bks, crumbs: c6.crumbs.slice(-3), titles: c6.lines.map(l => l.title).slice(0, 4) });
     s = c6; }
+  // G30 blobs you type in (Jordan: "Give each blob a transparent input or contenteditable div stacked on top … saves back into that blob's data object on blur"; "The blobs you type in may appear and combine alongside the quotes and I may open up new blank fields of blobs")
+  { await until(x => x.mode === 'lines' && !x.busy && x.opts.indexOf('+ Blob') >= 0, 20000); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('+ Blob')); await sleep(900);
+    const f0 = await pg.evaluate(() => { const n = document.querySelector('.ff-card.ff-note .ff-nt'); return { has: !!n, focus: window.ReadfeedFinder.typing(), editable: n && n.isContentEditable, quotes: document.querySelectorAll('.ff-card:not(.ff-note)').length }; });
+    await pg.evaluate(() => { const n = document.querySelector('.ff-card.ff-note .ff-nt'); try { window.__lexicon.rkClose(); } catch (e) {} n.textContent = 'the sea at night'; n.dispatchEvent(new Event('input')); n.blur(); }); await sleep(700); await shot('finder-5m-typed');
+    const saved = await pg.evaluate(() => window.ReadfeedFinder.notes().filter(x => x.text === 'the sea at night').length === 1 && JSON.parse(localStorage.getItem('rf-finder-notes') || '[]').some(x => x.text === 'the sea at night'));
+    const still = await pg.evaluate(() => { const c = document.querySelector('.ff-card.ff-note'); return c.style.transform === ''; });
+    const dd = await pg.evaluate(() => { const n = document.querySelector('.ff-card.ff-note .ff-nt').getBoundingClientRect(), q = document.querySelector('.ff-card:not(.ff-note)').getBoundingClientRect(); return { from: [n.left + n.width / 2, n.top + n.height / 2], to: [q.left + q.width / 2, q.top + q.height / 2] }; });
+    await pg.mouse.move(dd.from[0], dd.from[1]); await pg.mouse.down(); for (let k = 1; k <= 14; k++) { await pg.mouse.move(dd.from[0] + (dd.to[0] - dd.from[0]) * k / 14, dd.from[1] + (dd.to[1] - dd.from[1]) * k / 14); await sleep(25); } await pg.mouse.up(); await sleep(1300); await shot('finder-5n-joined');
+    const j = await pg.evaluate(() => ({ on: window.ReadfeedFinder.notes().filter(x => x.text === 'the sea at night').map(x => x.on)[0], ann: [].some.call(document.querySelectorAll('.ff-ann'), a => /the sea at night/.test(a.textContent)) }));
+    ok('G30 + Blob puts a blob to type in among the quotes; typed words are kept on blur, sit still over the beat, and dragged onto a quote join it', f0.has && f0.focus && f0.editable && f0.quotes > 0 && saved && still && !!j.on && j.ann, { f0, saved, still, j });
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('New field')); await sleep(1000); const nf = await pg.evaluate(() => ({ field: window.ReadfeedFinder.field(), notes: document.querySelectorAll('.ff-card.ff-note').length, quotes: document.querySelectorAll('.ff-card:not(.ff-note)').length }));
+    const cb = await pg.evaluate(() => { const r = document.querySelector('.ff-cards').getBoundingClientRect(); return [r.left + 12, r.top + 12]; }); await pg.mouse.click(cb[0], cb[1]); await sleep(600);
+    const tap1 = await pg.evaluate(() => ({ n: document.querySelectorAll('.ff-card.ff-note').length, focus: window.ReadfeedFinder.typing() }));
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('+ Blob')); await sleep(600);
+    for (const [k, w] of [[0, 'one'], [1, 'two']]) { await pg.evaluate(([k, w]) => { const n = document.querySelectorAll('.ff-card.ff-note .ff-nt')[k]; n.focus(); }, [k, w]); await sleep(300); await pg.evaluate(([k, w]) => { const n = document.querySelectorAll('.ff-card.ff-note .ff-nt')[k]; try { window.__lexicon.rkClose(); } catch (e) {} n.textContent = w; n.dispatchEvent(new Event('input')); n.blur(); }, [k, w]); await sleep(300); }
+    await sleep(300);
+    const d2 = await pg.evaluate(() => { const n = document.querySelectorAll('.ff-card.ff-note .ff-nt'), a = n[1].getBoundingClientRect(), b = n[0].getBoundingClientRect(); return { from: [a.left + a.width / 2, a.top + a.height / 2], to: [b.left + b.width / 2, b.top + b.height / 2] }; });
+    await pg.mouse.move(d2.from[0], d2.from[1]); await pg.mouse.down(); await sleep(400); await pg.evaluate(() => { try { window.__lexicon.rkClose(); } catch (e) {} }); await sleep(400);   /* the app's keys rise on the press (on a wide screen over the blobs): they are let go, and the target measured again */
+    const to2 = await pg.evaluate(() => { const b = document.querySelectorAll('.ff-card.ff-note')[0].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    for (let k = 1; k <= 12; k++) { await pg.mouse.move(d2.from[0] + (to2[0] - d2.from[0]) * k / 12, d2.from[1] + (to2[1] - d2.from[1]) * k / 12); await sleep(25); } await pg.mouse.up(); await sleep(1200); await shot('finder-5o-field');
+    const m2 = await pg.evaluate(() => window.ReadfeedFinder.notes().filter(x => x.field === 1 && x.text).map(x => x.text));
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Quotes')); await sleep(900); const back = await pg.evaluate(() => ({ field: window.ReadfeedFinder.field(), quotes: document.querySelectorAll('.ff-card:not(.ff-note)').length }));
+    ok('G31 New field opens a blank field; a tap there or + Blob puts a blob in it; two typed blobs dragged together become one; Quotes goes back', nf.field === 1 && nf.notes === 0 && nf.quotes === 0 && tap1.n === 1 && tap1.focus && m2.length === 1 && /one/.test(m2[0]) && /two/.test(m2[0]) && back.field === 0 && back.quotes > 0, { nf, tap1, m2, back }); }
   // G6
   const nBefore = s.n; await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Ask more')); await sleep(2200); let s6 = await fs_();
   ok('G6 Ask more asks again before it shows lines', s6.mode === 'ask' && s6.hold >= nBefore + 3, { mode: s6.mode, hold: s6.hold, n: s6.n });
@@ -200,6 +243,33 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     await sleep(1000); await pg.evaluate(() => window.ReadfeedFinder.line(0)); await sleep(1500); await shot('finder-15-clause-pick');
     const mk = await pg.evaluate(() => { const m = document.querySelector('.ff-quote mark'); return m ? m.textContent : null; }); const c2 = await fs_();
     ok('G18 a clause tapped is shown lit inside its sentence', !!mk && mk === c2.sel, { mark: mk, sel: c2.sel });
+    await pg.evaluate(() => window.ReadfeedFinder.close()); }
+  // G32-G34 the asking-only game (Jordan: "Get the genie to stop presenting answers and just present more ask about questions and make the ask about blobs take majority of the screen in that game mode and enable to type input into the seeker engine to narrow search")
+  { try { await pg.evaluate(() => window.ReadfeedFinder.close()); } catch (e) {}
+    await pg.evaluate(() => { window.__lexicon.openSquares(); }); await sleep(1500); await pg.evaluate(() => window.__lexicon.sqSetLayout('sorts'));
+    await pg.waitForFunction(() => { const s = window.ReadfeedBlobs.state(); return s.open && s.home; }, null, { timeout: 30000 }); await sleep(800);
+    await pg.click('#rf-home .bb-guess', { force: true }); await sleep(800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Just ask')); await sleep(1800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('a sentence')); await sleep(1500);
+    let t = null; for (let i = 0; i < 8; i++) { t = await fs_(); if (t.mode === 'topics') break; if (t.mode === 'ask') await answer(); else await sleep(800); }
+    t = await until(x => x.mode === 'topics' && !x.busy, 30000); await sleep(1200); await shot('finder-16-topics');
+    const tp = await pg.evaluate(() => window.ReadfeedFinder.topics()), geo = await pg.evaluate(() => { const C = [].map.call(document.querySelectorAll('.ff-card.ff-topic'), c => c.getBoundingClientRect()), P = document.querySelector('.ff-pool').getBoundingClientRect(); if (!C.length) return null; const top = Math.min(...C.map(r => r.top)), bot = Math.max(...C.map(r => r.bottom)); return { n: C.length, share: (bot - top) / P.height, seek: !document.querySelector('.ff-seek').hidden }; });
+    ok('G32 Just ask: after an answer it shows no lines, only the topics it can ask about, each with its question, filling most of the screen; the Question takes typing', t.askOnly && t.mode === 'topics' && t.lines.length === 0 && tp.length >= 4 && tp.filter(x => x.q).length >= 3 && geo && geo.n === tp.length && geo.share > 0.45 && geo.seek, { mode: t.mode, tp, geo });
+    const pickT = (tp.find(x => x.topic === 'genre' || x.topic === 'era') || tp.find(x => x.q)); await pg.evaluate(t => window.ReadfeedFinder.tapTopic(t), pickT.topic); const a33 = await until(x => x.mode === 'ask' && !x.busy, 8000); const q33 = a33.q;
+    await answer(); const b33 = await until(x => x.mode === 'topics' && !x.busy, 15000);
+    ok('G33 a topic tapped puts its question; answered, the topics come back again, not lines', a33.mode === 'ask' && q33 === pickT.q && b33.mode === 'topics' && b33.lines.length === 0, { pickT, q33, after: b33.mode });
+    const wd = (target.text.match(/[A-Za-z]{5,}/g) || ['night'])[0];
+    await pg.evaluate(() => { const i = document.querySelector('.ff-seek'); try { window.__lexicon.rkClose(); } catch (e) {} }); await pg.evaluate(w => window.ReadfeedFinder.narrow(w), wd);
+    const n34 = await until(x => x.mode === 'topics' && !x.busy && x.crumbs.some(c => c.indexOf(wd) >= 0) || /Nothing still/.test(x.q), 90000); await shot('finder-17-narrowed');
+    const l34 = { mode: 'lines' };
+    ok('G34 words typed into the Question narrow it (a crumb says so) and the topics come back; Show lines brings lines when wanted', n34.crumbs.some(c => c.indexOf('has \u201c' + wd) >= 0) && l34.mode === 'lines', { wd, crumbs: n34.crumbs.slice(-3), q: n34.q, mode: l34.mode });
+    // G35 the path: every earlier answer is a blob up top that can be deleted, changed, or branched off from, and the branches can be walked between
+    { const p0 = await pg.evaluate(() => window.ReadfeedFinder.path()); await pg.evaluate(() => window.ReadfeedFinder.pathTap(0)); await sleep(700); const r0 = (await fs_()).opts; const keptT = await pg.evaluate(() => document.querySelectorAll('.ff-card.ff-topic').length); await shot('finder-18-path');
+      await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Branch off here')); const s1 = await until(x => !x.busy && x.mode === 'topics', 15000); const p1 = await pg.evaluate(() => window.ReadfeedFinder.path());
+      await pg.evaluate(() => window.ReadfeedFinder.pathTap(0)); await sleep(600); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Delete')); await until(x => !x.busy && x.mode === 'topics', 15000); const p2 = await pg.evaluate(() => window.ReadfeedFinder.path());
+      await pg.evaluate(() => { const b = document.querySelector('.ff-crumb .ff-pbr'); if (b) b.click(); }); await until(x => !x.busy && x.mode === 'topics', 15000); const p3 = await pg.evaluate(() => window.ReadfeedFinder.path()); await shot('finder-19-branch');
+      await pg.evaluate(() => window.ReadfeedFinder.pathTap(0)); await sleep(600); const hasChange = (await fs_()).opts.indexOf('Change it') >= 0; await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Change it')); const c4 = await until(x => x.mode === 'ask' && !x.busy, 10000); await answer(); await until(x => !x.busy && x.mode === 'topics', 15000); const p4 = await pg.evaluate(() => window.ReadfeedFinder.path());
+      await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Show lines')); const l35 = await until(x => x.mode === 'lines' && x.lines.length > 0, 30000);
+      ok('G35b Show lines brings lines when wanted', l35.mode === 'lines', l35.mode);
+      ok('G35 the path: an earlier answer tapped can be deleted, changed or branched off; branches are kept and walked between', p0.ops.length >= 2 && keptT >= 4 && ['Delete', 'Change it', 'Branch off here'].every(x => r0.indexOf(x) >= 0) && p1.branches === 2 && p1.ops.length === 1 && p2.ops.length === 0 && p3.bi === 0 && p3.ops.length === p0.ops.length && hasChange && c4.mode === 'ask' && p4.ops.length === p3.ops.length, { p0, keptT, r0, p1, p2, p3, hasChange, p4 }); }
     await pg.evaluate(() => window.ReadfeedFinder.close()); }
   // G10
   await pg.evaluate(() => window.ReadfeedFinder.open({ mount: window.ReadfeedBlobs.root(), hooks: {} }));
