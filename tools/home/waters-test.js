@@ -3,6 +3,7 @@
 //   W2  the question and the quotes are cells of the water, their words above them in light type
 //   W3  a quote's cell moves with its words when the quote is dragged; a tap ripples it; while held it is carried and joins what it is near
 //   W4  the frame rate is watched and the water steps down its resolution when frames fall behind; it never stops drawing
+//   W6-W9 (Readfeed 245) group and cell rings, fill, the skin switched live, New field on the rail, the field's scrub rail
 //   W5  with no WebGL 2 (or ReadfeedFinder.cfg WATERS false) the cells are drawn as before (Readfeed 241), in the SVG
 //   node tools/home/waters-test.js [dir for screenshots] [width height]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -37,7 +38,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   let s = await until(x => x.cur !== 'unit' && !x.busy && x.opts.length > 0, 20000); s = await until(x => x.ready, 90000); await sleep(1500);
   await shot('waters-2-question');
   await pg.evaluate(() => window.ReadfeedFinder.showLines()); s = await until(x => x.mode === 'lines' && x.lines.length > 0 && !x.busy, 30000); await sleep(2500);
-  const w2 = await pg.evaluate(() => { const R = document.querySelector('.ff-root'), q = R.querySelector('.ff-card:not(.ff-topic):not(.ff-note) q'), c = q ? getComputedStyle(q).color : ''; const W = window.ReadfeedFinder.waters(); return { cells: W.cells, ask: W.ids.indexOf('ask') >= 0, color: c, svgCells: [].filter.call(R.querySelectorAll('.ff-svg g path'), p => p.parentNode.style.display !== 'none' && p.getAttribute('stroke') === 'url(#ff-irid)').length }; });
+  const w2 = await pg.evaluate(() => { const R = document.querySelector('.ff-root'), q = R.querySelector('.ff-card:not(.ff-topic):not(.ff-note) q'), c = q ? getComputedStyle(q).color : ''; const W = window.ReadfeedFinder.waters(); return { cells: W.cells, ask: W.ids.indexOf('ask') >= 0, color: c, svgCells: [].filter.call(R.querySelectorAll('.ff-svg g path'), p => !p.closest('.ff-gring') && p.parentNode.style.display !== 'none' && p.getAttribute('stroke') === 'url(#ff-irid)').length }; });
   const light = (/rgb\((\d+), (\d+), (\d+)/.exec(w2.color) || []).slice(1).map(Number); 
   ok('W2 the question and the quotes are water cells (none drawn in the SVG), their words in light type', w2.cells >= 3 && w2.ask && w2.svgCells === 0 && light.length === 3 && light.every(v => v > 200), w2);
   await shot('waters-3-lines');
@@ -54,6 +55,24 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const w4 = await pg.evaluate(async () => { const a = window.ReadfeedFinder.waters(); await new Promise(z => setTimeout(z, 3500)); const b = window.ReadfeedFinder.waters(); return { a: a.quality, b: b.quality, frames: b.frames - a.frames }; });
   ok('W4 the water keeps drawing, and steps its resolution to the frame rate', w4.frames > 3 && w4.b.res > 0, w4);
   await shot('waters-5-later');
+  // W6-W9 Readfeed 245 (Jordan: skin option keeping the classic look; fill mode in both skins; rings following the cells, switchable; New field on the rail; a scrub bar for the field)
+  const look = (k, v) => pg.evaluate(([k, v]) => window.ReadfeedLook.set(k, v), [k, v]), F_ = (f, ...a) => pg.evaluate(([f, a]) => window.ReadfeedFinder[f](...a), [f, a]);
+  await look('rings', 'groups'); await sleep(1500);
+  const w6 = await pg.evaluate(() => ({ g: window.ReadfeedFinder.groups(), w: window.ReadfeedFinder.waters().groups, names: [].map.call(document.querySelectorAll('.ff-gring textPath'), t => t.textContent).filter(Boolean), rail: window.ReadfeedFinder.rail().toss }));
+  await look('rings', 'all'); await sleep(1500); const w6b = await pg.evaluate(() => window.ReadfeedFinder.waters().list.filter(c => c.w >= 40 && c.h >= 40).map(c => c.ring)); await shot('waters-6-rings');
+  ok('W6 rings: each grouping is a ring with its name along it (drawn in the water); Every blob rings each cell; New field stands on the rail', (w6.g.rings === 0 || (w6.w === w6.g.rings && w6.names.length >= w6.g.rings)) && w6b.length > 2 && w6b.every(r => r === 'out') && /field/i.test(w6.rail || ''), { w6, w6b });
+  await look('fill', true); await sleep(1800); const w7 = await pg.evaluate(() => { const R = document.querySelector('.ff-root'), C = [].map.call(document.querySelectorAll('.ff-card:not(.ff-topic):not(.ff-note)'), c => c.getBoundingClientRect()), P = document.querySelector('.ff-cards').getBoundingClientRect(); return { filled: R.classList.contains('ff-filled'), n: C.length, cover: C.reduce((a, r) => a + r.width * r.height, 0) / (P.width * P.height), rings: window.ReadfeedFinder.waters().list.filter(c => c.w >= 40 && c.h >= 40).map(c => c.ring) }; }); await shot('waters-7-fill');
+  ok('W7 fill: the quotes tile the field (most of it covered), their rings inset inside them', w7.filled && w7.n > 1 && w7.cover > 0.7 && w7.rings.filter(r => r === 'in').length >= w7.n, w7);
+  await look('skin', 'classic'); await sleep(1500); const w8 = await pg.evaluate(() => { const R = document.querySelector('.ff-root'); return { on: R.classList.contains('ff-waters'), cv: R.querySelector('.ff-wcv').style.display, cells: [].filter.call(R.querySelectorAll('.ff-svg g path'), p => !p.closest('.ff-gring') && p.parentNode.style.display !== 'none' && p.getAttribute('stroke') === 'url(#ff-irid)').length, rings: [].filter.call(R.querySelectorAll('.ff-svg g path:nth-child(6)'), p => p.style.display !== 'none' && p.getAttribute('d')).length }; }); await shot('waters-8-classic');
+  await look('skin', 'waters'); await sleep(1200); const w8b = await pg.evaluate(() => window.ReadfeedFinder.waters().on);
+  await look('fill', false); await look('rings', 'groups');
+  ok('W8 the skin switches live: Classic wax draws the cells (and their rings) in the SVG and hides the water; Living Waters comes back', !w8.on && w8.cv === 'none' && w8.cells > 1 && w8.rings > 1 && w8b, { w8, w8b });
+  await F_('pickLabel', 'New field'); await sleep(1500); const w9a = await pg.evaluate(() => { const f = document.querySelector('.ff-frail'), c = document.querySelector('.ff-cards'); return { on: !f.hidden, sh: c.scrollHeight, ch: c.clientHeight, num: f.querySelector('.ff-frnum').textContent }; });
+  const fr = await pg.evaluate(() => { const r = document.querySelector('.ff-frline').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.5, r.top + r.height]; });
+  await pg.mouse.move(fr[0], fr[1]); await pg.mouse.down(); await pg.mouse.move(fr[0], fr[2], { steps: 6 }); await pg.mouse.up(); await sleep(500);
+  const w9b = await pg.evaluate(() => { const f = document.querySelector('.ff-frail'), c = document.querySelector('.ff-cards'); return { top: c.scrollTop, max: c.scrollHeight - c.clientHeight, num: f.querySelector('.ff-frnum').textContent }; }); await shot('waters-9-field');
+  await F_('pickLabel', 'Quotes'); await sleep(800); const w9c = await pg.evaluate(() => document.querySelector('.ff-frail').hidden);
+  ok('W9 a field is three screens tall, with a FIELD rail on the right that scrubs it (dragged to the end, it is at the end, 3 / 3)', w9a.on && w9a.sh >= 3 * w9a.ch - 4 && w9a.num === '1 / 3' && w9b.top >= w9b.max - 4 && w9b.num === '3 / 3' && w9c, { w9a, w9b, w9c });
   // W5 fallback
   const w5 = await pg.evaluate(async () => { window.ReadfeedFinder.close(); window.__noWaters = true; window.ReadfeedFinder.open({}); await new Promise(z => setTimeout(z, 1500)); const R = document.querySelector('.ff-root'); const r = { on: R.classList.contains('ff-waters'), cv: R.querySelector('.ff-wcv').style.display }; window.ReadfeedFinder.close(); window.__noWaters = false; return r; });
   ok('W5 without WebGL 2 the cells are drawn as before', !w5.on && w5.cv === 'none', w5);

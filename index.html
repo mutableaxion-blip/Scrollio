@@ -1838,6 +1838,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     <p class="sheet-note">Chosen for the look you are in; each look keeps its own.</p>
     <p class="sheet-label">Portal shape</p>
     <div class="looks pshape-box" role="radiogroup" aria-label="Portal shape"></div>
+    <p class="sheet-label">Blobs</p>
+    <div class="blobs-box" role="group" aria-label="Blobs"></div>
     <p class="sheet-label">Capture corners</p>
     <div class="looks held-box" role="group" aria-label="Capture corners"></div>
     <p class="sheet-label">Progress</p>
@@ -1926,7 +1928,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
    caller draws as it did. */
 (function () {
   'use strict';
-  var MAX = 36;
+  var MAX = 30, MAXG = 8;
   var VS = '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   var FS = ['#version 300 es',
 'precision highp float;',
@@ -1934,7 +1936,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 '#define N ' + MAX,
 '#define PI 3.14159265',
 'uniform int n;uniform float time,scale,hgt;',
-'uniform vec4 B[N];uniform vec4 P[N];uniform vec4 T[N];uniform vec4 Rp[N];uniform vec4 Vd[N];',
+'uniform vec4 B[N];uniform vec4 P[N];uniform vec4 T[N];uniform vec4 Rp[N];uniform vec4 Vd[N];uniform vec4 Q2[N];uniform int ng;uniform vec4 GB[8];uniform vec4 GP[8];uniform vec4 GT[8];',
 'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}',
 'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}',
 'float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){v+=a*noise(p);p=m*p*2.04+vec2(13.2,8.7);a*=.5;}return v;}',
@@ -1945,8 +1947,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 'float shape(float a,vec2 deform,float ph){float t=time;return .047*sin(a*3.+t*.66+ph)+.031*sin(a*5.-t*.48+1.6+ph)+.025*sin(a*2.+t*.81+ph*.5)+.011*sin(a*8.+t*.7+ph*1.3)+dot(vec2(cos(a),sin(a)),deform)*.12;}',
 'float rad(int i){return min(B[i].z,B[i].w);}',
 /* a cheap distance to a blob's resting outline: a box rounded until it is almost an ellipse */
-'float boxd(vec2 p,int i){vec4 b=B[i];float r=min(b.z,b.w)*mix(.62,1.,P[i].y);vec2 k=abs(p-b.xy)-(b.zw-r);return length(max(k,0.))+min(max(k.x,k.y),0.)-r;}',
-'float cell(vec2 p,int i){vec2 d=p-B[i].xy;float R=rad(i)*(1.+.08*P[i].z);return boxd(p,i)-R*(shape(atan(d.y,d.x),Vd[i].xy,P[i].x)+.08*P[i].z);}',
+'float boxd(vec2 p,int i){vec4 b=B[i];float r=min(b.z,b.w)*mix(.18,1.,P[i].y);vec2 k=abs(p-b.xy)-(b.zw-r);return length(max(k,0.))+min(max(k.x,k.y),0.)-r;}',
+'float cell(vec2 p,int i){vec2 d=p-B[i].xy;float R=rad(i)*(1.+.08*P[i].z);return boxd(p,i)-R*(shape(atan(d.y,d.x),Vd[i].xy,P[i].x)*smoothstep(.15,.7,length(d)/R)+.08*P[i].z);}',
 'float bridge(vec2 p,int i,int j,float c){vec2 c1=B[i].xy,c2=B[j].xy,ab=c2-c1;float dl=max(length(ab),.0001);vec2 ax=ab/dl;float u=clamp(dot(p-c1,ax)/dl,0.,1.);float wig=.025*sin(u*PI)*sin(time*.9+u*5.)*c*dl;vec2 mid=c1+ab*u+vec2(-ax.y,ax.x)*wig;float neck=min(rad(i),rad(j))*(.10+.28*c);float w=neck*(1.+.65*pow(abs(2.*u-1.),2.));return length(p-mid)-w;}',
 'float fieldOf(vec2 p,int i,int j,float c){float a=cell(p,i);if(j<0)return a;float b=cell(p,j);float R=min(rad(i),rad(j));float d=smin(a,b,R*(.035+.48*c));if(c>.25){float bd=bridge(p,i,j,c)+R*.40*(1.-smoothstep(.25,.6,c));d=smin(d,bd,R*(.04+.31*c));}return d;}',
 'vec3 env(vec3 d){vec3 col=vec3(.025,.018,.045)+vec3(.10,.12,.24)*pow(max(d.y,0.),1.4);',
@@ -1956,6 +1958,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 ' float small=exp(-pow(abs((d.x+.18)/.18),2.)-pow(abs((d.y-.2)/.045),2.))*smoothstep(.3,.8,d.z);',
 ' return col+panel*vec3(2.9,3.6,5.5)+panel2*vec3(4.6,2.0,.7)+top*vec3(1.3,1.0,2.1)+strip*vec3(.6,1.7,2.1)+small*vec3(2.,1.3,2.7);}',
 'vec3 tone(vec3 x){x=max(x,0.);return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}',
+'vec4 ringOf(float s,vec4 r){if(r.x<.5)return vec4(0.);float per=r.y+r.z,x=(r.w>.5?-s:s)-r.z;if(x<0.||x>r.x*per-r.z)return vec4(0.);float k=floor(x/per),l=x-k*per;if(l>r.y)return vec4(0.);return vec4((l-r.y*.5)/(r.y*.5)*(r.w>.5?-1.:1.),k,1.,0.);}',
+'float ringA(float u,float band){float w=max(.06,2./(scale*band*.5));return smoothstep(1.,1.-w,abs(u));}',
+'vec2 cnrm(vec2 p,int i){float e=.75;return normalize(vec2(boxd(p+vec2(e,0.),i)-boxd(p-vec2(e,0.),i),boxd(p+vec2(0.,e),i)-boxd(p-vec2(0.,e),i))+1e-5);}',
+'float gbox(vec2 p,int g){vec4 b=GB[g];float r=min(GP[g].w,min(b.z,b.w));vec2 k=abs(p-b.xy)-(b.zw-r);float d=length(max(k,0.))+min(max(k.x,k.y),0.)-r;vec2 q=p-b.xy;float a=atan(q.y,q.x);return d-(1.8*sin(a*3.+time*.74+GT[g].w)+1.1*sin(a*5.-time*.53));}',
+'vec2 gnrm(vec2 p,int g){float e=.75;return normalize(vec2(gbox(p+vec2(e,0.),g)-gbox(p-vec2(e,0.),g),gbox(p+vec2(0.,e),g)-gbox(p-vec2(0.,e),g))+1e-5);}',
+/* a ring: a tube of the same glass, the ink running in it, the studio reflected along its crown, a film at its sides, a light travelling round */
+'vec3 ringShade(float u,vec2 nrm,vec2 q,vec3 tint,float tk,float ph,float k){float t=time;float z=sqrt(max(.0001,1.-u*u));vec3 nn=normalize(vec3(nrm*u,z));float a=atan(nrm.y,nrm.x);',
+' vec2 fq=q*2.6+vec2(t*.07+ph,-t*.05+k);float f=.62*noise(fq)+.38*noise(fq*2.07+vec2(5.2,1.3));vec3 ink=mix(vec3(.12,.038,.29),vec3(.025,.28,.44),smoothstep(.25,.75,f));ink=mix(ink,vec3(.59,.19,.038),smoothstep(-.3,.9,cos(a-.4))*.6);ink=mix(ink,tint*.6,tk*.5);',
+' float fres=.035+.965*pow(1.-nn.z,5.);vec3 refl=env(reflect(vec3(0.,0.,-1.),nn))*(.25+.6*fres);vec3 ir=film(.15+.3*sin(a*1.3+t*.12+k)+.5*(1.-z))*(1.-z)*.4;',
+' float run=gauss(fract(a/6.2832*2.+t*.06+k*.37+ph*.1)-.5,.06);vec3 col=ink*(.45+f*1.3)+refl*.85+ir+vec3(1.,.8,.6)*run*z*.35;col+=vec3(1.4,1.1,.9)*gauss(u+.42,.18)*.4;return col;}',
 'vec3 glowOf(vec2 p,int i,float sd){vec2 q=p-B[i].xy;float a=atan(q.y,q.x);float x=sd/rad(i);vec3 e=mix(vec3(.20,.10,.50),vec3(.65,.22,.055),smoothstep(-.5,.9,cos(a-.4)));e=mix(e,vec3(.045,.30,.49),smoothstep(.1,.9,cos(a+2.6))*.7);e=mix(e,T[i].rgb*.6,T[i].a*.45);return e*(gauss(x,.15)*.14+gauss(x,.44)*.037)*1.6*P[i].w;}',
 'void main(){',
 ' vec2 uv=vec2(gl_FragCoord.x,gl_FragCoord.y)/scale;float t=time;',
@@ -1966,11 +1978,28 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 ' int i0=-1,i1=-1;float d0=1e9,d1=1e9;',
 ' for(int i=0;i<N;i++){if(i>=n)break;float d=boxd(uv,i)/max(rad(i),1.);if(d<d0){d1=d0;i1=i0;d0=d;i0=i;}else if(d<d1){d1=d;i1=i;}}',
 ' vec3 bgc=vec3(.012,.012,.026);',
-' if(i0<0||d0>1.25){vec3 m=pow(tone(bgc+moteC),vec3(1./2.2))-pow(tone(bgc),vec3(1./2.2));frag=vec4(m,0.);return;}',
+' vec3 rc=vec3(0.);float ra=0.,ru=0.,rk=0.;int gs=-1,ci=-1;',
+'#if RINGS',
+' if(ng>0){for(int g=0;g<8;g++){if(g>=ng)break;vec4 rr=ringOf(gbox(uv,g),vec4(GP[g].xyz,0.));if(rr.z>.5){float al=ringA(rr.x,GP[g].y);if(al>ra){ru=rr.x;rk=rr.y;gs=g;ra=al;}}}}',
+/* a group ring lies behind every cell (it may pass behind a neighbour); a cell's own ring lies over */
+' vec3 ggc=vec3(0.);float ga=ra;if(gs>=0)ggc=pow(tone(ringShade(ru,gnrm(uv,gs),(uv-GB[gs].xy)/max(1.,min(GB[gs].z,GB[gs].w)),GT[gs].rgb,.6,GT[gs].w,rk)),vec3(1./2.2));ra=0.;',
+' float ext=i0>=0&&Q2[i0].w<.5?Q2[i0].x*(Q2[i0].y+Q2[i0].z)/max(rad(i0),1.):0.;',
+' if(i0>=0&&ext>0.&&d0<=1.25+ext+.05){float cs=cell(uv,i0);vec4 rr=ringOf(cs,Q2[i0]);if(rr.z>.5&&cs>0.){float al=ringA(rr.x,Q2[i0].y);if(al>ra){ru=rr.x;rk=rr.y;ci=i0;ra=al*P[i0].w;}}}',
+'#else',
+' vec3 ggc=vec3(0.);float ga=0.;',
+'#endif',
 ' if(d1>1.6)i1=-1;',
+' bool near=i0>=0&&d0<=1.25;float s0=near?cell(uv,i0):1e9,s1=near&&i1>=0?cell(uv,i1):1e9;',
+'#if RINGS',
+' if(i0>=0&&i1>=0&&Q2[i1].x>.5&&s1<s0){vec4 rr=ringOf(s1,Q2[i1]);if(rr.z>.5&&(Q2[i1].w>.5||s1>0.)){float al=ringA(rr.x,Q2[i1].y)*P[i1].w;if(al>ra){ru=rr.x;rk=rr.y;ci=i1;ra=al;}}}',
+' if(i0>=0&&Q2[i0].x>.5&&Q2[i0].w>.5&&s0<=s1){vec4 rr=ringOf(s0,Q2[i0]);if(rr.z>.5){float al=ringA(rr.x,Q2[i0].y)*P[i0].w;if(al>ra){ru=rr.x;rk=rr.y;ci=i0;ra=al;}}}',
+' vec3 rcg=vec3(0.);if(ci>=0)rcg=pow(tone(ringShade(ru,cnrm(uv,ci),(uv-B[ci].xy)/rad(ci),T[ci].rgb,T[ci].a,P[ci].x,rk)),vec3(1./2.2));',
+'#else',
+' vec3 rcg=vec3(0.);',
+'#endif',
+' if(i0<0||d0>1.25){vec3 m=pow(tone(bgc+moteC),vec3(1./2.2))-pow(tone(bgc),vec3(1./2.2));frag=vec4(rcg*ra+m*(1.-ra),ra);frag.rgb+=ggc*ga*(1.-frag.a);frag.a+=ga*(1.-frag.a);return;}',
 /* how far the two are joined: by their gap, more while either is held or carried */
 ' float connect=0.;if(i1>=0){vec2 dd=abs(B[i1].xy-B[i0].xy)-(B[i0].zw+B[i1].zw);float act=max(Vd[i0].w,Vd[i1].w);float gap=max(max(dd.x,dd.y),0.)/mix(min(rad(i0),rad(i1)),rad(i0)+rad(i1),act);connect=smoothstep(0.,1.,(mix(.06,.42,act)-gap)/mix(.06,.48,act))*mix(.2,1.,act);}',
-' float s0=cell(uv,i0),s1=i1>=0?cell(uv,i1):1e9;',
 ' float dF=fieldOf(uv,i0,i1,connect);',
 ' float w2=i1>=0?smoothstep(-.32,.32,(s0-s1)/max(1.,min(rad(i0),rad(i1)))):0.;',
 ' int j1=i1>=0?i1:i0;',
@@ -1984,9 +2013,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 ' vec3 gadd=pow(tone(bg+glow+moteC),vec3(1./2.2))-pow(tone(bg),vec3(1./2.2));',
 ' float px=1./(scale*R);',
 ' float aa=1.3/scale;float A=1.-smoothstep(-aa,aa,dF);',
-' if(A<=0.){frag=vec4(gadd*op,0.);return;}',
+' if(A<=0.){frag=vec4(rcg*ra+gadd*op*(1.-ra),ra);frag.rgb+=ggc*ga*(1.-frag.a);frag.a+=ga*(1.-frag.a);return;}',
 ' float z=sqrt(max(.0001,1.-min(d*d,.9999)));',
-' vec3 nn=normalize(vec3(grad*d*smoothstep(.04,.25,d),z));float wave=sin(10.*q.x+6.*q.y+t*.7+2.*sin(q.y*4.-t*.4));',
+' float rnd=mix(P[i0].y,P[j1].y,w2);vec3 nn=normalize(vec3(grad*d*mix(smoothstep(.5,.88,d),smoothstep(.04,.25,d),smoothstep(.3,.8,rnd)),z));float wave=sin(10.*q.x+6.*q.y+t*.7+2.*sin(q.y*4.-t*.4));',
 ' nn=normalize(nn+vec3(.014*wave,.018*sin(q.x*9.-q.y*7.+t*.65),0.)*z);',
 /* the touch's ripple, running out from where the blob was touched */
 ' vec4 r0=Rp[i0],r1=Rp[j1];vec2 delta1=q1-r0.xy,delta2=q2-r1.xy;float ring1=length(delta1)-r0.z*1.15,ring2=length(delta2)-r1.z*1.15;',
@@ -1994,7 +2023,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 ' nn=normalize(nn+vec3((normalize(delta1+vec2(.0001))*rip1*(1.-w2)+normalize(delta2+vec2(.0001))*rip2*w2)*.13,0.));',
 ' float fr=pow(1.-max(nn.z,0.),3.2),fres=.035+.965*pow(1.-max(nn.z,0.),5.);',
 ' vec3 refl=reflect(vec3(0.,0.,-1.),nn),refr=refract(vec3(0.,0.,-1.),nn,1./1.36);',
-' float ang=mix(P[i0].x,P[j1].x,w2);float ra=.9*sin(ang*1.3);mat2 rot=mat2(cos(ra),sin(ra),-sin(ra),cos(ra));vec2 v=rot*q+refr.xy*.32+vec2(sin(ang*1.7),cos(ang*1.1))*.45;vec2 w=v*2.4;',
+' float ang=mix(P[i0].x,P[j1].x,w2);float rq=.9*sin(ang*1.3);mat2 rot=mat2(cos(rq),sin(rq),-sin(rq),cos(rq));vec2 v=rot*q+refr.xy*.32+vec2(sin(ang*1.7),cos(ang*1.1))*.45;vec2 w=v*2.4;',
 ' float f=fbm(w+vec2(t*.085,-t*.063));float g=fbm(w+vec2(5.6,-3.8)+vec2(-t*.061,t*.044));',
 ' vec2 warp=v+vec2(f-.5,g-.5)*.65;float cloud=fbm(warp*3.4+vec2(.3,t*.055));',
 ' float flow=warp.y*5.5+warp.x*2.9+3.8*fbm(warp*3.1+vec2(2.3,1.4))+t*.30;',
@@ -2024,7 +2053,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 /* calm under the words: the heart of the body darkens a little so its text reads, as the study darkens under its letters */
 ' float calm=smoothstep(.85,.25,d);col*=1.-(.30+.22*dim)*calm;',
 ' col=pow(tone(col),vec3(1./2.2));col+=(hash(gl_FragCoord.xy+fract(t)*33.)-.5)/255.;',
-' frag=vec4((col*A+gadd*(1.-A))*op,A*op);',
+' col=mix(col,rcg,ra);frag=vec4((col*A+gadd*(1.-A))*op*(1.-ra*(1.-A))+rcg*ra*(1.-A),max(A*op,ra));frag.rgb+=ggc*ga*(1.-frag.a);frag.a+=ga*(1.-frag.a);',
 '}'].join('\n');
 
   function rgb(c) { c = String(c || '#B07CFF').replace('#', ''); if (c.length === 3) c = c.replace(/./g, '$&$&'); var v = parseInt(c, 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
@@ -2034,16 +2063,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     opt = opt || {}; if (!canvas || window.__noWaters) return null; var gl = null;
     try { gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); } catch (e) { gl = null; }
     if (!gl) return null;
-    var pr, U = {};
-    try {
-      var sh = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
-      pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
-    } catch (e) { try { console.warn('Living Waters off:', e.message); } catch (z) { /* none */ } return null; }
-    gl.useProgram(pr); var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    'n time scale hgt B P T Rp Vd'.split(' ').forEach(function (k) { U[k] = gl.getUniformLocation(pr, k === 'n' || k === 'time' || k === 'scale' || k === 'hgt' ? k : k + '[0]'); });
-    var bufs = { B: new Float32Array(MAX * 4), P: new Float32Array(MAX * 4), T: new Float32Array(MAX * 4), Rp: new Float32Array(MAX * 4), Vd: new Float32Array(MAX * 4) };
+    /* two programs: the plain water, and the water with rings (compiled when rings are first wanted), so rings cost nothing while none are drawn */
+    var pr = null, U = null, PR = [null, null], sh = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
+    function build(rings) { var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS.replace('\n', '\n#define RINGS ' + (rings ? 1 : 0) + '\n'))); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); var u = {}; 'n time scale hgt ng B P T Rp Vd Q2 GB GP GT'.split(' ').forEach(function (k) { u[k] = gl.getUniformLocation(p, /^(n|time|scale|hgt|ng)$/.test(k) ? k : k + '[0]'); }); return { p: p, U: u, loc: gl.getAttribLocation(p, 'p') }; }
+    function use(rings) { var i = rings ? 1 : 0; if (!PR[i]) { try { PR[i] = build(rings); } catch (e) { try { console.warn('Living Waters rings off:', e.message); } catch (z) { /* none */ } if (i) { PR[1] = PR[0]; } else throw e; } } pr = PR[i].p; U = PR[i].U; gl.useProgram(pr); gl.enableVertexAttribArray(PR[i].loc); gl.vertexAttribPointer(PR[i].loc, 2, gl.FLOAT, false, 0, 0); }
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    try { use(false); } catch (e) { try { console.warn('Living Waters off:', e.message); } catch (z) { /* none */ } return null; }
+    var bufs = { B: new Float32Array(MAX * 4), P: new Float32Array(MAX * 4), T: new Float32Array(MAX * 4), Rp: new Float32Array(MAX * 4), Vd: new Float32Array(MAX * 4), Q2: new Float32Array(MAX * 4), GB: new Float32Array(MAXG * 4), GP: new Float32Array(MAXG * 4), GT: new Float32Array(MAXG * 4) };
     var W = 1, H = 1, s = 1, res = Math.min(opt.res || 1.45, window.devicePixelRatio || 1), q = { level: 0, n: 0, sum: 0, lo: 0 }, mem = {}, lost = false;
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
     canvas.addEventListener('webglcontextrestored', function () { lost = true; });
@@ -2057,7 +2084,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         if (fps < aim * 0.75 && q.level < LEVELS.length - 1) { q.level++; q.lo = 0; fit(); } else if (fps > aim * 0.96 && q.level > 0 && ++q.lo > 3) { q.level--; q.lo = 0; fit(); } },
       ripple: function (id, x, y) { var m = mem[id]; if (!m) m = mem[id] = {}; m.rip = { x: x, y: y, t0: R.t || 0 }; },
       quality: function (lv) { if (lv != null) { q.level = Math.max(0, Math.min(LEVELS.length - 1, lv | 0)); fit(); } return { level: q.level, res: res * LEVELS[q.level], w: canvas.width, h: canvas.height }; },
-      draw: function (list, t) {
+      draw: function (list, t, groups) {
         if (lost || gl.isContextLost()) return false; R.t = t; var k = fit(), px = s * k, n = Math.min(MAX, list.length), seen = {};
         for (var i = 0; i < n; i++) { var b = list[i], o = i * 4, id = b.id != null ? b.id : 'i' + i, m = mem[id] || (mem[id] = {}); seen[id] = 1;
           var hw = Math.max(1, b.w / 2), hh = Math.max(1, b.h / 2), cx = b.x, cy = H - b.y;
@@ -2070,10 +2097,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
           var c = rgb(b.col); bufs.T[o] = lin(c[0]); bufs.T[o + 1] = lin(c[1]); bufs.T[o + 2] = lin(c[2]); bufs.T[o + 3] = b.tint == null ? 0.5 : b.tint;
           var rp = m.rip, age = rp ? t - rp.t0 : 9; if (age > 2.3) { rp = null; m.rip = null; }
           bufs.Rp[o] = rp ? (rp.x - b.x) / Math.min(hw, hh) : 0; bufs.Rp[o + 1] = rp ? -(rp.y - b.y) / Math.min(hw, hh) : 0; bufs.Rp[o + 2] = rp ? age : 9; bufs.Rp[o + 3] = rp ? 1 : 0;
-          bufs.Vd[o] = m.vx || 0; bufs.Vd[o + 1] = m.vy || 0; bufs.Vd[o + 2] = b.dim || 0; bufs.Vd[o + 3] = b.join || 0; }
+          bufs.Vd[o] = m.vx || 0; bufs.Vd[o + 1] = m.vy || 0; bufs.Vd[o + 2] = b.dim || 0; bufs.Vd[o + 3] = b.join || 0;
+          var rg = b.ring; bufs.Q2[o] = rg ? rg.n || 1 : 0; bufs.Q2[o + 1] = rg ? rg.band || 6 : 0; bufs.Q2[o + 2] = rg ? (rg.gap == null ? 4 : rg.gap) : 0; bufs.Q2[o + 3] = rg && rg.inside ? 1 : 0; }
+        /* rings round groups: { x, y, w, h, col, n, band, gap, rad, ph } */
+        var G = groups || [], ng = Math.min(MAXG, G.length), anyR = ng > 0; for (i = 0; i < n && !anyR; i++) if (bufs.Q2[i * 4] > 0.5) anyR = true; for (var g = 0; g < ng; g++) { var q = G[g], o2 = g * 4, cg = rgb(q.col); bufs.GB[o2] = q.x; bufs.GB[o2 + 1] = H - q.y; bufs.GB[o2 + 2] = q.w / 2; bufs.GB[o2 + 3] = q.h / 2; bufs.GP[o2] = q.n || 1; bufs.GP[o2 + 1] = q.band || 9; bufs.GP[o2 + 2] = q.gap == null ? 0 : q.gap; bufs.GP[o2 + 3] = q.rad || 30; bufs.GT[o2] = lin(cg[0]); bufs.GT[o2 + 1] = lin(cg[1]); bufs.GT[o2 + 2] = lin(cg[2]); bufs.GT[o2 + 3] = q.ph || g * 1.7; }
         for (var key in mem) if (!seen[key] && mem[key].t != null && t - mem[key].t > 3) delete mem[key];
-        gl.useProgram(pr); gl.uniform1i(U.n, n); gl.uniform1f(U.time, t); gl.uniform1f(U.scale, px); gl.uniform1f(U.hgt, H);
-        gl.uniform4fv(U.B, bufs.B); gl.uniform4fv(U.P, bufs.P); gl.uniform4fv(U.T, bufs.T); gl.uniform4fv(U.Rp, bufs.Rp); gl.uniform4fv(U.Vd, bufs.Vd);
+        use(anyR); gl.uniform1i(U.n, n); gl.uniform1f(U.time, t); gl.uniform1f(U.scale, px); gl.uniform1f(U.hgt, H);
+        gl.uniform4fv(U.B, bufs.B); gl.uniform4fv(U.P, bufs.P); gl.uniform4fv(U.T, bufs.T); gl.uniform4fv(U.Rp, bufs.Rp); gl.uniform4fv(U.Vd, bufs.Vd); gl.uniform4fv(U.Q2, bufs.Q2); gl.uniform1i(U.ng, ng); gl.uniform4fv(U.GB, bufs.GB); gl.uniform4fv(U.GP, bufs.GP); gl.uniform4fv(U.GT, bufs.GT);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; },
       clear: function () { if (!gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } },
       destroy: function () { try { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* none */ } }
@@ -2081,6 +2111,24 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     return R;
   }
   window.ReadfeedWaters = { make: make, MAX: MAX, FS: FS };
+
+  /* Readfeed 245 (Jordan, 2026-12-12: "Make living waters available as a skin option keep the other one still working … implement a fill mode for the blobs
+     in both skins, add rings that follow the cell boundaries switchable in settings"): the blobs' look, one setting for Find a line and the sorts pool.
+     skin: 'waters' (Living Waters, needs WebGL 2) or 'classic' (the wax as it was); fill: the blobs tile the whole field instead of floating in it;
+     rings: 'off', 'groups' (a ring round each grouping) or 'all' (and one round every blob, following its edge). Kept in rf-blob-look. */
+  var LOOK_KEY = 'rf-blob-look', look = null, fans = [];
+  function lookGet() { if (!look) { try { look = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch (e) { look = null; } look = Object.assign({ skin: 'waters', fill: false, rings: 'groups' }, look || {}); } return look; }
+  function lookSet(k, v) { var L = lookGet(); if (L[k] === v) return L; L[k] = v; try { localStorage.setItem(LOOK_KEY, JSON.stringify(L)); } catch (e) { /* none */ } fans.forEach(function (f) { try { f(L, k); } catch (e) { /* none */ } }); syncPanels(); return L; }
+  var ROWS = [['skin', 'Skin', [['waters', 'Living Waters'], ['classic', 'Classic wax']]], ['fill', 'Shape', [[false, 'Float'], [true, 'Fill']]], ['rings', 'Rings', [['off', 'Off'], ['groups', 'Groups'], ['all', 'Every blob']]]];
+  var panels = [];
+  function syncPanels() { var L = lookGet(); panels = panels.filter(function (p) { return p.isConnected; }); panels.forEach(function (p) { [].forEach.call(p.querySelectorAll('button[data-bl]'), function (b) { b.setAttribute('aria-pressed', String(String(L[b.dataset.bl]) === b.dataset.v)); }); }); }
+  /* the same controls wherever they are put: the menu's Look sheet, and Find a line's head */
+  function panel(el, cls) { ROWS.forEach(function (r) { var row = document.createElement('div'); row.className = cls || 'looks'; row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', 'Blobs: ' + r[1]);
+      r[2].forEach(function (o) { var b = document.createElement('button'); b.type = 'button'; b.dataset.bl = r[0]; b.dataset.v = String(o[0]); b.textContent = (r[0] === 'skin' ? '' : r[1] + ': ') + o[1];
+        b.addEventListener('click', function (e) { e.stopPropagation(); lookSet(r[0], o[0]); }); row.appendChild(b); }); el.appendChild(row); }); panels.push(el); syncPanels(); }
+  window.ReadfeedLook = { get: lookGet, set: lookSet, on: function (f) { fans.push(f); }, panel: panel, waters: function () { return lookGet().skin === 'waters'; } };
+  function sheetPanel() { var box = document.querySelector('.blobs-box'); if (box && !box.__bl) { box.__bl = 1; panel(box); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sheetPanel); else sheetPanel();
 })();
 </script>
 <script id="rf-finder">
@@ -2510,10 +2558,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function fields() { var m = 0; notes().forEach(function (x) { if (x.field > m && x.text) m = x.field; }); return m; }
   function fieldRail() { var r = [{ v: 'addblob', lab: F.T.addBlob, col: F.NOTE_COL }, { v: 'newfield', lab: F.T.newField, col: '#9AD0E6', small: true }];
     if (fields() > 1 || (fields() === 1 && st.field !== 1)) r.push({ v: 'nextfield', lab: F.T.nextField, col: '#C9B8E8', small: true }); r.push({ v: 'toquotes', lab: F.T.toQuotes, col: '#C9A6FF', small: true }); return r; }
+  /* Readfeed 245: the field is three screens tall at least; the rail on the right follows the scroll */
+  function frailPad() { if (!V || !(st.field > 0) || !V.cards.classList.contains('ff-fieldv')) return; var C = V.cards, pad = C.querySelector('.ff-fpad'); if (!pad) { pad = ce('div', 'ff-fpad', null, C); pad.setAttribute('aria-hidden', 'true'); }
+    pad.style.height = '0px'; var need = 3 * C.clientHeight - C.scrollHeight; pad.style.height = Math.max(0, need) + 'px'; frailSync(); }
+  function frailSync() { if (!V || V.frail.hidden) return; var C = V.cards, pd = C.querySelector('.ff-fpad'); if (pd && C.scrollHeight < 3 * C.clientHeight - 2) { pd.style.height = (pd.offsetHeight + 3 * C.clientHeight - C.scrollHeight) + 'px'; } var max = Math.max(1, C.scrollHeight - C.clientHeight), k = Math.max(0, Math.min(1, C.scrollTop / max)), pages = Math.max(1, Math.round(C.scrollHeight / Math.max(1, C.clientHeight))), pg = Math.min(pages, 1 + Math.round(k * (pages - 1)));
+    V.frail.style.setProperty('--progress', (k * 100).toFixed(1) + '%');  var t = pg + ' / ' + pages; if (V.frNum.textContent !== t) V.frNum.textContent = t; V.frail.setAttribute('aria-valuenow', String(Math.round(k * 100)));
+    var cb = C.getBoundingClientRect(), pb = V.pool.getBoundingClientRect(); V.frail.style.top = (cb.top - pb.top) + 'px'; V.frail.style.height = cb.height + 'px'; var H = cb.height, ln = Math.max(0, H - 52); V.frThumb.style.top = (22 + k * Math.max(0, ln - 42)).toFixed(1) + 'px'; [].forEach.call(V.frail.querySelectorAll('.ff-frtick'), function (b, i) { b.style.top = (22 + ln * i / 2).toFixed(1) + 'px'; }); }
   function cards() {
     if (!V) return; tossShow(); fuseEnd(); if (st.orbit) orbitClose(true); if (st.typing && st.typing.ed) { st.typing.ed.blur(); try { if (window.__lexicon && window.__lexicon.rkClose) window.__lexicon.rkClose(); } catch (e) { /* none */ } } st.typing = null; V.cards.replaceChildren(); var on = (st.mode === 'lines' && !st.sel && (st.lines.length || st.field)) || ((st.mode === 'topics' || st.mode === 'ask') && st.tl && st.tl.length); V.cards.classList.toggle('ff-fade', !on); V.cards.classList.toggle('ff-also', !!on && st.mode === 'ask'); if (!on) { layout(); return; }
     if (!V.cards._pinch) pinchOn(V.cards); var AL = st.mode === 'ask', TP = st.mode === 'topics' || AL, S = TP ? { list: st.tl } : shown(), G = AL ? alsoGrid(st.tl.length) : TP ? topicGrid(st.tl.length) : grid();
-    V.cards.style.top = G.top + 'px'; V.cards.style.bottom = (railH() + 14 + (AL || TP ? 0 : seedRoom())) + 'px'; V.cards.classList.toggle('ff-scroll', TP && !AL); V.cards.dataset.cap = AL ? F.T.alsoCap : ''; V.cards.style.gridTemplateColumns = 'repeat(' + G.cols + ', minmax(0, 1fr))'; V.cards.style.gridAutoRows = G.h + 'px'; V.cards.style.gap = G.gap + 'px'; V.cards.style.setProperty('--fq', Math.max(9.5, Math.min(15, G.cw * 0.072)).toFixed(1) + 'px'); V.cards.style.setProperty('--fl', String(Math.max(3, Math.min(7, Math.floor((G.h - 34) / (Math.max(9.5, Math.min(15, G.cw * 0.072)) * 1.28)) - 1))));
+    /* Readfeed 245, fill: the quotes tile the whole field from the question to the rail, as few rows as hold them, no air between but a seam */
+    var FL = lookNow().fill && !TP && !st.field && S.list.length; V.root.classList.toggle('ff-filled', !!FL); if (FL) { var fW = V.pool.clientWidth, fg = 10, fr = Math.max(1, Math.ceil(S.list.length / G.cols)), fav = V.pool.clientHeight - railH() - 14 - seedRoom() - (G.top - 26); G = { cols: G.cols, gap: fg, rows: fr, top: G.top - 26, cw: (Math.min(fW * 0.97, 1400) - fg * (G.cols - 1)) / G.cols, h: Math.max(60, Math.floor((fav - fg * (fr - 1)) / fr)) }; }
+    V.cards.style.top = G.top + 'px'; V.cards.style.bottom = (railH() + 14 + (AL || TP ? 0 : seedRoom())) + 'px'; var FD = !TP && st.field > 0; V.cards.classList.toggle('ff-scroll', (TP && !AL) || FD); V.cards.classList.toggle('ff-fieldv', FD); V.frail.hidden = !FD; V.cards.dataset.cap = AL ? F.T.alsoCap : ''; V.cards.style.gridTemplateColumns = 'repeat(' + G.cols + ', minmax(0, 1fr))'; V.cards.style.gridAutoRows = G.h + 'px'; V.cards.style.gap = G.gap + 'px'; V.cards.style.setProperty('--fq', Math.max(9.5, Math.min(15, G.cw * 0.072)).toFixed(1) + 'px'); V.cards.style.setProperty('--fl', String(Math.max(3, Math.min(7, Math.floor((G.h - 34) / (Math.max(9.5, Math.min(15, G.cw * 0.072)) * 1.28)) - 1))));
     if (st.nl) Object.keys(st.nl).forEach(function (k) { var l = st.nl[k]; if (S.list.indexOf(l) < 0) { l.card = null; l.ed = null; } });
     S.list.forEach(function (l) { var c = ce('div', 'ff-card' + (l.it.mine ? ' ff-mine' : ''), null, V.cards); c.setAttribute('role', 'group');
       if (l.note) { noteCard(l, c); l.card = c; return; }
@@ -2535,13 +2591,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       var up2 = function (e) { delete P2[e.pointerId]; if (!np()) { if (l.held) l.pt = st.t; l.held = false; l.carry = false; l.aim = null; } if (pz && np() < 2 && F.GARDEN && l.us < 0.5 && st.mode === 'lines' && !st.field) { pz = null; P2 = {}; seedIt(l); return; }
         if (pz && np() < 2) { pz = null; grown = true; l.moved = true; chime(294, 0, 0.4, [1, l.us > 1 ? 1.25 : 0.84]); buzz(8); }
         if (mv && mv.on && !np()) { var tossed = (mv.vy || 0) > 0.45 && e.clientY - mv.y0 > 40; mv = null; grown = true; l.moved = true; c.classList.remove('ff-lift'); if (tossed && st.mode === 'lines' && !l.note) { tossDown(l); return; }
+          if (V.root.classList.contains('ff-filled') && st.mode === 'lines' && !st.field) { var sw = shown().list.filter(function (o) { return o !== l && !o.note && !o.topic && hitAt(o, e.clientX, e.clientY); })[0]; if (sw && !l.note) { var i1 = st.lines.indexOf(l), i2 = st.lines.indexOf(sw); if (i1 >= 0 && i2 >= 0) { st.lines[i1] = sw; st.lines[i2] = l; } l.dx = l.dy = 0; sw.dx = sw.dy = 0; chime(330, 0, 0.4, [1, 1.5]); buzz([8, 20, 8]); hint('Traded places'); cards(); return; } }   /* Readfeed 245: filled, a quote let go on another trades places with it */
           if (F.GARDEN && st.mode === 'lines' && !st.field) { var ot = shown().list.filter(function (o) { return o !== l && !o.note && !o.topic && hitAt(o, e.clientX, e.clientY); })[0]; if (ot) { fuseCells(l, ot); return; } } chime(262, 0, 0.35, [1]); buzz(6); } if (!np()) { mv = null; letGo(); } };
       c.addEventListener('pointerup', up2); c.addEventListener('pointercancel', up2); c.addEventListener('pointerleave', function () { if (!grown && !(mv && mv.on) && !pz) letGo(); });   /* grown, it slides out from under the finger: only letting go shrinks it */
       c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       c.addEventListener('click', function () { if (grown || st.pinch) { grown = false; return; } if (st.orbit === l) { popNext(l); return; } var o = st.armed; if (o && o.state === 'in' && !st.busy) { st.armed = null; actOn(o, l); return; } speak(l); });
       l.card = c; });
     st.lines.forEach(function (l) { if (S.list.indexOf(l) < 0) l.card = null; });
-    requestAnimationFrame(function () { if (V) layout(); });
+    requestAnimationFrame(function () { if (V) { frailPad(); layout(); } });
   }
   /* Jordan: "throw a quote downward to place it on a field that you can add on or change the destination of the downward toss": a quote flicked
      down falls into the field named on the blob above the rail (a blank field of blobs, where it can be added to, typed on, joined); tap that blob
@@ -3072,6 +3129,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.addEventListener('pointerup', function () { var d = oDrag; oDrag = null; if (!d || d.o !== o || !d.moved) return; o.drag = false; o.justDragged = true; b.classList.remove('ff-lift'); dragLab(null); hover(null); dropOpt(o); });
       b.addEventListener('pointercancel', function () { var d = oDrag; oDrag = null; o.drag = false; b.classList.remove('ff-lift'); dragLab(null); hover(null); });
       o.btn = b; });
+    if (V.toss) V.opts.appendChild(V.toss);   /* at the rail's end, after the actions, so it never pushes one off a phone's rail */
     if (keep) V.opts.scrollLeft = sl; }
   function dragLab(t, cx, cy) { if (!V) return; var e = V.dragLab; if (!t) { e.hidden = true; return; } var r = V.pool.getBoundingClientRect(); e.textContent = t; e.hidden = false; e.style.left = (cx - r.left) + 'px'; e.style.top = (cy - r.top) + 'px'; }
   function hover(o) { var h = o ? lineAt(o.x, o.y) : null; st.lines.concat(topicLines()).forEach(function (l) { l.hov = h === l ? 1 : 0; }); }
@@ -3169,7 +3227,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     inn.forEach(function (d, k) { d.out = false; if (lineMode) { d.out = true; return; } var rr = Math.sqrt((k + 0.5) / Math.max(n, 1)), th = k * 2.39996 + 0.6; d.tx = cx + Math.cos(th) * rr * ax; d.ty = cy + Math.sin(th) * rr * ay; d.tR = rmax * (0.55 + 0.45 * Math.sqrt(S.K[d.i] / max)); });
     var all = outs.concat(lineMode ? inn : []); all.forEach(function (d, j) { d.out = true; d.tx = 16 + (j + 0.5) / Math.max(1, all.length) * (st.W - 32); d.ty = (st.fl || st.H) - 10 - (j % 3) * 11; d.tR = 5.5; });
   }
-  function layout() { headPos(); kindDrops();
+  function layout() { headPos(); kindDrops(); if (V && st.field > 0) frailSync();
     var L = st.lines.concat(extraLines()), n = L.length, cx = st.W / 2, cy = st.H * (st.W < st.H ? 0.5 : 0.54), ax = st.W * 0.4, ay = st.H * (st.W < st.H ? 0.16 : 0.13);
     L.forEach(function (l, k) { if (st.sel === l) { l.tx = cx; l.ty = st.H * (st.W > st.H * 1.4 ? 0.43 : 0.38); l.tR = Math.max(30, Math.min(st.W, st.H) * 0.07); return; }
       if (!st.sel && l.card && l.card.isConnected && V) { var pr = V.pool.getBoundingClientRect(), cb = V.cards.getBoundingClientRect(), cr = { left: cb.left + l.card.offsetLeft - V.cards.scrollLeft, top: cb.top + l.card.offsetTop - V.cards.scrollTop, width: l.card.offsetWidth, height: l.card.offsetHeight };   /* untransformed: the card rides its blob */ l.out = false;
@@ -3246,8 +3304,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      glow, a ripple where it is tapped, a swell while it is held, a lean the way it travels, and two brought together melt into one membrane.
      The words stay in the page above it and ride with it as before; only the picture changes. Without WebGL 2 the cells are drawn as in 241. */
   var wid = 0;
+  /* Readfeed 245: the skin, the fill and the rings can change while the finder is open */
+  function lookApply(L, k) { if (!V || !st) return; if (k === 'skin' || !k) { V.water = V.waterR && L.skin === 'waters' ? V.waterR : null; V.wcv.style.display = V.water ? '' : 'none'; V.root.classList.toggle('ff-waters', !!V.water); if (!V.water && V.waterR) V.waterR.clear(); st.moodSet = 0; }
+    if (k === 'fill' || !k) { V.root.classList.toggle('ff-filled', !!L.fill); if (V.cards.childNodes.length && !typingNow()) cards(); } }
+  if (window.ReadfeedLook) window.ReadfeedLook.on(lookApply);
+  function lookNow() { return window.ReadfeedLook ? window.ReadfeedLook.get() : { skin: 'waters', fill: false, rings: 'groups' }; }
+  /* Readfeed 245: a ring that follows a cell's own edge (Rings: Every blob): outside it when the cells float, inset inside it when they fill */
+  function cellRing(o, w, h) { if (o.ring === false || lookNow().rings !== 'all' || Math.min(w, h) < 40) return null; var fil = V.root.classList.contains('ff-filled'); return { n: 1, band: Math.max(4, Math.min(8, Math.min(w, h) * 0.06)), gap: fil ? 5 : 4, inside: fil && o.round != null && o.round < 0.5 ? 1 : 0 }; }
   function waterCell(cx, cy, w, h, col, ph, o) { var id = o.id; if (id && typeof id === 'object') { if (!id._wid) id._wid = 'w' + (++wid); id = id._wid; }
-    V.wl.push({ id: id || 'c' + V.wl.length, x: cx, y: cy, w: w, h: h, col: col, ph: ph || 0, round: o.round == null ? 0.8 : o.round, op: o.op == null ? 1 : o.op, tint: o.tint == null ? 0.45 : o.tint, dim: o.dim || 0, join: o.join || 0, press: !!(st.wpress && st.wpress.id === id && st.t - st.wpress.t > 0.25) }); }
+    V.wl.push({ id: id || 'c' + V.wl.length, x: cx, y: cy, w: w, h: h, col: col, ph: ph || 0, round: o.round == null ? 0.77 : o.round, op: o.op == null ? 1 : o.op, tint: o.tint == null ? 0.45 : o.tint, dim: o.dim || 0, join: o.join || 0, press: !!(st.wpress && st.wpress.id === id && st.t - st.wpress.t > 0.25), ring: cellRing(o, w, h) }); }
   function waterAt(e) { if (!V || !V.water || !st) return null; var pr = V.pool.getBoundingClientRect(), x = (e.clientX - pr.left) / st.s, y = (e.clientY - pr.top) / st.s, hit = null;
     V.wl.forEach(function (c) { var dx = Math.abs(x - c.x) / (c.w / 2), dy = Math.abs(y - c.y) / (c.h / 2); if (dx < 1.05 && dy < 1.05) hit = c; }); return hit ? { c: hit, x: x, y: y } : null; }
   function waterTouch(pool) { var at = null;
@@ -3255,11 +3320,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     pool.addEventListener('pointermove', function (e) { var w = st && st.wpress; if (w && w.p === e.pointerId && Math.hypot(e.clientX - w.x, e.clientY - w.y) > 10) st.wpress = null; }, true);
     var off = function (e) { if (st && st.wpress && st.wpress.p === e.pointerId) st.wpress = null; }; pool.addEventListener('pointerup', off, true); pool.addEventListener('pointercancel', off, true); }
   /* the GPU took the canvas away (a phone does this under pressure): the cells go back to the drawn look */
-  function waterLost() { if (!V || !V.water) return; V.water = null; V.wcv.style.display = 'none'; V.root.classList.remove('ff-waters'); }
+  function waterLost() { if (!V || !V.water) return; V.water = null; V.waterR = null; V.wcv.style.display = 'none'; V.root.classList.remove('ff-waters'); }
   var glowC = {}, glowN = 0;
   function glowFill(c) { var A = rgb(c), k = A.map(function (v) { return Math.min(255, Math.round(v / 32) * 32); }).join('-'); if (glowC[k]) return glowC[k]; if (glowN > 80 || !V) return 'none'; var id = 'ff-gw' + (glowN++), g = mk('radialGradient', { id: id, cx: 0.5, cy: 0.5, r: 0.5 }, V.defs), hx = '#' + A.map(function (v) { return Math.min(255, Math.round(v / 32) * 32).toString(16).padStart(2, '0'); }).join('');
     mk('stop', { offset: 0.45, 'stop-color': hx, 'stop-opacity': 0.42 }, g); mk('stop', { offset: 1, 'stop-color': hx, 'stop-opacity': 0 }, g); return glowC[k] = 'url(#' + id + ')'; }
-  function cellDraw(cx, cy, w, h, col, ph, wx, light, o) { if (!(w > 8 && h > 6)) return; if (V.water) { waterCell(cx, cy, w, h, col, ph, o || {}); return; } var L = free.cell, g = L[use.cell]; if (!g) { g = L[use.cell] = mk('g', {}, V.G.C); mk('ellipse', {}, g); mk('path', { stroke: 'url(#ff-irid)', 'stroke-linejoin': 'round' }, g); mk('ellipse', { fill: 'url(#ff-mb)' }, g); mk('ellipse', { fill: 'url(#ff-md)' }, g); mk('path', { fill: 'none', stroke: '#FFFFFF', 'stroke-opacity': 0.5 }, g); } use.cell++; g.style.display = '';
+  function cellDraw(cx, cy, w, h, col, ph, wx, light, o) { if (!(w > 8 && h > 6)) return; if (V.water) { waterCell(cx, cy, w, h, col, ph, o || {}); return; } var L = free.cell, g = L[use.cell]; if (!g) { g = L[use.cell] = mk('g', {}, V.G.C); mk('ellipse', {}, g); mk('path', { stroke: 'url(#ff-irid)', 'stroke-linejoin': 'round' }, g); mk('ellipse', { fill: 'url(#ff-mb)' }, g); mk('ellipse', { fill: 'url(#ff-md)' }, g); mk('path', { fill: 'none', stroke: '#FFFFFF', 'stroke-opacity': 0.5 }, g); mk('path', { fill: 'none', 'stroke-linejoin': 'round' }, g); } use.cell++; g.style.display = '';
     var K = g.childNodes, N = 56, t = st.t, P = [], i, f1 = function (v) { return v.toFixed(1); };
     /* round the slab's edge at an even pace: four straight sides and four quarter turns, each point pushed out or in by the ripple */
     var rad = Math.min(w, h) * 0.36, sx = w / 2 - rad, sy = h / 2 - rad, qa = rad * 1.5708, per = 4 * (sx + sy) + 4 * qa, amp = Math.min(4.5, Math.min(w, h) * 0.035), SEG = [[sx, -h / 2, 1, 0, 2 * sx, 0], [sx, -sy, 0, 0, qa, -1.5708], [w / 2, -sy, 0, 1, 2 * sy, 0], [sx, sy, 0, 0, qa, 0], [sx, h / 2, -1, 0, 2 * sx, 0], [-sx, sy, 0, 0, qa, 1.5708], [-w / 2, sy, 0, -1, 2 * sy, 0], [-sx, -sy, 0, 0, qa, 3.1416]];
@@ -3271,7 +3336,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     K[1].setAttribute('d', path(1, 1)); K[1].setAttribute('fill', waxFill(col, true)); K[1].setAttribute('stroke-width', Math.max(1.4, Math.min(2.6, Math.min(w, h) * 0.022)).toFixed(2));
     e = K[2]; e.setAttribute('cx', f1(cx + Math.sin(t * 0.21 + ph) * w * 0.14)); e.setAttribute('cy', f1(cy - h * 0.08 + Math.cos(t * 0.17 + ph) * h * 0.08)); e.setAttribute('rx', f1(w * 0.3)); e.setAttribute('ry', f1(h * 0.3)); e.setAttribute('opacity', light ? 0.5 : 1);
     e = K[3]; e.setAttribute('cx', f1(cx - Math.sin(t * 0.16 + ph * 2) * w * 0.16)); e.setAttribute('cy', f1(cy + h * 0.12 + Math.sin(t * 0.13 + ph) * h * 0.06)); e.setAttribute('rx', f1(w * 0.26)); e.setAttribute('ry', f1(h * 0.24));
-    var ins = Math.min(6, Math.min(w, h) * 0.07); K[4].setAttribute('d', path(1 - 2 * ins / w, 1 - 2 * ins / h)); K[4].setAttribute('stroke-width', '1'); }
+    var ins = Math.min(6, Math.min(w, h) * 0.07); K[4].setAttribute('d', path(1 - 2 * ins / w, 1 - 2 * ins / h)); K[4].setAttribute('stroke-width', '1');
+    var rg = cellRing(o || {}, w, h); K[5].style.display = rg ? '' : 'none'; if (rg) { var off = (rg.inside ? -1 : 1) * (rg.gap + rg.band / 2); K[5].setAttribute('d', path(1 + 2 * off / w, 1 + 2 * off / h)); K[5].setAttribute('stroke', mix(col, '#FFF4E6', 0.45)); K[5].setAttribute('stroke-width', rg.band.toFixed(1)); K[5].setAttribute('stroke-opacity', 0.5); } }
   /* a bead of light: what joins one cell to the next in the garden (Jordan: "Get rid of these strings") */
   function bead(x, y, r, col, op) { ell('L', x, y, r * 2.7, null, col, op * 0.2); ell('L', x, y, r, null, mix(col, '#FFF6E0', 0.7), op); }
   function ring(x, y, r, stroke, w, op) { var e = free.ring[use.ring]; if (!e) e = free.ring[use.ring] = mk('circle', {}, V.G.rings); use.ring++; e.style.display = ''; e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1)); e.setAttribute('r', Math.max(0, r).toFixed(1)); e.setAttribute('stroke', stroke); e.setAttribute('stroke-width', w); e.setAttribute('opacity', Math.max(0, op).toFixed(2)); }
@@ -3357,6 +3423,19 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       tr.acc += al; st.rot = (st.rot || 0) + al / (st.s || 1); st.traceT = st.t; if (Math.abs(tr.acc) > 110) { byTurn(tr.acc > 0 ? 1 : -1); tr.acc = 0; } }, true);
     var up = function (e) { if (tr && e.pointerId === tr.id) { e.stopPropagation(); tr = null; } }; pool.addEventListener('pointerup', up, true); pool.addEventListener('pointercancel', up, true); }
   function bdSub(i) { var S = V.bd.subs[i]; if (!S) S = V.bd.subs[i] = { g: mk('g', {}, V.G.K), r: [] }; return S; }
+  /* Readfeed 245 (Jordan: "make the other thing I circled a ring around the blobs that signals a group or relation"): a grouping is a ring of
+     liquid glass round its quotes, its name running along the ring, instead of a body behind them with a tab. Living Waters draws the ring in
+     the shader (an enclosing rounded hull with a slow wobble); the classic skin draws it as a soft band in SVG. */
+  function groupRing(g, k, base, si, gi) { var bd = V.bd, S = bdSub(si), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, mg = 9, band = 11, col = mix(mix(base, PAL[hash(k) % PAL.length], 0.25), '#FFF1D6', 0.18);
+    S.g.style.display = 'none'; g.L.forEach(function (l) { x0 = Math.min(x0, l.gx - l.gw / 2); y0 = Math.min(y0, l.gy - l.gh / 2); x1 = Math.max(x1, l.gx + l.gw / 2); y1 = Math.max(y1, l.gy + l.gh / 2); });
+    x0 -= mg; y0 -= mg; x1 += mg; y1 += mg; var w = x1 - x0, h = y1 - y0, rad = Math.min(34, w / 2, h / 2), ph = (hash(k) % 628) / 100;
+    if (!bd.gl) bd.gl = []; var R = bd.gl[gi]; if (!R) { R = bd.gl[gi] = { g: mk('g', { class: 'ff-gring' }, V.G.text), b: mk('g', { class: 'ff-gring' }, V.G.K) }; R.band = mk('path', { fill: 'none' }, R.b); R.shine = mk('path', { fill: 'none', stroke: 'url(#ff-irid)', 'stroke-width': 1.2 }, R.b); R.tp = mk('path', { fill: 'none', id: 'ff-gr' + gi }, R.g); R.t = mk('text', { class: 'ff-grt' }, R.g); R.tx = mk('textPath', { href: '#ff-gr' + gi, startOffset: '0' }, R.t); }
+    R.g.style.display = ''; R.b.style.display = ''; R.n = g.L.length; var o = band / 2, rr = rad + o, ax = x0 - o, ay = y0 - o, aw = w + 2 * o, ah = h + 2 * o, f = function (v) { return v.toFixed(1); };
+    var rect = function (X, Y, W2, H2, r) { return 'M' + f(X + r) + ' ' + f(Y) + 'H' + f(X + W2 - r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(X + W2) + ' ' + f(Y + r) + 'V' + f(Y + H2 - r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(X + W2 - r) + ' ' + f(Y + H2) + 'H' + f(X + r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(X) + ' ' + f(Y + H2 - r) + 'V' + f(Y + r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(X + r) + ' ' + f(Y) + 'Z'; };
+    var d = rect(ax, ay, aw, ah, rr); R.tp.setAttribute('d', d);
+    var nm = g.n.length > 40 ? g.n.slice(0, 39) + '…' : g.n; if (R.tx.textContent !== nm) R.tx.textContent = nm; R.tx.setAttribute('startOffset', f(14 + 6 * Math.sin(st.t * 0.3 + ph)));
+    if (V.water) { R.band.style.display = 'none'; R.shine.style.display = 'none'; V.wg.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: w, h: h, col: col, n: 1, band: band, gap: 0, rad: rad, ph: ph }); }
+    else { R.band.style.display = ''; R.shine.style.display = ''; R.band.setAttribute('d', d); R.band.setAttribute('stroke', col); R.band.setAttribute('stroke-width', band); R.band.setAttribute('stroke-opacity', 0.42); R.shine.setAttribute('d', rect(ax - o * 0.45, ay - o * 0.45, aw + o * 0.9, ah + o * 0.9, rr + o * 0.45)); R.shine.setAttribute('opacity', 0.55); } }
   function backdrop() { if (!V) return; var on = F.BACKDROP && F.GARDEN, ln = on && st.mode === 'lines' && !st.field && !st.sel && !st.bigOn, W = st.W, H = st.H, bd = V.bd, i;
     V.zoom.hidden = !(ln && V.pool.clientWidth >= 700 && !st.orbit);
     /* the screen's own blob: a soft deep body the size of the screen, lobes round its edge that travel when its edge is traced */
@@ -3370,8 +3449,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       for (; i < bd.c.length; i++) bd.c[i].style.display = 'none'; }
     /* the groupings behind the quotes */
     var gs = {}, order = [], used = 0, tabs = 0; if (ln) shown().list.forEach(function (l) { if (l.note || l.topic || !l.card || !l.card.isConnected || !(l.gw > 0) || (l.cg || 0) < 0.6 || l.fx || st.orbit === l) return; var g = byOf(l); if (!g) return; if (!gs[g.k]) { gs[g.k] = { n: g.n, L: [] }; order.push(g.k); } gs[g.k].L.push(l); });
-    var base = BYC[st.by] || BYC.book;
-    order.forEach(function (k) { var g = gs[k]; if (g.L.length < 2 || used >= 6) return; var S = bdSub(used++), col = mix(mix(base, PAL[hash(k) % PAL.length], 0.2), V.water ? '#0E0A1C' : '#1A0820', V.water ? 0.62 : 0.42), mg = 14, top = null;
+    var base = BYC[st.by] || BYC.book, RG = lookNow().rings !== 'off', gl = 0; V.wg = [];
+    order.forEach(function (k) { var g = gs[k]; if (g.L.length < 2 || used >= 6) return; if (RG) { groupRing(g, k, base, used++, gl++); return; } var S = bdSub(used++), col = mix(mix(base, PAL[hash(k) % PAL.length], 0.2), V.water ? '#0E0A1C' : '#1A0820', V.water ? 0.62 : 0.42), mg = 14, top = null;
       S.g.style.display = ''; S.g.setAttribute('opacity', '0.66'); g.L.forEach(function (l, j) { var rr = S.r[j]; if (!rr) rr = S.r[j] = mk('rect', { rx: 30 }, S.g); rr.style.display = '';
         rr.setAttribute('x', (l.gx - l.gw / 2 - mg).toFixed(1)); rr.setAttribute('y', (l.gy - l.gh / 2 - mg).toFixed(1)); rr.setAttribute('width', (l.gw + 2 * mg).toFixed(1)); rr.setAttribute('height', (l.gh + 2 * mg).toFixed(1)); rr.setAttribute('fill', col);
         if (!top || l.gy - l.gh / 2 < top.gy - top.gh / 2 - 6 || (Math.abs(l.gy - l.gh / 2 - (top.gy - top.gh / 2)) <= 6 && l.gx < top.gx)) top = l; });
@@ -3379,6 +3458,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       var nm = g.n.length > 26 ? g.n.slice(0, 25) + '…' : g.n, tw = Math.max(60, nm.length * 6.6 + 22), tx = top.gx - top.gw / 2 + tw / 2 + 4, ty = top.gy - top.gh / 2 - mg * 0.55, te = bd.tab[tabs]; if (!te) te = bd.tab[tabs] = mk('ellipse', {}, V.G.K); tabs++;
       te.style.display = ''; te.setAttribute('cx', tx.toFixed(1)); te.setAttribute('cy', ty.toFixed(1)); te.setAttribute('rx', (tw / 2).toFixed(1)); te.setAttribute('ry', 11); te.setAttribute('fill', mix(base, '#FFF1D6', 0.18)); label(tx, ty + 4, nm, 0.95); });
     for (i = used; i < bd.subs.length; i++) bd.subs[i].g.style.display = 'none';
+    for (i = gl; i < (bd.gl || []).length; i++) { bd.gl[i].g.style.display = 'none'; bd.gl[i].b.style.display = 'none'; }
     if (ln && W >= 700) { var bt = F.T.byTab + ' · ' + F.T.bys[st.by], bw = bt.length * 6.4 + 26, te2 = bd.tab[tabs]; if (!te2) te2 = bd.tab[tabs] = mk('ellipse', {}, V.G.K); tabs++; te2.style.display = ''; te2.setAttribute('cx', 14 + bw / 2); te2.setAttribute('cy', 28); te2.setAttribute('rx', bw / 2); te2.setAttribute('ry', 13); te2.setAttribute('fill', mix(BYC[st.by] || BYC.none, '#FFF1D6', 0.25)); label(14 + bw / 2, 32, bt, 0.95); }
     for (i = tabs; i < bd.tab.length; i++) bd.tab[i].style.display = 'none'; }
   /* swipe the question: up and down to another subject (what it asks about), left and right to another question on the same subject */
@@ -3416,7 +3496,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function askBlob(BODIES) { if (!V || !V.ask.textContent || st.sel || st.mode === 'won') return; if (!st.askAt || st.t - st.askAt > 0.35 || st.askDrag) { st.askAt = st.t; var r = V.ask.getBoundingClientRect(), pr = V.pool.getBoundingClientRect(), ws = V.ask.textContent.length;
       st.askR = r.width > 4 ? { x: (r.left - pr.left + r.width / 2) / st.s, y: (r.top - pr.top + r.height / 2) / st.s, w: r.width / st.s + 40, h: r.height / st.s + 26 } : null; }
     var A = st.askR; if (!A) return; var t = st.t, body = mix('#B07CFF', '#2A1030', 0.5 + 0.1 * (st.mood || 0)), dr = drum(Q, 9, [3, 1, 2]);
-    if (F.GARDEN) cellDraw(A.x, A.y, A.w * 1.04, A.h * 1.02, mix('#B07CFF', '#2A1030', 0.34 + 0.1 * (st.mood || 0)), 0.37, dr.x, true, { id: 'ask', tint: 0.55, dim: 0.35, round: 0.9, join: st.askDrag ? 1 : 0 }); else ell('S', A.x, A.y, A.w * 0.4, A.h * 0.42, body); var n = Math.max(5, Math.min(11, Math.round(A.w / A.h * 2.4)));
+    if (F.GARDEN) cellDraw(A.x, A.y, A.w * 1.04, A.h * 1.02, mix('#B07CFF', '#2A1030', 0.34 + 0.1 * (st.mood || 0)), 0.37, dr.x, true, { id: 'ask', tint: 0.55, dim: 0.35, round: 0.95, join: st.askDrag ? 1 : 0 }); else ell('S', A.x, A.y, A.w * 0.4, A.h * 0.42, body); var n = Math.max(5, Math.min(11, Math.round(A.w / A.h * 2.4)));
     if (!F.GARDEN) for (var i = 0; i < n; i++) { var an = i / n * 6.283 + t * 0.05, br = 1 + 0.08 * Math.sin(t * (0.8 + i * 0.11) + i * 2.1) + 0.08 * Math.sin(dr.x * 1.5708 - i * 0.8); ell('S', A.x + Math.cos(an) * A.w * 0.24, A.y + Math.sin(an) * A.h * 0.2, A.w * 0.2 * br, A.h * 0.34 * (2 - br), body); }
     var sd = Math.hypot(A.x - Q.x, A.y - Q.y), sx = (A.x - Q.x) / Math.max(1, sd), sy = (A.y - Q.y) / Math.max(1, sd), k0 = Q.R * 1.05, k1 = Math.max(k0, sd - edge({ rx: A.w * 0.45, ry: A.h * 0.45 }, sx, sy));
     var ns = Math.max(6, Math.ceil((k1 - k0) / 9)); for (var j = 0; j <= ns; j++) { var f = j / ns, kk = k0 * 0.8 + (k1 + 6 - k0 * 0.8) * f; ell('S', Q.x + sx * kk + Math.sin(t * 0.9 + f * 5) * 2, Q.y + sy * kk, Math.max(10, Q.R * (0.3 - 0.12 * Math.sin(f * 3.14))), null, mix(body, '#B07CFF', 0.5 - f * 0.3)); }   /* the stalk that joins it to the Question, wherever it is dragged */
@@ -3452,7 +3532,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
        and Not it two buds on its right, the slab breathing and swelling while it speaks */
     var vb = null; if (V && V.cards.classList.contains('ff-scroll')) { var cbb = V.cards.getBoundingClientRect(), pbb = V.pool.getBoundingClientRect(); vb = { y0: (cbb.top - pbb.top) / st.s, y1: (cbb.bottom - pbb.top) / st.s }; }   /* a scrolled list: blobs scrolled out of it are not drawn */
     room(st.dt || 0.016);
-    st.lines.concat(extraLines()).sort(function (a, b) { return (a.bg || 0) - (b.bg || 0); }).forEach(function (l) { var g = l.cg || 0, r = l.cr; if (g < 0.02 || !r) return; if (vb && l.topic && (r.y + r.h * 0.5 < vb.y0 || r.y + r.h * 0.5 > vb.y1)) return;
+    st.lines.concat(extraLines()).sort(function (a, b) { return (a.bg || 0) - (b.bg || 0); }).forEach(function (l) { var g = l.cg || 0, r = l.cr; if (g < 0.02 || !r) return; if (vb && (l.topic || l.note) && (r.y + r.h * 0.5 < vb.y0 || r.y + r.h * 0.5 > vb.y1)) return;
       var body = mix(l.col, '#2A1030', Math.max(0, (l.note ? 0.4 : l.topic ? (F.GARDEN ? 0.16 : 0.3) : F.GARDEN ? 0.1 : 0.62) - 0.12 * l.lit - 0.1 * (l.hov || 0) - (st.armed ? 0.05 + 0.04 * Math.sin(st.t * 4) : 0))), cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = r.w * (0.55 + 0.45 * g), h = r.h * g, sp = l.spk != null && st.t - l.spk < 2 ? 1 : 0;
       /* what an action blob does to the quote it is put on (see actOn) */
       var fx = l.fx, a = fx ? st.t - fx.t0 : 0, sc = 1 + 0.03 * (l.hov || 0) + (st.armed && !l.fx ? 0.018 * (1 + Math.sin(st.t * 4 + (l.cr ? l.cr.x * 0.02 + l.cr.y * 0.03 : 0))) : 0);
@@ -3472,7 +3552,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         l.card.style.transform = 'translate(' + ((cx - (r.x + r.w / 2)) * st.s).toFixed(1) + 'px,' + ((cy - (r.y + r.h / 2) + bob) * st.s).toFixed(1) + 'px) scale(' + (sc * (0.55 + 0.45 * g)).toFixed(3) + ',' + (sc * Math.max(0.3, g)).toFixed(3) + ')'; }
       /* a round, shapeless body: a heart and seven lobes around it, each breathing on its own beat, so the outline never settles */
       l.gx = cx; l.gy = cy; l.gw = w; l.gh = h; l.gc = body;
-      var ph = l.ph * 6.28, LG = F.GARDEN || bg > 0.01 ? 'S' : 'D'; if (F.GARDEN) cellDraw(cx, cy, w * 0.96, h * 0.94, body, ph, dr.x, false, { id: l, tint: l.topic ? 0.5 : 0.42, dim: l.topic ? 0.35 : 0.6, round: l.topic ? 0.9 : 0.8, join: l.held || l.carry || l.drag ? 1 : 0, op: Math.min(1, g * 1.4) * (fx && fx.k === 'not' ? 1 - Math.min(1, a / 0.7) * 0.6 : 1) }); else ell(LG, cx, cy, w * 0.36, h * 0.36, body); if (!fx && (bg < 0.01 || st.orbit === l) && g > 0.9 && (!st.orbit || st.orbit === l)) BODIES.push({ x: cx, y: cy, rx: w * 0.45, ry: h * 0.45, col: body, ph: l.ph, cell: !!F.GARDEN, g: bg > 0.01 ? 'S' : 'D', hub: st.orbit === l, kid: st.orbit !== l, born: !!l.born });
+      var ph = l.ph * 6.28, LG = F.GARDEN || bg > 0.01 ? 'S' : 'D'; if (F.GARDEN) { var fil = V.root.classList.contains('ff-filled') && !l.topic; cellDraw(cx, cy, w * (fil ? 1.0 : 0.96), h * (fil ? 0.99 : 0.94), body, ph, dr.x, false, { id: l, tint: l.topic ? 0.5 : 0.42, dim: l.topic ? 0.35 : 0.6, round: fil ? 0.18 : l.topic ? 0.95 : 0.9, join: l.held || l.carry || l.drag ? 1 : 0, op: Math.min(1, g * 1.4) * (fx && fx.k === 'not' ? 1 - Math.min(1, a / 0.7) * 0.6 : 1) }); } else ell(LG, cx, cy, w * 0.36, h * 0.36, body); if (!fx && (bg < 0.01 || st.orbit === l) && g > 0.9 && (!st.orbit || st.orbit === l)) BODIES.push({ x: cx, y: cy, rx: w * 0.45, ry: h * 0.45, col: body, ph: l.ph, cell: !!F.GARDEN, g: bg > 0.01 ? 'S' : 'D', hub: st.orbit === l, kid: st.orbit !== l, born: !!l.born });
       if (!F.GARDEN) for (var i = 0; i < 7; i++) { var an = i / 7 * 6.283 + ph + st.t * 0.08, br = 1 + (0.07 + 0.05 * sp) * Math.sin(st.t * (0.9 + i * 0.13) + i * 1.9 + ph) + 0.1 * Math.sin(dr.x * 1.5708 - i * 0.9), ox = Math.cos(an) * w * 0.18, oy = Math.sin(an) * h * 0.18;
         ell(LG, cx + ox, cy + oy, w * 0.27 * br, h * 0.27 * (2 - br), body); }   /* kept inside the card, so the goo does not bridge two quotes */
       if (l.dot) { for (var dd = 0; dd < Math.min(3, l.dot); dd++) ell(LG, cx + w * (0.4 - dd * 0.08), cy - h * (0.36 - dd * 0.02), Math.max(4, w * 0.055), null, '#F5C451'); }   /* the learnable dot Ask deeper leaves on a line */
@@ -3489,12 +3569,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else Q.parts.forEach(function (p, i) { ell('S', p.x + (mood > 0.3 ? Math.sin(t * 31 + i) * mood * 0.9 : 0), p.y, p.r, null, i % 3 === 1 ? qb : qa); });
     if (Q.R > 20 && !V.water) { var a = t * 0.3; ell('S', Q.x + Math.cos(a) * Q.R * 0.12, Q.y + Math.sin(a) * Q.R * 0.12 - Q.R * 0.05, Q.R * 0.3 * (1 - Math.max(Q.mq, Q.me)), null, mix(qa, '#FFF3E0', 0.25)); }
     st.opts.forEach(function (o) { var nk = o.nudge != null && st.t - o.nudge < 0.6 ? Math.sin((st.t - o.nudge) * 30) * 3 : 0; optShape(o, o.x + nk, o.y, o.R * (o.on ? 1.06 : 1)); });
+    if (V.toss && !V.toss.hidden && V.toss.parentNode === V.opts) { var TO = V.tossO || (V.tossO = { btn: V.toss, col: '#F2C98A', ph: 0.37 }); railPos(TO); if (TO.tR > 8 && TO.ty < st.H + TO.tR) optShape(TO, TO.tx, TO.ty, TO.tR); }   /* New field, on the rail */
     st.sp.forEach(function (p) { ell('S', p.x, p.y, p.r, null, p.c); });
     if (st.blend.length > 1) { var nb = st.blend.length; ring(st.bx, st.by, 30 + nb * 6 + 2 * Math.sin(t * 2), '#FFE9C8', 1.5, 0.55); ring(st.bx, st.by, 40 + nb * 6 + 3 * Math.sin(t * 2 + 1), '#FFE9C8', 1, 0.25); }
     st.rip.forEach(function (r) { var k = (t - r.t0) / 1.6; ring(r.x, r.y, Q.R + k * st.H * 0.7, r.c, 2, 0.7 * (1 - k)); });
     V.halo.setAttribute('cx', Q.x); V.halo.setAttribute('cy', Q.y); V.halo.setAttribute('r', Q.R * (2.2 + 0.25 * Math.sin(t * 1.2) + Q.pulse * 0.8));
     ['cell', 'A', 'L', 'Z', 'zt', 'B', 'D', 'S', 'ring', 'text'].forEach(function (k) { free[k].forEach(function (e, i) { if (i >= use[k]) e.style.display = 'none'; }); });
-    if (V.water) { V.water.watch(st.dt); if (!V.water.draw(V.wl, st.t)) waterLost(); else V.wf = (V.wf || 0) + 1; }
+    if (V.water) { V.water.watch(st.dt); if (!V.water.draw(V.wl, st.t, V.wg)) waterLost(); else V.wf = (V.wf || 0) + 1; }
   }
 
   /* ---------- text, sound, touch ---------- */
@@ -3552,7 +3633,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-pc{flex:none;font:inherit;font-size:12px;font-weight:700;color:#2A1030 !important;background:#E9D8FF !important;border:0;padding:5px 11px;border-radius:48% 52% 45% 55% / 60% 50% 60% 50%;cursor:pointer;animation:ffPc 2.6s ease-in-out infinite}.ff-pc:nth-child(2n){animation-duration:3.1s;background:#FFE3B0 !important}.ff-pc:nth-child(3n){animation-duration:2.2s;background:#BFE6F2 !important}.ff-pu{background:#C9A6FF !important;cursor:default}.ff-pon{outline:2px solid #FFF3E0;transform:scale(1.08)}.ff-pre{background:#F7B267 !important}.ff-pbr{background:#8FE0D0 !important}@keyframes ffPc{0%,100%{border-radius:48% 52% 45% 55% / 60% 50% 60% 50%}50%{border-radius:55% 45% 52% 48% / 50% 62% 48% 60%}}' +
     '.ff-b{min-height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,220,170,.35);background:rgba(255,220,170,.08);color:#FFE9C8;font:700 12px system-ui,sans-serif;white-space:nowrap;flex:none}' +
     '.ff-b[disabled]{opacity:.3}.ff-b:focus-visible,.ff-o:focus-visible{outline:2px solid #F5C451;outline-offset:2px}' +
-    '.ff-pool{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}.ff-svg{display:block;width:100%;height:100%}.ff-pool>.ff-svg,.ff-wcv{position:absolute;left:0;top:0;width:100%;height:100%}.ff-svgb,.ff-wcv{pointer-events:none}' +
+    '.ff-pool{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}.ff-cards.ff-fieldv{width:calc(min(96%,1080px) - 44px);margin-left:-14px}.ff-fpad{grid-column:1/-1;pointer-events:none}.ff-frail{position:absolute;right:0;width:30px;z-index:6;touch-action:none;cursor:ns-resize;--progress:0%}.ff-frail[hidden]{display:none}.ff-frline{position:absolute;left:13px;top:22px;bottom:30px;width:3px;border-radius:2px;background:linear-gradient(180deg,#c8a9ee var(--progress),rgba(200,169,238,.18) var(--progress))}.ff-frtick{position:absolute;left:9px;width:11px;height:1px;background:rgba(235,214,255,.45)}.ff-frthumb{position:absolute;left:5px;width:20px;height:42px;border-radius:14px;background:linear-gradient(135deg,#f8decb,#ae93d9 43%,#5c548e 74%,#c8a9ee);border:1px solid rgba(234,210,255,.71);box-shadow:0 0 13px rgba(185,139,247,.48),inset 0 1px 3px rgba(255,255,255,.5);pointer-events:none}.ff-frl{position:absolute;left:8px;top:-2px;font:600 8px/1 system-ui,sans-serif;letter-spacing:.16em;color:#afa0bc;writing-mode:vertical-rl;transform:translateY(-100%);pointer-events:none}.ff-frnum{position:absolute;left:8px;bottom:0;font:600 9px/1 system-ui,sans-serif;color:#d9c9ea;writing-mode:vertical-rl;transform:rotate(180deg);pointer-events:none;white-space:nowrap}.ff-gring{pointer-events:none}.ff-waters .ff-nt{color:#FBF3EC;caret-color:#E8D2FF;text-shadow:0 1px 2px rgba(7,5,19,.95),0 0 9px rgba(7,5,19,.6)}.ff-grt{font:600 9.5px/1 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;fill:#FFF3E6;dominant-baseline:central;paint-order:stroke;stroke:#1A0F2A;stroke-width:3px;stroke-opacity:.7}.ff-waters .ff-grt{font-family:Georgia,serif;font-weight:500;letter-spacing:.12em}.ff-lookp{position:absolute;right:8px;top:50px;z-index:60;background:rgba(18,12,30,.94);border:1px solid rgba(220,200,255,.25);border-radius:18px;padding:8px 10px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.ff-lookp[hidden]{display:none}.ff-lookrow{display:flex;gap:6px;margin:5px 0;flex-wrap:wrap}.ff-lookrow button{border:1px solid rgba(230,215,255,.25);background:transparent;color:#EFE4F6;border-radius:999px;padding:6px 11px;font:600 12px system-ui,sans-serif}.ff-lookrow button[aria-pressed=true]{background:rgba(214,190,255,.22);border-color:rgba(240,225,255,.6);color:#fff}.ff-filled .ff-cards{width:min(97%,1400px)}.ff-svg{display:block;width:100%;height:100%}.ff-pool>.ff-svg,.ff-wcv{position:absolute;left:0;top:0;width:100%;height:100%}.ff-svgb,.ff-wcv{pointer-events:none}' +
     '.ff-waters .ff-card:not(.ff-topic):not(.ff-note) q{color:#F7EEE8;text-shadow:0 1px 2px rgba(7,5,19,.9),0 0 12px rgba(7,5,19,.55)}.ff-waters .ff-card:not(.ff-topic):not(.ff-note) .ff-cbody::before{color:rgba(240,228,236,.62)}' +
     '.ff-waters .ff-card:not(.ff-topic):not(.ff-note) .ff-by{color:rgba(246,226,206,.82);text-shadow:0 1px 2px rgba(7,5,19,.9)}.ff-waters .ff-card.ff-mine:not(.ff-note) .ff-by{color:#F5C451}.ff-waters .ff-card:not(.ff-topic):not(.ff-note) .ff-ann{color:#F3C9A8}' +
     '.ff-waters .ff-o.ff-wo{color:#FBF3EC!important;text-shadow:0 1px 2px rgba(7,5,19,.95),0 0 9px rgba(7,5,19,.6)!important}.ff-waters .ff-topic{text-shadow:0 1px 2px rgba(7,5,19,.9),0 0 10px rgba(7,5,19,.5)}.ff-waters .ff-ask{font-family:Georgia,"Iowan Old Style",Palatino,serif;font-weight:500;color:#F6ECE6;text-shadow:0 1px 3px rgba(7,5,19,.9),0 0 16px rgba(7,5,19,.5)}' +
@@ -3570,7 +3651,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-card{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 14% 10px;border-radius:50%;background:transparent;border:0;box-sizing:border-box;min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ff-card.ff-big{z-index:5}.ff-card{transition:opacity .25s}.ff-hasbig .ff-card:not(.ff-big){opacity:.1}.ff-card.ff-big q{-webkit-line-clamp:9}' +
     'q.ff-own{quotes:none}.ff-card.ff-mine .ff-by{color:#F5C451}.ff-cbody{flex:1;min-width:0;cursor:pointer}' +
     '.ff-card q{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;display:-webkit-box;-webkit-line-clamp:var(--fl,5);-webkit-box-orient:vertical;overflow:hidden;font-style:italic;font-size:var(--fq,13px);line-height:1.28;color:#FFF3E0}' +
-    '.ff-card.ff-note{padding:10% 12%}.ff-nt{width:100%;max-height:100%;overflow:hidden;outline:none;color:#2A1030;font-weight:600;line-height:1.2;text-align:center;cursor:text;user-select:text;-webkit-user-select:text;caret-color:#7A3FD0;touch-action:none;word-break:break-word}.ff-nt:empty:before{content:attr(data-ph);opacity:.45;font-weight:500}.ff-card.ff-lift{z-index:6}.ff-ann{display:block;margin-top:3px;font-size:calc(var(--fq,13px) * .8);color:#F7D9A8;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + '.ff-seek{position:absolute;transform:translate(-50%,-50%);z-index:4;background:transparent;border:0;outline:none;text-align:center;color:#fff;font:700 15px/1.2 inherit;caret-color:#FFE9A8;text-shadow:0 1px 6px rgba(40,10,60,.6)}.ff-seek::placeholder{color:rgba(255,245,230,.75);font-weight:600;font-size:12px}.ff-seek[hidden]{display:none}' + '.ff-card.ff-topic{padding:8% 10%;cursor:pointer}.ff-tl{display:block;font-size:clamp(13px,calc(var(--fq,13px) * 1.25),20px);color:#2A1030;font-weight:800}.ff-tq{display:block;margin-top:4px;font-size:var(--fq,13px);color:#3A1848;font-style:italic;line-height:1.25}.ff-tqq{font-size:clamp(12px,calc(var(--fq,13px) * 1.12),17px);color:#1A0A20;font-weight:750;letter-spacing:-.005em;font-style:normal;margin-top:0}' + '.ff-rail{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-rail{transform:translateY(105%)}.ff-railtab{position:absolute;right:14px;bottom:' + (F.RAIL - 6) + 'px;z-index:5;width:44px;height:26px;border:0;color:#2A1030;background:#E9D8FF;font:700 14px/1 system-ui;border-radius:50% 50% 46% 54% / 62% 62% 40% 40%;opacity:.85;transition:bottom .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-railtab{bottom:6px}' + '.ff-lit{background:none;color:#FFE9B8;font-weight:800;text-shadow:0 0 8px rgba(255,220,150,.7)}.ff-task{position:absolute;left:8px;bottom:' + Math.round((F.RAIL - 62) / 2) + 'px;z-index:6;width:62px;height:62px;border:0 !important;padding:0 !important;color:#2A1030 !important;font:800 12px/1.05 system-ui,sans-serif !important;background:radial-gradient(circle at 40% 35%,#FFF3E0,#C9A6FF 60%,#8E6CFF) !important;border-radius:52% 48% 46% 54% / 56% 50% 50% 44% !important;box-shadow:0 0 0 3px rgba(201,166,255,.35),6px 0 14px -4px rgba(20,6,30,.7);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.ff-task[data-task=answer]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#F5C451 60%,#E0A030) !important}.ff-task[data-task=judge]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#F7B267 60%,#7F8CF0) !important}.ff-task[data-task=steer]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#9AD0E6 60%,#4FA0C0) !important}.ff-task[data-task=collect]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#F2C98A 60%,#C08A40) !important}.ff-railoff .ff-task{transform:translateY(130%)}.ff-hastask .ff-rail{padding-left:84px}.ff-orb{z-index:8;transition:none}.ff-popkid{z-index:9}.ff-popkid span{font-size:10.5px}.ff-orb.ff-lift{z-index:10}.ff-crumb .ff-pc.ff-pact{background:#FFE3A0!important;color:#3A1A08!important;outline:1.5px dashed rgba(58,26,8,.45);outline-offset:-4px;font-weight:600}.ff-orb span{max-width:84%;font-size:12px;pointer-events:none}.ff-orbwide span{font-size:10.5px}.ff-born .ff-tp::before{content:"\u2726 opened \u00b7 ";color:#FFE9B8}.ff-zoom{position:absolute;right:14px;top:12px;z-index:6;display:flex;gap:8px}.ff-zoom[hidden]{display:none}.ff-zoom button{width:38px;height:34px;border:0!important;padding:0!important;cursor:pointer;color:#2A1030!important;font:800 18px/34px system-ui,sans-serif!important;background:radial-gradient(circle at 50% 80%,#F1E4FF,#B79CF5 60%,#7C5CC0)!important;border-radius:52% 48% 46% 54%/60% 56% 44% 40%!important;text-shadow:none!important;box-shadow:0 0 0 3px rgba(183,156,245,.3)}.ff-forms{position:absolute;z-index:8;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;touch-action:none;transform:translateX(-50%)}.ff-forms[hidden]{display:none}.ff-forms button{border:0!important;cursor:pointer;color:#2A1030!important;font:700 12px/1.1 system-ui,sans-serif!important;padding:8px 14px!important;white-space:nowrap;background:radial-gradient(circle at 50% 85%,#FFE3BC,#F7B267 62%,#C77F3A)!important;border-radius:48% 52% 44% 56%/60% 58% 42% 40%!important;text-shadow:none!important;opacity:.9;transition:transform .15s,opacity .15s}.ff-forms button.ff-pick{opacity:1;transform:scale(1.14);box-shadow:0 0 0 3px rgba(255,227,188,.45)}.ff-tossto{position:absolute;left:14px;bottom:' + (F.RAIL + 4) + 'px;z-index:5;height:30px;padding:0 14px !important;border:0 !important;color:#2A1030 !important;background:#F2C98A !important;font:700 12px/30px system-ui,sans-serif !important;box-shadow:0 0 0 3px rgba(242,201,138,.35);border-radius:48% 52% 44% 56% / 60% 58% 42% 40%;opacity:.92;transition:bottom .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-tossto{bottom:8px}.ff-cards.ff-also::before{content:attr(data-cap);position:absolute;left:0;right:0;top:-24px;text-align:center;font:600 12px/1.2 system-ui,sans-serif;color:#F3E6FF;opacity:.82;pointer-events:none}.ff-cards.ff-scroll{overflow-y:auto;overflow-x:hidden;align-content:start;touch-action:pan-y;scrollbar-width:none;padding-bottom:10px}.ff-cards.ff-scroll::-webkit-scrollbar{display:none}.ff-card.ff-op .ff-tl{color:#1E0C2A}.ff-tp{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#3A1848;opacity:.75;margin-bottom:2px}' + '.ff-ask.ff-askdrag{pointer-events:auto;cursor:grab}.ff-ask.ff-asktap{pointer-events:auto;cursor:pointer;text-decoration:underline dotted rgba(255,243,224,.55);text-underline-offset:6px}' + '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ff-card.ff-note{padding:10% 12%}.ff-nt{width:100%;max-height:100%;overflow:hidden;outline:none;color:#2A1030;font-weight:600;line-height:1.2;text-align:center;cursor:text;user-select:text;-webkit-user-select:text;caret-color:#7A3FD0;touch-action:none;word-break:break-word}.ff-nt:empty:before{content:attr(data-ph);opacity:.45;font-weight:500}.ff-card.ff-lift{z-index:6}.ff-ann{display:block;margin-top:3px;font-size:calc(var(--fq,13px) * .8);color:#F7D9A8;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + '.ff-seek{position:absolute;transform:translate(-50%,-50%);z-index:4;background:transparent;border:0;outline:none;text-align:center;color:#fff;font:700 15px/1.2 inherit;caret-color:#FFE9A8;text-shadow:0 1px 6px rgba(40,10,60,.6)}.ff-seek::placeholder{color:rgba(255,245,230,.75);font-weight:600;font-size:12px}.ff-seek[hidden]{display:none}' + '.ff-card.ff-topic{padding:8% 10%;cursor:pointer}.ff-tl{display:block;font-size:clamp(13px,calc(var(--fq,13px) * 1.25),20px);color:#2A1030;font-weight:800}.ff-tq{display:block;margin-top:4px;font-size:var(--fq,13px);color:#3A1848;font-style:italic;line-height:1.25}.ff-tqq{font-size:clamp(12px,calc(var(--fq,13px) * 1.12),17px);color:#1A0A20;font-weight:750;letter-spacing:-.005em;font-style:normal;margin-top:0}' + '.ff-rail{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-rail{transform:translateY(105%)}.ff-railtab{position:absolute;right:14px;bottom:' + (F.RAIL - 6) + 'px;z-index:5;width:44px;height:26px;border:0;color:#2A1030;background:#E9D8FF;font:700 14px/1 system-ui;border-radius:50% 50% 46% 54% / 62% 62% 40% 40%;opacity:.85;transition:bottom .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-railtab{bottom:6px}' + '.ff-lit{background:none;color:#FFE9B8;font-weight:800;text-shadow:0 0 8px rgba(255,220,150,.7)}.ff-task{position:absolute;left:8px;bottom:' + Math.round((F.RAIL - 62) / 2) + 'px;z-index:6;width:62px;height:62px;border:0 !important;padding:0 !important;color:#2A1030 !important;font:800 12px/1.05 system-ui,sans-serif !important;background:radial-gradient(circle at 40% 35%,#FFF3E0,#C9A6FF 60%,#8E6CFF) !important;border-radius:52% 48% 46% 54% / 56% 50% 50% 44% !important;box-shadow:0 0 0 3px rgba(201,166,255,.35),6px 0 14px -4px rgba(20,6,30,.7);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.ff-task[data-task=answer]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#F5C451 60%,#E0A030) !important}.ff-task[data-task=judge]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#F7B267 60%,#7F8CF0) !important}.ff-task[data-task=steer]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#9AD0E6 60%,#4FA0C0) !important}.ff-task[data-task=collect]{background:radial-gradient(circle at 40% 35%,#FFF3E0,#F2C98A 60%,#C08A40) !important}.ff-railoff .ff-task{transform:translateY(130%)}.ff-hastask .ff-rail{padding-left:84px}.ff-orb{z-index:8;transition:none}.ff-popkid{z-index:9}.ff-popkid span{font-size:10.5px}.ff-orb.ff-lift{z-index:10}.ff-crumb .ff-pc.ff-pact{background:#FFE3A0!important;color:#3A1A08!important;outline:1.5px dashed rgba(58,26,8,.45);outline-offset:-4px;font-weight:600}.ff-orb span{max-width:84%;font-size:12px;pointer-events:none}.ff-orbwide span{font-size:10.5px}.ff-born .ff-tp::before{content:"\u2726 opened \u00b7 ";color:#FFE9B8}.ff-zoom{position:absolute;right:14px;top:12px;z-index:6;display:flex;gap:8px}.ff-zoom[hidden]{display:none}.ff-zoom button{width:38px;height:34px;border:0!important;padding:0!important;cursor:pointer;color:#2A1030!important;font:800 18px/34px system-ui,sans-serif!important;background:radial-gradient(circle at 50% 80%,#F1E4FF,#B79CF5 60%,#7C5CC0)!important;border-radius:52% 48% 46% 54%/60% 56% 44% 40%!important;text-shadow:none!important;box-shadow:0 0 0 3px rgba(183,156,245,.3)}.ff-forms{position:absolute;z-index:8;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;touch-action:none;transform:translateX(-50%)}.ff-forms[hidden]{display:none}.ff-forms button{border:0!important;cursor:pointer;color:#2A1030!important;font:700 12px/1.1 system-ui,sans-serif!important;padding:8px 14px!important;white-space:nowrap;background:radial-gradient(circle at 50% 85%,#FFE3BC,#F7B267 62%,#C77F3A)!important;border-radius:48% 52% 44% 56%/60% 58% 42% 40%!important;text-shadow:none!important;opacity:.9;transition:transform .15s,opacity .15s}.ff-forms button.ff-pick{opacity:1;transform:scale(1.14);box-shadow:0 0 0 3px rgba(255,227,188,.45)}.ff-tossto{position:relative;flex:none;width:74px;height:74px;border:0;background:transparent;border-radius:50%;cursor:pointer;color:#2A1030;font:700 11.5px/1.12 system-ui,sans-serif;padding:0 7px;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:pan-x;-webkit-tap-highlight-color:transparent}.ff-tossto[hidden]{display:none}.ff-waters .ff-tossto.ff-wo{color:#FBF3EC;text-shadow:0 1px 2px rgba(7,5,19,.95),0 0 9px rgba(7,5,19,.6)}.ff-cards.ff-also::before{content:attr(data-cap);position:absolute;left:0;right:0;top:-24px;text-align:center;font:600 12px/1.2 system-ui,sans-serif;color:#F3E6FF;opacity:.82;pointer-events:none}.ff-cards.ff-scroll{overflow-y:auto;overflow-x:hidden;align-content:start;touch-action:pan-y;scrollbar-width:none;padding-bottom:10px}.ff-cards.ff-scroll::-webkit-scrollbar{display:none}.ff-card.ff-op .ff-tl{color:#1E0C2A}.ff-tp{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#3A1848;opacity:.75;margin-bottom:2px}' + '.ff-ask.ff-askdrag{pointer-events:auto;cursor:grab}.ff-ask.ff-asktap{pointer-events:auto;cursor:pointer;text-decoration:underline dotted rgba(255,243,224,.55);text-underline-offset:6px}' + '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.ff-cacts{display:flex;flex-direction:column;gap:6px;flex:none}.ff-cacts .ff-b{min-height:32px;min-width:84px;padding:0 12px;font-size:12.5px}.ff-cacts .ff-b{background:transparent!important;border-color:transparent!important;color:#2A1030!important;font-weight:800}' +
     '.ff-foot{padding:4px 12px 8px;min-height:2.6em;color:#F6E3C6;opacity:.7;font-size:12px;text-align:center;line-height:1.35}' +
     '.ff-svg text{fill:#F6E3C6;font:600 10.5px system-ui,sans-serif;pointer-events:none}.ff-svg text.ff-ghost{fill:#F6E3C6;font:600 11px system-ui,sans-serif}' +
@@ -3583,10 +3664,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var root = ce('div', 'ff-root' + (F.GARDEN ? ' ff-garden' : ''), null, null); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', F.T.title); if (q.z) root.style.zIndex = q.z; if (q.fixed) root.style.position = 'fixed';
     var head = ce('div', 'ff-head', null, root), undo = ce('button', 'ff-b ff-undo', '↶', head); undo.type = 'button'; undo.setAttribute('aria-label', 'Undo the last answer');
     var crumb = ce('span', 'ff-crumb', F.T.title, head), sb = ce('button', 'ff-b ff-snd', '', head); sb.type = 'button';
+    var lookB = ce('button', 'ff-b ff-lookb', '◐', head); lookB.type = 'button'; lookB.setAttribute('aria-label', 'Blob look: skin, fill, rings'); var lookP = ce('div', 'ff-lookp', null, root); lookP.hidden = true; if (window.ReadfeedLook) window.ReadfeedLook.panel(lookP, 'ff-lookrow'); else lookB.hidden = true;
+    lookB.addEventListener('click', function (e) { e.stopPropagation(); lookP.hidden = !lookP.hidden; buzz(6); }); root.addEventListener('pointerdown', function (e) { if (!lookP.hidden && !lookP.contains(e.target) && e.target !== lookB) lookP.hidden = true; }, true);
     var again = ce('button', 'ff-b ff-again', F.T.again, head); again.type = 'button'; var x = ce('button', 'ff-b ff-x', '✕', head); x.type = 'button'; x.setAttribute('aria-label', 'Close');
     var pool = ce('div', 'ff-pool', null, root), svgB = mk('svg', { class: 'ff-svg ff-svgb', 'aria-hidden': 'true' }, pool), wcv = ce('canvas', 'ff-wcv', null, pool), svg = mk('svg', { class: 'ff-svg', role: 'img', 'aria-label': 'The Question above a pool of sentence kinds' }, pool);
     /* Readfeed 244: the cells are painted by Living Waters on a canvas between the back of the pool (its liquid, the screen's blob, the groupings, the air) and the front (drops, beads, rings, names) */
-    var water = F.WATERS && window.ReadfeedWaters ? window.ReadfeedWaters.make(wcv) : null; if (!water) wcv.style.display = 'none'; root.classList.toggle('ff-waters', !!water);
+    var waterR = F.WATERS && window.ReadfeedWaters ? window.ReadfeedWaters.make(wcv) : null, water = waterR && (!window.ReadfeedLook || window.ReadfeedLook.waters()) ? waterR : null; if (!water) wcv.style.display = 'none'; root.classList.toggle('ff-waters', !!water);
     var askEl = ce('p', 'ff-ask', '', pool); askEl.setAttribute('aria-live', 'polite'); var quoteEl = ce('div', 'ff-quote ff-fade', null, pool), cardsEl = ce('div', 'ff-cards ff-fade', null, pool), dragLabEl = ce('div', 'ff-draglab', null, pool), opts = ce('div', 'ff-rail', null, pool), foot = ce('div', 'ff-foot', '', root); foot.setAttribute('aria-live', 'polite');
     var defs = mk('defs', {}, svg), stop = function (g, o, c, a) { return mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g); };
     var g = mk('linearGradient', { id: 'ff-liq', x1: 0, y1: 0, x2: 0, y2: 1 }, defs), MS = [stop(g, 0, '#150A24', 1), stop(g, 0.55, '#2B1035', 1), stop(g, 1, '#5C1E1A', 1)];
@@ -3607,7 +3690,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     g = mk('radialGradient', { id: 'ff-mb', cx: 0.5, cy: 0.5, r: 0.5 }, defs); stop(g, 0, '#FFFFFF', 0.3); stop(g, 1, '#FFFFFF', 0); g = mk('radialGradient', { id: 'ff-md', cx: 0.5, cy: 0.5, r: 0.5 }, defs); stop(g, 0, '#5A2A30', 0.16); stop(g, 1, '#5A2A30', 0);
     var G = { K0: mk('g', { 'pointer-events': 'none' }, svgB), A: mk('g', { 'pointer-events': 'none' }, svgB), K: mk('g', { 'pointer-events': 'none' }, svgB), Z: mk('g', { filter: 'url(#ff-far)', opacity: 0.55 }, svgB), B: mk('g', {}, svg), D: mk('g', { filter: 'url(#ff-goo)' }, svg), C: mk('g', { 'pointer-events': 'none' }, svg), S: mk('g', { filter: 'url(#ff-goo)' }, svg), L: mk('g', { 'pointer-events': 'none' }, svg), rings: mk('g', { fill: 'none' }, svg), text: mk('g', {}, svg) };
     mount.appendChild(root);
-    var taskEl = ce('button', 'ff-task', null, pool); taskEl.type = 'button'; ce('span', '', 'All', taskEl); taskEl.setAttribute('aria-label', 'Task'); taskEl.hidden = true; taskEl.addEventListener('click', function () { taskCycle(); }); var tossEl = ce('button', 'ff-tossto', '', pool); tossEl.type = 'button'; tossEl.hidden = true; (function () { var hold = null, held = false; tossEl.addEventListener('pointerdown', function () { held = false; hold = setTimeout(function () { held = true; buzz(14); fieldOpen(tossTo()); }, 520); }); var clr = function () { clearTimeout(hold); }; tossEl.addEventListener('pointerup', clr); tossEl.addEventListener('pointerleave', clr); tossEl.addEventListener('click', function () { if (held) { held = false; return; } tossCycle(); }); })();
+    var taskEl = ce('button', 'ff-task', null, pool); taskEl.type = 'button'; ce('span', '', 'All', taskEl); taskEl.setAttribute('aria-label', 'Task'); taskEl.hidden = true; taskEl.addEventListener('click', function () { taskCycle(); }); var tossEl = ce('button', 'ff-tossto', '', pool);   /* Readfeed 245 (Jordan: "New field shall be on the bottom rail now"): it stands on the rail, at its end, a blob like the others */
+    tossEl.type = 'button'; tossEl.hidden = true; (function () { var hold = null, held = false; tossEl.addEventListener('pointerdown', function () { held = false; hold = setTimeout(function () { held = true; buzz(14); fieldOpen(tossTo()); }, 520); }); var clr = function () { clearTimeout(hold); }; tossEl.addEventListener('pointerup', clr); tossEl.addEventListener('pointerleave', clr); tossEl.addEventListener('click', function () { if (held) { held = false; return; } tossCycle(); }); })();
+    /* Readfeed 245 (Jordan: "make a free write blob workspace scrub bar on the right", after Living Waters 11): a field is three screens tall; the rail on
+       the right shows where you are in it and scrubs it, as the study's FIELD rail does */
+    var frail = ce('div', 'ff-frail', null, pool); frail.hidden = true; frail.setAttribute('role', 'scrollbar'); frail.setAttribute('aria-orientation', 'vertical'); frail.setAttribute('aria-label', 'Field'); frail.setAttribute('aria-valuemin', '0'); frail.setAttribute('aria-valuemax', '100');
+    ce('span', 'ff-frl', 'FIELD', frail); var frLine = ce('i', 'ff-frline', null, frail); ['0', '50', '100'].forEach(function () { ce('b', 'ff-frtick', null, frail); }); var frThumb = ce('i', 'ff-frthumb', null, frail), frNum = ce('span', 'ff-frnum', '1 / 3', frail);
+    (function () { var drag = null, to = function (e) { var r = frLine.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height))); cardsEl.scrollTop = k * Math.max(0, cardsEl.scrollHeight - cardsEl.clientHeight); };
+      frail.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); drag = e.pointerId; try { frail.setPointerCapture(e.pointerId); } catch (x) { /* none */ } to(e); buzz(6); });
+      frail.addEventListener('pointermove', function (e) { if (drag === e.pointerId) { e.stopPropagation(); to(e); } });
+      var up = function (e) { if (drag === e.pointerId) drag = null; }; frail.addEventListener('pointerup', up); frail.addEventListener('pointercancel', up); })();
     if (water) waterTouch(pool);
     pool.addEventListener('pointerdown', function (e) { if (st && st.orbit && !(e.target.closest && (e.target.closest('.ff-orb') || (st.orbit.card && st.orbit.card.contains(e.target))))) orbitClose(); }, true);
     askDragOn(askEl); askEl.addEventListener('click', function () { if (!st || st.busy || st.mode !== 'topics') return; buzz(8); topicField(st.tl && st.tl.length && st.tl[0].scope ? null : 'scopes'); });
@@ -3616,8 +3708,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var zoomEl = ce('div', 'ff-zoom', null, pool); zoomEl.hidden = true; [['\u2212', 1, 'Zoom out: more quotes, smaller'], ['+', -1, 'Zoom in: fewer quotes, bigger']].forEach(function (z) { var b = ce('button', '', z[0], zoomEl); b.type = 'button'; b.setAttribute('aria-label', z[2]); b.addEventListener('click', function (e) { e.stopPropagation(); setCols(z[1]); }); });
     var formsEl = ce('div', 'ff-forms', null, pool); formsEl.hidden = true; traceOn(pool);
     var railTab = ce('button', 'ff-railtab', '\u25be', pool); railTab.type = 'button'; railTab.setAttribute('aria-label', F.T.railHide); railTab.addEventListener('click', function () { railToggle(); });
-    cardsEl.addEventListener('scroll', function () { if (V) layout(); }, { passive: true });
-    V = { water: water, wcv: wcv, svgB: svgB, wl: [], zoom: zoomEl, forms: formsEl, bd: { r: [], c: [], subs: [], tab: [] }, irid: ir, taskTab: taskEl, toss: tossEl, railTab: railTab, seek: seekEl, root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, dragLab: dragLabEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, askL: askL, defs: defs, G: G, MS: MS };
+    cardsEl.addEventListener('scroll', function () { if (V) { layout(); frailSync(); } }, { passive: true });
+    V = { water: water, waterR: waterR, wcv: wcv, svgB: svgB, wl: [], zoom: zoomEl, forms: formsEl, bd: { r: [], c: [], subs: [], tab: [] }, irid: ir, taskTab: taskEl, toss: tossEl, frail: frail, frThumb: frThumb, frNum: frNum, railTab: railTab, seek: seekEl, root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, dragLab: dragLabEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, askL: askL, defs: defs, G: G, MS: MS };
     glowC = {}; glowN = 0; free = { cell: [], A: [], L: [], Z: [], zt: [], B: [], D: [], S: [], ring: [], text: [] }; wax = {}; waxN = 0;
     st = { hooks: hooks, scope: sc, title: sc ? F.T.titleIn(sc.label || sc.title || 'this book') : F.T.title, offers: sc ? [] : (q.offers || []), mode: 'start', t: 0, s: 1, W: 384, H: 600, w: null, asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, seed: 1 + (Date.now() % 997), opts: [], lines: [], kd: null, blend: [], rip: [], sp: [], mood: 0, ld: [0, 1], busy: false };
     try { st.railOff = localStorage.getItem(F.RAILOFF_KEY) === '1'; } catch (e) { st.railOff = false; } try { st.task = localStorage.getItem(F.TASK_KEY) || 'all'; } catch (e) { st.task = 'all'; } try { st.by = localStorage.getItem(F.BY_KEY) || 'book'; } catch (e) { st.by = 'book'; } root.classList.toggle('ff-railoff', st.railOff); railTab.textContent = st.railOff ? '\u25b4' : '\u25be'; railTab.setAttribute('aria-label', st.railOff ? F.T.railShow : F.T.railHide);
@@ -3659,7 +3751,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     garden: function () { return st ? { on: !!F.GARDEN, seeds: (st.seeds || []).map(function (x) { return x.l.t; }), fruit: (st.orbitB || []).filter(function (o) { return o.fruit != null; }).map(function (o) { return o.lab; }), fuse: st.fuse ? st.fuse.say : null, askTop: V ? V.ask.getBoundingClientRect().top - V.pool.getBoundingClientRect().top : null, beads: V ? use.L : 0, air: V ? use.A : 0 } : null; },
     seed: function (i) { var l = st && shown().list.filter(function (x) { return !x.note && !x.topic; })[i || 0]; return l ? seedIt(l) : false; }, seedGrow: function (i) { var sd = st && st.seeds && st.seeds[i || 0]; if (sd) seedGrow(sd); return !!sd; },
     fuse: function (i, j) { var L = st ? shown().list.filter(function (x) { return !x.note && !x.topic; }) : []; return L[i] && L[j] ? fuseCells(L[i], L[j]) : false; }, fuseTap: function () { var b = st && st.fuse && st.fuse.btn; if (b) b.click(); return !!b; }, fruitTap: function (k) { var o = st && (st.orbitB || []).filter(function (x) { return x.fruit === (k || 0); })[0]; if (o) popDo(o, st.orbit); return !!o; },
-    orbitClose: function () { if (st) orbitClose(); }, waters: function () { return { on: !!(V && V.water), cells: V ? V.wl.length : 0, ids: V ? V.wl.map(function (c) { return c.id; }) : [], list: V ? V.wl.map(function (c) { return { id: c.id, x: c.x, y: c.y, w: c.w, h: c.h, join: c.join, press: c.press }; }) : [], rip: !!(V && V.wrip != null && st.t - V.wrip < 1), frames: V ? V.wf || 0 : 0, quality: V && V.water ? V.water.quality() : null }; }, wax: function (lv) { if (lv != null) { waxT.down = true; waxLevel(+lv); } return { level: waxL, gradients: waxN, ghosts: V ? use.Z : 0 }; }, task: function () { return st ? { now: st.taskNow, here: st.tasksHere } : null; }, taskCycle: function () { if (st) taskCycle(); },
+    orbitClose: function () { if (st) orbitClose(); }, waters: function () { return { on: !!(V && V.water), cells: V ? V.wl.length : 0, ids: V ? V.wl.map(function (c) { return c.id; }) : [], list: V ? V.wl.map(function (c) { return { id: c.id, x: c.x, y: c.y, w: c.w, h: c.h, join: c.join, press: c.press, ring: c.ring ? c.ring.inside ? 'in' : 'out' : null }; }) : [], groups: V && V.wg ? V.wg.length : 0, rip: !!(V && V.wrip != null && st.t - V.wrip < 1), frames: V ? V.wf || 0 : 0, quality: V && V.water ? V.water.quality() : null }; }, wax: function (lv) { if (lv != null) { waxT.down = true; waxLevel(+lv); } return { level: waxL, gradients: waxN, ghosts: V ? use.Z : 0 }; }, task: function () { return st ? { now: st.taskNow, here: st.tasksHere } : null; }, taskCycle: function () { if (st) taskCycle(); },
     orbit: function (i) { var l = st && shown().list.filter(function (x) { return !x.note; })[i || 0]; if (!l) return false; orbitOpen(l); return true; }, orbitDo: function (v) { if (!st || !st.orbitB || !st.orbit) return false; var l = st.orbit, o = popFind(v); if (!o) { if (!ORBIT.some(function (x) { return x.v === v; })) return false; o = popOut(l, { v: v }); } if (o.v === 'yes' && !o.spec) { o.btn.click(); return true; } popDo(o, l); return true; },
     pop: function () { return !!(st && st.orbit && popNext(st.orbit)); }, popKids: function (v) { var o = st && st.orbit && popFind(v); if (!o) return false; popKids(o, st.orbit); return true; },
     popToss: function (v) { var o = st && st.orbit && popFind(v); if (!o) return false; popToss(o, st.orbit, 900, 300); return true; }, popFeed: function (v) { var o = st && st.orbit && popFind(v); if (!o) return false; popFeed(o, st.orbit); return true; },
@@ -3676,7 +3768,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     pickLabel: function (lab) { var o = st && st.opts.filter(function (x) { return x.state === 'in' && x.lab === lab; })[0]; if (o) pick(o); return !!o; },
     actTopic: function (v, t) { var l = st && st.tl && st.tl.filter(function (x) { return x.topic === t || (x.q && x.q.id === t); })[0]; var o = st && st.opts.filter(function (x) { return x.v === v && x.state === 'in'; })[0]; if (!l || !o) return false; actOn(o, l); return true; },
     act: function (v, i, dim) { if (!st || st.busy) return false; var l = shown().list[i]; if (!l) return false; var o = { v: dim ? 'dim' : v, dim: dim || null, act: !dim, lab: v, col: '#F5C451', state: 'in', x: st.W / 2, y: st.fl, R: 20, vx: 0, vy: 0 }; st.opts.push(o); actOn(o, l); return true; },
-    rail: function () { if (!V) return null; var r = V.opts.getBoundingClientRect(), P = V.pool.getBoundingClientRect(); return { top: r.top - P.top, bottom: P.bottom - r.bottom, w: V.opts.clientWidth, sw: V.opts.scrollWidth, n: V.opts.children.length, labs: [].map.call(V.opts.children, function (b) { return b.getAttribute('aria-label'); }) }; },
+    rail: function () { if (!V) return null; var r = V.opts.getBoundingClientRect(), P = V.pool.getBoundingClientRect(); return { top: r.top - P.top, bottom: P.bottom - r.bottom, w: V.opts.clientWidth, sw: V.opts.scrollWidth, n: [].filter.call(V.opts.children, function (b) { return b !== V.toss; }).length, labs: [].filter.call(V.opts.children, function (b) { return b !== V.toss; }).map(function (b) { return b.getAttribute('aria-label'); }), toss: V.toss.parentNode === V.opts && !V.toss.hidden ? V.toss.textContent : null }; },
     armed: function () { return st && st.armed ? st.armed.lab : null; },
     grow: function (i, on) { var l = st && shown().list[i]; if (!l || !l.card) return false; l.big = on ? 1 : 0; l.card.classList.toggle('ff-big', !!on); dimOthers(on ? l.card : null); return true; },
     cols: function (d) { if (d) setCols(d); return V ? colsNow(V.pool.clientWidth) : 0; },
@@ -3684,7 +3776,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     notes: function () { return notes().map(function (x) { return { id: x.id, text: x.text, field: x.field || 0, on: x.on ? x.on.t : null }; }); },
     typing: function () { return !!(st && st.typing); },
     field: function () { return st ? st.field || 0 : 0; },
-    by: function () { return st ? st.by : null; }, byTurn: function (d) { if (st) byTurn(d || 1); return st ? st.by : null; }, groups: function () { if (!V) return null; var vis = V.bd.subs.filter(function (S) { return S.g.style.display !== 'none'; }); return { n: vis.length, sizes: vis.map(function (S) { return S.r.filter(function (r) { return r.style.display !== 'none'; }).length; }), screen: !!(V.bd.body && V.bd.body.style.display !== 'none'), zoom: !V.zoom.hidden }; },
+    by: function () { return st ? st.by : null; }, byTurn: function (d) { if (st) byTurn(d || 1); return st ? st.by : null; }, groups: function () { if (!V) return null; var vis = V.bd.subs.filter(function (S) { return S.g.style.display !== 'none'; }); var rg = (V.bd.gl || []).filter(function (R) { return R.g.style.display !== 'none'; }); return { n: vis.length + rg.length, rings: rg.length, sizes: vis.map(function (S) { return S.r.filter(function (r) { return r.style.display !== 'none'; }).length; }).concat(rg.map(function (R) { return R.n || 0; })), screen: !!(V.bd.body && V.bd.body.style.display !== 'none'), zoom: !V.zoom.hidden }; },
     swipe: function (ax, sg) { return st ? swipeQ(ax, sg) : false; }, split: function () { return st ? splitQ() : false; }, kept: function () { return st && st.keepQ ? st.keepQ.map(function (q) { return q.id; }) : []; }, forms: function () { return V && !V.forms.hidden ? [].map.call(V.forms.children, function (b) { return b.textContent; }) : []; }, form: function (i) { if (st && st.armed) formSet(st.armed, i); return st && st.armed ? st.armed.lab : null; },
     quoteAt: function (i) { var l = st && shown().list[i]; return l ? { dx: l.dx || 0, dy: l.dy || 0, us: l.us || 1 } : null; },
     tapCard: function (i) { var c = V && V.cards.querySelectorAll('.ff-cbody')[i]; if (c) c.click(); return !!c; },
@@ -4775,6 +4867,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       b.opn = b.d.kids && !b.d.rest && b.r > 10 ?            /* a drop that opens carries a ring inside it, in its own ink; a plain drop is the choice */
         el('ellipse', { stroke: S.water ? '#FFF1E6' : b.ink, 'stroke-opacity': S.water ? 0.24 : 1, 'stroke-width': 1.4 }, G.ring) : null;
       b.lt = el('ellipse', { stroke: '#FFF3DC', 'stroke-opacity': 0.75, 'stroke-width': 2, visibility: 'hidden' }, G.ring);
+      b.rg = el('ellipse', { fill: 'none', stroke: b.col, 'stroke-opacity': 0.6, visibility: 'hidden' }, G.ring);
       b.tg = el('g', {}, G.text); label(b.tg, b);            /* Readfeed 229: a name goes where its drop goes */
       b.sp = []; b.spId = undefined;                         /* Readfeed 230: its silhouette's parts, made as they are first drawn */
     });
@@ -4798,12 +4891,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
         b.px = (b.px || 0) + (tx - (b.px || 0)) * 0.3; b.py = (b.py || 0) + (ty - (b.py || 0)) * 0.3;
         o = [o[0] + (b.gx || 0) + b.px, o[1] + (b.gy || 0) + b.py];
       }
+      var T = live && fillOn() && !b.d.rest ? treemap().get(b) : null; b.tile = T || null; if (T) o = [o[0] + T.x - b.x, o[1] + T.y - b.y];   /* Readfeed 245: filled, the drop stands in its tile */
       var sw = 1 + 0.035 * Math.sin(t * 0.0016 + b.ph) + (live ? 0.012 * Math.sin(t * 0.0031 + b.ph * 2.3) : 0), r0 = b.r * sw * (1 + b.lit * 0.07) * (b.pz || 1), x = b.x + o[0], cy = b.y + o[1];   /* Readfeed 230: b.pz, the size a pinch gave it */
       var r = r0 * (live && !S.quiet ? (b.mx || 1) * (1 + 0.04 * (b.twin || 0)) : 1), ry = r0 * 0.94 * (live && !S.quiet ? b.my || 1 : 1);
+      if (T) { r = T.w / 2 * 0.95 * (1 + 0.012 * Math.sin(t * 0.0016 + b.ph)); ry = T.h / 2 * 0.95 * (1 + 0.012 * Math.sin(t * 0.0019 + b.ph)); }
       b.ox = o[0]; b.oy = o[1]; b.sw = r0 / b.r;
-      var sk = live && B.SPIRIT.ON && !b.d.rest ? spirit(b, x, cy, r0, t * 0.001) : -1;   /* Readfeed 230: its silhouette and its pattern; sk: how much of the round drop is left under a mark */
+      var sk = live && B.SPIRIT.ON && !b.d.rest && !T ? spirit(b, x, cy, r0, t * 0.001) : -1; if (T && b.sp && b.sp.length) spiritEnd(b, 0);   /* Readfeed 230: its silhouette and its pattern; sk: how much of the round drop is left under a mark */
       if (sk >= 0) pos(b.e, x, cy, r * sk, ry * sk); else pos(b.e, x, cy, r, ry); if (b.rim) pos(b.rim, x, cy, r, ry); b.wx = x; b.wy = cy; b.wr = r; b.wry = ry; b.wsk = sk >= 0 ? sk : 1;
       if (b.flr) pos(b.flr, x, cy, r + 3.5, ry + 3.5);
+      if (b.rg) { var rgo = live && ringsAll() && !S.water && !b.d.rest && r > 14 && sk < 0, bw = Math.max(3, Math.min(7, r * 0.05)); b.rg.setAttribute('visibility', rgo ? 'visible' : 'hidden'); if (rgo) { var ro = T ? -(5 + bw / 2) : 5 + bw / 2; pos(b.rg, x, cy, r + ro, ry + ro); b.rg.setAttribute('stroke-width', bw.toFixed(1)); } }
       if (b.opn) { if (sk >= 0) pos(b.opn, x, cy, 0, 0); else pos(b.opn, x, cy, r - 4, ry - 4); }   /* a spirit carries no ring: its shape is its sign */
       b.lt.setAttribute('visibility', b.lit || b.sel ? 'visible' : 'hidden'); if (b.lit || b.sel) pos(b.lt, x, cy, r + 4, ry + 4);   /* Readfeed 231: a book or a kind of book that is chosen keeps its ring */
       if (live && b.tg) b.tg.setAttribute('transform', 'translate(' + o[0].toFixed(2) + ' ' + o[1].toFixed(2) + ')' + (b.pz && b.pz !== 1 ? ' translate(' + b.x.toFixed(1) + ' ' + b.y.toFixed(1) + ') scale(' + b.pz.toFixed(3) + ') translate(' + (-b.x).toFixed(1) + ' ' + (-b.y).toFixed(1) + ')' : ''));   /* a pinched drop's name is drawn at its drop's size */
@@ -4939,18 +5035,33 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* Readfeed 244: the water. Every drop (and, while there is room, every part of its spirit) is handed to Living Waters each frame; the SVG keeps
      its ellipses, unseen, for touch and titles, and its names, now light over the glass */
   function waterInit() {
-    S.water = null; S.wl = null; var cv = S.cv, wc = cv.__wc; if (!B.WATERS.ON || !window.ReadfeedWaters) { if (wc) wc.style.display = 'none'; return; }
+    S.water = null; S.wl = null; var cv = S.cv, wc = cv.__wc, gf = S.G.goo.getAttribute('filter'); if (gf) S.gooF = gf;
+    var skin = !window.ReadfeedLook || window.ReadfeedLook.waters(); if (!B.WATERS.ON || !window.ReadfeedWaters || !skin) { if (wc) { wc.style.display = 'none'; if (wc.__r) wc.__r.clear(); } if (B.SPIRIT.ON) { S.G.goo.removeAttribute('fill-opacity'); if (S.gooF) S.G.goo.setAttribute('filter', S.gooF); } return; }
     if (!wc) { wc = cv.__wc = document.createElement('canvas'); wc.className = 'bb-wcv'; wc.setAttribute('aria-hidden', 'true'); cv.parentNode.insertBefore(wc, cv.nextSibling); wc.__r = window.ReadfeedWaters.make(wc); }
     if (!wc.__r) { wc.style.display = 'none'; return; } wc.style.display = ''; S.water = wc.__r; S.G.goo.setAttribute('fill-opacity', '0'); S.G.goo.removeAttribute('filter');
     var pool = cv.parentNode; if (!pool.__wt) { pool.__wt = 1; pool.addEventListener('pointerdown', function (e) { if (!S || !S.water || !S.bodies) return; var r = pool.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = null;
       S.bodies.forEach(function (b) { if (b.wr && !b.gone && Math.hypot((x - b.wx) / b.wr, (y - b.wy) / b.wry) < 1.08) hit = b; }); if (hit) S.water.ripple(hit.wid, x, y); }, true); } }
   var wseq = 0;
+  /* Readfeed 245, fill: the drops tile the whole glass, each tile's area its share (a squarified treemap), so nothing of the screen is left empty */
+  function fillOn() { return !!(window.ReadfeedLook && window.ReadfeedLook.get().fill); }
+  function ringsAll() { return !!(window.ReadfeedLook && window.ReadfeedLook.get().rings === 'all'); }   /* Readfeed 245: Rings: Every blob, a band following each drop's edge */
+  function treemap() { var L = (S.bodies || []).filter(function (b) { return b.e && !b.gone && !b.d.rest && b.r > 0; }), key = L.length + ':' + S.W + 'x' + S.H + ':' + L.map(function (b) { return b.d.key; }).join(',');
+    if (S.tm && S.tm.key === key) return S.tm; var m = new Map(), pad = 6, tot = L.reduce(function (a, b) { return a + b.r * b.r; }, 0) || 1, box = { x: pad, y: pad, w: Math.max(10, S.W - 2 * pad), h: Math.max(10, S.H - 2 * pad) };
+    var items = L.slice().sort(function (a, b) { return b.r - a.r; }).map(function (b) { return { b: b, a: b.r * b.r / tot * box.w * box.h }; });
+    var worst = function (row, w) { var s = 0, mx = 0, mn = 1e18; row.forEach(function (it) { s += it.a; mx = Math.max(mx, it.a); mn = Math.min(mn, it.a); }); return Math.max(w * w * mx / (s * s), s * s / (w * w * mn)); };
+    var lay = function (row, bx) { var s = row.reduce(function (a, it) { return a + it.a; }, 0), wide = bx.w >= bx.h, side = wide ? s / bx.h : s / bx.w, off = 0;
+      row.forEach(function (it) { var len = it.a / side; m.set(it.b, wide ? { x: bx.x + side / 2, y: bx.y + off + len / 2, w: side, h: len } : { x: bx.x + off + len / 2, y: bx.y + side / 2, w: len, h: side }); off += len; });
+      return wide ? { x: bx.x + side, y: bx.y, w: bx.w - side, h: bx.h } : { x: bx.x, y: bx.y + side, w: bx.w, h: bx.h - side }; };
+    var row = [], bx = box; while (items.length) { var it = items[0], w = Math.min(bx.w, bx.h); if (!row.length || worst(row.concat([it]), w) <= worst(row, w)) { row.push(items.shift()); } else { bx = lay(row, bx); row = []; } } if (row.length) lay(row, bx);
+    m.key = key; S.tm = m; return m; }
+  /* Readfeed 245: the skin and the fill change on the open pool; the names are drawn again in their new ink */
+  if (window.ReadfeedLook) window.ReadfeedLook.on(function (L, k) { if (!S || !S.cv) return; if (k === 'skin') { waterInit(); (S.bodies || []).forEach(function (b) { (b.sp || []).forEach(function (e) { e.__wo = undefined; e.removeAttribute('fill-opacity'); }); }); draw(); } else { S.tm = null; if (!S.raf) frame(); } });
   function waterPaint() { var W = S.water; if (!W) return; var list = [], parts = [], max = W.max;
     S.bodies.forEach(function (b) { if (!b.e || b.gone || !b.wr || b.d.rest) return; if (!b.wid) b.wid = 'b' + (++wseq);
-      var c = { id: b.wid, x: b.wx, y: b.wy, w: b.wr * 2, h: b.wry * 2, col: b.col, ph: b.ph * 6.283, round: 1, tint: 0.62, dim: 0.15, join: b === S.dragB || b.fly ? 1 : 0, press: !!b.lit };
+      var c = { id: b.wid, x: b.wx, y: b.wy, w: b.wr * 2, h: b.wry * 2, col: b.col, ph: b.ph * 6.283, round: b.tile ? 0.22 : 1, tint: 0.62, dim: 0.15, join: b === S.dragB || b.fly ? 1 : 0, press: !!b.lit, ring: ringsAll() && b.wr > 14 ? { n: 1, band: Math.max(4, Math.min(8, b.wr * 0.05)), gap: b.tile ? 5 : 4, inside: b.tile ? 1 : 0 } : null };
       if (b.wsk < 0.12) { c.w *= Math.max(0, b.wsk) / 0.12; c.h *= Math.max(0, b.wsk) / 0.12; } if (c.w > 3) list.push(c);
       (b.sp || []).forEach(function (e, i) { var inPat = e.__md !== 1 && e.__md !== 2; if (e.__wo !== inPat) { e.__wo = inPat; e.setAttribute('fill-opacity', inPat ? 0.16 : 0); }   /* a pattern inside the drop stays a faint mark on the glass; the parts that make its silhouette are water */
-        if (e.__on && e.__rx > 0.8 && !inPat) parts.push({ id: b.wid + 'p' + i, x: e.__x, y: e.__y, w: e.__rx * 2, h: e.__ry * 2, col: e.__c || b.col, ph: b.ph * 6.283 + i, round: 1, tint: 0.7, dim: 0, join: 0 }); }); });
+        if (e.__on && e.__rx > 0.8 && !inPat && !b.tile) parts.push({ id: b.wid + 'p' + i, x: e.__x, y: e.__y, w: e.__rx * 2, h: e.__ry * 2, col: e.__c || b.col, ph: b.ph * 6.283 + i, round: 1, tint: 0.7, dim: 0, join: 0 }); }); });
     list = list.concat(parts).slice(0, max); S.wl = list; W.watch(S.wdt || 0, 22); W.draw(list, S.t * 0.001); }
   function liveSize() {
     var L = S.live; if (S.water) S.water.size(S.W, S.H, 1); if (!L) return; var k = Math.min(B.LIVE.RES, window.devicePixelRatio || 1), w = Math.max(1, Math.round(S.W * k)), h = Math.max(1, Math.round(S.H * k));
@@ -5352,7 +5463,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function back() { if (S.lines) { buzz(8); linesShut(); return; } if (!S.path.length) return; buzz(8); cardClose(); S.path = S.path.slice(0, -1); S.level = levelOf(tree, S.path); paint(); }
   function hit(e) {
     var r = S.svg.getBoundingClientRect(), x = (e.clientX - r.left) * S.W / (r.width || S.W), y = (e.clientY - r.top) * S.H / (r.height || S.H), best = null, bd = 1e9;
-    S.bodies.forEach(function (b) { var d = Math.hypot(b.x + (b.gx || 0) - x, b.y + (b.gy || 0) - y) - b.r * (b.pz || 1); if (d < bd) { bd = d; best = b; } });   /* Readfeed 230: where it was put */
+    S.bodies.forEach(function (b) { var T = b.tile; if (T) { var dx = Math.abs(b.x + (b.ox || 0) - x) - T.w / 2, dy = Math.abs(b.y + (b.oy || 0) - y) - T.h / 2, dt = Math.max(dx, dy); if (dt < bd) { bd = dt; best = b; } return; }   /* Readfeed 245: a tile is touched anywhere on it */
+      var d = Math.hypot(b.x + (b.gx || 0) - x, b.y + (b.gy || 0) - y) - b.r * (b.pz || 1); if (d < bd) { bd = d; best = b; } });   /* Readfeed 230: where it was put */
     return bd <= 6 ? best : null;
   }
   /* a pick carries where it was found: the size it belongs to, and the family above it; and the number the reader saw (m, the measure
@@ -6185,7 +6297,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // a row not listed lands in OTHER. NEST false gives the old flat menu.
   const MENU = { KEY: "lexicon-feed-menu", NEST: true, OPEN: "Feed", ONE_AT_A_TIME: true, OTHER: "More",
     CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People"]], ["Play", ["Tournament", "Memorize"]],
-           ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Strip paper", "Finish", "Portal shape", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
+           ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Strip paper", "Finish", "Portal shape", "Blobs", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
   // MEMO (menu > Play > Memorize): with it on, tossing a scroll opens a page to write it back from memory.
   // "word for word" scores the words you got, in order (F-score on the longest run in common); "in my own words"
   // counts how many of the scroll's key words (everything not in STOP) came back, in any form or order.
