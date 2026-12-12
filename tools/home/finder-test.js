@@ -10,6 +10,8 @@
 //   G9  the next game offers a line found before first, once the answers lead to its kind
 //   G10 the phone's back closes the finder first
 //   G25 a quote's words move with its blob
+//   G27 two quotes side by side; holding one down grows it
+//   G28 3 or 4 across; pinch changes it
 //   G26 tap an action blob to pick it up, tap a quote to send it in
 //   G19-G24 several lines at once as quote blobs; the action rail (That's it, Not it, Closer, Further, More like this, Ask about, Only some books)
 //   G17-G18 a clause sought instead of a sentence (the first question is the unit)
@@ -81,10 +83,19 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     await pg.evaluate(() => window.ReadfeedFinder.pickLabel('More lines')); await sleep(2200); const c2 = await fs_();
     ok('G19 several lines at once as quote blobs; one Not it blob, put on a quote, takes it away; More lines turns to the next', geo.n >= 2 && geo.n === c0.cards.length && geo.inside && geo.buds === 0 && c1.lastAct === 'not' && c1.lines.length === c0.lines.length - 1 && c1.lines.every(l => l.t !== c0.cards[0]) && c2.mode === 'lines' && c2.cards.length > 0, { geo, first: c0.cards.slice(0, 2).map(t => t.slice(0, 40)), after: c1.lines.length, next: c2.cards.slice(0, 2).map(t => t.slice(0, 40)) });
     ok('G25 the words ride with their blob: a quote that sinks takes its text down with it', sank > 20, { sank });
+    { const n0 = await pg.evaluate(() => window.ReadfeedFinder.cols()); const cols = () => pg.evaluate(() => { return getComputedStyle(document.querySelector('.ff-cards')).gridTemplateColumns.trim().split(/\s+/).length; });
+      const a0 = await cols(); await pg.evaluate(() => window.ReadfeedFinder.cols(-1)); await sleep(700); const a1 = await cols(); await shot('finder-5k-fewer'); await pg.evaluate(() => window.ReadfeedFinder.cols(1)); await sleep(700); const a2 = await cols();
+      ok('G28 3 across on a phone, 4 on a wide screen; a pinch changes how many', n0 === (VW > 900 ? 4 : 3) && a0 === n0 && a1 === n0 - 1 && a2 === n0, { n0, a0, a1, a2 }); }
     // G20 the rail
     const want = ['That’s it', 'Not it', 'Closer', 'Further', 'More like this…', 'Ask about…', 'More lines'];
     ok('G20 every action is a blob on one rail along the bottom (it runs off a narrow screen and slides)', want.every(w => rl.labs.indexOf(w) >= 0) && rl.bottom < 2 && geo.inRail && (VW > 700 || rl.sw > rl.w + 40), rl);
     await shot('finder-5b-more');
+    // G27 round quote blobs, two side by side; held down, one grows (Jordan: "I should be able to look at 2 quotes side by side … holding down on a quote may increase the size")
+    { const side = await pg.evaluate(() => { const C = [].map.call(document.querySelectorAll('.ff-card'), c => c.getBoundingClientRect()); return C.length >= 2 && Math.abs(C[0].top - C[1].top) < 30 && C[1].left > C[0].right - 10; });
+      const at = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: c.offsetWidth }; });
+      const under = await pg.evaluate(a => { const e = document.elementFromPoint(a.x, a.y); return e ? e.className || e.tagName : null; }, at); await pg.mouse.move(at.x, at.y); await pg.mouse.down(); await sleep(1100); const big = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); return { w: c.getBoundingClientRect().width, cls: c.classList.contains('ff-big'), dim: getComputedStyle(document.querySelectorAll('.ff-card')[1]).opacity }; }); await shot('finder-5j-held');
+      await pg.mouse.up(); await sleep(1000); const back = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); return c.getBoundingClientRect().width / c.offsetWidth; }); const s27 = await fs_();
+      ok('G27 quotes are round blobs two side by side; held down, a quote grows, and lets go back', side && big.cls && +big.dim < 0.3 && big.w > at.w * 1.25 && back < 1.1 && s27.mode === 'lines' && !s27.sel, { side, at, under, big, back }); }
     // G21 a real drag: the Closer blob lifted off the rail and put on a quote
     const tgt = await pg.evaluate(() => { const b = [].find.call(document.querySelectorAll('.ff-o'), x => x.getAttribute('aria-label') === 'Closer'), c = document.querySelector('.ff-card'), r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
       return { from: [r.left + r.width / 2, r.top + r.height / 2], to: [q.left + q.width / 2, q.top + q.height / 2], text: c.querySelector('q').textContent }; });

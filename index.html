@@ -1929,7 +1929,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 (function () {
   'use strict';
   var F = { ON: true, FAMS: ['SF.d', 'SF.q', 'SF.i', 'SF.e'], PRIOR: 0.6, GUESS_P: 0.55, MIN_Q: 3, MAX_Q: 12, LINES_N: 12, BOOKS_N: 8, BOOKS_COVER: 0.85,
-    SCAN_BOOKS: 14, RAIL: 104, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', LEARN_MAX: 60, CONC: 4, GOO: 8,
+    SCAN_BOOKS: 14, RAIL: 104, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', COLS_KEY: 'rf-finder-cols', LEARN_MAX: 60, CONC: 4, GOO: 8,
     FAMC: { 'SF.d': '#C9A6FF', 'SF.q': '#B07CFF', 'SF.i': '#8E6CFF', 'SF.e': '#E07CC8' }, MARK: { 'SF.d': '.', 'SF.q': '?', 'SF.e': '!' },
     /* the colours of the other units' families: clauses lilac to rose, phrases amber to coral, words sky to sea */
     UNITC: { s: ['#C9A6FF'], c: ['#D9A6F2', '#E8A0C8', '#C98FE0', '#F0B0D0', '#B88CE8', '#E0B8F0'], p: ['#F5C451', '#F7B267', '#F09A6A', '#E8C27A', '#F4A98C'],
@@ -2182,16 +2182,37 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* Readfeed 235 (Jordan: "Geenie should offer multiple quotes instead of just one at a time"): at a guess the lines are cards, read
      together, as many as the glass holds (two columns on a wide one), each with That's it and Not it; its drop sits at the card's edge
      and speaks it at a tap. More lines turns to the next cards, then draws new lines. A drop tapped in the pool still opens one line alone */
-  function perPage() { if (!V) return 3; var top = (Q.y + Q.R * 1.95) * st.s + 44, bot = V.pool.clientHeight - F.RAIL - 14, cols = V.pool.clientWidth > 720 ? 2 : 1;
-    return Math.max(2, Math.min(8, cols * Math.floor((bot - top + 24) / (cols > 1 ? 112 : 104)))); }
+  /* Jordan: "I liked the quotes better roundish moving amorphous I should be able to look at 2 quotes side by side make text smaller":
+     two round quote blobs side by side on a phone, three on a wide screen; each row as tall as the room allows, never taller than round */
+  function grid() { var W = V.pool.clientWidth, top = (Q.y + Q.R * 1.95) * st.s + 36, bot = V.pool.clientHeight - F.RAIL - 14, cols = colsNow(W), gap = W > 900 ? 18 : 10,
+      cw = (Math.min(W * 0.96, 1080) - gap * (cols - 1)) / cols, avail = bot - top, h = Math.max(104, Math.min(cw / 1.25, (avail - gap) / 2)), rows = Math.max(1, Math.min(4, Math.floor((avail + gap) / (h + gap))));
+    return { cols: cols, gap: gap, h: Math.round(h), rows: rows, top: top, cw: cw }; }
+  /* Jordan: "try 3 lol or 4 depending on … I could adjust the size with pinch": 3 across on a phone, 4 on a wide screen; a pinch on the quotes (or ctrl + wheel) changes how many, and it is remembered */
+  function pinchOn(el) { el._pinch = 1; var P = {}, base = 0, n = function () { return Object.keys(P).length; }, dist = function () { var k = Object.keys(P); return Math.hypot(P[k[0]].x - P[k[1]].x, P[k[0]].y - P[k[1]].y); };
+    el.addEventListener('pointerdown', function (e) { P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() === 2) { base = dist(); st.pinch = true; st.lines.forEach(function (l) { l.big = 0; if (l.card) l.card.classList.remove('ff-big'); }); } }, true);
+    el.addEventListener('pointermove', function (e) { if (!P[e.pointerId]) return; P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() !== 2 || !base) return; var d = dist();
+      if (d > base * 1.3) { base = d; setCols(-1); } else if (d < base / 1.3) { base = d; setCols(1); } }, true);
+    var up = function (e) { delete P[e.pointerId]; if (n() < 2) { base = 0; setTimeout(function () { st.pinch = false; }, 60); } };
+    el.addEventListener('pointerup', up, true); el.addEventListener('pointercancel', up, true);
+    el.addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); setCols(e.deltaY > 0 ? 1 : -1); }, { passive: false }); }
+  function dimOthers(c) { st.bigOn = !!c; }   /* while one quote is held big, the words of the others fade (applied with the cards' own fade in step) */
+  function colsNow(W) { var n = 0; try { n = +localStorage.getItem(F.COLS_KEY) || 0; } catch (e) { /* none */ } return Math.max(1, Math.min(W > 900 ? 6 : 4, n || (W > 900 ? 4 : 3))); }
+  function setCols(d) { if (!V) return; var W = V.pool.clientWidth, n = colsNow(W), m = Math.max(1, Math.min(W > 900 ? 6 : 4, n + d)); if (m === n) { buzz(6); return; }
+    try { localStorage.setItem(F.COLS_KEY, String(m)); } catch (e) { /* none */ } st.page = 0; chime(d > 0 ? 392 : 262, 0, 0.5, [1, d > 0 ? 1.25 : 0.84]); buzz(10); cards(); }
+  function perPage() { if (!V) return 4; var g = grid(); return Math.max(2, g.cols * g.rows); }
   function shown() { var n = perPage(), p = st.page || 0; if (p * n >= st.lines.length) p = st.page = 0; return { n: n, list: st.lines.slice(p * n, p * n + n) }; }
   function cards() {
     if (!V) return; V.cards.replaceChildren(); var on = st.mode === 'lines' && !st.sel && st.lines.length; V.cards.classList.toggle('ff-fade', !on); if (!on) { layout(); return; }
-    var S = shown(), cols = V.pool.clientWidth > 720 ? 2 : 1, top = (Q.y + Q.R * 1.95) * st.s + 44;
-    V.cards.style.top = top + 'px'; V.cards.style.bottom = (F.RAIL + 14) + 'px'; V.cards.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    if (!V.cards._pinch) pinchOn(V.cards); var S = shown(), G = grid();
+    V.cards.style.top = G.top + 'px'; V.cards.style.bottom = (F.RAIL + 14) + 'px'; V.cards.style.gridTemplateColumns = 'repeat(' + G.cols + ', minmax(0, 1fr))'; V.cards.style.gridAutoRows = G.h + 'px'; V.cards.style.gap = G.gap + 'px'; V.cards.style.setProperty('--fq', Math.max(9.5, Math.min(15, G.cw * 0.072)).toFixed(1) + 'px'); V.cards.style.setProperty('--fl', String(Math.max(3, Math.min(7, Math.floor((G.h - 34) / (Math.max(9.5, Math.min(15, G.cw * 0.072)) * 1.28)) - 1))));
     S.list.forEach(function (l) { var c = ce('div', 'ff-card' + (l.it.mine ? ' ff-mine' : ''), null, V.cards); c.setAttribute('role', 'group');
       var body = ce('div', 'ff-cbody', null, c), q = ce('q', /^["\u201c\u2018']/.test(l.t) ? 'ff-own' : '', l.t, body);   /* a line that opens with its own quote mark is not given a second one */ ce('span', 'ff-by', [l.it.title, l.it.author].filter(Boolean).join(', ') + (l.it.mine ? ' \u00b7 ' + F.T.learned : ''), body);
-      body.addEventListener('click', function () { var o = st.armed; if (o && o.state === 'in' && !st.busy) { st.armed = null; actOn(o, l); return; } speak(l); });
+      /* Jordan: "holding down on a quote may increase the size": held, the quote swells toward the middle with all its words; let go, it settles back */
+      var hold = null, grown = false, letGo = function () { clearTimeout(hold); hold = null; if (l.big) { l.big = 0; c.classList.remove('ff-big'); dimOthers(null); } };
+      c.addEventListener('pointerdown', function (e) { grown = false; try { c.setPointerCapture(e.pointerId); } catch (x) { /* none */ } clearTimeout(hold); hold = setTimeout(function () { if (!l.card || st.pinch) return; grown = true; l.big = 1; c.classList.add('ff-big'); dimOthers(c); buzz(14); chime(262, 0, 0.5, [1, 1.5]); speak(l); }, 380); });
+      ['pointerup', 'pointercancel'].forEach(function (ev) { c.addEventListener(ev, letGo); }); c.addEventListener('pointerleave', function () { if (!grown) letGo(); });   /* grown, it slides out from under the finger: only letting go shrinks it */
+      c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      c.addEventListener('click', function () { if (grown || st.pinch) { grown = false; return; } var o = st.armed; if (o && o.state === 'in' && !st.busy) { st.armed = null; actOn(o, l); return; } speak(l); });
       l.card = c; });
     st.lines.forEach(function (l) { if (S.list.indexOf(l) < 0) l.card = null; });
     requestAnimationFrame(function () { if (V) layout(); });
@@ -2433,7 +2454,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (!st.sel && l.card && l.card.isConnected && V) { var pr = V.pool.getBoundingClientRect(), cb = V.cards.getBoundingClientRect(), cr = { left: cb.left + l.card.offsetLeft - V.cards.scrollLeft, top: cb.top + l.card.offsetTop - V.cards.scrollTop, width: l.card.offsetWidth, height: l.card.offsetHeight };   /* untransformed: the card rides its blob */ l.out = false;
         var sv = function (r) { return { x: (r.left - pr.left) / st.s, y: (r.top - pr.top) / st.s, w: r.width / st.s, h: r.height / st.s }; };
         l.cr = sv(cr); l.br = [].map.call(l.card.querySelectorAll('.ff-cacts .ff-b'), function (b) { var r = sv(b.getBoundingClientRect()); r.col = b.classList.contains('ff-yes') ? '#F5C451' : '#7F8CF0'; return r; });
-        l.tx = (cr.left - pr.left + 22) / st.s; l.ty = (cr.top - pr.top + Math.min(cr.height / 2, 34)) / st.s; l.tR = 11; return; }
+        l.tx = (cr.left - pr.left + cr.width * 0.5) / st.s; l.ty = (cr.top - pr.top + 13) / st.s; l.tR = 8; return; }
       if (!st.sel && st.mode === 'lines') { l.out = true; l.tx = 16 + ((k * 37) % Math.max(1, st.W - 32)); l.ty = (st.fl || st.H) - 14 - (k % 2) * 10; l.tR = 6; return; }
       l.out = false;
       if (st.sel) { var side = k % 2 ? 1 : -1; l.tx = cx + side * (st.W * 0.5 - Math.min(56, st.W * 0.11)); l.ty = st.H * 0.3 + (k >> 1) * Math.min(34, st.H * 0.08); l.tR = 9; return; }
@@ -2466,7 +2487,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     all.forEach(function (l) { if (l.drag) { l.vx = l.vy = 0; return; } var wob = l.out ? 1.5 : 6, gx = l.tx + Math.sin(t * 0.45 + l.ph * 6.3) * wob, gy = l.ty + Math.cos(t * 0.6 + l.ph * 5) * wob * 0.8;
       var bi = st.blend.indexOf(l); if (bi >= 0) { var a = bi * 2.39996 + t * 0.5, rr = bi ? 16 + bi * 3 : 0; gx = st.bx + Math.cos(a) * rr * 1.4; gy = st.by + Math.sin(a) * rr; }
       var K = l.out ? 10 : 14; l.vx += (gx - l.x) * K * dt; l.vy += (gy - l.y) * K * dt; var d = Math.exp(-6 * dt); l.vx *= d; l.vy *= d; l.R += (l.tR - l.R) * Math.min(1, dt * 3.5); l.lit = Math.max(0, l.lit - dt * 0.5);
-      if (l.line) { var want = l.card && l.card.isConnected ? 1 : 0; l.cg = (l.cg || 0) + (want - (l.cg || 0)) * Math.min(1, dt * (want ? 3.2 : 8)); if (l.card) l.card.style.opacity = Math.max(0, (l.cg - 0.35) / 0.65).toFixed(2); } });
+      if (l.line) { var want = l.card && l.card.isConnected ? 1 : 0; l.cg = (l.cg || 0) + (want - (l.cg || 0)) * Math.min(1, dt * (want ? 3.2 : 8)); if (l.card) l.card.style.opacity = (Math.max(0, (l.cg - 0.35) / 0.65) * (st.bigOn && !l.big ? 0.08 : 1)).toFixed(2); } });
     var Fl = all.filter(function (l) { return !l.out; });
     for (var i = 0; i < Fl.length; i++) for (var j = i + 1; j < Fl.length; j++) { var a = Fl[i], b = Fl[j]; if (st.blend.indexOf(a) >= 0 && st.blend.indexOf(b) >= 0) continue;
       var dx = (b.x - a.x) / 1.45, dy = b.y - a.y, dd = Math.hypot(dx, dy) || 0.01, rest = (a.R + b.R) * 1.05; if (dd < rest) { var kk = (rest - dd) * 18 * dt; a.vx -= dx / dd * kk * 1.45; a.vy -= dy / dd * kk; b.vx += dx / dd * kk * 1.45; b.vy += dy / dd * kk; } }
@@ -2510,12 +2531,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       else if (fx && fx.k === 'closer') { sc = 1 + 0.09 * Math.abs(Math.sin(a * 7)) * Math.max(0, 1 - a); body = mix(body, '#FFE9B8', 0.3 * Math.max(0, 1 - a)); sp = 1; }
       else if (fx && fx.k === 'further') { cx += Math.sin(a * 40) * 5 * Math.max(0, 1 - a) + a * a * 160 * (fx.side || 1); body = mix(body, '#0E0618', Math.min(0.6, a * 0.7)); sc = 1 - 0.25 * Math.min(1, a); }
       else if (fx && fx.k === 'like') { sc = 1 + 0.06 * Math.sin(a * 9) * Math.max(0, 1 - a); body = mix(body, fx.col || '#E07CC8', 0.45 * Math.max(0, 1 - a)); sp = 1; }
+      l.bg = (l.bg || 0) + ((l.big ? 1 : 0) - (l.bg || 0)) * Math.min(1, st.dt * 9 || 0.15); var bg = l.bg;
+      if (bg > 0.01) { var gx = st.W / 2, gy = st.H * 0.5, gk = Math.min(2.8, Math.max(1.3, st.W * 0.86 / r.w)); cx += (gx - cx) * bg; cy += (gy - cy) * bg; sc *= 1 + (gk - 1) * bg; }
+      cx += Math.sin(st.t * 0.47 + l.ph * 6.28) * 5 * (1 - bg); cy += Math.cos(st.t * 0.39 + l.ph * 4.1) * 4 * (1 - bg);   /* each quote drifts on its own */
       w *= sc; h *= sc;
       if (l.card) { var bob = Math.sin(st.t * 1.3 + l.ph * 6.28) * (1 + 2 * sp) * 0.3;   /* the quote's words ride with its blob */
         l.card.style.transform = 'translate(' + ((cx - (r.x + r.w / 2)) * st.s).toFixed(1) + 'px,' + ((cy - (r.y + r.h / 2) + bob) * st.s).toFixed(1) + 'px) scale(' + (sc * (0.55 + 0.45 * g)).toFixed(3) + ',' + (sc * Math.max(0.3, g)).toFixed(3) + ')'; }
-      var n = Math.max(2, Math.round(w / Math.max(h, 40) * 1.4)), rx = w / n * 0.78, ph = l.ph * 6.28;
-      for (var i = 0; i < n; i++) { var u = n > 1 ? i / (n - 1) : 0.5, x = cx - w / 2 + rx * 0.82 + u * (w - rx * 1.64), wob = Math.sin(st.t * 1.3 + i * 1.7 + ph) * (2 + 3 * sp);
-        ell('D', x, cy + wob * 0.3, rx, h * 0.47 + wob, body); ell('D', x, cy - h * 0.2, rx * 0.8, h * 0.28, body); ell('D', x, cy + h * 0.2, rx * 0.8, h * 0.28, body); }   /* kept inside the card, so the goo does not bridge two cards */
+      /* a round, shapeless body: a heart and seven lobes around it, each breathing on its own beat, so the outline never settles */
+      var ph = l.ph * 6.28, LG = bg > 0.01 ? 'S' : 'D'; ell(LG, cx, cy, w * 0.36, h * 0.36, body);
+      for (var i = 0; i < 7; i++) { var an = i / 7 * 6.283 + ph + st.t * 0.08, br = 1 + (0.1 + 0.06 * sp) * Math.sin(st.t * (0.9 + i * 0.13) + i * 1.9 + ph), ox = Math.cos(an) * w * 0.18, oy = Math.sin(an) * h * 0.18;
+        ell(LG, cx + ox, cy + oy, w * 0.27 * br, h * 0.27 * (2 - br), body); }   /* kept inside the card, so the goo does not bridge two quotes */
     });
     st.lines.forEach(function (l) { var sh = mood > 0.3 && l.dark ? Math.sin(t * 37 + l.ph * 9) * mood * 1.4 : 0, c = l.lit ? mix(l.col, '#FFF3E0', l.lit * 0.35) : l.col;
       quoteShape(l, l.x + sh, l.y, l.R, l === st.sel ? mix(c, '#FFF3E0', 0.08 + 0.08 * Math.sin(t * 3)) : c, l === st.sel ? 'S' : 'D');
@@ -2588,11 +2613,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-rail .ff-o{position:relative;flex:none;transform:none;touch-action:pan-x}.ff-rail .ff-o span{max-width:88%;font-size:12px}.ff-o.ff-lift{z-index:9;transition:none}.ff-o.ff-act span{font-weight:800}.ff-o.ff-armed span{text-shadow:0 0 8px #fff,0 0 14px #FFE9A8}' +
     '.ff-o{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:50%;cursor:pointer;color:#2A1030;font:700 13px/1.1 system-ui,sans-serif;padding:0;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none}' +
     '.ff-root .ff-o{color:#2A1030!important;text-shadow:none!important;box-shadow:none!important}.ff-o span{pointer-events:none;max-width:110px}.ff-under span{position:absolute;top:100%;margin-top:2px;color:#F0DCD0;font-weight:600;white-space:nowrap;max-width:none}' +
-    '.ff-cards{position:absolute;left:50%;transform:translateX(-50%);width:min(94%,1040px);display:grid;gap:24px 30px;align-content:center;overflow:auto;transition:opacity .3s}' +
-    '.ff-card{display:flex;gap:8px;align-items:center;min-height:78px;padding:7px 10px 7px 44px;border-radius:16px;background:transparent;border:0;box-sizing:border-box}' +
+    '.ff-cards{touch-action:none;position:absolute;left:50%;transform:translateX(-50%);width:min(96%,1080px);display:grid;gap:12px;align-content:center;overflow:visible;transition:opacity .3s}' +
+    '.ff-card{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 14% 10px;border-radius:50%;background:transparent;border:0;box-sizing:border-box;min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ff-card.ff-big{z-index:5}.ff-card{transition:opacity .25s}.ff-hasbig .ff-card:not(.ff-big){opacity:.1}.ff-card.ff-big q{-webkit-line-clamp:9}' +
     'q.ff-own{quotes:none}.ff-card.ff-mine .ff-by{color:#F5C451}.ff-cbody{flex:1;min-width:0;cursor:pointer}' +
-    '.ff-card q{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-style:italic;font-size:clamp(14px,1.6vw,17px);line-height:1.3;color:#FFF3E0}' +
-    '.ff-card .ff-by{margin-top:3px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ff-card q{display:-webkit-box;-webkit-line-clamp:var(--fl,5);-webkit-box-orient:vertical;overflow:hidden;font-style:italic;font-size:var(--fq,13px);line-height:1.28;color:#FFF3E0}' +
+    '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.ff-cacts{display:flex;flex-direction:column;gap:6px;flex:none}.ff-cacts .ff-b{min-height:32px;min-width:84px;padding:0 12px;font-size:12.5px}.ff-cacts .ff-b{background:transparent!important;border-color:transparent!important;color:#2A1030!important;font-weight:800}' +
     '.ff-foot{padding:4px 12px 8px;min-height:2.6em;color:#F6E3C6;opacity:.7;font-size:12px;text-align:center;line-height:1.35}' +
     '.ff-svg text{fill:#F6E3C6;font:600 10.5px system-ui,sans-serif;pointer-events:none}' +
@@ -2656,6 +2681,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     act: function (v, i, dim) { if (!st || st.busy) return false; var l = shown().list[i]; if (!l) return false; var o = { v: dim ? 'dim' : v, dim: dim || null, act: !dim, lab: v, col: '#F5C451', state: 'in', x: st.W / 2, y: st.fl, R: 20, vx: 0, vy: 0 }; st.opts.push(o); actOn(o, l); return true; },
     rail: function () { if (!V) return null; var r = V.opts.getBoundingClientRect(), P = V.pool.getBoundingClientRect(); return { top: r.top - P.top, bottom: P.bottom - r.bottom, w: V.opts.clientWidth, sw: V.opts.scrollWidth, n: V.opts.children.length, labs: [].map.call(V.opts.children, function (b) { return b.getAttribute('aria-label'); }) }; },
     armed: function () { return st && st.armed ? st.armed.lab : null; },
+    grow: function (i, on) { var l = st && shown().list[i]; if (!l || !l.card) return false; l.big = on ? 1 : 0; l.card.classList.toggle('ff-big', !!on); dimOthers(on ? l.card : null); return true; },
+    cols: function (d) { if (d) setCols(d); return V ? colsNow(V.pool.clientWidth) : 0; },
     tapCard: function (i) { var c = V && V.cards.querySelectorAll('.ff-cbody')[i]; if (c) c.click(); return !!c; },
     line: function (i) { var l = st && st.lines[i]; if (l && st.mode === 'lines') pickLine(l); return !!l; },
     cells: function () { if (!D || !D.scope) return null; var out = []; for (var i = 0; i < D.cK.length; i++) out.push({ code: D.kinds[D.cK[i]].code, part: D.cB[i], n: D.cC[i], a: D.cI[i][Math.floor(D.cI[i].length / 2)].a, a0: D.books[D.cB[i]].a0, a1: D.books[D.cB[i]].a1 }); return out; },
