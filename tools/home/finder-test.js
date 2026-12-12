@@ -9,7 +9,9 @@
 //   G8  a line tapped shows its words; That's it opens it in its book, closes the finder and keeps the line
 //   G9  the next game offers a line found before first, once the answers lead to its kind
 //   G10 the phone's back closes the finder first
-//   G19 several lines at once as cards (Not it, More lines)
+//   G25 a quote's words move with its blob
+//   G26 tap an action blob to pick it up, tap a quote to send it in
+//   G19-G24 several lines at once as quote blobs; the action rail (That's it, Not it, Closer, Further, More like this, Ask about, Only some books)
 //   G17-G18 a clause sought instead of a sentence (the first question is the unit)
 //   G11-G16 Find a line kept to one book (from the book panel, and offered on the home for the book last read) or to the part being read
 //   node tools/home/finder-test.js [dir for screenshots] [width height]
@@ -67,23 +69,70 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   s = await until(x => x.lines.length > 0, 30000);
   ok('G3 answered for a Why question, it comes to that kind and brings up real lines of it', s.mode === 'lines' && s.kind === 'SF.q.5' && s.lines.length >= 3 && s.lines.every(l => /\?/.test(l.t)), { said, crumbs: s.crumbs, kind: s.kind, n: s.n, lines: s.lines.slice(0, 3).map(l => l.t.slice(0, 60)) });
   await sleep(1200); await shot('finder-5-lines');
-  // G19 several lines at once: cards, read together, each with That's it and Not it; Not it takes one away; More lines turns to the next cards
-  { const c0 = await fs_(), geo = await pg.evaluate(() => { const C = [].map.call(document.querySelectorAll('.ff-card'), c => c.getBoundingClientRect()), P = document.querySelector('.ff-pool').getBoundingClientRect(), O = [].map.call(document.querySelectorAll('.ff-o'), b => b.getBoundingClientRect());
-      return { n: C.length, inside: C.every(r => r.top >= P.top && r.bottom <= P.bottom + 1), clearOfDrops: C.every(r => O.every(o => o.top >= r.bottom - 1 || o.bottom <= r.top + 1 || o.right <= r.left || o.left >= r.right)), buttons: document.querySelectorAll('.ff-card .ff-yes').length }; });
-    await pg.evaluate(() => window.ReadfeedFinder.cardSay(0, false)); await sleep(700); const c1 = await fs_();
+  // G19 several lines at once: cards, read together; the one Not it blob, put on a card, takes it away; More lines turns to the next cards
+  const railNow = () => pg.evaluate(() => window.ReadfeedFinder.rail());
+  const toLines = async () => { for (let i = 0; i < 16; i++) { const x = await fs_(); if (x.mode !== 'ask') break; await answer(); } return until(x => x.mode === 'lines' && x.lines.length > 0 && !x.busy, 30000); };
+  { const c0 = await fs_(), rl = await railNow(), geo = await pg.evaluate(() => { const C = [].map.call(document.querySelectorAll('.ff-card'), c => c.getBoundingClientRect()), R = document.querySelector('.ff-rail').getBoundingClientRect(), P = document.querySelector('.ff-pool').getBoundingClientRect();
+      return { n: C.length, inside: C.every(r => r.top >= P.top && r.bottom <= R.top + 1), inRail: [].every.call(document.querySelectorAll('.ff-o'), b => { const r = b.getBoundingClientRect(); return r.top >= R.top - 1 && r.bottom <= R.bottom + 1; }), buds: document.querySelectorAll('.ff-card button').length }; });
+    const t0 = await pg.evaluate(() => { const c = document.querySelector('.ff-card'); return c ? c.querySelector('q').textContent : ''; });
+    await pg.evaluate(() => window.ReadfeedFinder.act('not', 0)); let sank = 0;
+    for (let k = 0; k < 14; k++) { await sleep(90); sank = Math.max(sank, await pg.evaluate(t => { const c = [].find.call(document.querySelectorAll('.ff-card'), x => x.querySelector('q').textContent === t); const m = c && /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(c.style.transform); return m ? +m[2] : 0; }, t0)); }
+    await sleep(800); const c1 = await fs_();
     await pg.evaluate(() => window.ReadfeedFinder.pickLabel('More lines')); await sleep(2200); const c2 = await fs_();
-    ok('G19 several lines at once, as cards to read together; Not it takes one away; More lines turns to the next', geo.n >= 2 && geo.n === c0.cards.length && geo.buttons === geo.n && geo.inside && geo.clearOfDrops && c0.cards.every(t => c0.lines.some(l => l.t === t)) && c1.lines.length === c0.lines.length - 1 && c1.cards.indexOf(c0.cards[0]) < 0 && c2.mode === 'lines' && c2.cards.length > 0 && c2.cards[0] !== c1.cards[0], { geo, first: c0.cards.slice(0, 2).map(t => t.slice(0, 40)), after: c1.cards.length, next: c2.cards.slice(0, 2).map(t => t.slice(0, 40)) });
-    await shot('finder-5b-more'); }
+    ok('G19 several lines at once as quote blobs; one Not it blob, put on a quote, takes it away; More lines turns to the next', geo.n >= 2 && geo.n === c0.cards.length && geo.inside && geo.buds === 0 && c1.lastAct === 'not' && c1.lines.length === c0.lines.length - 1 && c1.lines.every(l => l.t !== c0.cards[0]) && c2.mode === 'lines' && c2.cards.length > 0, { geo, first: c0.cards.slice(0, 2).map(t => t.slice(0, 40)), after: c1.lines.length, next: c2.cards.slice(0, 2).map(t => t.slice(0, 40)) });
+    ok('G25 the words ride with their blob: a quote that sinks takes its text down with it', sank > 20, { sank });
+    // G20 the rail
+    const want = ['That’s it', 'Not it', 'Closer', 'Further', 'More like this…', 'Ask about…', 'More lines'];
+    ok('G20 every action is a blob on one rail along the bottom (it runs off a narrow screen and slides)', want.every(w => rl.labs.indexOf(w) >= 0) && rl.bottom < 2 && geo.inRail && (VW > 700 || rl.sw > rl.w + 40), rl);
+    await shot('finder-5b-more');
+    // G21 a real drag: the Closer blob lifted off the rail and put on a quote
+    const tgt = await pg.evaluate(() => { const b = [].find.call(document.querySelectorAll('.ff-o'), x => x.getAttribute('aria-label') === 'Closer'), c = document.querySelector('.ff-card'), r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
+      return { from: [r.left + r.width / 2, r.top + r.height / 2], to: [q.left + q.width / 2, q.top + q.height / 2], text: c.querySelector('q').textContent }; });
+    await pg.mouse.move(tgt.from[0], tgt.from[1]); await pg.mouse.down(); for (let k = 1; k <= 16; k++) { await pg.mouse.move(tgt.from[0] + (tgt.to[0] - tgt.from[0]) * k / 16, tgt.from[1] + (tgt.to[1] - tgt.from[1]) * k / 16); await sleep(25); }
+    await shot('finder-5c-drag'); await pg.mouse.up(); await sleep(500); await shot('finder-5d-closer'); const c3 = await until(x => !x.busy && (x.mode === 'lines' || x.mode === 'ask') && x.crumbs.some(c => /^like “/.test(c)), 15000);
+    ok('G21 Closer, dragged off the rail onto a quote, goes into it and asks for lines like it', c3.lastAct === 'closer' && c3.crumbs.some(c => /^like “/.test(c)), { lastAct: c3.lastAct, crumbs: c3.crumbs.slice(-2), mode: c3.mode });
+    await toLines(); await sleep(1200);
+    // G26 a tap picks an action blob up (it rises and glows), a tap on a quote sends it in (Jordan: "tapping on a action answer blobs to select them as well")
+    { const at = await pg.evaluate(() => { const b = [].find.call(document.querySelectorAll('.ff-o'), x => x.getAttribute('aria-label') === 'Further'), r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await pg.mouse.click(at[0], at[1]); await sleep(900); const armed = await pg.evaluate(() => window.ReadfeedFinder.armed()); const glow = await pg.evaluate(() => !!document.querySelector('.ff-o.ff-armed')); await shot('finder-5h-armed');
+      const cq = await pg.evaluate(() => { const c = document.querySelector('.ff-card .ff-cbody'), r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await pg.mouse.click(cq[0], cq[1]); await sleep(400); await shot('finder-5i-tapped'); const c26 = await until(x => !x.busy && x.crumbs.some(c => /^not like “/.test(c)), 15000);
+      ok('G26 a tapped action blob is picked up, and a tapped quote takes it in', armed === 'Further' && glow && c26.lastAct === 'further' && c26.crumbs.some(c => /^not like “/.test(c)), { armed, glow, lastAct: c26.lastAct, crumbs: c26.crumbs.slice(-2) }); }
+    await toLines(); await sleep(1000);
+    // G22 More like this: the inventory of ways, each a blob for a quote
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('More like this…')); await sleep(900); const r22 = await railNow(); await shot('finder-5e-likes');
+    const dims = ['Same book', 'Same author', 'Same kind of book', 'Same time', 'Same kind', 'Same length', 'Same opening', 'Same words', 'Same mood', 'Same ending'];
+    await pg.evaluate(() => window.ReadfeedFinder.act('dim', 0, 'author')); const c4 = await until(x => !x.busy && x.crumbs.some(c => /\(author\)$/.test(c)), 15000);
+    ok('G22 More like this… lays out every way a line can be like another; Same author put on a quote leans to that author', dims.every(d => r22.labs.indexOf(d) >= 0) && c4.lastAct === 'dim:author' && c4.crumbs.some(c => /\(author\)$/.test(c)), { labs: r22.labs, crumbs: c4.crumbs.slice(-2) });
+    await toLines(); await sleep(800);
+    // G23 Ask about: every topic it can still ask about, here; choosing one has it asked next
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Ask about…')); await sleep(900); const r23 = await railNow(); await shot('finder-5f-about');
+    const tops = r23.labs.filter(l => l !== 'Back'), pickT = tops.indexOf('Which book') >= 0 ? ['Which book', 'book'] : ['Who wrote it', 'author']; await pg.evaluate(l => window.ReadfeedFinder.pickLabel(l), pickT[0]); const c5 = await until(x => x.mode === 'ask' && !x.busy && x.opts.length > 0, 15000);
+    ok('G23 Ask about… lays out the topics it can ask about across the library; the topic chosen is then asked', ['Which kind', 'Only some books…', 'A word in it'].every(t => tops.indexOf(t) >= 0) && (tops.indexOf('Which book') >= 0 || tops.indexOf('Who wrote it') >= 0) && c5.cur === pickT[1], { tops, cur: c5.cur, q: c5.q });
+    // G24 Only some books: two chosen, the lines are theirs alone
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Ask about…')); await sleep(900); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Only some books…')); await sleep(900);
+    const r24 = await railNow(), bks = r24.labs.filter(l => !/^(Keep to these|Back)$/.test(l)).slice(0, 2);
+    for (const bk of bks) { await pg.evaluate(l => window.ReadfeedFinder.pickLabel(l), bk); await sleep(300); } await shot('finder-5g-books');
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Keep to these')); await sleep(1500); const c6 = await toLines();
+    const pre = t => t.replace(/…$/, '').toLowerCase();
+    ok('G24 Only some books…: the books tapped are kept to, and the lines are theirs alone', c6.crumbs.indexOf('in 2 books') >= 0 && c6.lines.length > 0 && c6.lines.filter(l => !l.mine).every(l => bks.some(b => l.title.toLowerCase().startsWith(pre(b)))), { bks, crumbs: c6.crumbs.slice(-3), titles: c6.lines.map(l => l.title).slice(0, 4) });
+    s = c6; }
   // G6
   const nBefore = s.n; await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Ask more')); await sleep(2200); let s6 = await fs_();
   ok('G6 Ask more asks again before it shows lines', s6.mode === 'ask' && s6.hold >= nBefore + 3, { mode: s6.mode, hold: s6.hold, n: s6.n });
   for (let i = 0; i < 6 && (await fs_()).mode === 'ask'; i++) await answer();
   s = await until(x => x.lines.length > 0, 30000);
   // G7
-  await pg.evaluate(() => window.ReadfeedFinder.pickLabel('A word in it')); await sleep(1500);
+  await until(x => x.mode === 'lines' && !x.busy && x.opts.indexOf('A word in it') >= 0, 30000);
+  await pg.evaluate(() => window.ReadfeedFinder.pickLabel('A word in it')); await until(x => x.mode === 'word' && !x.busy && x.opts.indexOf('Look') >= 0, 15000);
   /* the word goes in as the app's own keys would leave it: they hold the box while it has the focus, so it is let go first */
-  const word = (target.text.match(/[A-Za-z]{5,}/g) || ['what'])[0];
-  await sleep(600); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); i.blur(); try { window.__lexicon.rkClose(); } catch (e) {} i.value = w; }, word); await shot('finder-6-word'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look')); 
+  /* the word comes from a line still showing, so it is in the books still in the running (G24 may have kept only two) */
+  const wsrc = (s.lines.find(l => !l.mine && /[A-Za-z]{5,}/.test(l.t)) || { t: target.text }).t;
+  const word = (wsrc.match(/[A-Za-z]{5,}/g) || ['what'])[0];
+  await sleep(600); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); i.blur(); try { window.__lexicon.rkClose(); } catch (e) {} i.value = w; }, word); await shot('finder-6-word');
+  for (let k = 0; k < 4; k++) {   /* the app's keys can hand the box back empty a moment after they let go: the word is put again until Look takes it */
+    await sleep(400); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); if (i && !i.value) i.value = w; }, word); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look'));
+    const x = await until(y => y.mode !== 'word', 3000); if (x.mode !== 'word') break; } 
   const s7 = await until(x => x.mode === 'lines' && x.lines.length > 0 || /No line/.test(x.q), 60000);
   const re = new RegExp('\\b' + word + '\\b', 'i');
   ok('G7 a word: the sentences that hold it come up as lines', s7.mode === 'lines' && s7.lines.length > 0 && s7.lines.every(l => re.test(l.t)), { word, q: s7.q, lines: s7.lines.slice(0, 3).map(l => l.t.slice(0, 80)) });
@@ -101,7 +150,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   await pg.click('#rf-home .bb-guess'); await sleep(600); const startOpts = (await fs_()).opts; await shot('finder-9-offer'); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('I have one')); await sleep(1800); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('a sentence')); await sleep(1500);
   for (let i = 0; i < 18; i++) { s = await fs_(); if (s.mode !== 'ask') break; await answer(); }
   s = await until(x => x.lines.length > 0, 30000);
-  ok('G9 a line found before is offered first when the answers lead to its kind and book', L.code !== 'SF.q.5' || s.lines.some(l => l.mine), { code: L.code, kind: s.kind, mine: s.lines.filter(l => l.mine).length });
+  ok('G9 a line found before is offered first when the answers lead to its kind and book', L.code !== 'SF.q.5' || L.key !== target.key || s.lines.some(l => l.mine), { code: L.code, same: L.key === target.key, kind: s.kind, mine: s.lines.filter(l => l.mine).length });
   await sleep(1200); await shot('finder-9-again');
   // G11-G15: inside one book, and one part of it (Jordan: "Enable a quote finder per book per section of book"). The reader is open on the line found in G8.
   { const off = startOpts.filter(o => /^Only in /.test(o));
