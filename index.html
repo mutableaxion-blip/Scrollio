@@ -1479,7 +1479,9 @@ eBook #29765. Public domain.
   #squares.sq-sorts .sq-top, #squares.sq-sorts .sq-hint { display: none; }
   #squares.sq-sorts .sq-enter { border-color: rgba(255,220,170,.22); color: #FFE9C8; }
   #squares .sq-top .sq-sorts { flex: none; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .7; padding: 8px 4px; white-space: nowrap; }
-  #squares .sq-top .sq-sorts[hidden] { display: none; }
+  #squares .sq-top .sq-sorts[hidden], #squares .sq-top .sq-find[hidden] { display: none; }
+  #squares .sq-top .sq-find { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; margin-right: 6px; white-space: nowrap; color: #fff; background: #B07CFF; border-radius: 48% 52% 46% 54% / 60% 55% 65% 50% !important; animation: sqFindBeat 1.15s ease-in-out infinite; }
+  @keyframes sqFindBeat { 0%,100% { transform: scale(1); } 12% { transform: scale(1.08,.95); } 30% { transform: scale(.98,1.03); } }
   /* round 57/58: Symbi: the droplets are drawn here, in the font's colour; the next strip's words wait until the droplets have become them */
   #symbi-cv { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; transition: opacity 90ms linear; }
   #symbi-cv.sy-set { opacity: 0; }
@@ -1769,7 +1771,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   <div id="sheet-backdrop"></div>
   <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sheet-handle" aria-hidden="true"></div>
-    <div class="looks" role="group" aria-label="Home"><button type="button" data-home>Home screen</button></div>
+    <div class="looks" role="group" aria-label="Home"><button type="button" data-home>Home screen</button><button type="button" data-chop aria-label="Chop Shop: open the writing page's Chop Shop">Chop Shop</button></div>
     <p class="sheet-label" id="sheet-title">Mode</p>
     <div class="modes" role="radiogroup" aria-label="Mode">
       <button type="button" data-mode="words">Words</button>
@@ -1929,7 +1931,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 (function () {
   'use strict';
   var F = { ON: true, FAMS: ['SF.d', 'SF.q', 'SF.i', 'SF.e'], PRIOR: 0.6, GUESS_P: 0.55, MIN_Q: 3, MAX_Q: 12, LINES_N: 12, BOOKS_N: 8, BOOKS_COVER: 0.85,
-    SCAN_BOOKS: 14, RAIL: 104, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', COLS_KEY: 'rf-finder-cols', LEARN_MAX: 60, CONC: 4, GOO: 8,
+    SCAN_BOOKS: 14, RAIL: 104, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', COLS_KEY: 'rf-finder-cols', NOTE_KEY: 'rf-finder-notes', NOTE_COL: '#F2C98A', LEARN_MAX: 60, CONC: 4, GOO: 8,
     FAMC: { 'SF.d': '#C9A6FF', 'SF.q': '#B07CFF', 'SF.i': '#8E6CFF', 'SF.e': '#E07CC8' }, MARK: { 'SF.d': '.', 'SF.q': '?', 'SF.e': '!' },
     /* the colours of the other units' families: clauses lilac to rose, phrases amber to coral, words sky to sea */
     UNITC: { s: ['#C9A6FF'], c: ['#D9A6F2', '#E8A0C8', '#C98FE0', '#F0B0D0', '#B88CE8', '#E0B8F0'], p: ['#F5C451', '#F7B267', '#F09A6A', '#E8C27A', '#F4A98C'],
@@ -1955,7 +1957,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       part: 'Which part is it in?', elsePart: 'Another part', before: function (l) { return 'Does it come before \u201c' + l + '\u201d?'; },
       front: 'The opening pages', fifth: ['The start', 'Early on', 'The middle', 'Later on', 'The end'],
       that: 'That\u2019s it', not: 'Not it', closer: 'Closer', further: 'Further', likes: 'More like this\u2026', askAbout: 'Ask about\u2026', back2: 'Back',
-      dragIt: 'Drag it onto a quote.', tapQuote: function (l) { return l + ': now tap a quote, or drag it onto one.'; }, aboutSay: 'What shall I ask about?', likeSay: 'Drag one onto a quote: more lines like it in that way.', noTopic: 'Nothing is left to ask about that.',
+      dragIt: 'Drag it onto a quote.', del: 'Delete', change: 'Change it', branch: 'Branch off here', pathSay: function (t) { return '\u201c' + t + '\u201d: delete it, change it, or branch off from here.'; }, branched: function (n) { return 'Branch ' + n + ': a new path from here. The old one is kept.'; }, onBranch: function (i, n) { return 'Branch ' + i + ' of ' + n; }, dropped: function (t) { return 'Dropped \u201c' + t + '\u201d: wider again.'; }, narrowTo: 'Narrow to it', leanTo: 'Lean to it', broaden: 'Broaden', typeFirst: 'Type a word into the Question first.', leaned: function (w) { return 'leans to \u201c' + w + '\u201d'; }, justAsk: 'Just ask', topicsSay: 'What shall I ask about next? Or type into me to narrow it.', showLines: 'Show lines', seekPh: 'type to narrow', narrowed: function (w) { return 'has \u201c' + w + '\u201d'; }, narrowNone: function (w) { return 'Nothing still in the running holds \u201c' + w + '\u201d.'; }, narrowWait: function (d, n) { return 'Reading for it\u2026 ' + d + ' of ' + n; }, addBlob: '+ Blob', newField: 'New field', nextField: 'Next field', toQuotes: 'Quotes', blank: 'Type here', fieldSay: function (n) { return 'Field ' + n + ': a blank field. Tap it, or + Blob, for a blob to type in.'; }, joined: 'Joined to that quote.', merged: 'Two blobs, one thought.', typeSay: 'Type, then tap away to keep it.', tapQuote: function (l) { return l + ': now tap a quote, or drag it onto one.'; }, aboutSay: 'What shall I ask about?', likeSay: 'Drag one onto a quote: more lines like it in that way.', noTopic: 'Nothing is left to ask about that.',
       booksSay: 'Tap the books to keep to, then Keep to these.', keepBooks: 'Keep to these', inBooks: function (n) { return 'in ' + n + (n === 1 ? ' book' : ' books'); },
       topic: { fam: function (u) { return 'Sort of ' + (u === 'c' ? 'clause' : u === 'p' ? 'phrase' : u === 'w' ? 'word' : 'sentence'); }, kind: 'Which kind', genre: 'Kind of book', era: 'When it was written',
         author: 'Who wrote it', book: 'Which book', books: 'Only some books\u2026', part: 'Which part', where: 'Where in the book', word: 'A word in it' },
@@ -2113,6 +2115,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     st.waiting = false; while (st.pend.length) { var p = st.pend.shift(); apply(p[0], p[1]); }
     var S = sums(), Q = score(questions(S), S.tot), best = null, force = st.force; st.force = null;
     if (force) { var QF = Q.filter(function (q) { return topicOf(q) === force; }); if (QF.length) { QF.forEach(function (q) { if (!best || q.score > best.score) best = q; }); return ask(best, S); } hint(F.T.noTopic); }
+    if (st.askOnly) return topicField();   /* Jordan: "Get the genie to stop presenting answers and just present more ask about questions" */
     Q.forEach(function (q) { if (!best || q.score > best.score) best = q; });
     var kt = 0, kti = 0; for (var i = 0; i < S.K.length; i++) if (S.K[i] > kt) { kt = S.K[i]; kti = i; }
     var share = kt / S.tot, hold = st.hold || 0;
@@ -2130,20 +2133,44 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     ask(q, null);
   }
   function ask(q, S) {
-    st.mode = 'ask'; st.cur = q; st.lines = []; st.sel = null; setText(q.q); quote(null);
+    st.mode = 'ask'; st.cur = q; st.lines = []; st.sel = null; st.tl = null; setText(q.q); quote(null); seekShow();
     if (q.kind === 'yn') setOpts([{ v: 'yes', lab: F.T.yes, col: '#F5C451' }, { v: 'sort', lab: F.T.sort, col: '#F7B267' }, { v: 'unsure', lab: F.T.unsure, col: '#C9B8E8' }, { v: 'no', lab: F.T.no, col: '#7F8CF0' }, aboutBlob()]);
     else { var tot = S ? S.tot : 1, L = q.opts.map(function (o) { var x = {}; for (var k in o) x[k] = o[k]; x.share = S && q.shares ? (q.shares[o.v] || 0) / tot : 0.25; return x; }).filter(function (o) { return !S || o.share > 0.01; });
       if (q.other) L.push({ v: 'else', lab: q.other, col: '#B8A898', share: 0.1 });
       L.push({ v: 'unsure', lab: F.T.unsure, col: '#C9B8E8', small: true }); setOpts(L.concat(q.id === 'unit' ? [] : [aboutBlob()])); }
     Q.qT = st.t; hint(q.hint ? q.label || q.hint : ''); if (q.hint) hint(q.hint); else status(); layout();
   }
-  function snapshot() { st.hist.push({ unit: st.unit, D: D, w: st.w ? Float64Array.from(st.w) : null, asked: Object.assign({}, st.asked), crumbs: st.crumbs.slice(), n: st.n, cur: st.cur, pend: st.pend.slice(), mode: st.mode }); }
+  /* Jordan: "Narrow or broaden the search to influence it and make the previous selection notes deletable interchangeable, break off a pathway, branch off, and make it all navigable":
+     every step that weighs the lines (an answer, like/unlike, some books, a word narrowed or leaned to) is kept as a step on the path, so any one can be taken out,
+     changed, or used as the root of a new branch; the weights are then worked out again from the start, step by step. */
+  function applyOp(op) { var w = st.w, i;
+    if (op.t === 'ans') { if (op.q.id !== 'unit' && op.v !== 'unsure') apply(op.q, op.v); return; }
+    if (op.t === 'traits') { for (i = 0; i < w.length; i++) { if (!(w[i] > 0)) continue; var T = cellTraits(D.cB[i]).concat(['k:' + D.kinds[D.cK[i]].code]), sc = op.S.filter(function (k) { return T.indexOf(k) >= 0; }).length / op.S.length; w[i] *= op.sign > 0 ? 0.08 + 0.92 * sc * sc : 1 - 0.85 * sc * sc; } return; }
+    if (op.t === 'keep') { for (i = 0; i < w.length; i++) if (op.bis.indexOf(D.cB[i]) < 0) w[i] = 0; return; }
+    if (op.t === 'narrow') { for (i = 0; i < w.length; i++) { var bi = D.cB[i]; if (op.keep[bi]) continue; w[i] *= op.soft ? 0.35 : (op.sc || op.scanned.indexOf(bi) >= 0 ? 0 : 0.3); } return; } }
+  function pushOp(op) { st.ops = st.ops || []; if (st.reAt != null && st.reAt < st.ops.length) { st.ops[st.reAt] = op; st.reAt = null; return true; } st.ops.push(op); return false; }
+  function recompute() { if (!D) return; st.w = fresh(); st.asked = {}; (st.ops || []).forEach(function (op) { if (op.t === 'ans') st.asked[op.q.id] = 1; applyOp(op); });
+    st.crumbs = (st.unitSay ? [st.unitSay] : []).concat((st.ops || []).filter(function (op) { return op.say; }).map(function (op) { return op.say; })); st.n = (st.ops || []).length + 1; st.blend = []; }
+  function afterPath() { st.lines = []; st.sel = null; st.kti = null; st.tl = null; quote(null); layout(); status(); st.busy = false; next(); }
+  function pathRail(i) { var op = st.ops[i]; if (!op) return; keepRail(); st.pathAt = i; status();
+    setOpts([{ v: 'pdel', lab: F.T.del, col: '#7F8CF0', i: i }].concat(op.t === 'ans' && op.q.id !== 'unit' ? [{ v: 'pchange', lab: F.T.change, col: '#F7B267', i: i }] : []).concat([{ v: 'pbranch', lab: F.T.branch, col: '#8FE0D0', i: i }, { v: 'back2', lab: F.T.back2, col: '#B8A898', small: true }]));
+    hint(F.T.pathSay(op.say || '')); chime(330, 0, 0.4, [1, 1.25]); buzz(8); }
+  function pathDo(o) { var i = o.i, op = st.ops[i]; st.railBack = null; st.pathAt = null; if (!op) return; snapshot();
+    if (o.v === 'pdel') { st.ops.splice(i, 1); recompute(); hint(F.T.dropped(op.say || '')); chime(247, 0, 0.6, [1, 0.84, 0.75]); buzz([12, 30, 12]); afterPath(); return; }
+    if (o.v === 'pchange') { st.reAt = i; st.lines = []; st.sel = null; st.tl = null; var rest = st.ops.slice(); st.ops = rest.filter(function (x, k) { return k !== i; }); recompute(); st.ops = rest; delete st.asked[op.q.id]; ask(op.q, sums()); status(); return; }
+    if (o.v === 'pbranch') { st.branches = st.branches && st.branches.length ? st.branches : [{ ops: st.ops.slice() }]; st.branches[st.bi || 0] = { ops: st.ops.slice() };
+      st.ops = st.ops.slice(0, i + 1); st.branches.push({ ops: st.ops.slice() }); st.bi = st.branches.length - 1; recompute(); hint(F.T.branched(st.bi + 1)); chime(392, 0, 0.7, [1, 1.5, 2]); buzz([12, 30, 12, 30, 12]); afterPath(); } }
+  function nextBranch() { if (!st.branches || st.branches.length < 2) return; snapshot(); st.branches[st.bi || 0] = { ops: st.ops.slice() }; st.bi = ((st.bi || 0) + 1) % st.branches.length; st.ops = st.branches[st.bi].ops.slice();
+    recompute(); hint(F.T.onBranch(st.bi + 1, st.branches.length)); chime(294, 0, 0.6, [1, 1.25, 1.5]); buzz([10, 20, 10]); afterPath(); }
+  function snapshot() { st.hist.push({ ops: (st.ops || []).slice(), unit: st.unit, D: D, w: st.w ? Float64Array.from(st.w) : null, asked: Object.assign({}, st.asked), crumbs: st.crumbs.slice(), n: st.n, cur: st.cur, pend: st.pend.slice(), mode: st.mode }); }
   function answer(o) {
     var q = st.cur; snapshot(); st.asked[q.id] = 1; st.n++;
     var v = o.v === 'multi' ? o.vals : o.v;
-    if (q.id === 'unit') { var u = typeof v === 'string' && F.T.unitOpt[v] ? v : 's'; st.crumbs.push(F.T.unitOpt[u]); if (v === 'unsure') hint(F.T.unitSure); setUnit(u);
+    if (q.id === 'unit') { var u = typeof v === 'string' && F.T.unitOpt[v] ? v : 's'; st.crumbs.push(F.T.unitOpt[u]); st.unitSay = F.T.unitOpt[u]; if (v === 'unsure') hint(F.T.unitSure); setUnit(u);
       layout(); status(); later(function () { st.busy = false; next(); }, 900); return; }
-    if (v !== 'unsure') st.crumbs.push(q.kind === 'yn' ? (v === 'no' ? 'not ' + q.say : v === 'sort' ? 'a bit ' + q.say : q.say) : o.lab);
+    var say0 = v !== 'unsure' ? (q.kind === 'yn' ? (v === 'no' ? 'not ' + q.say : v === 'sort' ? 'a bit ' + q.say : q.say) : o.lab) : '';
+    if (pushOp({ t: 'ans', q: q, v: v, say: say0 })) { recompute(); layout(); status(); later(function () { st.busy = false; next(); }, 900); return; }
+    if (say0) st.crumbs.push(say0);
     if (!D) st.pend.push([q, v]); else apply(q, v);
     st.hold = st.hold && st.n >= st.hold ? 0 : st.hold; layout(); status(); later(function () { st.busy = false; next(); }, 900);
   }
@@ -2188,7 +2215,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       cw = (Math.min(W * 0.96, 1080) - gap * (cols - 1)) / cols, avail = bot - top, h = Math.max(104, Math.min(cw / 1.25, (avail - gap) / 2)), rows = Math.max(1, Math.min(4, Math.floor((avail + gap) / (h + gap))));
     return { cols: cols, gap: gap, h: Math.round(h), rows: rows, top: top, cw: cw }; }
   /* Jordan: "try 3 lol or 4 depending on … I could adjust the size with pinch": 3 across on a phone, 4 on a wide screen; a pinch on the quotes (or ctrl + wheel) changes how many, and it is remembered */
-  function pinchOn(el) { el._pinch = 1; var P = {}, base = 0, n = function () { return Object.keys(P).length; }, dist = function () { var k = Object.keys(P); return Math.hypot(P[k[0]].x - P[k[1]].x, P[k[0]].y - P[k[1]].y); };
+  function pinchOn(el) { el._pinch = 1; el.addEventListener('click', function (e) { if (e.target === el && st.field && !st.pinch && !typingNow()) addBlob(); }); var P = {}, base = 0, n = function () { return Object.keys(P).length; }, dist = function () { var k = Object.keys(P); return Math.hypot(P[k[0]].x - P[k[1]].x, P[k[0]].y - P[k[1]].y); };
     el.addEventListener('pointerdown', function (e) { P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() === 2) { base = dist(); st.pinch = true; st.lines.forEach(function (l) { l.big = 0; if (l.card) l.card.classList.remove('ff-big'); }); } }, true);
     el.addEventListener('pointermove', function (e) { if (!P[e.pointerId]) return; P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() !== 2 || !base) return; var d = dist();
       if (d > base * 1.3) { base = d; setCols(-1); } else if (d < base / 1.3) { base = d; setCols(1); } }, true);
@@ -2199,14 +2226,69 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function colsNow(W) { var n = 0; try { n = +localStorage.getItem(F.COLS_KEY) || 0; } catch (e) { /* none */ } return Math.max(1, Math.min(W > 900 ? 6 : 4, n || (W > 900 ? 4 : 3))); }
   function setCols(d) { if (!V) return; var W = V.pool.clientWidth, n = colsNow(W), m = Math.max(1, Math.min(W > 900 ? 6 : 4, n + d)); if (m === n) { buzz(6); return; }
     try { localStorage.setItem(F.COLS_KEY, String(m)); } catch (e) { /* none */ } st.page = 0; chime(d > 0 ? 392 : 262, 0, 0.5, [1, d > 0 ? 1.25 : 0.84]); buzz(10); cards(); }
+  /* the topics take most of the screen: from just under the Question to the rail, as few rows as fit them */
+  function topicGrid(n) { var W = V.pool.clientWidth, top = (Q.y + Q.R * 1.95) * st.s + 30, bot = V.pool.clientHeight - F.RAIL - 10, cols = W > 900 ? 4 : n > 4 ? 2 : 1, gap = W > 900 ? 16 : 10,
+      rows = Math.max(1, Math.ceil(n / cols)), avail = bot - top, h = Math.max(70, (avail - gap * (rows - 1)) / rows), cw = (Math.min(W * 0.96, 1080) - gap * (cols - 1)) / cols;
+    return { cols: cols, gap: gap, h: Math.round(h), rows: rows, top: top, cw: Math.min(cw, h * 2.2) }; }
   function perPage() { if (!V) return 4; var g = grid(); return Math.max(2, g.cols * g.rows); }
-  function shown() { var n = perPage(), p = st.page || 0; if (p * n >= st.lines.length) p = st.page = 0; return { n: n, list: st.lines.slice(p * n, p * n + n) }; }
+  function shown() { var n = perPage(), p = st.page || 0;
+    if (st.field) { var fl = notes().filter(function (x) { return x.field === st.field && !x.on; }); return { n: n, list: fl.map(nl) }; }   /* a blank field: only the blobs put there */
+    var mine = notes().filter(function (x) { return !x.field && !x.on; }).map(nl), q = Math.max(1, n - mine.length); if (p * q >= st.lines.length) p = st.page = 0;
+    return { n: n, list: mine.concat(st.lines.slice(p * q, p * q + q)) }; }
+  /* ---------- blobs you type in (Jordan: "Give each blob a transparent input or contenteditable div stacked on top … saves back into that blob's data object on blur";
+     "The blobs you type in may appear and combine alongside the quotes and I may open up new blank fields of blobs") ----------
+     A typed blob is a quote blob's body with one more field, text: same goo, same beat, same render loop. Its words sit on a still layer over it
+     (the pulse stays on the body), centred, sized to the blob. Kept in rf-finder-notes: { id, text, field, on }. Field 0 sits among the quotes;
+     New field opens a page of blank blobs. Dragged onto a quote, a typed blob joins it (on = that quote); onto another typed blob, the two become one. */
+  var NOTES = null;
+  function notes() { if (!NOTES) { try { NOTES = JSON.parse(localStorage.getItem(F.NOTE_KEY) || '[]'); } catch (e) { NOTES = []; } if (!Array.isArray(NOTES)) NOTES = []; } return NOTES; }
+  function saveNotes() { try { localStorage.setItem(F.NOTE_KEY, JSON.stringify(notes().filter(function (x) { return x.text; }).map(function (x) { return { id: x.id, text: x.text, field: x.field || 0, on: x.on || null }; }))); } catch (e) { /* none */ } }
+  function newNote(field, blank) { var x = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: '', field: field || 0, on: null, blank: !!blank }; notes().push(x); return x; }
+  function nl(x) { st.nl = st.nl || {}; var l = st.nl[x.id]; if (!l) { var i = Object.keys(st.nl).length; l = st.nl[x.id] = { note: x, it: {}, t: x.text, c: [2, 1, 2], end: '.', col: mix(F.NOTE_COL, i % 2 ? '#FFF3E0' : '#B07CFF', 0.12 + 0.06 * (i % 3)), dark: false, x: st.W / 2, y: st.H + 20, vx: 0, vy: 0, R: 4, tR: 8, ph: (i * 0.377 + 0.2) % 1, lit: 0, tx: 0, ty: 0, line: true }; } l.t = x.text; return l; }
+  function noteLines() { return st.nl ? Object.keys(st.nl).map(function (k) { return st.nl[k]; }).filter(function (l) { return l.card && l.card.isConnected; }) : []; }
+  function noteFit(l) { var el = l.ed; if (!el || !l.card) return; var w = l.card.offsetWidth * 0.7, h = l.card.offsetHeight * 0.62, n = Math.max(1, (el.textContent || '').length), r = Math.min(w, h * 1.3);
+    el.style.fontSize = Math.max(9, Math.min(r * 0.2, Math.sqrt(w * h / n) * 0.9)).toFixed(1) + 'px'; }
+  function noteCard(l, c) { var x = l.note; c.classList.add('ff-note');
+    var ed = ce('div', 'ff-nt', null, c); ed.contentEditable = 'true'; ed.setAttribute('spellcheck', 'false'); ed.setAttribute('aria-label', F.T.blank); ed.dataset.ph = F.T.blank; ed.textContent = x.text || ''; l.ed = ed;
+    ed.addEventListener('focus', function () { st.typing = l; hint(F.T.typeSay); buzz(8); chime(392, 0, 0.4, [1, 1.25]); });
+    /* the app's own keys type through a frame of their own, so the box loses the focus while it is typed in: the words are kept as they change, not only on blur */
+    var commit = function (loud) { var t = (ed.textContent || '').replace(/\s+/g, ' ').trim(); if (t === x.text) return; x.text = t; x.blank = !t; l.t = t; saveNotes(); if (loud && t) { chime(330, 0, 0.6, [1, 1.25, 1.5]); buzz([10, 30, 10]); l.fx = { k: 'like', t0: st.t, col: F.NOTE_COL }; } };
+    try { new MutationObserver(function () { noteFit(l); l.spk = st.t; commit(false); }).observe(ed, { childList: true, characterData: true, subtree: true }); } catch (e) { /* none */ }
+    ed.addEventListener('input', function () { noteFit(l); l.spk = st.t; commit(false); });
+    ed.addEventListener('blur', function () { commit(true); });
+    ed.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ed.blur(); } });
+    /* dragged (a finger moved before it lifted), the typed blob rides the finger; let go on a quote and it joins it, on a typed blob and the two become one */
+    var d = null; ed.addEventListener('pointerdown', function (e) { d = { x0: e.clientX, y0: e.clientY, id: e.pointerId, on: false }; });
+    ed.addEventListener('pointermove', function (e) { if (!d) return; var dx = e.clientX - d.x0, dy = e.clientY - d.y0; if (!d.on && Math.hypot(dx, dy) > 10) { d.on = true; try { ed.setPointerCapture(d.id); } catch (z) { /* none */ } c.classList.add('ff-lift'); ed.blur(); }
+      if (d.on) { e.preventDefault(); l.dx = dx / st.s; l.dy = dy / st.s; st.lines.concat(noteLines()).forEach(function (o) { o.hov = o !== l && hitAt(o, e.clientX, e.clientY) ? 1 : 0; }); } });
+    var end = function (e) { var dd = d; d = null; if (!dd || !dd.on) return; c.classList.remove('ff-lift'); var hit = null;
+      st.lines.concat(noteLines()).forEach(function (o) { o.hov = 0; if (o !== l && hitAt(o, e.clientX, e.clientY)) hit = o; }); l.dx = l.dy = 0; if (hit) joinNote(l, hit); else { e.preventDefault(); } };
+    ed.addEventListener('pointerup', end); ed.addEventListener('pointercancel', function () { d = null; l.dx = l.dy = 0; c.classList.remove('ff-lift'); });
+    ed.addEventListener('click', function (e) { if (l.dx) e.preventDefault(); });
+    requestAnimationFrame(function () { noteFit(l); }); }
+  function typingNow() { var l = st && st.typing; return !!(l && l.ed && l.ed.isConnected && (document.activeElement === l.ed || document.querySelector('.rfk-open'))); }
+  function addBlob() { var nx = newNote(st.field || 0, true); st.keepScroll = true; cards(); var L0 = st.nl && st.nl[nx.id]; chime(392, 0, 0.5, [1, 1.5]); buzz(10); setTimeout(function () { if (L0 && L0.ed) L0.ed.focus(); }, 120); }
+  function hitAt(o, x, y) { if (!o.card || !o.card.isConnected) return false; var r = o.card.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; }   /* where the card is drawn now, in screen terms */
+  function hitCard(o, x, y) { var r = o.cr; return o.card && o.card.isConnected && r && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h; }
+  function joinNote(l, o) { var x = l.note;
+    if (o.note) { var y = o.note; y.text = [y.text, x.text].filter(Boolean).join(' \u00b7 '); y.blank = !y.text; x.text = ''; x.gone = true; NOTES = notes().filter(function (z) { return z !== x; }); delete st.nl[x.id]; saveNotes(); hint(F.T.merged); o.fx = { k: 'closer', t0: st.t, col: F.NOTE_COL }; }
+    else { if (!x.text) return; x.on = { key: o.it.key, a: +o.it.a || 0, t: o.t.slice(0, 90), title: o.it.title || '' }; x.field = 0; saveNotes(); delete st.nl[x.id]; hint(F.T.joined); o.fx = { k: 'like', t0: st.t, col: F.NOTE_COL }; }
+    st.rip.push({ x: (o.cr ? o.cr.x + o.cr.w / 2 : o.x), y: (o.cr ? o.cr.y + o.cr.h / 2 : o.y), t0: st.t, c: F.NOTE_COL }); chime(294, 0, 0.7, [1, 1.25, 1.5, 2]); buzz([16, 30, 16, 30, 40]); setTimeout(function () { if (V) cards(); }, 650); }
+  function attached(o) { return o.note ? [] : notes().filter(function (x) { return x.on && x.on.key === o.it.key && +x.on.a === (+o.it.a || 0) && x.text; }); }
+  function fieldOpen(n) { st.field = n; st.page = 0; st.sel = null; setText(n ? F.T.fieldSay(n) : F.T.lines); setOpts(n ? fieldRail() : lineRail()); cards(); chime(n ? 392 : 330, 0, 0.6, [1, 1.5, 2]); buzz([12, 30, 12]); }
+  function fields() { var m = 0; notes().forEach(function (x) { if (x.field > m && x.text) m = x.field; }); return m; }
+  function fieldRail() { var r = [{ v: 'addblob', lab: F.T.addBlob, col: F.NOTE_COL }, { v: 'newfield', lab: F.T.newField, col: '#9AD0E6', small: true }];
+    if (fields() > 1 || (fields() === 1 && st.field !== 1)) r.push({ v: 'nextfield', lab: F.T.nextField, col: '#C9B8E8', small: true }); r.push({ v: 'toquotes', lab: F.T.toQuotes, col: '#C9A6FF', small: true }); return r; }
   function cards() {
-    if (!V) return; V.cards.replaceChildren(); var on = st.mode === 'lines' && !st.sel && st.lines.length; V.cards.classList.toggle('ff-fade', !on); if (!on) { layout(); return; }
-    if (!V.cards._pinch) pinchOn(V.cards); var S = shown(), G = grid();
+    if (!V) return; if (st.typing && st.typing.ed) { st.typing.ed.blur(); try { if (window.__lexicon && window.__lexicon.rkClose) window.__lexicon.rkClose(); } catch (e) { /* none */ } } st.typing = null; V.cards.replaceChildren(); var on = (st.mode === 'lines' && !st.sel && (st.lines.length || st.field)) || (st.mode === 'topics' && st.tl && st.tl.length); V.cards.classList.toggle('ff-fade', !on); if (!on) { layout(); return; }
+    if (!V.cards._pinch) pinchOn(V.cards); var TP = st.mode === 'topics', S = TP ? { list: st.tl } : shown(), G = TP ? topicGrid(st.tl.length) : grid();
     V.cards.style.top = G.top + 'px'; V.cards.style.bottom = (F.RAIL + 14) + 'px'; V.cards.style.gridTemplateColumns = 'repeat(' + G.cols + ', minmax(0, 1fr))'; V.cards.style.gridAutoRows = G.h + 'px'; V.cards.style.gap = G.gap + 'px'; V.cards.style.setProperty('--fq', Math.max(9.5, Math.min(15, G.cw * 0.072)).toFixed(1) + 'px'); V.cards.style.setProperty('--fl', String(Math.max(3, Math.min(7, Math.floor((G.h - 34) / (Math.max(9.5, Math.min(15, G.cw * 0.072)) * 1.28)) - 1))));
+    if (st.nl) Object.keys(st.nl).forEach(function (k) { var l = st.nl[k]; if (S.list.indexOf(l) < 0) { l.card = null; l.ed = null; } });
     S.list.forEach(function (l) { var c = ce('div', 'ff-card' + (l.it.mine ? ' ff-mine' : ''), null, V.cards); c.setAttribute('role', 'group');
+      if (l.note) { noteCard(l, c); l.card = c; return; }
+      if (l.topic) { topicCard(l, c); l.card = c; return; }
       var body = ce('div', 'ff-cbody', null, c), q = ce('q', /^["\u201c\u2018']/.test(l.t) ? 'ff-own' : '', l.t, body);   /* a line that opens with its own quote mark is not given a second one */ ce('span', 'ff-by', [l.it.title, l.it.author].filter(Boolean).join(', ') + (l.it.mine ? ' \u00b7 ' + F.T.learned : ''), body);
+      attached(l).forEach(function (x) { ce('span', 'ff-ann', '\u270e ' + x.text, body); }); l.ann = attached(l).length;
       /* Jordan: "holding down on a quote may increase the size": held, the quote swells toward the middle with all its words; let go, it settles back */
       var hold = null, grown = false, letGo = function () { clearTimeout(hold); hold = null; if (l.big) { l.big = 0; c.classList.remove('ff-big'); dimOthers(null); } };
       c.addEventListener('pointerdown', function (e) { grown = false; try { c.setPointerCapture(e.pointerId); } catch (x) { /* none */ } clearTimeout(hold); hold = setTimeout(function () { if (!l.card || st.pinch) return; grown = true; l.big = 1; c.classList.add('ff-big'); dimOthers(c); buzz(14); chime(262, 0, 0.5, [1, 1.5]); speak(l); }, 380); });
@@ -2225,7 +2307,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* Jordan: "Only include one blob that says that's it or not it. Also include blobs that say closer or more like this" */
   function lineRail() { return [{ v: 'that', lab: F.T.that, col: '#F5C451', act: true }, { v: 'not', lab: F.T.not, col: '#7F8CF0', act: true }, { v: 'closer', lab: F.T.closer, col: '#F7B267', act: true },
     { v: 'further', lab: F.T.further, col: '#8A7FC0', act: true }, { v: 'likes', lab: F.T.likes, col: '#E07CC8' }, { v: 'more', lab: F.T.more, col: '#F5C451', small: true }, aboutBlob(),
-    { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8', small: true }, { v: 'word', lab: F.T.word, col: '#9AD0E6', small: true }]; }
+    { v: 'askmore', lab: F.T.askMore, col: '#C9B8E8', small: true }, { v: 'word', lab: F.T.word, col: '#9AD0E6', small: true }, { v: 'addblob', lab: F.T.addBlob, col: F.NOTE_COL }, { v: 'newfield', lab: F.T.newField, col: '#9AD0E6', small: true }].concat(fields() ? [{ v: 'nextfield', lab: F.T.nextField, col: '#C9B8E8', small: true }] : []); }
   var RUNTIME = { state: 1, btn: 1, x: 1, y: 1, vx: 1, vy: 1, R: 1, tx: 1, ty: 1, tR: 1, drag: 1, justDragged: 1, fl: 1, onEat: 1, to: 1, nudge: 1, px: 1 };
   function clone(o) { var x = {}; for (var k in o) if (!RUNTIME[k]) x[k] = o[k]; return x; }
   function keepRail() { st.railBack = { list: st.opts.filter(function (o) { return o.state === 'in'; }).map(clone), text: V ? V.ask.textContent : '' }; }
@@ -2239,6 +2321,37 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var L = order.filter(function (t) { return t === 'word' || t === 'books' ? !!D : have[t]; }).map(function (t, i) { var lab = F.T.topic[t]; return { v: 'topic', topic: t, lab: typeof lab === 'function' ? lab(st.unit) : lab, col: PAL[i % PAL.length] }; });
     setOpts(L.concat([{ v: 'back2', lab: F.T.back2, col: '#B8A898', small: true }])); hint(F.T.aboutSay); chime(294, 0, 0.5, [1, 1.25, 1.5]);
   }
+  /* the asking-only game: after every answer the topics still open fill most of the screen as blobs, each holding the best question it would put;
+     tap one and it is asked. Words typed into the Question narrow the books (or parts) to those that hold them. Show lines brings up lines when wanted. */
+  function topicField() {
+    st.mode = 'topics'; st.cur = null; st.lines = []; st.sel = null; quote(null); setText(F.T.topicsSay); var best = {}, S = sums();
+    if (D && st.w) { var f0 = st.force; st.force = '*'; score(questions(S), S.tot).forEach(function (q) { var tp = topicOf(q); if (!best[tp] || q.score > best[tp].score) best[tp] = q; }); st.force = f0; }
+    var order = D && D.scope ? ['fam', 'kind', 'part', 'where', 'word'] : ['fam', 'kind', 'genre', 'era', 'author', 'book', 'books', 'word'];
+    st.tl = order.filter(function (t) { return t === 'word' || t === 'books' ? !!D : best[t]; }).map(function (t, i) { var lab = F.T.topic[t];
+      return { topic: t, t: typeof lab === 'function' ? lab(st.unit) : lab, sub: best[t] ? best[t].q : '', it: {}, c: [2, 2, 1], end: '?', col: PAL[(i + 2) % PAL.length], dark: false, x: st.W / 2, y: st.H + 20, vx: 0, vy: 0, R: 4, tR: 8, ph: (i * 0.29 + 0.11) % 1, lit: 0, tx: 0, ty: 0, line: true }; });
+    setOpts([{ v: 'showlines', lab: F.T.showLines, col: '#F5C451' }, { v: 'narrowto', lab: F.T.narrowTo, col: '#9AD0E6' }, { v: 'leanto', lab: F.T.leanTo, col: '#8FE0D0' }, { v: 'broaden', lab: F.T.broaden, col: '#E07CC8' }]); cards(); seekShow(); status(); chime(294, 0, 0.5, [1, 1.25, 1.5]); }
+  function topicLines() { return st.mode === 'topics' && st.tl ? st.tl.filter(function (l) { return l.card && l.card.isConnected; }) : []; }
+  function extraLines() { return noteLines().concat(topicLines()); }
+  function topicCard(l, c) { c.classList.add('ff-topic'); var b = ce('div', 'ff-cbody', null, c); ce('b', 'ff-tl', l.t, b); if (l.sub) ce('span', 'ff-tq', l.sub, b);
+    c.addEventListener('click', function () { if (st.busy) return; l.fx = { k: 'that', t0: st.t, col: l.col }; buzz([10, 30, 10]); chime(392, 0, 0.5, [1, 1.5]); later(function () { st.tl = null; chooseTopic(l.topic); }, 380); }); }
+  function seekShow() { if (!V) return; var on = !!st.askOnly && (st.mode === 'topics' || st.mode === 'ask') && !!D; V.seek.hidden = !on; if (on) seekPos(); }
+  function seekPos() { if (!V || V.seek.hidden) return; V.seek.style.left = (Q.x * st.s) + 'px'; V.seek.style.top = (Q.y * st.s) + 'px'; V.seek.style.width = Math.max(120, Q.R * 3.2 * st.s) + 'px'; }
+  function narrow(word, soft) {
+    word = String(word || '').trim().slice(0, 60); if (!word || !D || !st.w) return; V.seek.value = ''; V.seek.blur();
+    var W = window.ReadfeedWeaverBooks, me = st, sc = D.scope; if (!W || !W.text) { hint(F.T.wordNone(word)); return; }
+    var B = new Float64Array(D.books.length); for (var i = 0; i < st.w.length; i++) if (st.w[i] > 0) B[D.cB[i]] += st.w[i];
+    var order = []; B.forEach(function (x, bi) { if (x) order.push([bi, x]); }); order.sort(function (a, b) { return b[1] - a[1]; }); var all = order.map(function (x) { return x[0]; }); order = sc ? [-1] : all.slice(0, F.SCAN_BOOKS);
+    var esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('(^|[^\\p{L}])' + esc + '(?=$|[^\\p{L}])', 'iu'), keep = {}, d = 0;
+    st.busy = true; Q.pulse = 1; setText(F.T.narrowWait(0, order.length)); setOpts([]); st.tl = null; cards();
+    var done = function () { st.busy = false; var any = Object.keys(keep).length;
+      if (!any) { hint(F.T.narrowNone(word)); topicField(); return; }
+      snapshot(); var op = { t: 'narrow', keep: keep, scanned: order.slice(), sc: !!sc, soft: !!soft, say: soft ? F.T.leaned(word) : F.T.narrowed(word) }; applyOp(op); pushOp(op);
+      st.crumbs.push(op.say); st.n++; chime(330, 0, 0.7, [1, 1.25, 1.5, 2]); buzz([16, 30, 16]); st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: '#F5C451' }); status(); layout(); topicField(); };
+    var step = function () { if (st !== me) return; if (d >= order.length) return done();
+      var bi = order[d++], key = sc ? sc.key : D.books[bi].key; setText(F.T.narrowWait(d, order.length));
+      Promise.resolve(W.text(key)).then(function (t) { t = String(t || ''); var g = new RegExp(re.source, 'giu'), m, n = 0, lo = sc ? sc.a0 || 0 : 0, hi = sc && sc.a1 != null ? sc.a1 : Infinity; g.lastIndex = lo;
+        while ((m = g.exec(t)) && n < 400) { var at = m.index + m[1].length; if (at >= hi) break; n++; if (sc) keep[D.partAt(at)] = 1; else { keep[bi] = 1; break; } } }, function () { /* not here */ }).then(function () { setTimeout(step, 0); }); };
+    step(); }
   function chooseTopic(t) {
     st.railBack = null; if (t === 'word') { wordAsk(); return; } if (t === 'books') { booksRail(); return; }
     st.force = t; st.lines = []; st.sel = null; quote(null); st.hold = Math.max(st.hold || 0, st.n + 2); next();
@@ -2250,8 +2363,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function keepBooks() {
     var on = st.opts.filter(function (o) { return o.state === 'in' && o.toggle && o.on; }).map(function (o) { return o.bi; }); if (!on.length) { hint(F.T.booksSay); return; }
-    snapshot(); st.railBack = null; for (var i = 0; i < st.w.length; i++) if (on.indexOf(D.cB[i]) < 0) st.w[i] = 0;
-    st.crumbs.push(F.T.inBooks(on.length)); st.n++; st.hold = st.n + 1; st.lines = []; st.sel = null; chime(330, 0, 0.7, [1, 1.25, 1.5]); buzz([16, 30, 16]); layout(); status(); next();
+    snapshot(); st.railBack = null; var op = { t: 'keep', bis: on.slice(), say: F.T.inBooks(on.length) }; applyOp(op); pushOp(op);
+    st.crumbs.push(op.say); st.n++; st.hold = st.n + 1; st.lines = []; st.sel = null; chime(330, 0, 0.7, [1, 1.25, 1.5]); buzz([16, 30, 16]); layout(); status(); next();
   }
   /* Jordan: "provide a full inventory of things it can be more like": the ways one line can be like another, each a blob to put on a quote */
   function likeRail() {
@@ -2283,7 +2396,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var say = (sign > 0 ? 'like \u201c' : 'not like \u201c') + l.t.split(/\s+/).slice(0, 3).join(' ') + '\u2026\u201d' + (dims.length < 4 ? ' (' + dims.map(function (d) { return F.T.dims[d].replace(/^Same /, ''); }).join(', ') + ')' : '');
     l.fx = null;
     if (T.length) { feedTraits(T, sign, say); return; }
-    snapshot(); st.crumbs.push(say); st.n++; st.seed++; st.busy = false; setText(sign > 0 ? 'Lines like that one, then.' : 'Away from lines like that one, then.'); status(); later(function () { showLines(st.kti); }, 700);
+    snapshot(); pushOp({ t: 'near', say: say }); st.crumbs.push(say); st.n++; st.seed++; st.busy = false; setText(sign > 0 ? 'Lines like that one, then.' : 'Away from lines like that one, then.'); status(); later(function () { showLines(st.kti); }, 700);
   }
   function nearScore(l) { var tot = 0; (st.near || []).forEach(function (p) { var s0 = 0;
       p.dims.forEach(function (d) { var v = 0, t = l.t; if (d === 'len') { var n = t.split(/\s+/).length; v = 1 - Math.min(1, Math.abs(n - p.len) / Math.max(4, p.len)); }
@@ -2342,16 +2455,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function traitSay(k) { var v = k.slice(2); if (k[0] === 'k') { var kk = D.kinds.filter(function (x) { return x.code === v; })[0]; return kk ? kk.label : v; } if (k[0] === 'e') return 'around ' + (+v * 25); if (k[0] === 'p') return D.books[+v] ? D.books[+v].title : v; if (k[0] === 'b') { var t = v; if (D) D.books.forEach(function (x) { if (x.key === v) t = x.title; }); return t; } return k[0] === 'a' ? v : v + ' shelf'; }
   function shared() { if (st.blend.length < 2) return []; var S = traitsOf(st.blend[0]); st.blend.slice(1).forEach(function (l) { var T = traitsOf(l); S = S.filter(function (k) { return T.indexOf(k) >= 0; }); }); return S; }
   function feedTraits(S, sign, say) {
-    if (!D || !S.length) { st.busy = false; return; } snapshot(); var w = st.w;
-    for (var i = 0; i < w.length; i++) { if (!(w[i] > 0)) continue; var T = cellTraits(D.cB[i]).concat(['k:' + D.kinds[D.cK[i]].code]), sc = S.filter(function (k) { return T.indexOf(k) >= 0; }).length / S.length;
-      w[i] *= sign > 0 ? 0.08 + 0.92 * sc * sc : 1 - 0.85 * sc * sc; }
-    st.crumbs.push(say || (sign > 0 ? 'like ' : 'not like ') + S.map(traitSay).join(' + ')); st.n++; st.blend = []; st.hold = st.n + 1; st.seed++;
+    if (!D || !S.length) { st.busy = false; return; } snapshot(); var op = { t: 'traits', S: S.slice(), sign: sign, say: say || (sign > 0 ? 'like ' : 'not like ') + S.map(traitSay).join(' + ') }; applyOp(op); pushOp(op);
+    st.crumbs.push(op.say); st.n++; st.blend = []; st.hold = st.n + 1; st.seed++;
     setText(sign > 0 ? 'Lines like those, then.' : 'Away from lines like those, then.'); later(function () { st.busy = false; next(); }, 900);
   }
 
   /* ---------- the answer drops ---------- */
   function setOpts(list) { st.armed = null; st.opts.forEach(function (o) { if (o.state !== 'fly') o.state = 'fade'; });
-    list.forEach(function (o) { o.state = 'in'; o.ph = Math.random(); o.x = st.W / 2; o.y = st.H + 40; o.R = 0; o.vx = o.vy = 0; st.opts.push(o); }); placeOpts(); renderBtns(); if (V && st.mode !== 'lines') { V.cards.replaceChildren(); V.cards.classList.add('ff-fade'); } }
+    list.forEach(function (o) { o.state = 'in'; o.ph = Math.random(); o.x = st.W / 2; o.y = st.H + 40; o.R = 0; o.vx = o.vy = 0; st.opts.push(o); }); placeOpts(); renderBtns(); if (V && st.mode !== 'lines' && st.mode !== 'topics') { V.cards.replaceChildren(); V.cards.classList.add('ff-fade'); } }
   /* Readfeed 235 (Jordan: "Put all these action blobs on a slidable rail that goes off the screen, on the bottom of the screen"): every answer
      and action is a blob on one rail along the bottom, slid sideways; a blob is lifted off it by dragging up, and tapped where a tap is enough */
   function placeOpts() { st.opts.forEach(function (o) { if (o.state !== 'in') return; o.px = Math.round(Math.max(64, Math.min(98, 74 * (o.cols ? 1.12 : 1) * (o.share != null && !o.cols ? Math.max(0.85, Math.min(1.3, 0.8 + Math.sqrt(o.share) * 0.9)) : 1) * (o.small ? 0.86 : 1)))); }); }
@@ -2397,6 +2508,14 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (st.busy || o.state !== 'in') return;
     if (o.act || o.dim) { if (st.sel && o.act) { actOn(o, st.sel); return; } arm(st.armed === o ? null : o); return; }
     if (o.toggle) { o.on = !o.on; st.keepScroll = true; renderBtns(); chime(o.on ? 330 : 247, 0, 0.5, [1]); buzz(8); return; }
+    if (o.v === 'addblob') { addBlob(); return; }
+    if (o.v === 'pdel' || o.v === 'pchange' || o.v === 'pbranch') { pathDo(o); return; }
+    if (o.v === 'narrowto' || o.v === 'leanto') { var wv = V.seek.value.trim(); if (!wv) { hint(F.T.typeFirst); V.seek.focus(); o.nudge = st.t; return; } narrow(wv, o.v === 'leanto'); return; }
+    if (o.v === 'broaden') { var li = -1; (st.ops || []).forEach(function (x, k) { if (x.t !== 'near') li = k; }); if (li < 0) { hint(F.T.noTopic); return; } pathDo({ v: 'pdel', i: li }); return; }
+    if (o.v === 'showlines') { var S1 = sums(), kt = 0, kti = 0; for (var ki = 0; ki < S1.K.length; ki++) if (S1.K[ki] > kt) { kt = S1.K[ki]; kti = ki; } st.tl = null; seekShow(); showLines(kti, S1); return; }
+    if (o.v === 'newfield') { fieldOpen(Math.max(fields(), st.field || 0) + 1); return; }
+    if (o.v === 'nextfield') { var fm = fields(); fieldOpen(fm ? ((st.field || 0) % fm) + 1 : 0); return; }
+    if (o.v === 'toquotes') { fieldOpen(0); return; }
     if (o.v === 'askabout') { aboutRail(); return; }
     if (o.v === 'likes') { likeRail(); return; }
     if (o.v === 'topic') { chooseTopic(o.topic); return; }
@@ -2410,7 +2529,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function eat(o) {
     Q.pulse = 1; Q.mq = 0; st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: o.col }); chime(262, 0.05, 0.6, [1, 0.75]); buzz([18, 40, 10]);
     later(function () { var v = o.v;
-      if (v === 'go') { st.busy = false; next(); return; }
+      if (v === 'go' || v === 'justask') { st.askOnly = v === 'justask'; st.busy = false; next(); return; }
       if (v === 'scope') { open({ mount: V.root.parentNode, hooks: st.hooks, scope: o.scope }); return; }
       if (v === 'like' || v === 'unlike') { feedTraits(o.traits, v === 'like' ? 1 : -1); return; }
       if (st.mode === 'ask') { answer(o); return; }
@@ -2449,7 +2568,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var all = outs.concat(lineMode ? inn : []); all.forEach(function (d, j) { d.out = true; d.tx = 16 + (j + 0.5) / Math.max(1, all.length) * (st.W - 32); d.ty = (st.fl || st.H) - 10 - (j % 3) * 11; d.tR = 5.5; });
   }
   function layout() { kindDrops();
-    var L = st.lines, n = L.length, cx = st.W / 2, cy = st.H * (st.W < st.H ? 0.5 : 0.54), ax = st.W * 0.4, ay = st.H * (st.W < st.H ? 0.16 : 0.13);
+    var L = st.lines.concat(extraLines()), n = L.length, cx = st.W / 2, cy = st.H * (st.W < st.H ? 0.5 : 0.54), ax = st.W * 0.4, ay = st.H * (st.W < st.H ? 0.16 : 0.13);
     L.forEach(function (l, k) { if (st.sel === l) { l.tx = cx; l.ty = st.H * (st.W > st.H * 1.4 ? 0.43 : 0.38); l.tR = Math.max(30, Math.min(st.W, st.H) * 0.07); return; }
       if (!st.sel && l.card && l.card.isConnected && V) { var pr = V.pool.getBoundingClientRect(), cb = V.cards.getBoundingClientRect(), cr = { left: cb.left + l.card.offsetLeft - V.cards.scrollLeft, top: cb.top + l.card.offsetTop - V.cards.scrollTop, width: l.card.offsetWidth, height: l.card.offsetHeight };   /* untransformed: the card rides its blob */ l.out = false;
         var sv = function (r) { return { x: (r.left - pr.left) / st.s, y: (r.top - pr.top) / st.s, w: r.width / st.s, h: r.height / st.s }; };
@@ -2469,6 +2588,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var m = function (v) { return Math.max(v, 9 / R); }, ex = 1.68; if (R < 9) return;
     if (b.end === '?') { var w2 = sn(t * 1.4 + ph) * 0.06; E(ex, -0.15, m(0.15)); E(ex + 0.14 + w2, -0.5, m(0.13)); E(ex + 0.02 + w2 * 2, -0.82, m(0.11)); }
     else if (b.end === '!') { var hop = Math.abs(sn(t * 5)) * (fast ? 0.45 : 0.08); E(ex + 0.05, -0.1 - hop, m(0.17)); } else E(ex, 0.42, m(0.12)); }
+  /* Jordan: "Give the blobs pulse. Wave-like motion, rhythm. May they dance to the beat of their own drum": every blob keeps its own drum.
+     A quote's tempo comes from its length and its accents from its clauses (one beat per clause, louder the longer the clause);
+     an action blob's from its name. The beat swells it, a wave runs round its edge, and it sways from side to side on the bar. */
+  function drum(b, words, pat) { if (!b.drum) { var n = Math.max(1, words || 6), P = (pat && pat.length ? pat : [3, 1, 2, 1]).slice(0, 6), mx = Math.max.apply(null, P);
+      b.drum = { bpm: 58 + (n * 13 + Math.round((b.ph || 0) * 97)) % 52, pat: P.map(function (w) { return 0.45 + 0.55 * w / mx; }), off: (b.ph || 0) * 4 }; }
+    var D0 = b.drum, x = st.t * D0.bpm / 60 + D0.off, k = Math.floor(x), f = x - k;
+    return { p: D0.pat[((k % D0.pat.length) + D0.pat.length) % D0.pat.length] * Math.exp(-f * 5.5), x: x, w: D0.bpm / 60 * 6.283 }; }
   function optShape(o, x, y, R) { var E = function (dx, dy, rx, ry, col) { ell('S', x + dx * R, y + dy * R, rx * R, (ry == null ? rx : ry) * R, col || o.col); }, sn = Math.sin, t = st.t, ph = o.ph || 0;
     if (o.cols) { var n = o.cols.length; o.cols.forEach(function (cc, k) { var a = t * 0.7 + k * 6.283 / n + ph * 6, rr = n > 1 ? 0.42 : 0; E(Math.cos(a) * rr, Math.sin(a) * rr * 0.8, 0.7 - 0.04 * n, null, cc); }); return; }
     if (o.mark === '?') { for (var i = 0; i < 11; i++) { var qx, qy, qr = 0.2; if (i < 7) { var a = 3.1416 * (1.02 + i / 6 * 1.42); qx = Math.cos(a) * 0.52; qy = -0.62 + Math.sin(a) * 0.52; } else if (i < 10) { qx = 0.06 - (i - 7) * 0.03; qy = -0.02 + (i - 7) * 0.17; } else { qx = 0; qy = 1.12; qr = 0.23; } E(qx * 1.2, qy * 1.1 + sn(t * 2 + i * 0.4) * 0.03, qr * 1.3); } return; }
@@ -2483,7 +2609,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function burst(l) { for (var i = 0; i < 26; i++) { var a = Math.random() * 6.283, v = 80 + Math.random() * 220; st.sp.push({ x: l.x, y: l.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, r: 3 + Math.random() * 7, c: Math.random() < 0.35 ? mix(l.col, '#FFF6DC', 0.5) : l.col, life: 0 }); } }
 
   function step(dt) {
-    st.t += dt; var t = st.t, all = (st.kd || []).concat(st.lines);
+    st.t += dt; var t = st.t, all = (st.kd || []).concat(st.lines, extraLines());
     all.forEach(function (l) { if (l.drag) { l.vx = l.vy = 0; return; } var wob = l.out ? 1.5 : 6, gx = l.tx + Math.sin(t * 0.45 + l.ph * 6.3) * wob, gy = l.ty + Math.cos(t * 0.6 + l.ph * 5) * wob * 0.8;
       var bi = st.blend.indexOf(l); if (bi >= 0) { var a = bi * 2.39996 + t * 0.5, rr = bi ? 16 + bi * 3 : 0; gx = st.bx + Math.cos(a) * rr * 1.4; gy = st.by + Math.sin(a) * rr; }
       var K = l.out ? 10 : 14; l.vx += (gx - l.x) * K * dt; l.vy += (gy - l.y) * K * dt; var d = Math.exp(-6 * dt); l.vx *= d; l.vy *= d; l.R += (l.tR - l.R) * Math.min(1, dt * 3.5); l.lit = Math.max(0, l.lit - dt * 0.5);
@@ -2498,8 +2624,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var T = seekerT(); Q.parts.forEach(function (p, i) { var k = Math.min(1, dt * 9); p.x += (T[i][0] - p.x) * k; p.y += (T[i][1] - p.y) * k; p.r += (T[i][2] - p.r) * k; });
     st.opts.forEach(function (o) {
       if (o.drag) { /* held */ }
-      else if (o.state === 'in') { railPos(o); var am = o === st.armed; o.vx += (o.tx - o.x) * 30 * dt; o.vy += (o.ty - (am ? 9 : 0) + Math.sin(t * (am ? 5 : 1.3) + o.ph * 6) * 3 - o.y) * 30 * dt; var d = Math.exp(-8 * dt);
-        /* Jordan: "The text and the blob are in union when the blob moves so does the text" */ if (o.btn && o.btn.firstChild) o.btn.firstChild.style.transform = 'translate(' + ((o.x - o.tx) * st.s).toFixed(1) + 'px,' + ((o.y - o.ty) * st.s).toFixed(1) + 'px) scale(' + Math.max(0.2, Math.min(1.25, o.R / Math.max(1, o.tR))).toFixed(3) + ')'; o.vx *= d; o.vy *= d; o.R += (o.tR * (am ? 1.14 + 0.05 * Math.sin(t * 6) : 1) - o.R) * Math.min(1, dt * (am ? 8 : 4)); if (o.btn) o.btn.classList.toggle('ff-armed', am); }
+      else if (o.state === 'in') { railPos(o); var am = o === st.armed, dO = drum(o, (o.lab || '').length, null); o.dp = dO.p; o.vx += (o.tx + Math.sin(dO.x * 1.5708) * 1.5 - o.x) * 30 * dt; o.vy += (o.ty - (am ? 9 : 0) + (am ? Math.sin(t * 5 + o.ph * 6) * 3 : Math.sin(dO.x * 3.1416) * 2 - dO.p * 4) - o.y) * 30 * dt; var d = Math.exp(-8 * dt);
+        /* Jordan: "The text and the blob are in union when the blob moves so does the text" */ if (o.btn && o.btn.firstChild) o.btn.firstChild.style.transform = 'translate(' + ((o.x - o.tx) * st.s).toFixed(1) + 'px,' + ((o.y - o.ty) * st.s).toFixed(1) + 'px) scale(' + Math.max(0.2, Math.min(1.35, o.R / Math.max(1, o.tR) * (1 + 0.08 * (o.dp || 0)))).toFixed(3) + ')'; o.vx *= d; o.vy *= d; o.R += (o.tR * (am ? 1.14 + 0.05 * Math.sin(t * 6) : 1) - o.R) * Math.min(1, dt * (am ? 8 : 4)); if (o.btn) o.btn.classList.toggle('ff-armed', am); }
       else if (o.state === 'fly') { var TG = o.to || Q, ddx = TG.x - o.x, ddy = TG.y - o.y, dd = Math.hypot(ddx, ddy) || 1; o.fl = (o.fl || 0) + dt; var sp = Math.min(dd, (260 + o.fl * 900) * dt); o.vx = o.vy = 0; o.x += ddx / dd * sp; o.y += ddy / dd * sp; o.R += ((o.to ? 8 : Q.R * 0.5) - o.R) * Math.min(1, dt * 3);
         if (dd < (o.to ? 10 : Q.R * 0.55)) { o.state = 'gone'; if (o.onEat) o.onEat(); } }
       else if (o.state === 'fade') { o.R *= Math.exp(-dt * 7); o.vy += 120 * dt; if (o.R < 0.7) o.state = 'gone'; }
@@ -2522,8 +2648,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     /* Readfeed 235 (Jordan: "The quotes gotta be in blobs they may be rectangular blobs but blobs like the others"): each card is a body of
        the same wax under the same goo: a row of swelling lobes that close into a rounded slab, its drop fused at the left edge, That's it
        and Not it two buds on its right, the slab breathing and swelling while it speaks */
-    st.lines.forEach(function (l) { var g = l.cg || 0, r = l.cr; if (g < 0.02 || !r) return;
-      var body = mix(l.col, '#2A1030', 0.62 - 0.12 * l.lit - 0.1 * (l.hov || 0) - (st.armed ? 0.05 + 0.04 * Math.sin(st.t * 4) : 0)), cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = r.w * (0.55 + 0.45 * g), h = r.h * g, sp = l.spk != null && st.t - l.spk < 2 ? 1 : 0;
+    st.lines.concat(extraLines()).forEach(function (l) { var g = l.cg || 0, r = l.cr; if (g < 0.02 || !r) return;
+      var body = mix(l.col, '#2A1030', (l.note ? 0.4 : l.topic ? 0.3 : 0.62) - 0.12 * l.lit - 0.1 * (l.hov || 0) - (st.armed ? 0.05 + 0.04 * Math.sin(st.t * 4) : 0)), cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = r.w * (0.55 + 0.45 * g), h = r.h * g, sp = l.spk != null && st.t - l.spk < 2 ? 1 : 0;
       /* what an action blob does to the quote it is put on (see actOn) */
       var fx = l.fx, a = fx ? st.t - fx.t0 : 0, sc = 1 + 0.03 * (l.hov || 0) + (st.armed && !l.fx ? 0.018 * (1 + Math.sin(st.t * 4 + (l.cr ? l.cr.x * 0.02 + l.cr.y * 0.03 : 0))) : 0);
       if (fx && fx.k === 'that') { body = mix(body, '#F5C451', Math.min(1, a * 2) * 0.75); sc = 1 + 0.1 * Math.sin(Math.min(a, 0.9) * 3.5); sp = 1; }
@@ -2533,22 +2659,25 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       else if (fx && fx.k === 'like') { sc = 1 + 0.06 * Math.sin(a * 9) * Math.max(0, 1 - a); body = mix(body, fx.col || '#E07CC8', 0.45 * Math.max(0, 1 - a)); sp = 1; }
       l.bg = (l.bg || 0) + ((l.big ? 1 : 0) - (l.bg || 0)) * Math.min(1, st.dt * 9 || 0.15); var bg = l.bg;
       if (bg > 0.01) { var gx = st.W / 2, gy = st.H * 0.5, gk = Math.min(2.8, Math.max(1.3, st.W * 0.86 / r.w)); cx += (gx - cx) * bg; cy += (gy - cy) * bg; sc *= 1 + (gk - 1) * bg; }
-      cx += Math.sin(st.t * 0.47 + l.ph * 6.28) * 5 * (1 - bg); cy += Math.cos(st.t * 0.39 + l.ph * 4.1) * 4 * (1 - bg);   /* each quote drifts on its own */
+      var dr = drum(l, l.t.split(/\s+/).length, l.c); cx += (Math.sin(st.t * 0.47 + l.ph * 6.28) * 4 + Math.sin(dr.x * 1.5708) * 4) * (1 - bg); cy += (Math.cos(st.t * 0.39 + l.ph * 4.1) * 3 - dr.p * 3) * (1 - bg);   /* each quote drifts, and sways on its own bar */
+      sc *= 1 + 0.045 * dr.p;
       w *= sc; h *= sc;
-      if (l.card) { var bob = Math.sin(st.t * 1.3 + l.ph * 6.28) * (1 + 2 * sp) * 0.3;   /* the quote's words ride with its blob */
+      if (l.note) { cx += l.dx || 0; cy += l.dy || 0; if (l.card) l.card.style.transform = l.dx || l.dy ? 'translate(' + ((l.dx || 0) * st.s).toFixed(1) + 'px,' + ((l.dy || 0) * st.s).toFixed(1) + 'px)' : ''; }   /* typed words stay still over the beat: the pulse is the body's alone */
+      else if (l.card) { var bob = Math.sin(st.t * 1.3 + l.ph * 6.28) * (1 + 2 * sp) * 0.3;   /* the quote's words ride with its blob */
         l.card.style.transform = 'translate(' + ((cx - (r.x + r.w / 2)) * st.s).toFixed(1) + 'px,' + ((cy - (r.y + r.h / 2) + bob) * st.s).toFixed(1) + 'px) scale(' + (sc * (0.55 + 0.45 * g)).toFixed(3) + ',' + (sc * Math.max(0.3, g)).toFixed(3) + ')'; }
       /* a round, shapeless body: a heart and seven lobes around it, each breathing on its own beat, so the outline never settles */
       var ph = l.ph * 6.28, LG = bg > 0.01 ? 'S' : 'D'; ell(LG, cx, cy, w * 0.36, h * 0.36, body);
-      for (var i = 0; i < 7; i++) { var an = i / 7 * 6.283 + ph + st.t * 0.08, br = 1 + (0.1 + 0.06 * sp) * Math.sin(st.t * (0.9 + i * 0.13) + i * 1.9 + ph), ox = Math.cos(an) * w * 0.18, oy = Math.sin(an) * h * 0.18;
+      for (var i = 0; i < 7; i++) { var an = i / 7 * 6.283 + ph + st.t * 0.08, br = 1 + (0.07 + 0.05 * sp) * Math.sin(st.t * (0.9 + i * 0.13) + i * 1.9 + ph) + 0.07 * Math.sin(dr.x * 3.1416 - i * 0.9) + 0.05 * dr.p * (i % 2 ? 1 : -0.6), ox = Math.cos(an) * w * 0.18, oy = Math.sin(an) * h * 0.18;
         ell(LG, cx + ox, cy + oy, w * 0.27 * br, h * 0.27 * (2 - br), body); }   /* kept inside the card, so the goo does not bridge two quotes */
+      if (l.ann) { var nc = mix(F.NOTE_COL, '#2A1030', 0.38); for (var j = 0; j < Math.min(3, l.ann + 1); j++) ell(LG, cx + w * (0.22 - j * 0.12), cy + h * (0.3 - j * 0.02), w * (0.13 + 0.02 * Math.sin(dr.x * 3.1416 + j)), h * 0.15, nc); }   /* a typed blob joined to a quote: its colour fused into the quote's foot */
     });
-    st.lines.forEach(function (l) { var sh = mood > 0.3 && l.dark ? Math.sin(t * 37 + l.ph * 9) * mood * 1.4 : 0, c = l.lit ? mix(l.col, '#FFF3E0', l.lit * 0.35) : l.col;
+    st.lines.forEach(function (l) { if (l.note) return; var sh = mood > 0.3 && l.dark ? Math.sin(t * 37 + l.ph * 9) * mood * 1.4 : 0, c = l.lit ? mix(l.col, '#FFF3E0', l.lit * 0.35) : l.col;
       quoteShape(l, l.x + sh, l.y, l.R, l === st.sel ? mix(c, '#FFF3E0', 0.08 + 0.08 * Math.sin(t * 3)) : c, l === st.sel ? 'S' : 'D');
       if (l !== st.sel && !st.sel && l.R > 10 && !l.card) { var w = l.t.split(' ').slice(0, 4).join(' '); label(l.x, l.y + l.R * 1.05 + 11, w + (l.t.split(' ').length > 4 ? ' …' : ''), 0.85); } });
     var qa = mix('#B07CFF', '#6B3FA8', mood), qb = mix('#C9A6FF', '#8A5CC8', mood);
     Q.parts.forEach(function (p, i) { ell('S', p.x + (mood > 0.3 ? Math.sin(t * 31 + i) * mood * 0.9 : 0), p.y, p.r, null, i % 3 === 1 ? qb : qa); });
     if (Q.R > 20) { var a = t * 0.3; ell('S', Q.x + Math.cos(a) * Q.R * 0.12, Q.y + Math.sin(a) * Q.R * 0.12 - Q.R * 0.05, Q.R * 0.3 * (1 - Math.max(Q.mq, Q.me)), null, mix(qa, '#FFF3E0', 0.25)); }
-    st.opts.forEach(function (o) { var nk = o.nudge != null && st.t - o.nudge < 0.6 ? Math.sin((st.t - o.nudge) * 30) * 3 : 0; optShape(o, o.x + nk, o.y, o.R * (o.on ? 1.06 : 1)); });
+    st.opts.forEach(function (o) { var nk = o.nudge != null && st.t - o.nudge < 0.6 ? Math.sin((st.t - o.nudge) * 30) * 3 : 0; optShape(o, o.x + nk, o.y, o.R * (o.on ? 1.06 : 1) * (1 + 0.08 * (o.state === 'in' ? o.dp || 0 : 0))); });
     st.sp.forEach(function (p) { ell('S', p.x, p.y, p.r, null, p.c); });
     if (st.blend.length > 1) { var nb = st.blend.length; ring(st.bx, st.by, 30 + nb * 6 + 2 * Math.sin(t * 2), '#FFE9C8', 1.5, 0.55); ring(st.bx, st.by, 40 + nb * 6 + 3 * Math.sin(t * 2 + 1), '#FFE9C8', 1, 0.25); }
     st.rip.forEach(function (r) { var k = (t - r.t0) / 1.6; ring(r.x, r.y, Q.R + k * st.H * 0.7, r.c, 2, 0.7 * (1 - k)); });
@@ -2559,14 +2688,20 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* ---------- text, sound, touch ---------- */
   function setText(x) { if (!V) return; V.ask.classList.add('ff-fade'); clearTimeout(st.txT); st.txT = setTimeout(function () { if (!V) return; V.ask.textContent = x; V.ask.classList.remove('ff-fade'); }, reduce ? 0 : 200); }
   function hint(x) { if (V) V.foot.textContent = x || ''; }
-  function status() { if (!V) return; V.crumb.textContent = st.crumbs.join(' · ') || st.title; V.undo.disabled = !st.hist.length || st.busy;
+  function status() { if (!V) return; pathBar(); V.undo.disabled = !st.hist.length || st.busy;
     if (st.mode === 'ask' && D && st.w) { var S = sums(), b = 0; S.B.forEach(function (x) { if (x > 0.02) b++; }); hint(F.T.hintAsk(st.kIn || 0, b)); } }
+  function pathBar() { var el = V.crumb, sl = el.scrollLeft; el.replaceChildren(); if (!st.crumbs.length) { el.textContent = st.title; return; }
+    if (st.unitSay) ce('span', 'ff-pc ff-pu', st.unitSay, el);
+    (st.ops || []).forEach(function (op, i) { if (!op.say) return; var b = ce('button', 'ff-pc' + (st.pathAt === i ? ' ff-pon' : '') + (st.reAt === i ? ' ff-pre' : ''), op.say, el); b.type = 'button'; b.setAttribute('aria-label', op.say + ': change, delete or branch');
+      b.addEventListener('click', function () { if (st.busy) return; if (st.pathAt === i) { st.pathAt = null; backRail(); status(); return; } pathRail(i); }); });
+    if (st.branches && st.branches.length > 1) { var bb = ce('button', 'ff-pc ff-pbr', '\u2387 ' + ((st.bi || 0) + 1) + '/' + st.branches.length, el); bb.type = 'button'; bb.setAttribute('aria-label', 'Go to the next branch'); bb.addEventListener('click', function () { if (!st.busy) nextBranch(); }); }
+    el.scrollLeft = st.pathAt != null ? sl : el.scrollWidth; }
   function quote(l) { if (!V) return; if (!l) { V.quote.classList.add('ff-fade'); return; } V.quote.replaceChildren(); var it = l.it, q = ce('q', '', null, V.quote);
     var sent = String(it.sent || '').replace(/\s+/g, ' ').trim(), at = sent && sent !== l.t ? sent.indexOf(l.t) : -1;   /* a clause, a phrase, a word: shown lit inside its sentence */
     if (at >= 0) { q.appendChild(document.createTextNode(sent.slice(0, at))); ce('mark', 'ff-mark', l.t, q); q.appendChild(document.createTextNode(sent.slice(at + l.t.length))); } else q.textContent = l.t;
     ce('span', 'ff-by', [it.title, it.author].filter(Boolean).join(', '), V.quote); if (it.mine) ce('span', 'ff-kind', F.T.learned, V.quote);
     V.quote.classList.remove('ff-fade'); quotePos(); }
-  function quotePos() { if (!V) return; V.ask.style.top = ((Q.y + Q.R * 1.95) * st.s) + 'px'; V.quote.style.top = (st.H * (st.mode === 'word' || st.mode === 'wordwait' ? 0.38 : st.W > st.H * 1.4 ? 0.555 : 0.49) * st.s) + 'px'; }
+  function quotePos() { if (!V) return; seekShow(); V.ask.style.top = ((Q.y + Q.R * 1.95) * st.s) + 'px'; V.quote.style.top = (st.H * (st.mode === 'word' || st.mode === 'wordwait' ? 0.38 : st.W > st.H * 1.4 ? 0.555 : 0.49) * st.s) + 'px'; }
   function later(f, ms) { var me = st; setTimeout(function () { if (st === me && V) f(); }, reduce ? 0 : ms); }
   var AC = null;
   function snd() { try { return localStorage.getItem(F.SOUND_KEY) !== 'off'; } catch (e) { return true; } }
@@ -2599,7 +2734,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   /* ---------- open and close ---------- */
   var CSS = '.ff-root{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:#150A24;color:#F6E3C6;font-family:system-ui,-apple-system,sans-serif}' +
     '.ff-head{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 8px;box-sizing:border-box;font-size:13px}' +
-    '.ff-crumb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;letter-spacing:.04em}' +
+    '.ff-crumb{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;font-weight:700;letter-spacing:.04em;display:flex;gap:6px;align-items:center;padding:2px 0;touch-action:pan-x}.ff-crumb::-webkit-scrollbar{display:none}' +
+    '.ff-pc{flex:none;font:inherit;font-size:12px;font-weight:700;color:#2A1030 !important;background:#E9D8FF !important;border:0;padding:5px 11px;border-radius:48% 52% 45% 55% / 60% 50% 60% 50%;cursor:pointer;animation:ffPc 2.6s ease-in-out infinite}.ff-pc:nth-child(2n){animation-duration:3.1s;background:#FFE3B0 !important}.ff-pc:nth-child(3n){animation-duration:2.2s;background:#BFE6F2 !important}.ff-pu{background:#C9A6FF !important;cursor:default}.ff-pon{outline:2px solid #FFF3E0;transform:scale(1.08)}.ff-pre{background:#F7B267 !important}.ff-pbr{background:#8FE0D0 !important}@keyframes ffPc{0%,100%{border-radius:48% 52% 45% 55% / 60% 50% 60% 50%}50%{border-radius:55% 45% 52% 48% / 50% 62% 48% 60%}}' +
     '.ff-b{min-height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,220,170,.35);background:rgba(255,220,170,.08);color:#FFE9C8;font:700 12px system-ui,sans-serif;white-space:nowrap;flex:none}' +
     '.ff-b[disabled]{opacity:.3}.ff-b:focus-visible,.ff-o:focus-visible{outline:2px solid #F5C451;outline-offset:2px}' +
     '.ff-pool{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}.ff-svg{display:block;width:100%;height:100%}' +
@@ -2617,7 +2753,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-card{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 14% 10px;border-radius:50%;background:transparent;border:0;box-sizing:border-box;min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ff-card.ff-big{z-index:5}.ff-card{transition:opacity .25s}.ff-hasbig .ff-card:not(.ff-big){opacity:.1}.ff-card.ff-big q{-webkit-line-clamp:9}' +
     'q.ff-own{quotes:none}.ff-card.ff-mine .ff-by{color:#F5C451}.ff-cbody{flex:1;min-width:0;cursor:pointer}' +
     '.ff-card q{display:-webkit-box;-webkit-line-clamp:var(--fl,5);-webkit-box-orient:vertical;overflow:hidden;font-style:italic;font-size:var(--fq,13px);line-height:1.28;color:#FFF3E0}' +
-    '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ff-card.ff-note{padding:10% 12%}.ff-nt{width:100%;max-height:100%;overflow:hidden;outline:none;color:#2A1030;font-weight:600;line-height:1.2;text-align:center;cursor:text;user-select:text;-webkit-user-select:text;caret-color:#7A3FD0;touch-action:none;word-break:break-word}.ff-nt:empty:before{content:attr(data-ph);opacity:.45;font-weight:500}.ff-card.ff-lift{z-index:6}.ff-ann{display:block;margin-top:3px;font-size:calc(var(--fq,13px) * .8);color:#F7D9A8;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + '.ff-seek{position:absolute;transform:translate(-50%,-50%);z-index:4;background:transparent;border:0;outline:none;text-align:center;color:#fff;font:700 15px/1.2 inherit;caret-color:#FFE9A8;text-shadow:0 1px 6px rgba(40,10,60,.6)}.ff-seek::placeholder{color:rgba(255,245,230,.75);font-weight:600;font-size:12px}.ff-seek[hidden]{display:none}' + '.ff-card.ff-topic{padding:8% 10%;cursor:pointer}.ff-tl{display:block;font-size:clamp(13px,calc(var(--fq,13px) * 1.25),20px);color:#2A1030;font-weight:800}.ff-tq{display:block;margin-top:4px;font-size:var(--fq,13px);color:#3A1848;font-style:italic;line-height:1.25}' + '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.ff-cacts{display:flex;flex-direction:column;gap:6px;flex:none}.ff-cacts .ff-b{min-height:32px;min-width:84px;padding:0 12px;font-size:12.5px}.ff-cacts .ff-b{background:transparent!important;border-color:transparent!important;color:#2A1030!important;font-weight:800}' +
     '.ff-foot{padding:4px 12px 8px;min-height:2.6em;color:#F6E3C6;opacity:.7;font-size:12px;text-align:center;line-height:1.35}' +
     '.ff-svg text{fill:#F6E3C6;font:600 10.5px system-ui,sans-serif;pointer-events:none}' +
@@ -2644,18 +2780,20 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var halo = mk('circle', { fill: 'url(#ff-halo)' }, svg);
     var G = { B: mk('g', {}, svg), D: mk('g', { filter: 'url(#ff-goo)' }, svg), S: mk('g', { filter: 'url(#ff-goo)' }, svg), rings: mk('g', { fill: 'none' }, svg), text: mk('g', {}, svg) };
     mount.appendChild(root);
-    V = { root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, dragLab: dragLabEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, G: G, MS: MS };
+    var seekEl = ce('input', 'ff-seek', null, pool); seekEl.type = 'text'; seekEl.placeholder = F.T.seekPh; seekEl.setAttribute('aria-label', F.T.seekPh); seekEl.autocomplete = 'off'; seekEl.enterKeyHint = 'search'; seekEl.hidden = true;
+    seekEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); narrow(seekEl.value); } });
+    V = { seek: seekEl, root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, dragLab: dragLabEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, G: G, MS: MS };
     free = { B: [], D: [], S: [], ring: [], text: [] };
     st = { hooks: hooks, scope: sc, title: sc ? F.T.titleIn(sc.label || sc.title || 'this book') : F.T.title, offers: sc ? [] : (q.offers || []), mode: 'start', t: 0, s: 1, W: 384, H: 600, w: null, asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, seed: 1 + (Date.now() % 997), opts: [], lines: [], kd: null, blend: [], rip: [], sp: [], mood: 0, ld: [0, 1], busy: false };
     var sndShow = function () { sb.textContent = snd() ? '♪' : '♪̸'; sb.setAttribute('aria-label', snd() ? 'Sound on' : 'Sound off'); sb.setAttribute('aria-pressed', snd() ? 'true' : 'false'); }; sndShow();
     sb.addEventListener('click', function () { try { localStorage.setItem(F.SOUND_KEY, snd() ? 'off' : 'on'); } catch (e) { /* none */ } sndShow(); chime(330, 0, 0.5, [1, 1.25]); });
     x.addEventListener('click', function () { close(); }); again.addEventListener('click', function () { if (!st.busy) restart(); });
-    undo.addEventListener('click', function () { if (st.busy || !st.hist.length) return; var h = st.hist.pop(); if (h.D !== D) st.kd = null; st.unit = h.unit; D = h.D; st.w = h.w; st.asked = h.asked; st.crumbs = h.crumbs; st.n = h.n; st.pend = h.pend; st.lines = []; st.sel = null; st.blend = [];
+    undo.addEventListener('click', function () { if (st.busy || !st.hist.length) return; var h = st.hist.pop(); st.ops = h.ops || []; st.reAt = null; if (h.D !== D) st.kd = null; st.unit = h.unit; D = h.D; st.w = h.w; st.asked = h.asked; st.crumbs = h.crumbs; st.n = h.n; st.pend = h.pend; st.lines = []; st.sel = null; st.blend = [];
       chime(247, 0, 0.5, [1, 0.75]); if (h.cur) ask(h.cur, D && st.w ? sums() : null); else next(); status(); });
     svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', function () { if (lDrag) lDrag.l.drag = false; lDrag = null; });
     var size = function () { if (!V) return; var bw = pool.clientWidth || 384, bh = pool.clientHeight || 600; st.s = Math.max(0.8, Math.min(bw / 384, bh / 560)); st.W = bw / st.s; st.H = bh / st.s;
       svg.setAttribute('viewBox', '0 0 ' + st.W.toFixed(1) + ' ' + st.H.toFixed(1)); fills.forEach(function (r) { r.setAttribute('width', st.W); r.setAttribute('height', st.H); });
-      st.fl = st.H - (F.RAIL + 6) / st.s; Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); if (st.mode === 'lines' && !st.sel && V.cards.childNodes.length) cards(); };
+      st.fl = st.H - (F.RAIL + 6) / st.s; Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); if (st.mode === 'lines' && !st.sel && V.cards.childNodes.length && !typingNow()) cards(); };   /* a keyboard rising while one types must not pull the blob out from under the caret */
     V.ro = new ResizeObserver(size); V.ro.observe(pool); size(); Q.parts.forEach(function (p) { p.x = Q.x; p.y = Q.y; p.r = Q.R * 0.5; });
     restart();
     var me = st, prep = !sc ? Promise.resolve() : Promise.resolve(window.ReadfeedWeaverToc ? window.ReadfeedWeaverToc({ key: sc.key }) : null).then(function (r) {
@@ -2670,12 +2808,17 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       .then(function (d) { if (st !== me || !V || st.unit !== u) return; D = d; st.kd = null; st.w = fresh(); layout(); status(); if (st.waiting) next(); },
         function () { if (st !== me || !V || st.unit !== u) return; setText(F.T.fail); setOpts([]); });
   }
-  function restart() { D = null; Object.assign(st, { near: null, railBack: null, force: null, lastAct: null, unit: null, w: null, kd: null, mode: 'start', asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, lines: [], sel: null, blend: [], busy: false, misses: 0, lineBooks: null, kti: null });
+  function restart() { D = null; Object.assign(st, { ops: [], branches: null, bi: 0, reAt: null, pathAt: null, unitSay: null, askOnly: false, tl: null, field: 0, nl: null, typing: null, near: null, railBack: null, force: null, lastAct: null, unit: null, w: null, kd: null, mode: 'start', asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, lines: [], sel: null, blend: [], busy: false, misses: 0, lineBooks: null, kti: null });
     setText(st.scope ? F.T.startIn(st.scope.label || st.scope.title || 'this book') : F.T.start); quote(null);
-    setOpts([{ v: 'go', lab: F.T.go, col: '#F5C451' }].concat(st.offers.map(function (o) { return { v: 'scope', lab: F.T.only(o.label || o.title), col: '#9AD0E6', scope: o, under: true }; }))); hint(''); layout(); status(); }
+    setOpts([{ v: 'go', lab: F.T.go, col: '#F5C451' }, { v: 'justask', lab: F.T.justAsk, col: '#B07CFF' }].concat(st.offers.map(function (o) { return { v: 'scope', lab: F.T.only(o.label || o.title), col: '#9AD0E6', scope: o, under: true }; }))); hint(''); layout(); status(); }
   function close() { if (!V) return; cancelAnimationFrame(raf); clearInterval(V.iv); try { V.ro.disconnect(); } catch (e) { /* none */ } if (V.root.parentNode) V.root.parentNode.removeChild(V.root); V = null; st = null; return true; }
   window.ReadfeedFinder = { open: open, close: close, isOpen: function () { return !!V; }, cfg: F,
-    state: function () { return st ? { mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, unit: st.unit, lastAct: st.lastAct || null, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', cards: V ? [].map.call(V.cards.querySelectorAll('.ff-card q'), function (q) { return q.textContent; }) : [], lines: st.lines.map(function (l) { return { t: l.t, title: l.it.title || '', key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
+    path: function () { return st ? { ops: (st.ops || []).map(function (o) { return o.say; }), branches: st.branches ? st.branches.length : 1, bi: st.bi || 0 } : null; },
+    pathTap: function (i) { var b = V && V.crumb.querySelectorAll('button.ff-pc')[i]; if (b) b.click(); return !!b; },
+    topics: function () { return st && st.tl ? st.tl.map(function (l) { return { topic: l.topic, t: l.t, q: l.sub }; }) : []; },
+    tapTopic: function (t) { var l = st && st.tl && st.tl.filter(function (x) { return x.topic === t; })[0]; if (l && l.card) l.card.click(); return !!l; },
+    narrow: function (w) { narrow(w); },
+    state: function () { return st ? { askOnly: !!st.askOnly, mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, unit: st.unit, lastAct: st.lastAct || null, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', cards: V ? [].map.call(V.cards.querySelectorAll('.ff-card q'), function (q) { return q.textContent; }) : [], lines: st.lines.map(function (l) { return { t: l.t, title: l.it.title || '', key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
     pick: function (i) { var o = st && st.opts.filter(function (x) { return x.state === 'in'; })[i]; if (o) pick(o); return !!o; },
     pickLabel: function (lab) { var o = st && st.opts.filter(function (x) { return x.state === 'in' && x.lab === lab; })[0]; if (o) pick(o); return !!o; },
     act: function (v, i, dim) { if (!st || st.busy) return false; var l = shown().list[i]; if (!l) return false; var o = { v: dim ? 'dim' : v, dim: dim || null, act: !dim, lab: v, col: '#F5C451', state: 'in', x: st.W / 2, y: st.fl, R: 20, vx: 0, vy: 0 }; st.opts.push(o); actOn(o, l); return true; },
@@ -2683,6 +2826,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     armed: function () { return st && st.armed ? st.armed.lab : null; },
     grow: function (i, on) { var l = st && shown().list[i]; if (!l || !l.card) return false; l.big = on ? 1 : 0; l.card.classList.toggle('ff-big', !!on); dimOthers(on ? l.card : null); return true; },
     cols: function (d) { if (d) setCols(d); return V ? colsNow(V.pool.clientWidth) : 0; },
+    beats: function () { return st ? { lines: st.lines.filter(function (l) { return l.drum; }).map(function (l) { return l.drum.bpm; }), opts: st.opts.filter(function (o) { return o.drum && o.state === 'in'; }).map(function (o) { return o.drum.bpm; }) } : null; },
+    notes: function () { return notes().map(function (x) { return { id: x.id, text: x.text, field: x.field || 0, on: x.on ? x.on.t : null }; }); },
+    typing: function () { return !!(st && st.typing); },
+    field: function () { return st ? st.field || 0 : 0; },
     tapCard: function (i) { var c = V && V.cards.querySelectorAll('.ff-cbody')[i]; if (c) c.click(); return !!c; },
     line: function (i) { var l = st && st.lines[i]; if (l && st.mode === 'lines') pickLine(l); return !!l; },
     cells: function () { if (!D || !D.scope) return null; var out = []; for (var i = 0; i < D.cK.length; i++) out.push({ code: D.kinds[D.cK[i]].code, part: D.cB[i], n: D.cC[i], a: D.cI[i][Math.floor(D.cI[i].length / 2)].a, a0: D.books[D.cB[i]].a0, a1: D.books[D.cB[i]].a1 }); return out; },
@@ -14945,7 +15092,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (SQ.el) return SQ.el;
     const el = document.createElement("div"); el.id = "squares"; el.hidden = true;
     el.setAttribute("role", "dialog"); el.setAttribute("aria-label", SQUARES.TITLE);
-    el.innerHTML = '<div class="sq-top"><button type="button" class="sq-up"><span aria-hidden="true">‹</span></button><p class="sq-crumb"></p><button type="button" class="sq-hid" hidden></button><button type="button" class="sq-sorts" hidden></button><button type="button" class="sq-reset"></button><span class="sq-pname" aria-hidden="true"></span></div>'
+    el.innerHTML = '<div class="sq-top"><button type="button" class="sq-up"><span aria-hidden="true">‹</span></button><p class="sq-crumb"></p><button type="button" class="sq-hid" hidden></button><button type="button" class="sq-find" hidden>? Find a line</button><button type="button" class="sq-sorts" hidden></button><button type="button" class="sq-reset"></button><span class="sq-pname" aria-hidden="true"></span></div>'
       + '<div class="sq-board"></div><p class="sq-hint" aria-live="polite"></p><button type="button" class="sq-enter"><span></span></button>';
     el.querySelector(".sq-up").setAttribute("aria-label", SQUARES.UP); el.querySelector(".sq-reset").textContent = SQUARES.RESET;
     el.querySelector(".sq-enter span").textContent = SQUARES.ENTER; el.querySelector(".sq-hint").textContent = SQUARES.HINT;
@@ -14956,6 +15103,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el.querySelector(".sq-enter").addEventListener("click", sqEnter);
     { const sb = el.querySelector(".sq-sorts"); sb.textContent = SORTS.T.toSorts; sb.setAttribute("aria-label", SORTS.T.lay + ": " + SORTS.T.layHint);   // Readfeed 228: one tap to the sorts
       sb.addEventListener("click", () => { sqSetLayout(SORTS.LAY); sqSave(); buzz(SQUARES.HAPTIC_TAP); try { syncPerception(); } catch (err) { /* the Menu later */ } }); }
+    { const fb = el.querySelector(".sq-find"); fb.setAttribute("aria-label", "Find a line: I ask, you answer");   // Readfeed 235 (Jordan: "Add a find a line button to home screen"): to the sorts, then the finder over them
+      fb.addEventListener("click", () => { buzz(SQUARES.HAPTIC_TAP); sqSetLayout(SORTS.LAY); sqSave(); try { syncPerception(); } catch (err) { /* the Menu later */ }
+        let n = 0; const go = () => { const q = document.querySelector("#rf-home .bb-guess"); if (q && window.ReadfeedBlobs && window.ReadfeedBlobs.state().home) q.click(); else if (++n < 60) setTimeout(go, 100); }; setTimeout(go, 150); }); }
     const board = el.querySelector(".sq-board");
     const tileOf = e => e.target.closest && e.target.closest(".sq-t");
     board.addEventListener("pointerdown", e => {
@@ -15033,7 +15183,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const el = SQ.el, board = el.querySelector(".sq-board"), W = board.clientWidth, H = board.clientHeight, inSorts = sortsOn(), inPool = !inSorts && poolMode();
     const { outer, geo } = inPool || inSorts ? { outer: [], geo: null } : sqCompute(SQ.cur, W, H), seen = new Set();   // round 234: in the Pool the drops stand for the squares; Readfeed 228: in Sorts the library's sorts do
     board.classList.toggle("sq-pooled", inPool); if (poolSt.el) poolSt.el.hidden = !inPool;
-    el.classList.toggle("sq-sorts", inSorts); { const sb = el.querySelector(".sq-sorts"); if (sb) sb.hidden = !SORTS.ON || inSorts || sq.gate === "portal"; }
+    el.classList.toggle("sq-sorts", inSorts); { const sb = el.querySelector(".sq-sorts"); if (sb) sb.hidden = !SORTS.ON || inSorts || sq.gate === "portal"; const fb = el.querySelector(".sq-find"); if (fb) fb.hidden = !SORTS.ON || !window.ReadfeedFinder || inSorts || sq.gate === "portal"; }
     board.classList.toggle("sq-instant", !!instant || sqStill());
     const put = (nd, r, parentEl, isParent, i) => {
       let t = SQ.els.get(nd.key);
@@ -17057,6 +17207,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const lb = e.target.closest("[data-sqlay]");                // round 57: Squares / Rows / Mixed
     if (lb) { if (lb.getAttribute("aria-disabled") === "true") return; sqSetLayout(lb.dataset.sqlay); syncPerception(); buzz(ROLL.HAPTIC_ON); return; }   // Readfeed 228: a greyed look does nothing
     if (e.target.closest("[data-home]")) { goHome(); return; }   // round 221
+    if (e.target.closest("[data-chop]")) { closeSheet(); try { if (squaresOpen()) closeSquares(); } catch (err) { /* the feed */ } try { window.__lexicon.chopGo(); } catch (err) { /* the Make rail still has it */ } return; }   // Readfeed 235 (Jordan: "Put a chop shop button on the top - menu")
     if (e.target.closest("[data-sqnow]")) { closeSheet(); openSquares(); return; }
     if (e.target.closest("[data-percnow]")) { closeSheet(); openPerception(); }
   });
@@ -23195,7 +23346,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 95000, LABEL: "Chop Shop",   /* fix 227a: WAIT_MS as long as WRITE.READY_MS (was 30 s); it ends sooner if the page fails or is shut */ T: { wait: "opening the Chop Shop", fail: "The Chop Shop did not open: the writing page is still loading" } };
   function chopGo() {
     if (!wrOpen()) return false; let t0 = Date.now(); try { popup(CHOPGO.T.wait, null); } catch (err) { /* no popup */ }
-    const tick = () => { let L = null; try { L = wr.frame && wr.frame.contentWindow && wr.frame.contentWindow.LeerianaWeaveLayer; } catch (err) { L = null; }
+    let asked = false;
+    const tick = () => { if (!wr.full && !asked && (wr.ready || wr.inline || Date.now() - t0 > 1500)) { asked = true; try { wrFull(); } catch (err) { /* the light page stays */ } }   // Readfeed 235: the Chop Shop lives in the whole notebook, not the light page: ask for it (Jordan: "Full chopshop like from the toolbar on writing mode")
+      let L = null; try { L = wr.frame && wr.frame.contentWindow && wr.frame.contentWindow.LeerianaWeaveLayer; } catch (err) { L = null; }
       if (L && wr.ready) { try { L.open(); if (!L.state || L.state().open) return; } catch (err) { /* not yet */ } }
       if (!wr.open) return; if (wr.failed || Date.now() - t0 > CHOPGO.WAIT_MS) { try { popup(CHOPGO.T.fail, null); } catch (err) { /* no popup */ } return; }
       setTimeout(tick, CHOPGO.TRY_MS); };
@@ -23226,7 +23379,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       return did; }; }
   { const backFF = window.__scrollioBack; window.__scrollioBack = function () {   // Readfeed 235: Find a line, wherever it was opened (the sorts home, a book), shuts first
       if (window.ReadfeedFinder && window.ReadfeedFinder.isOpen()) { window.ReadfeedFinder.close(); return true; } return backFF ? backFF.apply(this, arguments) : false; }; }
-  { const hb = document.querySelector("#sheet [data-home]"); if (hb) { hb.textContent = HOME.MENU_LABEL; if (!(HOME.ON && HOME.MENU)) hb.parentElement.hidden = true; } }
+  { const hb = document.querySelector("#sheet [data-home]"); if (hb) { hb.textContent = HOME.MENU_LABEL; if (!(HOME.ON && HOME.MENU)) hb.hidden = true; } }
   Object.assign(window.__lexicon, { HOME, goHome, homeUp });
   rd.el.querySelector(".rd-back").addEventListener("click", () => { sortsReadBack(); });   // Readfeed 228: the reader's own ‹ after a list's row opened it: the same list and row
   Object.assign(window.__lexicon, { SORTS, sortsMode, sortsOn, sortsCan, sortsSwitch, sortsState, sortsShelf, sortsAsk, sortsCancel, sortsLive, sortsBigNames, sortsRead, sortsReadBook, sortsWordRows, sortsWordBooks, sortsRepeats,   // Readfeed 228 (+ sortsRepeats, fix: for a test to see the worker's repeats)
