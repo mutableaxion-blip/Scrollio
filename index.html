@@ -1931,7 +1931,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
 (function () {
   'use strict';
   var F = { ON: true, FAMS: ['SF.d', 'SF.q', 'SF.i', 'SF.e'], PRIOR: 0.6, GUESS_P: 0.55, MIN_Q: 3, MAX_Q: 12, LINES_N: 12, BOOKS_N: 8, BOOKS_COVER: 0.85,
-    SCAN_BOOKS: 14, RAIL: 104, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', COLS_KEY: 'rf-finder-cols', NOTE_KEY: 'rf-finder-notes', NOTE_COL: '#F2C98A', LEARN_MAX: 60, CONC: 4, GOO: 8,
+    SCAN_BOOKS: 14, RAIL: 104, BOOK_ALL: 3000, SCAN_HITS: 12, LEARN_KEY: 'rf-finder-learned', SOUND_KEY: 'rf-finder-sound', RAILOFF_KEY: 'rf-finder-railoff', COLS_KEY: 'rf-finder-cols', NOTE_KEY: 'rf-finder-notes', NOTE_COL: '#F2C98A', LEARN_MAX: 60, CONC: 4, GOO: 8,
     FAMC: { 'SF.d': '#C9A6FF', 'SF.q': '#B07CFF', 'SF.i': '#8E6CFF', 'SF.e': '#E07CC8' }, MARK: { 'SF.d': '.', 'SF.q': '?', 'SF.e': '!' },
     /* the colours of the other units' families: clauses lilac to rose, phrases amber to coral, words sky to sea */
     UNITC: { s: ['#C9A6FF'], c: ['#D9A6F2', '#E8A0C8', '#C98FE0', '#F0B0D0', '#B88CE8', '#E0B8F0'], p: ['#F5C451', '#F7B267', '#F09A6A', '#E8C27A', '#F4A98C'],
@@ -1957,10 +1957,10 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       part: 'Which part is it in?', elsePart: 'Another part', before: function (l) { return 'Does it come before \u201c' + l + '\u201d?'; },
       front: 'The opening pages', fifth: ['The start', 'Early on', 'The middle', 'Later on', 'The end'],
       that: 'That\u2019s it', not: 'Not it', closer: 'Closer', further: 'Further', likes: 'More like this\u2026', askAbout: 'Ask about\u2026', back2: 'Back',
-      dragIt: 'Drag it onto a quote.', del: 'Delete', change: 'Change it', branch: 'Branch off here', pathSay: function (t) { return '\u201c' + t + '\u201d: delete it, change it, or branch off from here.'; }, branched: function (n) { return 'Branch ' + n + ': a new path from here. The old one is kept.'; }, onBranch: function (i, n) { return 'Branch ' + i + ' of ' + n; }, dropped: function (t) { return 'Dropped \u201c' + t + '\u201d: wider again.'; }, narrowTo: 'Narrow to it', leanTo: 'Lean to it', broaden: 'Broaden', typeFirst: 'Type a word into the Question first.', leaned: function (w) { return 'leans to \u201c' + w + '\u201d'; }, justAsk: 'Just ask', topicsSay: 'What shall I ask about next? Or type into me to narrow it.', showLines: 'Show lines', seekPh: 'type to narrow', narrowed: function (w) { return 'has \u201c' + w + '\u201d'; }, narrowNone: function (w) { return 'Nothing still in the running holds \u201c' + w + '\u201d.'; }, narrowWait: function (d, n) { return 'Reading for it\u2026 ' + d + ' of ' + n; }, addBlob: '+ Blob', newField: 'New field', nextField: 'Next field', toQuotes: 'Quotes', blank: 'Type here', fieldSay: function (n) { return 'Field ' + n + ': a blank field. Tap it, or + Blob, for a blob to type in.'; }, joined: 'Joined to that quote.', merged: 'Two blobs, one thought.', typeSay: 'Type, then tap away to keep it.', tapQuote: function (l) { return l + ': now tap a quote, or drag it onto one.'; }, aboutSay: 'What shall I ask about?', likeSay: 'Drag one onto a quote: more lines like it in that way.', noTopic: 'Nothing is left to ask about that.',
+      dragIt: 'Drag it onto a quote.', scopesSay: 'Ask about what? Tap one, or tap here again.', scopeOf: { all: 'Everything', use: 'What you want it for', line: 'The line itself', book: 'The book', author: 'The author', where: 'Where in the book' }, scopeSub: { all: 'every question, best first', use: 'a character\u2019s words, a saying, verse, a definition\u2026', line: 'its sort, its kind, a word in it', book: 'what kind of book, when, which one', author: 'who wrote it', where: 'which part, before or after' }, isFam: function (l) { return 'Is it ' + l + '?'; }, alsoCap: 'Or answer any of these too: drop an action on one, or tap it to ask it', typedAs: function (s) { return 'Taken from what you typed: ' + s; }, nQs: function (n) { return n + (n === 1 ? ' question' : ' questions'); }, aboutHead: function (s) { return 'About ' + s.toLowerCase() + '. Tap here to change what I ask about.'; }, qActNo: 'That one is a way to pin it down: That\u2019s it does it.', setAside: function (q) { return 'Set aside: ' + q; }, railHide: 'Tuck the actions away', railShow: 'Bring the actions back', sharpen: 'Sharpen', sharpenQ: 'the question that splits it best, now', separate: 'Separate', separateQ: 'the leaders, side by side, with their share', leaders: 'The leaders: tap the one it is.', allQs: 'Every question I could ask, best first. Scroll for more.', share: function (p) { return Math.round(p * 100) + '% of what is left'; }, itIs: 'It is this one', opsHead: 'Ways to pin it down', isBook: function (t) { return 'Is it in ' + t + '?'; }, isBy: function (a) { return 'Is it by ' + a + '?'; }, isGenre: function (g) { return 'Is it in a ' + g + '?'; }, isBefore: function (y) { return 'Was its book written before ' + y + '?'; }, isPart: function (t) { return 'Is it in ' + t + '?'; }, del: 'Delete', change: 'Change it', branch: 'Branch off here', pathSay: function (t) { return '\u201c' + t + '\u201d: delete it, change it, or branch off from here.'; }, branched: function (n) { return 'Branch ' + n + ': a new path from here. The old one is kept.'; }, onBranch: function (i, n) { return 'Branch ' + i + ' of ' + n; }, dropped: function (t) { return 'Dropped \u201c' + t + '\u201d: wider again.'; }, narrowTo: 'Narrow to it', leanTo: 'Lean to it', broaden: 'Broaden', typeFirst: 'Type a word into the Question first.', leaned: function (w) { return 'leans to \u201c' + w + '\u201d'; }, justAsk: 'Just ask', topicsSay: 'What shall I ask about next? Or type into me to narrow it.', showLines: 'Show lines', seekPh: 'type your own', narrowed: function (w) { return 'has \u201c' + w + '\u201d'; }, narrowNone: function (w) { return 'Nothing still in the running holds \u201c' + w + '\u201d.'; }, narrowWait: function (d, n) { return 'Reading for it\u2026 ' + d + ' of ' + n; }, addBlob: '+ Blob', newField: 'New field', nextField: 'Next field', toQuotes: 'Quotes', blank: 'Type here', fieldSay: function (n) { return 'Field ' + n + ': a blank field. Tap it, or + Blob, for a blob to type in.'; }, joined: 'Joined to that quote.', merged: 'Two blobs, one thought.', typeSay: 'Type, then tap away to keep it.', tapQuote: function (l) { return l + ': now tap a quote, or drag it onto one.'; }, aboutSay: 'What shall I ask about?', likeSay: 'Drag one onto a quote: more lines like it in that way.', noTopic: 'Nothing is left to ask about that.',
       booksSay: 'Tap the books to keep to, then Keep to these.', keepBooks: 'Keep to these', inBooks: function (n) { return 'in ' + n + (n === 1 ? ' book' : ' books'); },
       topic: { fam: function (u) { return 'Sort of ' + (u === 'c' ? 'clause' : u === 'p' ? 'phrase' : u === 'w' ? 'word' : 'sentence'); }, kind: 'Which kind', genre: 'Kind of book', era: 'When it was written',
-        author: 'Who wrote it', book: 'Which book', books: 'Only some books\u2026', part: 'Which part', where: 'Where in the book', word: 'A word in it' },
+        author: 'Who wrote it', book: 'Which book', books: 'Only some books\u2026', use: 'What it is for', part: 'Which part', where: 'Where in the book', word: 'A word in it' },
       dims: { book: 'Same book', author: 'Same author', genre: 'Same kind of book', era: 'Same time', kind: 'Same kind', part: 'Same part', len: 'Same length', first: 'Same opening', words: 'Same words', mood: 'Same mood', end: 'Same ending' },
       only: function (t) { return 'Only in ' + (t.length > 30 ? t.slice(0, 29) + '\u2026' : t); }, reading: 'Reading the book\u2019s contents\u2026' } };
   var NS = 'http://www.w3.org/2000/svg', D = null, OPENQ = null, V = null, st = null, raf = 0;
@@ -2100,8 +2100,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function apply(q, v) {
     var w = st.w, n = w.length, firm = { yes: 0.06, sort: 0.4, no: 0.06 };
+    if (q.soft) firm = { yes: 0.35, sort: 0.7, no: 0.35 };   /* a use leans to its kinds of book; it does not shut the others out */
     if (q.kind === 'yn') { for (var i = 0; i < n; i++) { if (!(w[i] > 0)) continue; var h = q.has(i); if (h == null) continue;
-        if (v === 'yes' && !h) w[i] *= firm.yes; else if (v === 'sort' && !h) w[i] *= firm.sort; else if (v === 'no' && h) w[i] *= firm.no; } return; }
+        if (v === 'yes' && !h) w[i] *= firm.yes; else if (v === 'sort' && !h) w[i] *= firm.sort; else if (v === 'no' && h) w[i] *= firm.no; else if (v === 'less' && h) w[i] *= q.soft ? 0.7 : 0.4; } return; }
     if (v === 'unsure') return;
     var shown = {}; q.opts.forEach(function (o) { shown[o.v] = 1; });
     for (var j = 0; j < n; j++) { if (!(w[j] > 0)) continue; var k = q.key(j), keep = Array.isArray(v) ? v.indexOf(k) >= 0 || (v.indexOf('else') >= 0 && !shown[k]) : v === 'else' ? !shown[k] : k === v; if (!keep) w[j] *= 0.05; }
@@ -2134,12 +2135,17 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   function ask(q, S) {
     st.mode = 'ask'; st.cur = q; st.lines = []; st.sel = null; st.tl = null; setText(q.q); quote(null); seekShow();
-    if (q.kind === 'yn') setOpts([{ v: 'yes', lab: F.T.yes, col: '#F5C451' }, { v: 'sort', lab: F.T.sort, col: '#F7B267' }, { v: 'unsure', lab: F.T.unsure, col: '#C9B8E8' }, { v: 'no', lab: F.T.no, col: '#7F8CF0' }, aboutBlob()]);
+    if (q.kind === 'yn') setOpts([{ v: 'yes', lab: F.T.yes, col: '#F5C451' }, { v: 'sort', lab: F.T.sort, col: '#F7B267' }, { v: 'unsure', lab: F.T.unsure, col: '#C9B8E8' }, { v: 'no', lab: F.T.no, col: '#7F8CF0' }].concat(askActs(q), [aboutBlob()]));
     else { var tot = S ? S.tot : 1, L = q.opts.map(function (o) { var x = {}; for (var k in o) x[k] = o[k]; x.share = S && q.shares ? (q.shares[o.v] || 0) / tot : 0.25; return x; }).filter(function (o) { return !S || o.share > 0.01; });
       if (q.other) L.push({ v: 'else', lab: q.other, col: '#B8A898', share: 0.1 });
-      L.push({ v: 'unsure', lab: F.T.unsure, col: '#C9B8E8', small: true }); setOpts(L.concat(q.id === 'unit' ? [] : [aboutBlob()])); }
-    Q.qT = st.t; hint(q.hint ? q.label || q.hint : ''); if (q.hint) hint(q.hint); else status(); layout();
+      L.push({ v: 'unsure', lab: F.T.unsure, col: '#C9B8E8', small: true }); setOpts(L.concat(askActs(q), q.id === 'unit' ? [] : [aboutBlob()])); }
+    Q.qT = st.t; hint(q.hint ? q.label || q.hint : ''); if (q.hint) hint(q.hint); else status(); alsoAsk(q, S); layout();
   }
+  /* Jordan: "Ask multiple questions at a time and allow any action blob to be applied on any question blobs": while one question is put, the next best
+     few stand under it as question blobs from other subjects; any answer or action blob dropped on one answers that one, a tap asks it instead */
+  function alsoAsk(q, S) { st.tl = null; if (!D || !S || !q || q.id === 'unit' || st.askOnly) return; var inv = inventory(S).filter(function (x) { return x.id !== q.id && x.kind === 'yn'; }), seen = {}, out = [], n = 4;
+    seen[topicOf(q)] = 1; inv.forEach(function (x) { var t = topicOf(x); if (out.length < n && !seen[t]) { seen[t] = 1; out.push(x); } }); inv.forEach(function (x) { if (out.length < n && out.indexOf(x) < 0) out.push(x); });
+    if (!out.length) return; st.tl = out.map(function (x, i) { var tp = topicOf(x), lab = F.T.topic[tp]; return tItem({ topic: tp, q: x, also: true, tag: typeof lab === 'function' ? lab(st.unit) : lab || '', t: x.q, sub: '' }, i + 3); }); cards(); }
   /* Jordan: "Narrow or broaden the search to influence it and make the previous selection notes deletable interchangeable, break off a pathway, branch off, and make it all navigable":
      every step that weighs the lines (an answer, like/unlike, some books, a word narrowed or leaned to) is kept as a step on the path, so any one can be taken out,
      changed, or used as the root of a new branch; the weights are then worked out again from the start, step by step. */
@@ -2185,13 +2191,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (D.scope) {   /* inside a book the kind's sentences are already in hand: a seeded handful from the parts still in the running */
       var pool = []; for (var c = 0; c < D.cK.length; c++) if (D.cK[c] === kti && keep.indexOf(D.cB[c]) >= 0) pool = pool.concat(D.cI[c]);
       var r = st.seed * 9301 + 49297, rn = function () { r = (r * 9301 + 49297) % 233280; return r / 233280; }, pick = [];
-      for (var q = 0; q < (st.near && st.near.length ? 40 : F.LINES_N) && pool.length; q++) pick.push(pool.splice(Math.floor(rn() * pool.length), 1)[0]);
+      for (var q = 0; q < (st.near && st.near.length || usesNow().length ? 40 : F.LINES_N) && pool.length; q++) pick.push(pool.splice(Math.floor(rn() * pool.length), 1)[0]);
       pick.sort(function (a, b) { return a.a - b.a; });
       var inP = function (x) { return x.key === D.scope.key && keep.some(function (bi) { return x.a >= D.books[bi].a0 && x.a < D.books[bi].a1; }); };
       var mine0 = learned().filter(function (x) { return x.code === k.code && inP(x) && !pick.some(function (y) { return +y.a === +x.a; }); }).slice(0, 3);
       putLines(mine0.map(function (x) { x.mine = true; return x; }).concat(pick), k.fam); return;
     }
-    Promise.resolve(st.hooks.ask({ type: 'list', node: k.code, order: 'sample', g: 0, limit: st.near && st.near.length ? 40 : F.LINES_N, seed: st.seed, books: keys })).then(function (r) {
+    Promise.resolve(st.hooks.ask({ type: 'list', node: k.code, order: 'sample', g: 0, limit: st.near && st.near.length || usesNow().length ? 40 : F.LINES_N, seed: st.seed, books: keys })).then(function (r) {
       if (st !== me || st.mode !== 'lines') return; var its = (r && r.items) || [];
       var mine = learned().filter(function (x) { return x.code === k.code && keys.indexOf(x.key) >= 0 && !its.some(function (y) { return y.key === x.key && +y.a === +x.a; }); }).slice(0, 3);
       putLines(mine.map(function (x) { x.mine = true; return x; }).concat(its), k.fam);
@@ -2201,7 +2207,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     st.lines = items.map(function (it, i) { var t = String(it.text || '').replace(/\s+/g, ' ').trim(), c = t.split(/[,;:!?.]\s/).map(function (s) { return s.split(' ').filter(Boolean).length; }).filter(function (n) { return n > 0; }).slice(0, 4);
       var e = /\?\W*$/.test(t) ? '?' : /!\W*$/.test(t) ? '!' : '.', col = it.mine ? mix('#F5C451', F.FAMC[fam] || '#C9A6FF', 0.35) : mix(F.FAMC[fam] || '#C9A6FF', i % 2 ? '#FFF3E0' : '#2A1030', 0.06 + 0.05 * (i % 3));
       return { it: it, t: t, c: c.length ? c : [1], end: e, col: col, dark: F.DARK.test(t), x: st.W / 2 + (Math.random() - 0.5) * 60, y: st.H + 20, vx: 0, vy: 0, R: 4, tR: 16, ph: (i * 0.618) % 1, spk: null, lit: 0, tx: 0, ty: 0, line: true }; });
-    if (st.near && st.near.length && st.lines.length > F.LINES_N) { st.lines.forEach(function (l) { l.ns = nearScore(l) + Math.random() * 0.05; }); st.lines.sort(function (a, b) { return b.ns - a.ns; }); st.lines = st.lines.slice(0, F.LINES_N); }
+    var U0 = usesNow(), nr = !!(st.near && st.near.length); if ((nr || U0.length) && st.lines.length > 1) { st.lines.forEach(function (l) { l.ns = (nr ? nearScore(l) : 0) + useScore(l, U0) + Math.random() * 0.05; }); st.lines.sort(function (a, b) { return b.ns - a.ns; }); st.lines = st.lines.slice(0, F.LINES_N); }
     if (!st.lines.length) { setText(F.T.lost); return wordAsk(); }
     var mine = st.lines.some(function (l) { return l.it.mine; }); if (mine) hint(F.T.learned);
     st.page = 0; setOpts(lineRail()); layout(); cards();
@@ -2211,12 +2217,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
      and speaks it at a tap. More lines turns to the next cards, then draws new lines. A drop tapped in the pool still opens one line alone */
   /* Jordan: "I liked the quotes better roundish moving amorphous I should be able to look at 2 quotes side by side make text smaller":
      two round quote blobs side by side on a phone, three on a wide screen; each row as tall as the room allows, never taller than round */
-  function grid() { var W = V.pool.clientWidth, top = (Q.y + Q.R * 1.95) * st.s + 36, bot = V.pool.clientHeight - F.RAIL - 14, cols = colsNow(W), gap = W > 900 ? 18 : 10,
+  function grid() { var W = V.pool.clientWidth, top = (Q.y + Q.R * 1.95) * st.s + 36, bot = V.pool.clientHeight - railH() - 14, cols = colsNow(W), gap = W > 900 ? 18 : 10,
       cw = (Math.min(W * 0.96, 1080) - gap * (cols - 1)) / cols, avail = bot - top, h = Math.max(104, Math.min(cw / 1.25, (avail - gap) / 2)), rows = Math.max(1, Math.min(4, Math.floor((avail + gap) / (h + gap))));
     return { cols: cols, gap: gap, h: Math.round(h), rows: rows, top: top, cw: cw }; }
   /* Jordan: "try 3 lol or 4 depending on … I could adjust the size with pinch": 3 across on a phone, 4 on a wide screen; a pinch on the quotes (or ctrl + wheel) changes how many, and it is remembered */
   function pinchOn(el) { el._pinch = 1; el.addEventListener('click', function (e) { if (e.target === el && st.field && !st.pinch && !typingNow()) addBlob(); }); var P = {}, base = 0, n = function () { return Object.keys(P).length; }, dist = function () { var k = Object.keys(P); return Math.hypot(P[k[0]].x - P[k[1]].x, P[k[0]].y - P[k[1]].y); };
-    el.addEventListener('pointerdown', function (e) { P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() === 2) { base = dist(); st.pinch = true; st.lines.forEach(function (l) { l.big = 0; if (l.card) l.card.classList.remove('ff-big'); }); } }, true);
+    el.addEventListener('pointerdown', function (e) { if (e.target !== el && e.target.closest && e.target.closest('.ff-card:not(.ff-topic)')) return;   /* a pinch on a quote sizes that quote; on the space between, it changes how many across */
+      P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() === 2) { base = dist(); st.pinch = true; st.lines.forEach(function (l) { l.big = 0; if (l.card) l.card.classList.remove('ff-big'); }); } }, true);
     el.addEventListener('pointermove', function (e) { if (!P[e.pointerId]) return; P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (n() !== 2 || !base) return; var d = dist();
       if (d > base * 1.3) { base = d; setCols(-1); } else if (d < base / 1.3) { base = d; setCols(1); } }, true);
     var up = function (e) { delete P[e.pointerId]; if (n() < 2) { base = 0; setTimeout(function () { st.pinch = false; }, 60); } };
@@ -2227,9 +2234,16 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function setCols(d) { if (!V) return; var W = V.pool.clientWidth, n = colsNow(W), m = Math.max(1, Math.min(W > 900 ? 6 : 4, n + d)); if (m === n) { buzz(6); return; }
     try { localStorage.setItem(F.COLS_KEY, String(m)); } catch (e) { /* none */ } st.page = 0; chime(d > 0 ? 392 : 262, 0, 0.5, [1, d > 0 ? 1.25 : 0.84]); buzz(10); cards(); }
   /* the topics take most of the screen: from just under the Question to the rail, as few rows as fit them */
-  function topicGrid(n) { var W = V.pool.clientWidth, top = (Q.y + Q.R * 1.95) * st.s + 30, bot = V.pool.clientHeight - F.RAIL - 10, cols = W > 900 ? 4 : n > 4 ? 2 : 1, gap = W > 900 ? 16 : 10,
-      rows = Math.max(1, Math.ceil(n / cols)), avail = bot - top, h = Math.max(70, (avail - gap * (rows - 1)) / rows), cw = (Math.min(W * 0.96, 1080) - gap * (cols - 1)) / cols;
+  function topicGrid(n) { var W = V.pool.clientWidth, top = (Q.y + Q.R * 1.95) * st.s + 30, bot = V.pool.clientHeight - railH() - 10, cols = W > 900 ? 4 : 2, gap = W > 900 ? 16 : 10,
+      rows = Math.max(1, Math.ceil(n / cols)), avail = bot - top, h = Math.max(W > 900 ? 116 : 104, Math.min(170, (avail - gap * (Math.min(rows, 3) - 1)) / Math.min(rows, 3))),   /* three rows to a screen at most: the rest is scrolled to */ cw = (Math.min(W * 0.96, 1080) - gap * (cols - 1)) / cols;
     return { cols: cols, gap: gap, h: Math.round(h), rows: rows, top: top, cw: Math.min(cw, h * 2.2) }; }
+  function alsoGrid(n) { var W = V.pool.clientWidth, wide = W > 900, cols = wide ? Math.min(4, n) : 2, gap = wide ? 14 : 10, rows = Math.ceil(n / cols), h = wide ? 104 : 92, bot = V.pool.clientHeight - railH() - 12,
+      cw = (Math.min(W * (wide ? 0.9 : 0.96), 1000) - gap * (cols - 1)) / cols; return { cols: cols, gap: gap, h: h, rows: rows, top: bot - rows * h - gap * (rows - 1), cw: Math.min(cw, h * 2.6) }; }
+  /* Jordan: "Make the action rail hideaway": a handle on the rail's edge tucks it away below the screen and brings it back; remembered */
+  function railH() { return st && st.railOff ? 0 : F.RAIL; }
+  function railToggle(off) { st.railOff = off == null ? !st.railOff : !!off; try { localStorage.setItem(F.RAILOFF_KEY, st.railOff ? '1' : ''); } catch (e) { /* none */ }
+    if (V) { V.root.classList.toggle('ff-railoff', st.railOff); V.railTab.setAttribute('aria-label', st.railOff ? F.T.railShow : F.T.railHide); V.railTab.textContent = st.railOff ? '\u25b4' : '\u25be'; }
+    chime(st.railOff ? 247 : 330, 0, 0.4, [1, st.railOff ? 0.84 : 1.25]); buzz(8); st.fl = st.H - (railH() + 6) / st.s; if (V) { layout(); if (V.cards.childNodes.length) cards(); } }
   function perPage() { if (!V) return 4; var g = grid(); return Math.max(2, g.cols * g.rows); }
   function shown() { var n = perPage(), p = st.page || 0;
     if (st.field) { var fl = notes().filter(function (x) { return x.field === st.field && !x.on; }); return { n: n, list: fl.map(nl) }; }   /* a blank field: only the blobs put there */
@@ -2280,9 +2294,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function fieldRail() { var r = [{ v: 'addblob', lab: F.T.addBlob, col: F.NOTE_COL }, { v: 'newfield', lab: F.T.newField, col: '#9AD0E6', small: true }];
     if (fields() > 1 || (fields() === 1 && st.field !== 1)) r.push({ v: 'nextfield', lab: F.T.nextField, col: '#C9B8E8', small: true }); r.push({ v: 'toquotes', lab: F.T.toQuotes, col: '#C9A6FF', small: true }); return r; }
   function cards() {
-    if (!V) return; if (st.typing && st.typing.ed) { st.typing.ed.blur(); try { if (window.__lexicon && window.__lexicon.rkClose) window.__lexicon.rkClose(); } catch (e) { /* none */ } } st.typing = null; V.cards.replaceChildren(); var on = (st.mode === 'lines' && !st.sel && (st.lines.length || st.field)) || (st.mode === 'topics' && st.tl && st.tl.length); V.cards.classList.toggle('ff-fade', !on); if (!on) { layout(); return; }
-    if (!V.cards._pinch) pinchOn(V.cards); var TP = st.mode === 'topics', S = TP ? { list: st.tl } : shown(), G = TP ? topicGrid(st.tl.length) : grid();
-    V.cards.style.top = G.top + 'px'; V.cards.style.bottom = (F.RAIL + 14) + 'px'; V.cards.style.gridTemplateColumns = 'repeat(' + G.cols + ', minmax(0, 1fr))'; V.cards.style.gridAutoRows = G.h + 'px'; V.cards.style.gap = G.gap + 'px'; V.cards.style.setProperty('--fq', Math.max(9.5, Math.min(15, G.cw * 0.072)).toFixed(1) + 'px'); V.cards.style.setProperty('--fl', String(Math.max(3, Math.min(7, Math.floor((G.h - 34) / (Math.max(9.5, Math.min(15, G.cw * 0.072)) * 1.28)) - 1))));
+    if (!V) return; if (st.typing && st.typing.ed) { st.typing.ed.blur(); try { if (window.__lexicon && window.__lexicon.rkClose) window.__lexicon.rkClose(); } catch (e) { /* none */ } } st.typing = null; V.cards.replaceChildren(); var on = (st.mode === 'lines' && !st.sel && (st.lines.length || st.field)) || ((st.mode === 'topics' || st.mode === 'ask') && st.tl && st.tl.length); V.cards.classList.toggle('ff-fade', !on); V.cards.classList.toggle('ff-also', !!on && st.mode === 'ask'); if (!on) { layout(); return; }
+    if (!V.cards._pinch) pinchOn(V.cards); var AL = st.mode === 'ask', TP = st.mode === 'topics' || AL, S = TP ? { list: st.tl } : shown(), G = AL ? alsoGrid(st.tl.length) : TP ? topicGrid(st.tl.length) : grid();
+    V.cards.style.top = G.top + 'px'; V.cards.style.bottom = (railH() + 14) + 'px'; V.cards.classList.toggle('ff-scroll', TP && !AL); V.cards.dataset.cap = AL ? F.T.alsoCap : ''; V.cards.style.gridTemplateColumns = 'repeat(' + G.cols + ', minmax(0, 1fr))'; V.cards.style.gridAutoRows = G.h + 'px'; V.cards.style.gap = G.gap + 'px'; V.cards.style.setProperty('--fq', Math.max(9.5, Math.min(15, G.cw * 0.072)).toFixed(1) + 'px'); V.cards.style.setProperty('--fl', String(Math.max(3, Math.min(7, Math.floor((G.h - 34) / (Math.max(9.5, Math.min(15, G.cw * 0.072)) * 1.28)) - 1))));
     if (st.nl) Object.keys(st.nl).forEach(function (k) { var l = st.nl[k]; if (S.list.indexOf(l) < 0) { l.card = null; l.ed = null; } });
     S.list.forEach(function (l) { var c = ce('div', 'ff-card' + (l.it.mine ? ' ff-mine' : ''), null, V.cards); c.setAttribute('role', 'group');
       if (l.note) { noteCard(l, c); l.card = c; return; }
@@ -2291,8 +2305,19 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       attached(l).forEach(function (x) { ce('span', 'ff-ann', '\u270e ' + x.text, body); }); l.ann = attached(l).length;
       /* Jordan: "holding down on a quote may increase the size": held, the quote swells toward the middle with all its words; let go, it settles back */
       var hold = null, grown = false, letGo = function () { clearTimeout(hold); hold = null; if (l.big) { l.big = 0; c.classList.remove('ff-big'); dimOthers(null); } };
-      c.addEventListener('pointerdown', function (e) { grown = false; try { c.setPointerCapture(e.pointerId); } catch (x) { /* none */ } clearTimeout(hold); hold = setTimeout(function () { if (!l.card || st.pinch) return; grown = true; l.big = 1; c.classList.add('ff-big'); dimOthers(c); buzz(14); chime(262, 0, 0.5, [1, 1.5]); speak(l); }, 380); });
-      ['pointerup', 'pointercancel'].forEach(function (ev) { c.addEventListener(ev, letGo); }); c.addEventListener('pointerleave', function () { if (!grown) letGo(); });   /* grown, it slides out from under the finger: only letting go shrinks it */
+      /* Jordan: "gotta be able to drag the quote blobs and pinch to resize": one finger that moves carries the quote anywhere (it stays where put);
+         two fingers on it pinch it bigger or smaller, words and all. A still finger held still grows it for a look, as before. */
+      var P2 = {}, mv = null, pz = null, np = function () { return Object.keys(P2).length; }, pd = function () { var k = Object.keys(P2); return Math.hypot(P2[k[0]].x - P2[k[1]].x, P2[k[0]].y - P2[k[1]].y); };
+      c.addEventListener('pointerdown', function (e) { P2[e.pointerId] = { x: e.clientX, y: e.clientY }; try { c.setPointerCapture(e.pointerId); } catch (x) { /* none */ }
+        if (np() === 2) { clearTimeout(hold); letGo(); mv = null; pz = { d: pd(), us: l.us || 1 }; c.style.zIndex = '4'; return; }
+        grown = false; mv = { x0: e.clientX, y0: e.clientY, dx: l.dx || 0, dy: l.dy || 0, on: false }; clearTimeout(hold); hold = setTimeout(function () { if (!l.card || st.pinch || (mv && mv.on) || pz) return; grown = true; l.big = 1; c.classList.add('ff-big'); dimOthers(c); buzz(14); chime(262, 0, 0.5, [1, 1.5]); speak(l); }, 380); });
+      c.addEventListener('pointermove', function (e) { if (!P2[e.pointerId]) return; P2[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (pz && np() === 2) { l.us = Math.max(0.6, Math.min(2.6, pz.us * pd() / Math.max(20, pz.d))); return; }
+        if (!mv || grown) return; var dx = e.clientX - mv.x0, dy = e.clientY - mv.y0; if (!mv.on && Math.hypot(dx, dy) > 10) { mv.on = true; clearTimeout(hold); c.style.zIndex = '4'; c.classList.add('ff-lift'); }
+        if (mv.on) { l.dx = mv.dx + dx / st.s; l.dy = mv.dy + dy / st.s; } });
+      var up2 = function (e) { delete P2[e.pointerId]; if (pz && np() < 2) { pz = null; grown = true; l.moved = true; chime(294, 0, 0.4, [1, l.us > 1 ? 1.25 : 0.84]); buzz(8); }
+        if (mv && mv.on && !np()) { mv = null; grown = true; l.moved = true; c.classList.remove('ff-lift'); chime(262, 0, 0.35, [1]); buzz(6); } if (!np()) { mv = null; letGo(); } };
+      c.addEventListener('pointerup', up2); c.addEventListener('pointercancel', up2); c.addEventListener('pointerleave', function () { if (!grown && !(mv && mv.on) && !pz) letGo(); });   /* grown, it slides out from under the finger: only letting go shrinks it */
       c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       c.addEventListener('click', function () { if (grown || st.pinch) { grown = false; return; } var o = st.armed; if (o && o.state === 'in' && !st.busy) { st.armed = null; actOn(o, l); return; } speak(l); });
       l.card = c; });
@@ -2303,6 +2328,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!st.lines.length) { st.seed++; showLines(st.kti); return; } if ((st.page || 0) * perPage() >= st.lines.length) st.page = Math.max(0, (st.page || 0) - 1); cards(); }
   /* ---------- the rail's sets: the guess, Ask about, More like this, some books ---------- */
   var PAL = ['#C9A6FF', '#F5C451', '#9AD0E6', '#F7B267', '#E07CC8', '#8FE0D0', '#FFB3C1', '#7FB6FF', '#C9C24A', '#B07CFF', '#F4A98C'];
+  function askActs(q) { return !D || !q || q.id === 'unit' || st.askOnly ? [] : [{ v: 'that', lab: F.T.that, col: '#F5C451', act: true }, { v: 'not', lab: F.T.not, col: '#7F8CF0', act: true }, { v: 'closer', lab: F.T.closer, col: '#F7B267', act: true }, { v: 'further', lab: F.T.further, col: '#8A7FC0', act: true }]; }
   function aboutBlob() { return { v: 'askabout', lab: F.T.askAbout, col: '#B07CFF', small: true }; }
   /* Jordan: "Only include one blob that says that's it or not it. Also include blobs that say closer or more like this" */
   function lineRail() { return [{ v: 'that', lab: F.T.that, col: '#F5C451', act: true }, { v: 'not', lab: F.T.not, col: '#7F8CF0', act: true }, { v: 'closer', lab: F.T.closer, col: '#F7B267', act: true },
@@ -2312,7 +2338,35 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function clone(o) { var x = {}; for (var k in o) if (!RUNTIME[k]) x[k] = o[k]; return x; }
   function keepRail() { st.railBack = { list: st.opts.filter(function (o) { return o.state === 'in'; }).map(clone), text: V ? V.ask.textContent : '' }; }
   function backRail() { var b = st.railBack; st.railBack = null; if (b) { setOpts(b.list); hint(''); status(); } }
-  function topicOf(q) { var id = q.id; return id === 'fam' ? 'fam' : id === 'genre' ? 'genre' : id === 'author' ? 'author' : id === 'book' ? (D && D.scope ? 'part' : 'book') : /^k:/.test(id) ? 'kind' : /^y:/.test(id) ? 'era' : /^p:/.test(id) ? 'where' : id; }
+  /* Jordan: "consider the corpus, consider how someone might use each specific type of book, consider the plurality of intention": what a line is
+     wanted for. Each use belongs to the kinds of book it is found in (the shelf types every book: novel, poem, play, treatise, letter, law…), so the
+     uses offered follow the books still in the running, and answering one leans to those books; at the lines it also ranks the lines by their own
+     words (quote marks for a character's words, "is a" for a definition, short and general for a saying, near the start for an opening line). */
+  var USES = [
+    { id: 'speech', q: 'Is it a character\u2019s words, said aloud?', say: 'a character\u2019s words', g: ['novel', 'short story', 'play', 'memoir'], kw: ['dialogue', 'said', 'speech', 'character', 'spoken'], test: function (t) { return /["\u201c\u201d]|\b(said|cried|replied|asked|answered|exclaimed)\b/i.test(t) ? 1 : 0; } },
+    { id: 'stage', q: 'Is it a speech from a play?', say: 'a speech from a play', g: ['play'], kw: ['stage', 'play', 'actor', 'monologue', 'soliloquy'], test: function (t) { return /^[A-Z][A-Z]+\.|\b(thou|thee|thy|my lord|sirrah)\b/.test(t) ? 1 : 0; } },
+    { id: 'verse', q: 'Is it a line of verse?', say: 'a line of verse', g: ['poem', 'scripture', 'play'], kw: ['verse', 'poem', 'poetry', 'rhyme', 'line of poetry'], test: function (t) { var n = t.split(' ').length; return n <= 16 && /^[A-Z]/.test(t) ? 0.6 : 0; } },
+    { id: 'saying', q: 'Is it a saying to live by?', say: 'a saying to live by', g: ['maxim', 'scripture', 'essay', 'letter', 'treatise'], kw: ['saying', 'maxim', 'proverb', 'motto', 'aphorism', 'wisdom'], test: function (t) { var n = t.split(' ').length; return n <= 24 && !/["\u201c\u201d]/.test(t) && /\b(is|are|be|never|always|all|every|whoever|he who|those who|let|man|men)\b/i.test(t) ? 1 : 0; } },
+    { id: 'define', q: 'Does it say what something is?', say: 'what something is', g: ['treatise', 'textbook', 'lecture', 'essay', 'law'], kw: ['definition', 'define', 'meaning', 'means'], test: function (t) { return /\b(is|are) (a|an|the|called|nothing but)\b|\bmeans\b|\bis defined\b|\bconsists? of\b/i.test(t) ? 1 : 0; } },
+    { id: 'argue', q: 'Is it a reason or an argument?', say: 'a reason or an argument', g: ['treatise', 'essay', 'lecture', 'policy', 'history', 'law'], kw: ['argument', 'reason', 'because', 'proof', 'case'], test: function (t) { return /\b(because|therefore|thus|hence|consequently|it follows|for this reason)\b/i.test(t) ? 1 : 0; } },
+    { id: 'scene', q: 'Does it paint a place or a person?', say: 'a place or a person, painted', g: ['novel', 'travel', 'memoir', 'short story', 'poem'], kw: ['description', 'describe', 'scene', 'place', 'landscape', 'portrait'], test: function (t) { return t.split(' ').length >= 14 && !/["\u201c\u201d]/.test(t) && /\b(was|were|stood|lay|looked|seemed|rose)\b/i.test(t) ? 1 : 0; } },
+    { id: 'event', q: 'Does it tell something that happened?', say: 'something that happened', g: ['history', 'memoir', 'novel', 'travel', 'short story'], kw: ['event', 'happened', 'story', 'battle', 'history'], test: function (t) { return /\b(then|after|when|at last|in \d{3,4})\b/i.test(t) && /\b\w+ed\b/i.test(t) ? 1 : 0; } },
+    { id: 'feeling', q: 'Does it put a feeling into words?', say: 'a feeling put into words', g: ['poem', 'letter', 'memoir', 'novel', 'play'], kw: ['feeling', 'love', 'emotion', 'grief', 'joy', 'heart'], test: function (t) { return /\b(love|loved|heart|joy|grief|sorrow|fear|hope|longing|tears|weep|lonely|happy)\b/i.test(t) || /!/.test(t) ? 1 : 0; } },
+    { id: 'counsel', q: 'Is it advice to someone?', say: 'advice to someone', g: ['letter', 'essay', 'scripture', 'maxim', 'lecture'], kw: ['advice', 'counsel', 'should', 'tip', 'instruction'], test: function (t) { return /^(do|be|let|never|always|remember|take|go|keep|seek|beware)\b/i.test(t) || /\b(you|thou|ye) (must|should|ought|shall)\b/i.test(t) ? 1 : 0; } },
+    { id: 'rule', q: 'Is it a rule, a law or a right?', say: 'a rule, a law or a right', g: ['law', 'policy', 'scripture'], kw: ['rule', 'law', 'right', 'article', 'commandment', 'policy'], test: function (t) { return /\b(shall|must|may not|right|rights|law|laws|rule|prohibited|entitled)\b/i.test(t) ? 1 : 0; } },
+    { id: 'fact', q: 'Is it a fact to learn?', say: 'a fact to learn', g: ['textbook', 'lecture', 'treatise', 'history'], kw: ['fact', 'learn', 'science', 'study', 'lesson'], test: function (t) { return /\b\d+\b|\b(is|are) (made|found|composed|formed|known)\b/i.test(t) ? 1 : 0; } },
+    { id: 'journey', q: 'Is it about a journey?', say: 'a journey', g: ['travel', 'memoir', 'history', 'novel'], kw: ['journey', 'travel', 'trip', 'voyage', 'road'], test: function (t) { return /\b(road|journey|travel|travelled|voyage|arrived|set out|sailed|rode|walked|miles)\b/i.test(t) ? 1 : 0; } },
+    { id: 'prayer', q: 'Is it a prayer or a blessing?', say: 'a prayer or a blessing', g: ['scripture', 'poem'], kw: ['prayer', 'blessing', 'pray', 'psalm', 'god'], test: function (t) { return /\b(lord|god|bless|blessed|pray|amen|o thou)\b/i.test(t) ? 1 : 0; } },
+    { id: 'opening', q: 'Is it an opening line?', say: 'an opening line', g: null, kw: ['opening', 'first line', 'beginning', 'start'], test: function (t, it) { var a = +it.a; return a >= 0 && a - (D && D.scope ? D.scope.a0 || 0 : 0) < 1500 ? 1 : 0; } } ];
+  function scopeGenre() { try { return D && D.scope && st.hooks && st.hooks.genreOf ? st.hooks.genreOf(D.scope.key) || '' : ''; } catch (e) { return ''; } }
+  function useQs(S) { var Q = [], tot = S.tot, bg = D.scope ? scopeGenre() : '';
+    USES.forEach(function (u) { if (st.asked['u:' + u.id]) return; var share = 0.5;
+      if (u.g) { if (D.scope) { if (bg && u.g.indexOf(bg) < 0) return; } else { share = u.g.reduce(function (a, g) { return a + (S.G[g] || 0); }, 0) / tot; if (share < 0.03) return; } }
+      Q.push({ id: 'u:' + u.id, kind: 'yn', soft: true, use: u, q: u.q, say: u.say, py: Math.max(0.05, Math.min(0.95, share)), has: D.scope || !u.g ? function () { return null; } : function (i) { return u.g.indexOf(D.books[D.cB[i]].genre) >= 0; } }); });
+    return Q; }
+  function usesNow() { return (st.ops || []).filter(function (op) { return op.t === 'ans' && op.q && op.q.use; }).map(function (op) { return { u: op.q.use, s: op.v === 'yes' ? 1 : op.v === 'sort' ? 0.5 : op.v === 'no' ? -1 : op.v === 'less' ? -0.5 : 0 }; }).filter(function (x) { return x.s; }); }
+  function useScore(l, U) { var sc = 0; U.forEach(function (x) { try { sc += x.s * x.u.test(l.t, l.it || {}); } catch (e) { /* none */ } }); return sc; }
+  function topicOf(q) { var id = q.id; return id === 'fam' ? 'fam' : id === 'genre' ? 'genre' : id === 'author' ? 'author' : id === 'book' ? (D && D.scope ? 'part' : 'book') : /^k:/.test(id) ? 'kind' : /^y:/.test(id) ? 'era' : /^p:/.test(id) ? 'where' : /^b:/.test(id) ? 'book' : /^a:/.test(id) ? 'author' : /^g:/.test(id) ? 'genre' : /^pp:/.test(id) ? 'part' : /^u:/.test(id) ? 'use' : /^f:/.test(id) ? 'fam' : id; }
   /* Jordan: "Add a ask about button. Then provide a full inventory of [blobs] of things to ask about. As pertaining to whatever scope the
      seek is at": every topic a question can still be put on, for the whole library, some books, one book or one part of one */
   function aboutRail() {
@@ -2323,30 +2377,94 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   /* the asking-only game: after every answer the topics still open fill most of the screen as blobs, each holding the best question it would put;
      tap one and it is asked. Words typed into the Question narrow the books (or parts) to those that hold them. Show lines brings up lines when wanted. */
-  function topicField() {
-    st.mode = 'topics'; st.cur = null; st.lines = []; st.sel = null; quote(null); setText(F.T.topicsSay); var best = {}, S = sums();
-    if (D && st.w) { var f0 = st.force; st.force = '*'; score(questions(S), S.tot).forEach(function (q) { var tp = topicOf(q); if (!best[tp] || q.score > best[tp].score) best[tp] = q; }); st.force = f0; }
-    var order = D && D.scope ? ['fam', 'kind', 'part', 'where', 'word'] : ['fam', 'kind', 'genre', 'era', 'author', 'book', 'books', 'word'];
-    st.tl = order.filter(function (t) { return t === 'word' || t === 'books' ? !!D : best[t]; }).map(function (t, i) { var lab = F.T.topic[t];
-      return { topic: t, t: typeof lab === 'function' ? lab(st.unit) : lab, sub: best[t] ? best[t].q : '', it: {}, c: [2, 2, 1], end: '?', col: PAL[(i + 2) % PAL.length], dark: false, x: st.W / 2, y: st.H + 20, vx: 0, vy: 0, R: 4, tR: 8, ph: (i * 0.29 + 0.11) % 1, lit: 0, tx: 0, ty: 0, line: true }; });
-    setOpts([{ v: 'showlines', lab: F.T.showLines, col: '#F5C451' }, { v: 'narrowto', lab: F.T.narrowTo, col: '#9AD0E6' }, { v: 'leanto', lab: F.T.leanTo, col: '#8FE0D0' }, { v: 'broaden', lab: F.T.broaden, col: '#E07CC8' }]); cards(); seekShow(); status(); chime(294, 0, 0.5, [1, 1.25, 1.5]); }
-  function topicLines() { return st.mode === 'topics' && st.tl ? st.tl.filter(function (l) { return l.card && l.card.isConnected; }) : []; }
+  /* Jordan: "enable to scroll down to more questions a full inventory of questions and operations to sharpen separate and otherwise specify to illuminate
+     potential selections": the field opens with the ways to pin it down (Sharpen: the best split now; Separate: the leaders side by side with their share;
+     some books, a word, narrow, lean, broaden, lines), then every question it could put, best first, each a blob: scroll down for more. */
+  function extraQs(S) { var Q = [], tot = S.tot, w = S.B;
+    var tb = []; S.B.forEach(function (x, bi) { if (x) tb.push([bi, x]); }); tb.sort(function (a, b) { return b[1] - a[1]; });
+    Q = Q.concat(useQs(S));
+    if (!st.asked.fam) { var fl0 = {}; D.fams.forEach(function (f) { fl0[f.code] = f.label; }); topOf(S.F, 6).forEach(function (x) { var c = x[0]; if (st.asked['f:' + c] || x[1] < tot * 0.02 || x[1] > tot * 0.98) return; var lab = D.unit === 's' ? F.T.famOpt[c] || fl0[c] : fl0[c];
+      Q.push({ id: 'f:' + c, kind: 'yn', q: F.T.isFam(lab), say: lab, py: x[1] / tot, has: function (i) { return D.kinds[D.cK[i]].fam === c; } }); }); }
+    if (D.scope) { tb.slice(0, 8).forEach(function (x) { var bi = x[0]; if (st.asked['pp:' + bi]) return; Q.push({ id: 'pp:' + bi, kind: 'yn', q: F.T.isPart(D.books[bi].title), say: D.books[bi].title, py: x[1] / tot, has: function (i) { return D.cB[i] === bi; } }); }); return Q; }
+    tb.slice(0, 8).forEach(function (x) { var bi = x[0]; if (st.asked['b:' + bi]) return; Q.push({ id: 'b:' + bi, kind: 'yn', q: F.T.isBook(D.books[bi].title), say: D.books[bi].title, py: x[1] / tot, has: function (i) { return D.cB[i] === bi; } }); });
+    topOf(S.A, 6).forEach(function (x) { var a = x[0]; if (!a || st.asked['a:' + a]) return; Q.push({ id: 'a:' + a, kind: 'yn', q: F.T.isBy(a), say: 'by ' + a, py: x[1] / tot, has: function (i) { return D.books[D.cB[i]].author === a; } }); });
+    topOf(S.G, 6).forEach(function (x) { var g = x[0]; if (!g || st.asked['g:' + g]) return; Q.push({ id: 'g:' + g, kind: 'yn', q: F.T.isGenre(g), say: g, py: x[1] / tot, has: function (i) { return D.books[D.cB[i]].genre === g; } }); });
+    [1800, 1825, 1850, 1875, 1900, 1925].forEach(function (Y) { if (st.asked['y:' + Y]) return; var lo = 0, kn = 0; D.books.forEach(function (b, bi) { if (!S.B[bi] || !b.year) return; kn += S.B[bi]; if (b.year < Y) lo += S.B[bi]; });
+      if (kn < tot * 0.4 || lo < tot * 0.03 || lo > tot * 0.97) return; Q.push({ id: 'y:' + Y, kind: 'yn', q: F.T.isBefore(Y), say: 'before ' + Y, py: lo / tot, has: function (i) { var y = D.books[D.cB[i]].year; return y ? y < Y : null; } }); });
+    return Q; }
+  function inventory(S) { var f0 = st.force; st.force = '*'; var Q = questions(S); st.force = f0; var ids = {}; Q.forEach(function (q) { ids[q.id] = 1; });
+    extraQs(S).forEach(function (q) { if (!ids[q.id]) { ids[q.id] = 1; Q.push(q); } }); return score(Q, S.tot).sort(function (a, b) { return b.score - a.score; }); }
+  /* Jordan: "another layer … ask about the question or ask about the book or ask about the author … a scope selector: click on the question text and scroll
+     through a list of relevant question scopes": tapping the words under the Question opens the subjects; one chosen keeps the field to its questions */
+  var QSCOPE = { use: 'use', fam: 'line', kind: 'line', word: 'line', genre: 'book', era: 'book', book: 'book', books: 'book', author: 'author', part: 'where', where: 'where' };
+  function scopeList() { return D && D.scope ? ['all', 'use', 'line', 'where'] : ['all', 'use', 'line', 'book', 'author']; }
+  function tItem(x, i) { return Object.assign({ it: {}, c: [2, 2, 1], end: '?', col: PAL[(i + 2) % PAL.length], dark: false, x: st.W / 2, y: st.H + 20, vx: 0, vy: 0, R: 4, tR: 8, ph: (i * 0.29 + 0.11) % 1, lit: 0, tx: 0, ty: 0, line: true }, x); }
+  function topicField(mode) {
+    st.mode = 'topics'; st.cur = null; st.lines = []; st.sel = null; quote(null); var S = sums(), L = [];
+    if (mode === 'scopes') { setText(F.T.scopesSay); var inv = inventory(S);
+      scopeList().forEach(function (k) { var n = k === 'all' ? inv.length : inv.filter(function (q) { return QSCOPE[topicOf(q)] === k; }).length; L.push({ topic: 'scope:' + k, scope: k, t: F.T.scopeOf[k], sub: F.T.scopeSub[k] + ' \u00b7 ' + F.T.nQs(n), tag: st.qscope === k || (!st.qscope && k === 'all') ? '\u25cf now' : '' }); });
+    } else if (mode === 'leaders') { setText(F.T.leaders);
+      inventory(S).filter(function (q) { return q.kind === 'yn' && /^(k|b|pp):/.test(q.id); }).sort(function (a, b) { return b.py - a.py; }).slice(0, 12).forEach(function (q) { L.push({ topic: 'lead:' + q.id, lead: q, t: q.say, sub: F.T.share(q.py) }); });
+      L.push({ topic: 'op:all', op: 'all', t: F.T.back2, sub: F.T.allQs });
+    } else { setText(st.qscope && st.qscope !== 'all' ? F.T.aboutHead(F.T.scopeOf[st.qscope]) : F.T.allQs);
+      L.push({ topic: 'op:sharpen', op: 'sharpen', t: F.T.sharpen, sub: F.T.sharpenQ }, { topic: 'op:separate', op: 'separate', t: F.T.separate, sub: F.T.separateQ });
+      if (!D.scope) L.push({ topic: 'books', op: 'books', t: F.T.topic.books, sub: '' }); L.push({ topic: 'word', op: 'word', t: F.T.topic.word, sub: '' });
+      L.push({ topic: 'op:narrow', op: 'narrowto', t: F.T.narrowTo, sub: F.T.seekPh }, { topic: 'op:lean', op: 'leanto', t: F.T.leanTo, sub: F.T.seekPh }, { topic: 'op:broaden', op: 'broaden', t: F.T.broaden, sub: '' }, { topic: 'op:lines', op: 'showlines', t: F.T.showLines, sub: '' });
+      inventory(S).filter(function (q) { return !st.qscope || st.qscope === 'all' || QSCOPE[topicOf(q)] === st.qscope; }).forEach(function (q) { var tp = topicOf(q), lab = F.T.topic[tp]; L.push({ topic: tp, q: q, tag: typeof lab === 'function' ? lab(st.unit) : lab || '', t: q.q, sub: '' }); }); }
+    st.tl = L.map(tItem); setOpts([{ v: 'that', lab: F.T.that, col: '#F5C451', act: true }, { v: 'not', lab: F.T.not, col: '#7F8CF0', act: true }, { v: 'closer', lab: F.T.closer, col: '#F7B267', act: true }, { v: 'further', lab: F.T.further, col: '#8A7FC0', act: true }, { v: 'showlines', lab: F.T.showLines, col: '#F5C451', small: true }, { v: 'narrowto', lab: F.T.narrowTo, col: '#9AD0E6' }, { v: 'leanto', lab: F.T.leanTo, col: '#8FE0D0' }, { v: 'broaden', lab: F.T.broaden, col: '#E07CC8' }]);
+    cards(); if (V) V.cards.scrollTop = 0; seekShow(); status(); chime(294, 0, 0.5, [1, 1.25, 1.5]); }
+  function topicLines() { return (st.mode === 'topics' || st.mode === 'ask') && st.tl ? st.tl.filter(function (l) { return l.card && l.card.isConnected; }) : []; }
   function extraLines() { return noteLines().concat(topicLines()); }
-  function topicCard(l, c) { c.classList.add('ff-topic'); var b = ce('div', 'ff-cbody', null, c); ce('b', 'ff-tl', l.t, b); if (l.sub) ce('span', 'ff-tq', l.sub, b);
-    c.addEventListener('click', function () { if (st.busy) return; l.fx = { k: 'that', t0: st.t, col: l.col }; buzz([10, 30, 10]); chime(392, 0, 0.5, [1, 1.5]); later(function () { st.tl = null; chooseTopic(l.topic); }, 380); }); }
-  function seekShow() { if (!V) return; var on = !!st.askOnly && (st.mode === 'topics' || st.mode === 'ask') && !!D; V.seek.hidden = !on; if (on) seekPos(); }
+  function topicCard(l, c) { c.classList.add('ff-topic'); if (l.op) c.classList.add('ff-op'); var b = ce('div', 'ff-cbody', null, c); if (l.tag) ce('span', 'ff-tp', l.tag, b); ce(l.q ? 'span' : 'b', l.q ? 'ff-tq ff-tqq' : 'ff-tl', l.t, b); if (l.sub) ce('span', 'ff-tq', l.sub, b);
+    c.addEventListener('click', function () { if (st.busy) return; var ao = st.armed; if (ao && ao.state === 'in') { st.armed = null; actOn(ao, l); return; } l.fx = { k: 'that', t0: st.t, col: l.col }; buzz([10, 30, 10]); chime(392, 0, 0.5, [1, 1.5]); later(function () { topicDo(l); }, 360); }); }
+  /* Jordan: "Enable to apply action blobs to question blobs as well": That's it = yes, Not it = no, Closer = sort of, Further = rather not.
+     A pick-one question takes That's it, Closer or Further as "ask me this"; Not it sets it aside. On a way to pin it down, That's it does it. */
+  function qAct(l, k) { var q = l.q || l.lead;
+    if (!q) { if (k === 'that' && l.op) topicDo(l); else hint(F.T.qActNo); return; }
+    if (q.kind !== 'yn') { if (k === 'not') { st.asked[q.id] = 1; hint(F.T.setAside(q.q)); afterQ(); } else { st.tl = null; ask(q, sums()); } return; }
+    var v = k === 'that' || k === 'like' ? 'yes' : k === 'not' ? 'no' : k === 'closer' ? 'sort' : 'less';
+    snapshot(); st.asked[q.id] = 1; st.n++; var say = v === 'yes' ? q.say : v === 'no' ? 'not ' + q.say : v === 'sort' ? 'a bit ' + q.say : 'hardly ' + q.say, op = { t: 'ans', q: q, v: v, say: say };
+    applyOp(op); pushOp(op); st.crumbs.push(say); st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: l.col }); Q.pulse = 1; status(); layout(); afterQ(); }
+  function afterQ() { if (st.mode === 'topics') { topicField(); return; } var c0 = st.cur; st.tl = null; cards(); st.busy = true;   /* answered beside the question: the question stays, its neighbours are drawn again */
+    later(function () { st.busy = false; if (c0 && st.mode === 'ask' && !st.asked[c0.id]) { var S = sums(); if (c0.kind === 'yn' && c0.py != null) { var Q1 = questions(S).concat(extraQs(S)).filter(function (x) { return x.id === c0.id; })[0]; if (Q1) c0 = Q1; } ask(c0, S); } else next(); }, 450); }
+  function topicDo(l) { var S = sums();
+    if (l.scope) { st.qscope = l.scope; topicField(); return; }
+    if (l.q) { st.tl = null; ask(l.q, S); return; }
+    if (l.lead) { var q = l.lead; snapshot(); st.asked[q.id] = 1; st.n++; var op = { t: 'ans', q: q, v: 'yes', say: q.say }; applyOp(op); pushOp(op); st.crumbs.push(q.say); st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: l.col }); status(); layout(); topicField(); return; }
+    var o = l.op;
+    if (o === 'sharpen') { var B0 = null; score(questions(S), S.tot).forEach(function (x) { if (!B0 || x.score > B0.score) B0 = x; }); st.tl = null; if (B0) ask(B0, S); else topicField(); return; }
+    if (o === 'separate') { topicField('leaders'); return; } if (o === 'all') { topicField(); return; }
+    if (o === 'books') { if (st.railOff) railToggle(false); booksRail(); return; } if (o === 'word') { st.tl = null; wordAsk(); return; }
+    pick({ v: o, state: 'in', lab: l.t }); }
+  function seekShow() { if (!V) return; V.ask.classList.toggle('ff-asktap', st.mode === 'topics'); var on = (st.mode === 'topics' || (st.mode === 'ask' && st.cur && st.cur.id !== 'unit')) && !!D; V.seek.hidden = !on; if (on) seekPos(); }
   function seekPos() { if (!V || V.seek.hidden) return; V.seek.style.left = (Q.x * st.s) + 'px'; V.seek.style.top = (Q.y * st.s) + 'px'; V.seek.style.width = Math.max(120, Q.R * 3.2 * st.s) + 'px'; }
+  /* Jordan: "but you may always type your own": what is typed under any question is read first as an answer (a kind of book, an author, a book,
+     a use such as "dialogue" or "a saying", a sort of sentence; "not …" answers no, "a bit …" sort of); anything else narrows to the books that hold it */
+  function typedMatch(text) { var t = String(text || '').toLowerCase().replace(/[?.!]+$/, '').trim(), v = 'yes';
+    if (/^(not|no|never) /.test(t)) { v = 'no'; t = t.replace(/^\w+ /, ''); } else if (/^(a bit|sort of|somewhat|kind of) /.test(t)) { v = 'sort'; t = t.replace(/^(a bit|sort of|somewhat|kind of) /, ''); }
+    t = t.replace(/^(is it|it is|it's|its|was it|i want|i need|looking for|by|from|in) /, '').replace(/^(a|an|the) /, '').trim(); if (t.length < 3 || !D || !st.w) return null;
+    var S = sums(), inv = questions(S).concat(extraQs(S)).filter(function (q) { return q.kind === 'yn'; }), best = null, bs = 0;
+    USES.forEach(function (u) { if (!inv.some(function (q) { return q.id === 'u:' + u.id; }) && !st.asked['u:' + u.id]) inv.push({ id: 'u:' + u.id, kind: 'yn', soft: true, use: u, q: u.q, say: u.say, py: 0.5, has: function () { return null; } }); });
+    inv.forEach(function (q) { if (st.asked[q.id]) return; var say = String(q.say || '').toLowerCase().replace(/^(by|before) /, ''), sc = 0;
+      if (say === t) sc = 4; else if (say.length >= 4 && (' ' + t + ' ').indexOf(' ' + say + ' ') >= 0) sc = 3; else if (t.length >= 4 && say.indexOf(t) >= 0) sc = 2;
+      if (q.use) q.use.kw.forEach(function (k) { if ((' ' + t + ' ').indexOf(' ' + k + ' ') >= 0 || t === k) sc = Math.max(sc, 2.5); });
+      if (/^y:/.test(q.id) && /^\d{4}$/.test(t) && +t === +q.id.slice(2)) sc = 4;
+      if (sc > bs) { bs = sc; best = q; } });
+    return best ? { q: best, v: v } : null; }
+  function typedOwn(text) { var m = typedMatch(text); if (!m) { narrow(text); return; } V.seek.value = ''; V.seek.blur(); var q = m.q, v = m.v;
+    snapshot(); st.asked[q.id] = 1; st.n++; var say = v === 'no' ? 'not ' + q.say : v === 'sort' ? 'a bit ' + q.say : q.say, op = { t: 'ans', q: q, v: v, say: say }; applyOp(op); pushOp(op); st.crumbs.push(say);
+    hint(F.T.typedAs(say)); chime(330, 0, 0.7, [1, 1.25, 1.5]); buzz([12, 30, 12]); st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: '#F5C451' }); Q.pulse = 1; status(); layout(); afterQ(); }
   function narrow(word, soft) {
     word = String(word || '').trim().slice(0, 60); if (!word || !D || !st.w) return; V.seek.value = ''; V.seek.blur();
-    var W = window.ReadfeedWeaverBooks, me = st, sc = D.scope; if (!W || !W.text) { hint(F.T.wordNone(word)); return; }
+    var W = window.ReadfeedWeaverBooks, me = st, sc = D.scope, wasT = st.mode === 'topics' || !!st.askOnly, back = function () { if (wasT) topicField(); else next(); }; if (!W || !W.text) { hint(F.T.wordNone(word)); return; }
     var B = new Float64Array(D.books.length); for (var i = 0; i < st.w.length; i++) if (st.w[i] > 0) B[D.cB[i]] += st.w[i];
     var order = []; B.forEach(function (x, bi) { if (x) order.push([bi, x]); }); order.sort(function (a, b) { return b[1] - a[1]; }); var all = order.map(function (x) { return x[0]; }); order = sc ? [-1] : all.slice(0, F.SCAN_BOOKS);
     var esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('(^|[^\\p{L}])' + esc + '(?=$|[^\\p{L}])', 'iu'), keep = {}, d = 0;
     st.busy = true; Q.pulse = 1; setText(F.T.narrowWait(0, order.length)); setOpts([]); st.tl = null; cards();
     var done = function () { st.busy = false; var any = Object.keys(keep).length;
-      if (!any) { hint(F.T.narrowNone(word)); topicField(); return; }
+      if (!any) { hint(F.T.narrowNone(word)); back(); return; }
       snapshot(); var op = { t: 'narrow', keep: keep, scanned: order.slice(), sc: !!sc, soft: !!soft, say: soft ? F.T.leaned(word) : F.T.narrowed(word) }; applyOp(op); pushOp(op);
-      st.crumbs.push(op.say); st.n++; chime(330, 0, 0.7, [1, 1.25, 1.5, 2]); buzz([16, 30, 16]); st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: '#F5C451' }); status(); layout(); topicField(); };
+      st.crumbs.push(op.say); st.n++; chime(330, 0, 0.7, [1, 1.25, 1.5, 2]); buzz([16, 30, 16]); st.rip.push({ x: Q.x, y: Q.y, t0: st.t, c: '#F5C451' }); status(); layout(); back(); };
     var step = function () { if (st !== me) return; if (d >= order.length) return done();
       var bi = order[d++], key = sc ? sc.key : D.books[bi].key; setText(F.T.narrowWait(d, order.length));
       Promise.resolve(W.text(key)).then(function (t) { t = String(t || ''); var g = new RegExp(re.source, 'giu'), m, n = 0, lo = sc ? sc.a0 || 0 : 0, hi = sc && sc.a1 != null ? sc.a1 : Infinity; g.lastIndex = lo;
@@ -2373,12 +2491,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   /* an action blob put on a quote: it flies into the quote and the quote answers (see the card blob in draw) */
   function actOn(o, l) {
-    if (st.busy) return; st.busy = true; var k = o.dim ? 'like' : o.v, r = l.cr, to = r && l.card && l.card.isConnected ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : { x: l.x, y: l.y };
+    if (st.busy) return; st.busy = true; var k = o.dim ? 'like' : o.v === 'yes' ? 'that' : o.v === 'no' ? 'not' : o.v === 'sort' ? 'closer' : o.v, r = l.cr, to = r && l.card && l.card.isConnected ? { x: r.x + r.w / 2 + (l.dx || 0), y: r.y + r.h / 2 + (l.dy || 0) } : { x: l.x, y: l.y };
     if (o.btn) { o.btn.remove(); o.btn = null; } o.state = 'fly'; o.to = to; o.fl = 0; st.lastAct = o.dim ? 'dim:' + o.dim : o.v; st.armed = null; hint('');
     var fresh0 = clone(o); fresh0.state = 'in'; fresh0.x = o.tx || st.W / 2; fresh0.y = (o.ty || st.H) + 30; fresh0.R = 0; fresh0.vx = fresh0.vy = 0; st.opts.splice(Math.max(0, st.opts.indexOf(o)) + 1, 0, fresh0);   /* a fresh one grows back in the same place on the rail */ st.keepScroll = true; placeOpts(); renderBtns();
     o.onEat = function () {
       l.fx = { k: k, t0: st.t, col: o.col, side: to.x < st.W / 2 ? -1 : 1 }; st.rip.push({ x: to.x, y: to.y, t0: st.t, c: o.col }); buzz(k === 'that' ? [20, 40, 20, 40, 80] : [16, 30, 16]);
       chime(k === 'not' || k === 'further' ? 196 : 330, 0, 0.7, k === 'that' ? [1, 1.25, 1.5, 2] : k === 'closer' || k === 'like' ? [1, 1.25, 1.5] : [1, 0.84, 0.75]);
+      if (l.topic) { later(function () { l.fx = null; st.busy = false; qAct(l, k); }, 700); return; }   /* put on a question blob: it answers that question */
       if (k === 'that') { later(function () { found(l); }, 1000); return; }
       if (k === 'not') { later(function () { l.fx = null; st.busy = false; notIt(l); }, 700); return; }
       later(function () { feedNear(l, k === 'further' ? -1 : 1, o.dim ? [o.dim] : null); }, 900);
@@ -2482,13 +2601,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       o.btn = b; });
     if (keep) V.opts.scrollLeft = sl; }
   function dragLab(t, cx, cy) { if (!V) return; var e = V.dragLab; if (!t) { e.hidden = true; return; } var r = V.pool.getBoundingClientRect(); e.textContent = t; e.hidden = false; e.style.left = (cx - r.left) + 'px'; e.style.top = (cy - r.top) + 'px'; }
-  function hover(o) { st.lines.forEach(function (l) { l.hov = o && lineAt(o.x, o.y) === l ? 1 : 0; }); }
-  function lineAt(x, y) { var hit = null; st.lines.forEach(function (l) { var r = l.cr; if (l.card && l.card.isConnected && r && x > r.x - 8 && x < r.x + r.w + 8 && y > r.y - 8 && y < r.y + r.h + 8) hit = l; });
+  function hover(o) { var h = o ? lineAt(o.x, o.y) : null; st.lines.concat(topicLines()).forEach(function (l) { l.hov = h === l ? 1 : 0; }); }
+  function lineAt(x, y) { var hit = null; st.lines.forEach(function (l) { var r = l.cr; if (!(l.card && l.card.isConnected && r)) return; var u = l.us || 1, ox = (l.dx || 0) + r.x + r.w / 2, oy = (l.dy || 0) + r.y + r.h / 2, hw = r.w * u / 2 + 8, hh = r.h * u / 2 + 8; if (x > ox - hw && x < ox + hw && y > oy - hh && y < oy + hh) hit = l; });
+    if (!hit) topicLines().forEach(function (l) { var r = l.cr; if (r && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) hit = l; });
     if (!hit && st.sel && Math.hypot(x - st.sel.x, y - st.sel.y) < Math.max(40, st.sel.R * 2)) hit = st.sel; return hit; }
   var fusable = function (o) { return st.mode === 'ask' && st.cur && st.cur.kind === 'ch' && ['unsure', 'like', 'unlike', 'yes', 'no', 'sort'].indexOf(o.v) < 0; };
   function dropOpt(o) {
     if (st.armed === o) st.armed = null;
     var L = (o.act || o.dim) && lineAt(o.x, o.y); if (L) { actOn(o, L); return; }
+    var LQ = (o.v === 'yes' || o.v === 'no' || o.v === 'sort') && lineAt(o.x, o.y); if (LQ && LQ.topic) { actOn(o, LQ); return; }
     if (Math.hypot(o.x - Q.x, o.y - Q.y) < Q.R * 1.6 && !o.act && !o.dim) { pick(o); return; }
     var best = null, bd = 1e9; st.opts.forEach(function (p) { if (p === o || p.state !== 'in') return; var d = Math.hypot(p.x - o.x, p.y - o.y); if (d < (p.R + o.R) * 1.05 && d < bd) { bd = d; best = p; } });
     if (!best) return; var pair = [o.v, best.v].sort().join('+');
@@ -2503,7 +2624,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   }
   /* Jordan: tapping an action blob selects it too. Tapped, it rises off the rail and glows, the quotes breathe; a tap on a quote sends it flying in */
   function arm(o) { st.armed = o; if (!o) { hint(st.mode === 'lines' ? F.T.lines : ''); chime(247, 0, 0.4, [1]); buzz(6); return; }
-    o.nudge = st.t; hint(F.T.tapQuote(o.lab)); chime(392, 0, 0.6, [1, 1.5]); buzz([10, 20, 10]); }
+    o.nudge = st.t; hint(st.mode === 'topics' || st.mode === 'ask' ? o.lab + ': now tap a question, or drag it onto one.' : F.T.tapQuote(o.lab)); chime(392, 0, 0.6, [1, 1.5]); buzz([10, 20, 10]); }
   function pick(o) {
     if (st.busy || o.state !== 'in') return;
     if (o.act || o.dim) { if (st.sel && o.act) { actOn(o, st.sel); return; } arm(st.armed === o ? null : o); return; }
@@ -2562,7 +2683,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       x: st.W / 2 + (Math.random() - 0.5) * st.W * 0.6, y: st.H + 30, vx: 0, vy: 0, R: 4, tR: 10, ph: (i * 0.618) % 1, spk: null, lit: 0, tx: 0, ty: 0, out: true }; });
     var inn = st.kd.filter(function (d) { return S.K[d.i] >= max * 0.12; }).sort(function (a, b) { return S.K[b.i] - S.K[a.i]; }), outs = st.kd.filter(function (d) { return inn.indexOf(d) < 0; });
     st.kIn = inn.length;
-    var cx = st.W / 2, cy = st.H * (st.W < st.H ? 0.5 : 0.54), ax = st.W * 0.42, ay = st.H * (st.W < st.H ? 0.17 : 0.15), n = inn.length, rmax = Math.max(12, Math.min(28, Math.sqrt(ax * ay * 0.2 / Math.max(n, 1)) / 1.25));
+    var al = st.mode === 'ask' && st.tl && st.tl.length, cx = st.W / 2, cy = st.H * (al ? (st.W < st.H ? 0.42 : 0.4) : st.W < st.H ? 0.5 : 0.54), ax = st.W * 0.42, ay = st.H * (al ? (st.W < st.H ? 0.09 : 0.07) : st.W < st.H ? 0.17 : 0.15), n = inn.length, rmax = Math.max(12, Math.min(28, Math.sqrt(ax * ay * 0.2 / Math.max(n, 1)) / 1.25));
     var lineMode = st.mode === 'lines' || st.mode === 'won' || st.mode === 'word' || st.mode === 'wordwait';
     inn.forEach(function (d, k) { d.out = false; if (lineMode) { d.out = true; return; } var rr = Math.sqrt((k + 0.5) / Math.max(n, 1)), th = k * 2.39996 + 0.6; d.tx = cx + Math.cos(th) * rr * ax; d.ty = cy + Math.sin(th) * rr * ay; d.tR = rmax * (0.55 + 0.45 * Math.sqrt(S.K[d.i] / max)); });
     var all = outs.concat(lineMode ? inn : []); all.forEach(function (d, j) { d.out = true; d.tx = 16 + (j + 0.5) / Math.max(1, all.length) * (st.W - 32); d.ty = (st.fl || st.H) - 10 - (j % 3) * 11; d.tR = 5.5; });
@@ -2648,7 +2769,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     /* Readfeed 235 (Jordan: "The quotes gotta be in blobs they may be rectangular blobs but blobs like the others"): each card is a body of
        the same wax under the same goo: a row of swelling lobes that close into a rounded slab, its drop fused at the left edge, That's it
        and Not it two buds on its right, the slab breathing and swelling while it speaks */
-    st.lines.concat(extraLines()).forEach(function (l) { var g = l.cg || 0, r = l.cr; if (g < 0.02 || !r) return;
+    var vb = null; if (V && V.cards.classList.contains('ff-scroll')) { var cbb = V.cards.getBoundingClientRect(), pbb = V.pool.getBoundingClientRect(); vb = { y0: (cbb.top - pbb.top) / st.s, y1: (cbb.bottom - pbb.top) / st.s }; }   /* a scrolled list: blobs scrolled out of it are not drawn */
+    st.lines.concat(extraLines()).forEach(function (l) { var g = l.cg || 0, r = l.cr; if (g < 0.02 || !r) return; if (vb && l.topic && (r.y + r.h * 0.5 < vb.y0 || r.y + r.h * 0.5 > vb.y1)) return;
       var body = mix(l.col, '#2A1030', (l.note ? 0.4 : l.topic ? 0.3 : 0.62) - 0.12 * l.lit - 0.1 * (l.hov || 0) - (st.armed ? 0.05 + 0.04 * Math.sin(st.t * 4) : 0)), cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = r.w * (0.55 + 0.45 * g), h = r.h * g, sp = l.spk != null && st.t - l.spk < 2 ? 1 : 0;
       /* what an action blob does to the quote it is put on (see actOn) */
       var fx = l.fx, a = fx ? st.t - fx.t0 : 0, sc = 1 + 0.03 * (l.hov || 0) + (st.armed && !l.fx ? 0.018 * (1 + Math.sin(st.t * 4 + (l.cr ? l.cr.x * 0.02 + l.cr.y * 0.03 : 0))) : 0);
@@ -2659,6 +2781,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       else if (fx && fx.k === 'like') { sc = 1 + 0.06 * Math.sin(a * 9) * Math.max(0, 1 - a); body = mix(body, fx.col || '#E07CC8', 0.45 * Math.max(0, 1 - a)); sp = 1; }
       l.bg = (l.bg || 0) + ((l.big ? 1 : 0) - (l.bg || 0)) * Math.min(1, st.dt * 9 || 0.15); var bg = l.bg;
       if (bg > 0.01) { var gx = st.W / 2, gy = st.H * 0.5, gk = Math.min(2.8, Math.max(1.3, st.W * 0.86 / r.w)); cx += (gx - cx) * bg; cy += (gy - cy) * bg; sc *= 1 + (gk - 1) * bg; }
+      if (!l.note && !l.topic) { cx += l.dx || 0; cy += l.dy || 0; sc *= l.us || 1; }   /* where it was dragged to, and how big it was pinched */
       var dr = drum(l, l.t.split(/\s+/).length, l.c); cx += (Math.sin(st.t * 0.47 + l.ph * 6.28) * 4 + Math.sin(dr.x * 1.5708) * 4) * (1 - bg); cy += (Math.cos(st.t * 0.39 + l.ph * 4.1) * 3 - dr.p * 3) * (1 - bg);   /* each quote drifts, and sways on its own bar */
       sc *= 1 + 0.045 * dr.p;
       w *= sc; h *= sc;
@@ -2753,7 +2876,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     '.ff-card{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 14% 10px;border-radius:50%;background:transparent;border:0;box-sizing:border-box;min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ff-card.ff-big{z-index:5}.ff-card{transition:opacity .25s}.ff-hasbig .ff-card:not(.ff-big){opacity:.1}.ff-card.ff-big q{-webkit-line-clamp:9}' +
     'q.ff-own{quotes:none}.ff-card.ff-mine .ff-by{color:#F5C451}.ff-cbody{flex:1;min-width:0;cursor:pointer}' +
     '.ff-card q{display:-webkit-box;-webkit-line-clamp:var(--fl,5);-webkit-box-orient:vertical;overflow:hidden;font-style:italic;font-size:var(--fq,13px);line-height:1.28;color:#FFF3E0}' +
-    '.ff-card.ff-note{padding:10% 12%}.ff-nt{width:100%;max-height:100%;overflow:hidden;outline:none;color:#2A1030;font-weight:600;line-height:1.2;text-align:center;cursor:text;user-select:text;-webkit-user-select:text;caret-color:#7A3FD0;touch-action:none;word-break:break-word}.ff-nt:empty:before{content:attr(data-ph);opacity:.45;font-weight:500}.ff-card.ff-lift{z-index:6}.ff-ann{display:block;margin-top:3px;font-size:calc(var(--fq,13px) * .8);color:#F7D9A8;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + '.ff-seek{position:absolute;transform:translate(-50%,-50%);z-index:4;background:transparent;border:0;outline:none;text-align:center;color:#fff;font:700 15px/1.2 inherit;caret-color:#FFE9A8;text-shadow:0 1px 6px rgba(40,10,60,.6)}.ff-seek::placeholder{color:rgba(255,245,230,.75);font-weight:600;font-size:12px}.ff-seek[hidden]{display:none}' + '.ff-card.ff-topic{padding:8% 10%;cursor:pointer}.ff-tl{display:block;font-size:clamp(13px,calc(var(--fq,13px) * 1.25),20px);color:#2A1030;font-weight:800}.ff-tq{display:block;margin-top:4px;font-size:var(--fq,13px);color:#3A1848;font-style:italic;line-height:1.25}' + '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ff-card.ff-note{padding:10% 12%}.ff-nt{width:100%;max-height:100%;overflow:hidden;outline:none;color:#2A1030;font-weight:600;line-height:1.2;text-align:center;cursor:text;user-select:text;-webkit-user-select:text;caret-color:#7A3FD0;touch-action:none;word-break:break-word}.ff-nt:empty:before{content:attr(data-ph);opacity:.45;font-weight:500}.ff-card.ff-lift{z-index:6}.ff-ann{display:block;margin-top:3px;font-size:calc(var(--fq,13px) * .8);color:#F7D9A8;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + '.ff-seek{position:absolute;transform:translate(-50%,-50%);z-index:4;background:transparent;border:0;outline:none;text-align:center;color:#fff;font:700 15px/1.2 inherit;caret-color:#FFE9A8;text-shadow:0 1px 6px rgba(40,10,60,.6)}.ff-seek::placeholder{color:rgba(255,245,230,.75);font-weight:600;font-size:12px}.ff-seek[hidden]{display:none}' + '.ff-card.ff-topic{padding:8% 10%;cursor:pointer}.ff-tl{display:block;font-size:clamp(13px,calc(var(--fq,13px) * 1.25),20px);color:#2A1030;font-weight:800}.ff-tq{display:block;margin-top:4px;font-size:var(--fq,13px);color:#3A1848;font-style:italic;line-height:1.25}.ff-tqq{font-size:clamp(12px,calc(var(--fq,13px) * 1.12),17px);color:#1E0C2A;font-weight:700;font-style:normal;margin-top:0}' + '.ff-rail{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-rail{transform:translateY(105%)}.ff-railtab{position:absolute;right:14px;bottom:' + (F.RAIL - 6) + 'px;z-index:5;width:44px;height:26px;border:0;color:#2A1030;background:#E9D8FF;font:700 14px/1 system-ui;border-radius:50% 50% 46% 54% / 62% 62% 40% 40%;opacity:.85;transition:bottom .35s cubic-bezier(.3,1.4,.5,1)}.ff-railoff .ff-railtab{bottom:6px}' + '.ff-cards.ff-also::before{content:attr(data-cap);position:absolute;left:0;right:0;top:-24px;text-align:center;font:600 12px/1.2 system-ui,sans-serif;color:#F3E6FF;opacity:.82;pointer-events:none}.ff-cards.ff-scroll{overflow-y:auto;overflow-x:hidden;align-content:start;touch-action:pan-y;scrollbar-width:none;padding-bottom:10px}.ff-cards.ff-scroll::-webkit-scrollbar{display:none}.ff-card.ff-op .ff-tl{color:#1E0C2A}.ff-tp{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#3A1848;opacity:.75;margin-bottom:2px}' + '.ff-ask.ff-asktap{pointer-events:auto;cursor:pointer;text-decoration:underline dotted rgba(255,243,224,.55);text-underline-offset:6px}' + '.ff-card .ff-by{margin-top:3px;font-size:calc(var(--fq,13px) * .78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.ff-cacts{display:flex;flex-direction:column;gap:6px;flex:none}.ff-cacts .ff-b{min-height:32px;min-width:84px;padding:0 12px;font-size:12.5px}.ff-cacts .ff-b{background:transparent!important;border-color:transparent!important;color:#2A1030!important;font-weight:800}' +
     '.ff-foot{padding:4px 12px 8px;min-height:2.6em;color:#F6E3C6;opacity:.7;font-size:12px;text-align:center;line-height:1.35}' +
     '.ff-svg text{fill:#F6E3C6;font:600 10.5px system-ui,sans-serif;pointer-events:none}' +
@@ -2780,11 +2903,15 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     var halo = mk('circle', { fill: 'url(#ff-halo)' }, svg);
     var G = { B: mk('g', {}, svg), D: mk('g', { filter: 'url(#ff-goo)' }, svg), S: mk('g', { filter: 'url(#ff-goo)' }, svg), rings: mk('g', { fill: 'none' }, svg), text: mk('g', {}, svg) };
     mount.appendChild(root);
+    askEl.addEventListener('click', function () { if (!st || st.busy || st.mode !== 'topics') return; buzz(8); topicField(st.tl && st.tl.length && st.tl[0].scope ? null : 'scopes'); });
     var seekEl = ce('input', 'ff-seek', null, pool); seekEl.type = 'text'; seekEl.placeholder = F.T.seekPh; seekEl.setAttribute('aria-label', F.T.seekPh); seekEl.autocomplete = 'off'; seekEl.enterKeyHint = 'search'; seekEl.hidden = true;
-    seekEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); narrow(seekEl.value); } });
-    V = { seek: seekEl, root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, dragLab: dragLabEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, G: G, MS: MS };
+    seekEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); typedOwn(seekEl.value); } });
+    var railTab = ce('button', 'ff-railtab', '\u25be', pool); railTab.type = 'button'; railTab.setAttribute('aria-label', F.T.railHide); railTab.addEventListener('click', function () { railToggle(); });
+    cardsEl.addEventListener('scroll', function () { if (V) layout(); }, { passive: true });
+    V = { railTab: railTab, seek: seekEl, root: root, svg: svg, pool: pool, ask: askEl, quote: quoteEl, cards: cardsEl, dragLab: dragLabEl, opts: opts, foot: foot, crumb: crumb, undo: undo, snd: sb, fills: fills, halo: halo, G: G, MS: MS };
     free = { B: [], D: [], S: [], ring: [], text: [] };
     st = { hooks: hooks, scope: sc, title: sc ? F.T.titleIn(sc.label || sc.title || 'this book') : F.T.title, offers: sc ? [] : (q.offers || []), mode: 'start', t: 0, s: 1, W: 384, H: 600, w: null, asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, seed: 1 + (Date.now() % 997), opts: [], lines: [], kd: null, blend: [], rip: [], sp: [], mood: 0, ld: [0, 1], busy: false };
+    try { st.railOff = localStorage.getItem(F.RAILOFF_KEY) === '1'; } catch (e) { st.railOff = false; } root.classList.toggle('ff-railoff', st.railOff); railTab.textContent = st.railOff ? '\u25b4' : '\u25be'; railTab.setAttribute('aria-label', st.railOff ? F.T.railShow : F.T.railHide);
     var sndShow = function () { sb.textContent = snd() ? '♪' : '♪̸'; sb.setAttribute('aria-label', snd() ? 'Sound on' : 'Sound off'); sb.setAttribute('aria-pressed', snd() ? 'true' : 'false'); }; sndShow();
     sb.addEventListener('click', function () { try { localStorage.setItem(F.SOUND_KEY, snd() ? 'off' : 'on'); } catch (e) { /* none */ } sndShow(); chime(330, 0, 0.5, [1, 1.25]); });
     x.addEventListener('click', function () { close(); }); again.addEventListener('click', function () { if (!st.busy) restart(); });
@@ -2793,7 +2920,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', function () { if (lDrag) lDrag.l.drag = false; lDrag = null; });
     var size = function () { if (!V) return; var bw = pool.clientWidth || 384, bh = pool.clientHeight || 600; st.s = Math.max(0.8, Math.min(bw / 384, bh / 560)); st.W = bw / st.s; st.H = bh / st.s;
       svg.setAttribute('viewBox', '0 0 ' + st.W.toFixed(1) + ' ' + st.H.toFixed(1)); fills.forEach(function (r) { r.setAttribute('width', st.W); r.setAttribute('height', st.H); });
-      st.fl = st.H - (F.RAIL + 6) / st.s; Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); if (st.mode === 'lines' && !st.sel && V.cards.childNodes.length && !typingNow()) cards(); };   /* a keyboard rising while one types must not pull the blob out from under the caret */
+      st.fl = st.H - (railH() + 6) / st.s; Q.R = Math.max(34, Math.min(44, Math.min(st.W, st.H) * 0.075)); Q.x = st.W / 2; Q.y = st.H * 0.15; layout(); if (st.mode === 'lines' && !st.sel && V.cards.childNodes.length && !typingNow()) cards(); };   /* a keyboard rising while one types must not pull the blob out from under the caret */
     V.ro = new ResizeObserver(size); V.ro.observe(pool); size(); Q.parts.forEach(function (p) { p.x = Q.x; p.y = Q.y; p.r = Q.R * 0.5; });
     restart();
     var me = st, prep = !sc ? Promise.resolve() : Promise.resolve(window.ReadfeedWeaverToc ? window.ReadfeedWeaverToc({ key: sc.key }) : null).then(function (r) {
@@ -2808,19 +2935,25 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       .then(function (d) { if (st !== me || !V || st.unit !== u) return; D = d; st.kd = null; st.w = fresh(); layout(); status(); if (st.waiting) next(); },
         function () { if (st !== me || !V || st.unit !== u) return; setText(F.T.fail); setOpts([]); });
   }
-  function restart() { D = null; Object.assign(st, { ops: [], branches: null, bi: 0, reAt: null, pathAt: null, unitSay: null, askOnly: false, tl: null, field: 0, nl: null, typing: null, near: null, railBack: null, force: null, lastAct: null, unit: null, w: null, kd: null, mode: 'start', asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, lines: [], sel: null, blend: [], busy: false, misses: 0, lineBooks: null, kti: null });
+  function restart() { D = null; Object.assign(st, { qscope: null, ops: [], branches: null, bi: 0, reAt: null, pathAt: null, unitSay: null, askOnly: false, tl: null, field: 0, nl: null, typing: null, near: null, railBack: null, force: null, lastAct: null, unit: null, w: null, kd: null, mode: 'start', asked: {}, hist: [], crumbs: [], pend: [], n: 0, hold: 0, lines: [], sel: null, blend: [], busy: false, misses: 0, lineBooks: null, kti: null });
     setText(st.scope ? F.T.startIn(st.scope.label || st.scope.title || 'this book') : F.T.start); quote(null);
     setOpts([{ v: 'go', lab: F.T.go, col: '#F5C451' }, { v: 'justask', lab: F.T.justAsk, col: '#B07CFF' }].concat(st.offers.map(function (o) { return { v: 'scope', lab: F.T.only(o.label || o.title), col: '#9AD0E6', scope: o, under: true }; }))); hint(''); layout(); status(); }
   function close() { if (!V) return; cancelAnimationFrame(raf); clearInterval(V.iv); try { V.ro.disconnect(); } catch (e) { /* none */ } if (V.root.parentNode) V.root.parentNode.removeChild(V.root); V = null; st = null; return true; }
   window.ReadfeedFinder = { open: open, close: close, isOpen: function () { return !!V; }, cfg: F,
     path: function () { return st ? { ops: (st.ops || []).map(function (o) { return o.say; }), branches: st.branches ? st.branches.length : 1, bi: st.bi || 0 } : null; },
     pathTap: function (i) { var b = V && V.crumb.querySelectorAll('button.ff-pc')[i]; if (b) b.click(); return !!b; },
-    topics: function () { return st && st.tl ? st.tl.map(function (l) { return { topic: l.topic, t: l.t, q: l.sub }; }) : []; },
+    topics: function () { return st && st.tl ? st.tl.map(function (l) { return { topic: l.topic, id: l.q ? l.q.id : l.lead ? l.lead.id : null, yn: !!((l.q || l.lead || {}).kind === 'yn'), t: l.t, q: l.q ? l.q.q : l.sub, op: l.op || null, lead: !!l.lead }; }) : []; },
     tapTopic: function (t) { var l = st && st.tl && st.tl.filter(function (x) { return x.topic === t; })[0]; if (l && l.card) l.card.click(); return !!l; },
     narrow: function (w) { narrow(w); },
+    tapAsk: function () { if (V) V.ask.click(); },
+    genres: function () { var m = {}; if (D && !D.scope) D.books.forEach(function (b) { m[b.genre] = (m[b.genre] || 0) + 1; }); return m; },
+    uses: function () { return D && st && st.w ? useQs(sums()).map(function (q) { return { id: q.id, say: q.say, py: q.py }; }) : []; },
+    showLines: function () { if (st && D) pick({ v: 'showlines', state: 'in' }); },
+    typeOwn: function (t) { if (st && V) typedOwn(t); },
     state: function () { return st ? { askOnly: !!st.askOnly, mode: st.mode, busy: !!st.busy, n: st.n, crumbs: st.crumbs.slice(), ready: !!D, unit: st.unit, lastAct: st.lastAct || null, scope: st.scope ? { key: st.scope.key, a0: st.scope.a0, a1: st.scope.a1, parts: D && D.scope ? D.books.map(function (b) { return b.title; }) : null } : null, cur: st.cur ? st.cur.id : null, q: V ? V.ask.textContent : '', cards: V ? [].map.call(V.cards.querySelectorAll('.ff-card q'), function (q) { return q.textContent; }) : [], lines: st.lines.map(function (l) { return { t: l.t, title: l.it.title || '', key: l.it.key, a: l.it.a, mine: !!l.it.mine }; }), sel: st.sel ? st.sel.t : null, kind: D && st.kti != null ? D.kinds[st.kti].code : null, hold: st.hold, mood: st.mood, opts: st.opts.filter(function (o) { return o.state === 'in'; }).map(function (o) { return o.lab; }), kinds: st.kIn || 0 } : null; },
     pick: function (i) { var o = st && st.opts.filter(function (x) { return x.state === 'in'; })[i]; if (o) pick(o); return !!o; },
     pickLabel: function (lab) { var o = st && st.opts.filter(function (x) { return x.state === 'in' && x.lab === lab; })[0]; if (o) pick(o); return !!o; },
+    actTopic: function (v, t) { var l = st && st.tl && st.tl.filter(function (x) { return x.topic === t || (x.q && x.q.id === t); })[0]; var o = st && st.opts.filter(function (x) { return x.v === v && x.state === 'in'; })[0]; if (!l || !o) return false; actOn(o, l); return true; },
     act: function (v, i, dim) { if (!st || st.busy) return false; var l = shown().list[i]; if (!l) return false; var o = { v: dim ? 'dim' : v, dim: dim || null, act: !dim, lab: v, col: '#F5C451', state: 'in', x: st.W / 2, y: st.fl, R: 20, vx: 0, vy: 0 }; st.opts.push(o); actOn(o, l); return true; },
     rail: function () { if (!V) return null; var r = V.opts.getBoundingClientRect(), P = V.pool.getBoundingClientRect(); return { top: r.top - P.top, bottom: P.bottom - r.bottom, w: V.opts.clientWidth, sw: V.opts.scrollWidth, n: V.opts.children.length, labs: [].map.call(V.opts.children, function (b) { return b.getAttribute('aria-label'); }) }; },
     armed: function () { return st && st.armed ? st.armed.lab : null; },
@@ -2830,6 +2963,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     notes: function () { return notes().map(function (x) { return { id: x.id, text: x.text, field: x.field || 0, on: x.on ? x.on.t : null }; }); },
     typing: function () { return !!(st && st.typing); },
     field: function () { return st ? st.field || 0 : 0; },
+    quoteAt: function (i) { var l = st && shown().list[i]; return l ? { dx: l.dx || 0, dy: l.dy || 0, us: l.us || 1 } : null; },
     tapCard: function (i) { var c = V && V.cards.querySelectorAll('.ff-cbody')[i]; if (c) c.click(); return !!c; },
     line: function (i) { var l = st && st.lines[i]; if (l && st.mode === 'lines') pickLine(l); return !!l; },
     cells: function () { if (!D || !D.scope) return null; var out = []; for (var i = 0; i < D.cK.length; i++) out.push({ code: D.kinds[D.cK[i]].code, part: D.cB[i], n: D.cC[i], a: D.cI[i][Math.floor(D.cI[i].length / 2)].a, a0: D.books[D.cB[i]].a0, a1: D.books[D.cB[i]].a1 }); return out; },
@@ -2841,6 +2975,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (ci < 0) return null; if (q.kind === 'yn') { var h = q.has(ci); return h == null ? F.T.unsure : h ? F.T.yes : F.T.no; } var v = q.key(ci), o = q.opts.filter(function (x) { return x.v === v; })[0]; return o ? o.lab : q.other || F.T.unsure; } };
 })();
 </script>
+
+
 <script id="rf-blobs">
 /* ===== round 225 · the blob menu (Jordan, 2026-12-07: "enable the same home screen with blobs in mini reader as a menu that you can sort
    the different sorts of texts in all semantic units" · "Add an identical blob menu as the mini reader for the tool bar unit switch about
@@ -15909,7 +16045,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
          kind's from the library's words; a row's tap opens the reader at the piece */
       onLeaf: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); }, onList: p => { const B = window.ReadfeedBlobs; if (B && B.homeList) B.homeList(p); },
       root: sorts.root, onRoot: sortsRoot,                     // Readfeed 228 (SPEC 6.2): the root's kept numbers, in and out
-      genreOf: k => { try { return unMeta(String(k)).kind || ""; } catch (err) { return ""; } },   // Readfeed 231: a book's kind, as the shelf names it
+      genreOf: k => { try { return unGenre(String(k)) || unMeta(String(k)).kind || ""; } catch (err) { return ""; } },   // Readfeed 231: a book's kind, as the shelf names it; Readfeed 236: the shelf's full typing (UNITS.GENRE), so every book is typed
       ask: sortsAsk, cancel: sortsCancel, onRead: sortsRead, onBook: sortsReadBook, words: sortsWordRows, wordBooks: sortsWordBooks, repeats: sortsRepeats, list: SORTS.LIST, live: SORTS.LIVE, bigNames: sortsBigNames };
   }
   function sortsGo(board) {                                      // the home board in Sorts: the library's sorts, filling it
@@ -17481,7 +17617,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   });
 
   // For QA and later work — not shown in the UI.
-  window.__lexicon = {
+  window.__lexicon = { unGenre: k => { try { return unGenre(String(k)) || ""; } catch (err) { return ""; } },
     MOODS, ENTRIES, ARCHETYPES, DEFS3, FULL_DICTIONARY, ready,
     get mode() { return mode; },
     get moods() { return [...moods]; },

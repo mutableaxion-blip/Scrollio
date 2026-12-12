@@ -63,3 +63,14 @@ Readfeed 235, more (Jordan, 2026-12-11 evening):
 - The path: every step that weighs the lines is kept (`st.ops`) and shown as blob chips up top; a chip tapped can be deleted, changed (asked again in place) or branched off from; ⎇ walks the branches. The weights are worked out again from the start (`recompute`).
 - The Menu's top row has Chop Shop: it opens the whole notebook's Chop Shop (`chopGo` now asks for the whole notebook, since the light writing page has no Chop Shop; this also mends the Make rail's Chop Shop orb).
 finder-test: 37 checks.
+
+Readfeed 236, the finder's fuller asking (Jordan, 2026-12-12):
+- The action rail tucks away behind a handle (▾/▴, remembered in `rf-finder-railoff`).
+- Just ask: the field scrolls through every question it could put, best first, after the ways to pin it down (Sharpen, Separate = the leaders with their share, Only some books, A word, Narrow, Lean, Broaden, Show lines). Tapping the words under the Question opens the scope layer (Everything, What you want it for, The line itself, The book, The author; in a book: Where in the book), each with its count.
+- Quote blobs are always draggable (one finger) and pinch-resizable (two fingers); a still finger held grows one for a look.
+- Any action or answer blob put on any question blob answers it (That's it / Yes = yes, Not it / No = no, Closer / Sort of = sort of, Further = rather not, ×0.4). Pick-one questions also come as one yes-or-no question per option (books, authors, kinds of book, eras, sorts of sentence, parts).
+- Several questions at once: in the usual game the next best few (from other subjects) stand under the question as question blobs, with That's it, Not it, Closer and Further on the rail; a tap asks one instead.
+- Every book is typed: the finder's `genreOf` hook now reads the shelf's full typing (`unGenre`, UNITS.GENRE: novel, poem, play, treatise, lecture, textbook, law, policy, letter…), so "Other books" is all but empty.
+- What you want it for (`USES`): 15 uses (a character's words, a speech from a play, a line of verse, a saying, what something is, an argument, a place or person painted, something that happened, a feeling, advice, a rule or right, a fact, a journey, a prayer, an opening line). Each belongs to its kinds of book, so the uses offered follow the books still in the running and change as answers come; answered, a use leans to its books (soft: ×0.35) and ranks the lines by their own words (`useScore`).
+- Type your own: the box under the Question is there at every question. What is typed is read first as an answer (a kind of book, an author, a book, a year, a use or its words such as "dialogue", a sort of sentence; "not …" = no, "a bit …" = sort of); anything else narrows to the books that hold it.
+finder-test: 46 checks.
