@@ -53,7 +53,9 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   // Readfeed 230, the spirits. P1: the drops are the SVG's own flat wax under the goo. P2: a question pulls itself into its mark at a touch
   // (a hold's start, let go by a small move, so nothing is opened) and melts back. P3: a drop put into another has joined it. P4: a kind carries a pattern.
   const sp0 = await pg.evaluate(() => { const R = window.ReadfeedBlobs.root(), g = R.querySelector('.bb-svg g[filter]'); return { goo: !!g, shown: g ? g.getAttribute('fill-opacity') !== '0' : false, n: g ? g.querySelectorAll('ellipse').length : 0 }; });
-  ok('P1 the drops are flat wax under the goo, with their parts', sp0.goo && sp0.shown && sp0.n > s0.drops.length, sp0);
+  const wa0 = await pg.evaluate(() => window.ReadfeedBlobs.waters ? window.ReadfeedBlobs.waters() : { on: false });   /* Readfeed 244: with WebGL 2 the drops and their parts are Living Waters bodies instead */
+  if (wa0.on) ok('P1 the drops are Living Waters bodies, with their parts', wa0.n >= s0.drops.length && wa0.parts > 0, wa0);
+  else ok('P1 the drops are flat wax under the goo, with their parts', sp0.goo && sp0.shown && sp0.n > s0.drops.length, sp0);
   const bigq = s0.drops.slice().sort((a, b) => b.r - a.r)[0], pq = at(s0, bigq);
   await pg.mouse.move(pq[0], pq[1]); await pg.mouse.down(); await sleep(60); await pg.mouse.move(pq[0] + 14, pq[1]); await pg.mouse.move(pq[0], pq[1]); await pg.mouse.up(); await sleep(1500);
   let sq = await st(); const m1 = (sq.drops.find(d => d.key === bigq.key) || {}).mark; if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'spirit-question-mark.png') });

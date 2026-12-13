@@ -22,6 +22,7 @@
 //   G39 action blobs on question blobs
 //   G40 the scope layer: ask about the line, the book, the author
 //   G49 the task toggle on the rail
+//   (Readfeed 244: with WebGL 2 the cells are Living Waters bodies; see waters-test.js)
 //   G45 hold a quote, tap: options pop out (pin, trace, scope, deeper, split, full text); G51 pop-out gestures and the inquiry tree; G52 the thought garden (header question, beads, seeds, fusing, ripening); G53 the first layer of questions: per kind of book, attuned to the book; G54 quotes make room, words never overlap; G55 groupings as background blobs, edge trace, zoom, action forms; G56 the question swiped and split; G46 flick a quote down into a field; G47 the question blob drags; G48 picks open and close questions
 //   G41 every book typed; G42 several questions at once, any blob on any; G43 what it is for, type your own; G44 lines ranked by use
 //   G26 tap an action blob to pick it up, tap a quote to send it in
@@ -249,7 +250,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     await sleep(1200); await shot('finder-12-book-lines');
     // G13 the word, inside the book
     const w = (b.lines[0].t.match(/[A-Za-z]{5,}/g) || ['which'])[0], re = new RegExp('\\b' + w + '\\b', 'i');
-    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('A word in it')); await sleep(1500); await sleep(600); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); i.blur(); try { window.__lexicon.rkClose(); } catch (e) {} i.value = w; }, w); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look'));
+    await pg.evaluate(() => window.ReadfeedFinder.pickLabel('A word in it')); await pg.waitForSelector('.ff-word input', { timeout: 15000 }); await sleep(600); await pg.evaluate(w => { const i = document.querySelector('.ff-word input'); i.blur(); try { window.__lexicon.rkClose(); } catch (e) {} i.value = w; }, w); await pg.evaluate(() => window.ReadfeedFinder.pickLabel('Look'));
     const bw = await until(x => x.mode === 'lines' && x.lines.length > 0 || /No line/.test(x.q), 30000);
     ok('G13 a word, inside the book: the sentences of this book that hold it', bw.mode === 'lines' && bw.lines.length > 0 && bw.lines.every(l => l.key === rk.key && re.test(l.t)), { w, rk: rk.key, bad: bw.lines.filter(l => !(l.key === rk.key && re.test(l.t))).map(l => [l.key, l.t]), lines: bw.lines.slice(0, 3).map(l => l.t.slice(0, 60)) });
     await sleep(1000);
@@ -360,8 +361,8 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
     const k1 = await typeIt('a novel'); await sleep(900); const tr = await pg.evaluate(() => window.ReadfeedFinder.tree()); const u1 = await pg.evaluate(() => window.ReadfeedFinder.uses());
     ok('G48 a pick opens some questions and closes others (a dependency tree, not a menu), and says which', tr && (tr.opened.length + tr.closed.length) > 0, tr);
     // G50 the new look (Jordan, "YES" to the mockup): every body is wax lit from below (its own gradient light); the questions a pick closed sink back as blurred blobs
-    { const wx = await pg.evaluate(() => window.ReadfeedFinder.wax()), ask = await pg.evaluate(() => getComputedStyle(document.querySelector('.ff-ask')).fontWeight);
-      ok('G50 every blob is lit wax (gradients made, a light level the device keeps up with); the questions the last pick closed sink back blurred; the question is set heavy', wx.level >= 0 && wx.level <= 2 && wx.gradients > 3 && (!tr || !tr.closed.length || wx.ghosts > 0) && +ask >= 700, { wx, ask }); } const k2 = await typeIt('dialogue'); await shot('finder-27-typed');
+    { const wx = await pg.evaluate(() => window.ReadfeedFinder.wax()), ask = await pg.evaluate(() => getComputedStyle(document.querySelector('.ff-ask')).fontWeight), wat = await pg.evaluate(() => !!document.querySelector('.ff-root.ff-waters'));   /* Readfeed 244: over Living Waters the question is set in the study's serif, regular weight */
+      ok('G50 every blob is lit wax (gradients made, a light level the device keeps up with); the questions the last pick closed sink back blurred; the question is set heavy', wx.level >= 0 && wx.level <= 2 && wx.gradients > 3 && (!tr || !tr.closed.length || wx.ghosts > 0) && (+ask >= 700 || (wat && +ask >= 400)), { wx, ask, wat }); } const k2 = await typeIt('dialogue'); await shot('finder-27-typed');
     const py = (U, id) => (U.find(x => x.id === id) || { py: 0 }).py;
     ok('G43 what it is for: the uses offered follow the kinds of book still in the running; typed under any question, "a novel" is taken as that answer and "dialogue" as a character’s words', u0.length >= 5 && seekOn && k1.crumbs[k1.crumbs.length - 1] === 'novel' && py(u1, 'u:speech') > py(u0, 'u:speech') && py(u1, 'u:rule') < py(u0, 'u:rule') + 0.001 && /character/.test(k2.crumbs[k2.crumbs.length - 1]), { u0: u0.map(x => x.id + ' ' + x.py.toFixed(2)), u1: u1.map(x => x.id + ' ' + x.py.toFixed(2)), crumbs: k2.crumbs.slice(-3) });
     await pg.evaluate(() => window.ReadfeedFinder.showLines()); const l44 = await until(x => x.mode === 'lines' && x.lines.length > 0 && !x.busy, 30000); await sleep(1200); await shot('finder-28-said-lines');
