@@ -145,6 +145,9 @@ const sqState = pg => pg.evaluate(k => { const L = window.__lexicon, s = L.squar
 const pool = pg => pg.evaluate(() => window.ReadfeedBlobs.state());
 const list = pg => pg.evaluate(() => window.ReadfeedBlobs.list());
 const listIdle = pg => pg.waitForFunction(() => { const l = window.ReadfeedBlobs.list(); return l.open && l.n != null && !l.busy; }, null, { timeout: 180000 });
+/* Readfeed 229: a tap on a drop with nothing under it opens its lines as drops; its list is one tap further, on ☰ List */
+const leafList = async (pg, x, y) => { await pg.mouse.click(x, y); await pg.waitForFunction(() => { const s = window.ReadfeedBlobs.state(); return s.lines && !s.lines.busy; }, null, { timeout: 30000 }); await pg.click('#rf-home .bb-use'); await listIdle(pg); };
+const linesOut = pg => pg.evaluate(() => { const B = window.ReadfeedBlobs; if (B.state().lines) B.back(); });
 const toRoot = pg => pg.evaluate(() => { const B = window.ReadfeedBlobs; while (B.list().open) B.listBack(); B.shut(); while (B.state().path.length) B.back(); });
 const walkTo = (pg, p) => pg.evaluate(p => { const B = window.ReadfeedBlobs; while (B.list().open) B.listBack(); B.shut(); while (B.state().path.length) B.back(); p.forEach(k => B.pick(k)); }, p);
 const snap = pg => pg.evaluate(() => { const s = window.ReadfeedBlobs.state(); return { sq: window.__lexicon.squaresOpen(), box: s.box || '', path: (s.path || []).join('/'), card: !!(s.card && s.card.open), menu: !!s.menu, list: !!(s.list && s.list.open), rowCard: !!(s.list && s.list.open && s.list.card), find: !!(s.seek && s.seek.open) }; });
@@ -363,8 +366,8 @@ async function main() {
   /* a book that holds repeated lines and lines the feed's SKIP drops, under one kind: its rows, one by one, through the screen */
   await walkTo(pg, HN.path); await sleep(400);
   const hdrop = (await pool(pg)).drops.filter(d => d.key === HN.node)[0], atH = await dropAt(pg, HN.node);
-  await pg.mouse.click(atH.x, atH.y); await listIdle(pg); L = await list(pg); say = await sayOf();
-  ok('T1.6c a tap on ' + HN.node + ' (' + hdrop.label + ') opens its list: as long as the drop\'s number ' + hdrop.num + ', the books on the rail adding up to it, and saying what it counts', L.code === HN.node && L.n === hdrop.m && L.perBook.reduce((t, x) => t + x[1], 0) === L.n && say.seen && say.text.indexOf(cfg.SORTS.LIST.T.places) === 0,
+  await leafList(pg, atH.x, atH.y); L = await list(pg); say = await sayOf();
+  ok('T1.6c a tap on ' + HN.node + ' (' + hdrop.label + ') opens its lines, and ☰ List its list: as long as the drop\'s number ' + hdrop.num + ', the books on the rail adding up to it, and saying what it counts', L.code === HN.node && L.n === hdrop.m && L.perBook.reduce((t, x) => t + x[1], 0) === L.n && say.seen && say.text.indexOf(cfg.SORTS.LIST.T.places) === 0,
     { list: L.n, drop: hdrop.m, head: L.head, say: say.text });
   const Wb = walk(HN.book), want = Wb.by[HN.node] || [];
   const bi = L.perBook.findIndex(x => x[0] === HN.book), pre = L.perBook.slice(0, bi).reduce((t, x) => t + x[1], 0), cell = bi >= 0 ? L.perBook[bi][1] : -1;
@@ -465,13 +468,13 @@ async function main() {
   ok('T1.9c Back, and Escape, close the head\'s menu and nothing else', m0.menu && !m1.menu && m1.path === 's/SF.q' && m2.menu && !m3.menu && m3.path === 's/SF.q', { open: m0, back: m1, escape: m3 });
   /* a list, and a row's card over it */
   const leaf = (await pool(pg)).drops.filter(d => !d.kids && !d.rest).sort((x, y) => x.m - y.m)[0];
-  const atL = await dropAt(pg, leaf.key); await pg.mouse.click(atL.x, atL.y); await listIdle(pg); L = await list(pg);
-  ok('T1.9d a tap on a drop with nothing under it opens its list, as long as its number: ' + leaf.label + ' ' + leaf.num, L.open && L.code === leaf.key && L.n === leaf.m, { code: L.code, n: L.n, drop: leaf.m });
+  const atL = await dropAt(pg, leaf.key); await leafList(pg, atL.x, atL.y); L = await list(pg);
+  ok('T1.9d a tap on a drop with nothing under it opens its lines, and ☰ List its list, as long as its number: ' + leaf.label + ' ' + leaf.num, L.open && L.code === leaf.key && L.n === leaf.m, { code: L.code, n: L.n, drop: leaf.m });
   const rb = await pg.locator('#rf-home .bb-li[data-x="1"]').boundingBox();
   await pg.mouse.move(rb.x + 30, rb.y + 20); await pg.mouse.down(); await sleep(FIXED.HOLD_MS); await pg.mouse.up(); await sleep(1200);
-  const l0 = await snap(pg), l1 = await step('a row\'s card', 'Back'), l2 = await step('the list', 'Back');
+  const l0 = await snap(pg), l1 = await step('a row\'s card', 'Back'), l2 = await step('the list', 'Back'); await linesOut(pg); await sleep(400);
   ok('T1.9e a hold on a row opens its card, and not the reader; Back closes the card, then the list, and the level stays', l0.rowCard && l0.list && !l1.rowCard && l1.list && !l2.list && l2.path === 's/SF.q' && l2.sq && await pg.evaluate(() => document.getElementById('reader').hidden), { held: l0, back1: l1, back2: l2 });
-  await pg.mouse.click(atL.x, atL.y); await listIdle(pg); await focusPage(); const l3 = await snap(pg), l4 = await step('the list', 'Escape');
+  await leafList(pg, atL.x, atL.y); await focusPage(); const l3 = await snap(pg), l4 = await step('the list', 'Escape'); await linesOut(pg); await sleep(400);
   ok('T1.9f Escape closes the list', l3.list && !l4.list && l4.path === 's/SF.q', { open: l3, after: l4 });
   /* the find: typing is its own */
   await pg.click('#rf-home .bb-find'); await sleep(500); const f0 = await snap(pg);

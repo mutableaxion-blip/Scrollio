@@ -3,7 +3,8 @@
 A one-file reading app: a vertical feed of words, sentences and quotations shown as strips.
 
 - `index.html` is the whole app. Open it in a browser, or install the Android build.
-- The writing page, Leeriana, is inside `index.html` too: the Write button opens it from there. `tools/leeriana/` reads and writes it.
+- The Write button opens the light writing page (one document, Leeriana's keys, the 🧶 Weaver keys and 📖 the mini reader), carried inside `index.html` and made by `tools/write-lite/`.
+- The whole writing notebook, Leeriana, is inside `index.html` too, and opens from the light page's ☰ list. `tools/leeriana/` reads and writes it.
 - `android/` wraps `index.html` in a WebView.
 - Every push to `main` builds `Scrollio.apk` (GitHub Actions) and publishes it on the `apk` branch and as a workflow artifact.
 

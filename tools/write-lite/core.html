@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#efd7a8">
+<title>Write</title>
+<!-- ═══ Readfeed 232 · the light writing page (Jordan: "The writing page still doesn't work. Can you just make like a writing document page with the Weaver keys
+     in it only, like not Leeriana … the writer document page and the Weaver keys, and the mini reader and all that").
+     Leeriana is an 18 MB page of about 680 layers. A phone has to read it, unpack it and start every layer before one letter can be typed, and inside
+     Readfeed's own 47 MB file that start did not finish on Jordan's phone. This page is the part of it that writing needs and nothing else:
+     · the document: a title and one page of text, kept in Leeriana's own store (notebook_docs_v1), so the same documents open here and in the full notebook;
+     · ☰ the documents: open one, begin a new one, delete one;
+     · Leeriana's keys, taken whole from the notebook (blocks lk-style, lk-lexicon, lk-keys, lr-lkx288, lr-weave404): the suggestion line, the tool bar,
+       the letters, and the 🧶 Wonder Weaver keys with the Weaver's four modes;
+     · the door to Readfeed, taken whole (block lr-readfeed-bridge): Readfeed's quotes set down here, the Weaver docked over the keys typing at the cursor,
+       📖 the mini reader, the tool bar you arrange.
+     Built by tools/write-lite/build.js from this file and those blocks; Readfeed carries the result in the holder #write-lite-src. ═══ -->
+<style id="wl-style">
+#wl-root, #wl-docs { --wl-paper: #f6e7c8; --wl-ink: #2d1f12; --wl-soft: rgba(45,31,18,.62); --wl-line: rgba(120,84,36,.28); --wl-bar: #e9cf98; --wl-bar2: #dcb874; --wl-chip: #fbf3df; --wl-gold: #b07f2a; }
+html, body { margin: 0; height: 100%; }
+#wl-root, #wl-root *, #wl-docs, #wl-docs * { box-sizing: border-box; }
+#wl-root { position: fixed; inset: 0; background: radial-gradient(120% 80% at 50% 0%, #fbf0d9 0%, var(--wl-paper) 55%, #ecd3a4 100%) fixed; color: var(--wl-ink); font: 17px/1.75 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+#wl { position: absolute; inset: 0; display: flex; flex-direction: column; }
+#wl-top { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: linear-gradient(180deg, var(--wl-bar), var(--wl-bar2)); border-bottom: 1px solid var(--wl-line); box-shadow: 0 2px 10px rgba(80,50,10,.12); }
+.wl-ib { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(120,84,36,.35); background: var(--wl-chip); color: var(--wl-ink); font: 600 18px/1 system-ui, sans-serif; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.wl-ib:active { transform: scale(.94); }
+#wl-head { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#doc-title { width: 100%; border: 0; background: transparent; color: var(--wl-ink); font: 700 19px/1.25 Georgia, serif; padding: 2px 0; outline: none; text-overflow: ellipsis; }
+#save-status { font: 500 11.5px/1.2 system-ui, sans-serif; color: var(--wl-soft); letter-spacing: .02em; }
+#wl-count { font: 500 11.5px/1.2 system-ui, sans-serif; color: var(--wl-soft); }
+#format-toolbar { display: none; }
+#wl-err { font: 500 11.5px/1.3 system-ui, sans-serif; color: #9a2a12; overflow-wrap: anywhere; }
+#wl-err[hidden] { display: none; }
+#wl-diag { font: 500 10.5px/1.3 system-ui, sans-serif; color: rgba(45,31,18,.55); overflow-wrap: anywhere; }
+#wl-diag:empty { display: none; }
+#editor-stage { min-height: 100%; }
+#wl-paper { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 0; }
+#editor-stage { padding-bottom: 40vh; }
+#note-content { max-width: 720px; margin: 0 auto; min-height: 60vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--wl-gold); }
+/* a document from the whole notebook can carry pieces set over the screen (its overlays, kept in the text): here they lie in the text like the rest */
+#note-content { position: relative; contain: layout; }
+#note-content [style*="position"] { position: static !important; }
+#note-content [style*="pointer-events"] { pointer-events: auto !important; }
+#note-content script, #note-content style, #note-content iframe { display: none !important; }
+#note-content:empty::before { content: attr(data-placeholder); color: rgba(45,31,18,.4); font-style: italic; }
+#note-content p, #note-content div { margin: 0; }
+#wl-docs { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; background: rgba(40,26,10,.38); }
+#wl-docs[hidden] { display: none; }
+#wl-docs .wl-sheet { margin-top: auto; max-height: 82%; display: flex; flex-direction: column; background: var(--wl-paper); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(40,26,10,.3); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+#wl-docs h2 { margin: 0 0 10px; font: 700 18px/1.2 Georgia, serif; display: flex; align-items: center; gap: 8px; }
+#wl-docs h2 span { flex: 1; }
+#wl-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.wl-doc { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--wl-line); background: var(--wl-chip); text-align: left; font: 15px/1.3 Georgia, serif; color: var(--wl-ink); cursor: pointer; }
+.wl-doc.on { border-color: var(--wl-gold); box-shadow: inset 0 0 0 1px var(--wl-gold); }
+.wl-doc b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-doc small { flex: none; font: 12px system-ui, sans-serif; color: var(--wl-soft); }
+.wl-doc .wl-del { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--wl-soft); font: 16px system-ui; cursor: pointer; }
+.wl-new { font: 600 15px system-ui, sans-serif; justify-content: center; background: linear-gradient(180deg, #fff6e2, #f3dfb2); }
+#wl-check { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(120,84,36,.08); font: 11.5px/1.45 system-ui, sans-serif; color: var(--wl-soft); overflow-wrap: anywhere; }
+#wl-full { margin-top: 10px; border: 0; background: none; color: var(--wl-soft); font: 12.5px system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
+#lk-toast { z-index: 40; }
+#wl-root button, #wl-docs button { color: var(--wl-ink); }
+#wl-docs { color: var(--wl-ink); font: 17px/1.5 Georgia, serif; -webkit-tap-highlight-color: transparent; }
+#wl-docs h2, #wl-root h1, #wl-root h2 { color: var(--wl-ink); }
+html.wl-docs-open .wl-owned:not(#wl-docs) { visibility: hidden !important; }
+</style>
+<script id="wl-early">
+/* inside Readfeed's frame: say so before the door (lr-readfeed-bridge) and the keys read it */
+(function () { var framed = false; try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; } if (framed) window.__readfeedFramed = true; window.__writeLite = true; })();
+/* a hard click under the finger for every key of Leeriana's keys (Jordan: "including haptic per key press"; round 160: "Make a hard haptic click everytime a key
+   is pressed"): the app's own heavy click (ScrollioBridge.haptic, the Android side), on the press itself, not the lift. The keys' own buzzes (navigator.vibrate)
+   go to the same click, and one that follows a press within HAPTIC.SAME ms is the same press, not a second buzz. Off: localStorage write-lite-haptic = '0'. */
+(function () { var HAPTIC = { ON: true, KEY: 'heavy', CHIP: 'click', SAME: 90, KEYS: '.lk-k, .ww .ww-w, .ww-word, [data-wv]', CHIPS: '.lk-chip, #lk-sugg [role=button], #lk-sugg .lk-s, .wl-ib, .wl-doc' }, last = 0;
+  try { if (localStorage.getItem('write-lite-haptic') === '0') HAPTIC.ON = false; } catch (e) {}
+  function bridge() { try { if (window.ScrollioBridge && window.ScrollioBridge.haptic) return window.ScrollioBridge; } catch (e) {} try { if (window.parent !== window && window.parent.ScrollioBridge && window.parent.ScrollioBridge.haptic) return window.parent.ScrollioBridge; } catch (e) {} return null; }
+  var vib = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
+  function click(kind) { if (!HAPTIC.ON) return; last = Date.now(); var b = bridge(); if (b) { try { b.haptic(kind); return; } catch (e) {} } try { vib && vib(kind === 'heavy' ? 24 : 12); } catch (e) {} }
+  try { navigator.vibrate = function (p) { if (window.__writeInline && !document.body.classList.contains('writing')) { try { return vib ? vib(p) : true; } catch (e) { return true; } } if (!HAPTIC.ON) return true; if (Date.now() - last < HAPTIC.SAME) return true; var ms = Array.isArray(p) ? p[0] : +p; if (!(ms > 0)) return true; click(ms >= 20 ? 'heavy' : 'click'); return true; }; } catch (e) {}
+  addEventListener('pointerdown', function (e) { var t = e.target; if (!t || !t.closest) return; if (t.closest(HAPTIC.KEYS)) click(HAPTIC.KEY); else if (t.closest(HAPTIC.CHIPS)) click(HAPTIC.CHIP); }, true);
+  window.WriteLiteHaptic = { cfg: HAPTIC, click: click }; })();
+/* what goes wrong is said on the page itself, under the title (a phone has no console to read): the last error, tap to hide. The same counts as the notebook's
+   (window.__rfSeen: errors, files not loaded, touches, clicks) for the page check Readfeed's quill can ask for. */
+(function () { var RE = window.__rfSeen = { errs: 0, last: '', files: 0, file: '', downs: 0, clicks: 0, keys: 0, inputs: 0 };
+  function say(t) { var el = document.getElementById('wl-err'); if (!el || (window.__writeInline && !document.body.classList.contains('writing'))) return; el.textContent = '⚠ ' + t; el.hidden = false; }
+  addEventListener('error', function (e) { try { if (e && e.target && e.target !== window && !e.message) { RE.files++; return; } RE.errs++; RE.last = String((e && (e.message || (e.error && e.error.message))) || 'error').slice(0, 140) + (e && e.lineno ? ' @' + e.lineno : ''); say(RE.last); } catch (x) {} }, true);
+  addEventListener('unhandledrejection', function (e) { try { RE.errs++; RE.last = 'promise: ' + String((e && e.reason && (e.reason.message || e.reason)) || '').slice(0, 140); say(RE.last); } catch (x) {} });
+  addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) RE.downs++; try { var t = e.target; RE.lastDown = t ? (t.id ? '#' + t.id : (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\s+/)[0] : t.tagName.toLowerCase())) : '-'; } catch (x) {} }, true); addEventListener('click', function () { RE.clicks++; }, true);
+  addEventListener('keydown', function () { RE.keys++; }, true); addEventListener('input', function () { RE.inputs++; }, true);
+  addEventListener('beforeinput', function (e) { RE.bi = (RE.bi || 0) + 1; RE.biType = e.inputType || ''; setTimeout(function () { if (e.defaultPrevented) RE.biStopped = (RE.biStopped || 0) + 1; }, 0); }, true);
+  addEventListener('compositionstart', function () { RE.comp = (RE.comp || 0) + 1; }, true);
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'wl-err') e.target.hidden = true; }); })();
+</script>
+</head>
+<body>
+<div id="wl-root" data-rfk="off"><div id="wl">
+  <header id="wl-top">
+    <button type="button" class="wl-ib" id="wl-docs-btn" aria-label="Your documents" title="Your documents">☰</button>
+    <div id="wl-head">
+      <input id="doc-title" type="text" value="Untitled" aria-label="Title" autocomplete="off" spellcheck="false">
+      <div><span id="save-status" class="saved">Saved</span> · <span id="wl-count">0 words</span></div>
+      <div id="wl-err" role="button" hidden title="Tap to hide"></div>
+      <div id="wl-diag" aria-hidden="true"></div>
+    </div>
+    <button type="button" class="wl-ib" id="wl-new-btn" aria-label="New document" title="New document">＋</button>
+  </header>
+  <div id="format-toolbar"></div>
+  <main id="wl-paper"><div id="editor-stage"><div id="note-content" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Begin writing…"></div></div></main>
+</div></div>
+<div id="wl-docs" data-rfk="off" hidden><div class="wl-sheet">
+  <h2><span>Your documents</span><button type="button" class="wl-ib" id="wl-docs-x" aria-label="Close">✕</button></h2>
+  <div id="wl-list"></div>
+</div></div>
+<script id="wl-core">
+/* the document: Leeriana's own store, so a document is the same here and in the full notebook. Only title, html and modified are written here; every
+   other field a document carries (nests, meanings, ink …) is kept as it was. The names below are the ones the keys and the door ask for. */
+var DOCS_KEY = 'notebook_docs_v1', CURRENT_KEY = 'notebook_current_id', docs = {}, currentDocId = null, saveTimer = 0;
+(function () { try { var d = JSON.parse(localStorage.getItem(DOCS_KEY) || '{}'); if (d && typeof d === 'object' && !Array.isArray(d)) docs = d; } catch (e) { docs = {}; }
+  try { currentDocId = localStorage.getItem(CURRENT_KEY); } catch (e) { currentDocId = null; } if (currentDocId && !docs[currentDocId]) currentDocId = null; })();
+function $wl(id) { return document.getElementById(id); }
+function setSaveStatus(state, label) { var el = $wl('save-status'); if (!el) return; el.className = state; el.textContent = label || (state === 'saving' ? 'Saving…' : state === 'dirty' ? 'Editing…' : 'Saved'); }
+function persistDocs() { try { localStorage.setItem(DOCS_KEY, JSON.stringify(docs)); if (currentDocId) localStorage.setItem(CURRENT_KEY, currentDocId); return true; } catch (e) { setSaveStatus('dirty', 'Not saved: the save space is full'); return false; } }
+function cleanHtml(n) { var c = n.cloneNode(true); c.querySelectorAll('mark.find-hit,.tappable-word').forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent || '')); }); return c.innerHTML; }
+/* a document written in the whole notebook can carry its view state inside the text: parts set not to be edited (contenteditable="false": the notebook's
+   View only, its marks and place-holders). Here the whole page is always written on: those are taken off. */
+function editable(n) { n = n || $wl('note-content'); if (!n) return; if (n.getAttribute('contenteditable') !== 'true') n.setAttribute('contenteditable', 'true');
+  n.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); }); n.querySelectorAll('[inert]').forEach(function (x) { x.removeAttribute('inert'); }); n.querySelectorAll('script, iframe, style').forEach(function (x) { x.remove(); }); }
+/* the typing check, shown in ☰ (a phone has no console): where the focus and the cursor are, and what the keyboard has sent */
+function typingCheck() { var R = window.__rfSeen || {}, n = $wl('note-content'), a = document.activeElement, s = getSelection(), an = s && s.anchorNode, where = '';
+  try { var e = an && (an.nodeType === 1 ? an : an.parentNode); where = e ? (n && n.contains(e) ? (e === n ? 'the page' : 'in the page (' + e.tagName.toLowerCase() + (e.isContentEditable ? '' : ', NOT editable') + ')') : (e.id || e.tagName.toLowerCase())) : 'nowhere'; } catch (x) { where = '?'; }
+  return 'Typing check · focus: ' + (a ? (a.id || a.tagName.toLowerCase()) : '-') + ' · cursor: ' + where + ' · page editable: ' + (n && n.isContentEditable) + ' · keys ' + (R.keys || 0) + ' · before-input ' + (R.bi || 0) + (R.biStopped ? ' (' + R.biStopped + ' stopped)' : '') + (R.biType ? ', last ' + R.biType : '') + ' · input ' + (R.inputs || 0) + ' · ime ' + (R.comp || 0) + ' · touches ' + (R.downs || 0) + ' · errors ' + (R.errs || 0) + (R.last ? ' (' + R.last + ')' : '') + ' · ' + innerWidth + '×' + innerHeight + (WL_PLAIN ? ' · plain' : ''); }
+function updateDocumentStats() { var n = $wl('note-content'), t = n ? (n.innerText || '').trim() : '', w = t ? t.split(/\s+/).length : 0; var c = $wl('wl-count'); if (c) c.textContent = w + (w === 1 ? ' word' : ' words'); }
+function snapshotCurrentDoc(touch) { if (!currentDocId || !docs[currentDocId]) return; var d = docs[currentDocId]; d.html = cleanHtml($wl('note-content')); d.title = ($wl('doc-title').value || '').trim() || 'Untitled'; if (touch !== false) d.modified = Date.now(); }
+function saveCurrentDocument() { if (!currentDocId) return; setSaveStatus('saving'); snapshotCurrentDoc(); if (persistDocs()) setTimeout(function () { setSaveStatus('saved'); }, 160); }
+function scheduleSave() { setSaveStatus('dirty'); clearTimeout(saveTimer); saveTimer = setTimeout(saveCurrentDocument, 450); }
+function wlUid() { return 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+function loadDocument(id) { if (!docs[id]) return; if (currentDocId && currentDocId !== id && docs[currentDocId]) { snapshotCurrentDoc(false); }
+  currentDocId = id; var d = docs[id]; $wl('doc-title').value = d.title || 'Untitled'; var n = $wl('note-content'); n.innerHTML = d.html || ''; n.contentEditable = 'true'; editable(n);
+  persistDocs(); updateDocumentStats(); setSaveStatus('saved'); $wl('wl-paper').scrollTop = 0; renderLibraryList(); }
+function createNewDocument(opts) { opts = opts || {}; if (currentDocId && docs[currentDocId]) snapshotCurrentDoc(false); var id = wlUid(), now = Date.now();
+  docs[id] = { id: id, title: opts.title || 'Untitled', html: opts.html || '', created: now, modified: now, folder: opts.folder || '' }; loadDocument(id); return id; }
+function deleteDocument(id) { if (!docs[id]) return; delete docs[id]; if (id === currentDocId) { currentDocId = null; var ids = sorted(); if (ids.length) loadDocument(ids[0].id); else createNewDocument(); } else persistDocs(); renderLibraryList(); }
+function sorted() { var a = []; for (var k in docs) if (docs[k] && docs[k].id) a.push(docs[k]); a.sort(function (x, y) { return (y.modified || 0) - (x.modified || 0); }); return a; }
+function renderLibraryList() { var L = $wl('wl-list'); if (!L || $wl('wl-docs').hidden) return; L.textContent = '';
+  var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'wl-doc wl-new'; nb.textContent = '＋ New document'; nb.onclick = function () { createNewDocument(); closeDocs(); focusEnd(); }; L.append(nb);
+  sorted().forEach(function (d) { var b = document.createElement('div'); b.className = 'wl-doc' + (d.id === currentDocId ? ' on' : ''); b.setAttribute('role', 'button'); b.tabIndex = 0;
+    var t = document.createElement('b'); t.textContent = d.title || 'Untitled'; var s = document.createElement('small'); try { s.textContent = d.modified ? new Date(d.modified).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''; } catch (e) {}
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'wl-del'; x.textContent = '🗑'; x.setAttribute('aria-label', 'Delete ' + (d.title || 'Untitled'));
+    x.onclick = function (e) { e.stopPropagation(); if (x.dataset.sure) { deleteDocument(d.id); } else { x.dataset.sure = '1'; x.textContent = 'Delete?'; x.style.width = 'auto'; setTimeout(function () { if (document.contains(x)) { delete x.dataset.sure; x.textContent = '🗑'; x.style.width = ''; } }, 3000); } };
+    b.onclick = function () { if (d.id !== currentDocId) loadDocument(d.id); closeDocs(); }; b.append(t, s, x); L.append(b); });
+  var f = document.createElement('button'); f.type = 'button'; f.id = 'wl-full'; f.textContent = 'Open the full Leeriana notebook instead (slow to start)'; f.onclick = function () { saveCurrentDocument(); try { window.parent.postMessage({ rf: 1, type: 'notebook' }, '*'); } catch (e) {} }; var ck = document.createElement('div'); ck.id = 'wl-check'; ck.textContent = openDocs.check || typingCheck(); L.append(ck); var pl = document.createElement('button'); pl.type = 'button'; pl.id = 'wl-plain'; pl.className = 'wl-doc wl-new'; pl.textContent = WL_PLAIN ? '⌨ Bring back Leeriana\u2019s keys' : '✎ Plain page: the phone\u2019s keyboard only, no Leeriana keys'; pl.onclick = function () { setPlain(!WL_PLAIN); }; L.append(pl);
+  if (window.__readfeedFramed) L.append(f); }
+/* the plain page: Leeriana's keys and their layers left unrun (wlRun), the page alone with the phone's own keyboard. Chosen in ☰, kept in localStorage
+   write-lite-plain; the door to Readfeed (lr-readfeed-bridge) always runs. */
+var WL_PLAIN = false; try { WL_PLAIN = localStorage.getItem('write-lite-plain') === '1'; } catch (e) {}
+function wlRun() { var hs = document.querySelectorAll('script[data-wl-run]'); for (var i = 0; i < hs.length; i++) { var h = hs[i];
+  if (WL_PLAIN && h.id !== 'lr-readfeed-bridge') continue; var sc = document.createElement('script'); sc.textContent = h.textContent; sc.dataset.from = h.id;
+  try { h.parentNode.insertBefore(sc, h.nextSibling); } catch (e) {} }
+  if (WL_PLAIN) { var st = document.createElement('style'); st.textContent = '#lk-panel,#lk-moves,.lk-sheet{display:none!important}'; document.head.appendChild(st); } }
+function setPlain(on) { saveCurrentDocument(); try { localStorage.setItem('write-lite-plain', on ? '1' : '0'); } catch (e) {} if (window.__wlReload) window.__wlReload(); else location.reload(); }
+function openDocs() { openDocs.check = typingCheck(); saveCurrentDocument(); try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {} $wl('wl-docs').hidden = false; document.documentElement.classList.add('wl-docs-open'); renderLibraryList(); }
+function closeDocs() { $wl('wl-docs').hidden = true; document.documentElement.classList.remove('wl-docs-open'); }
+function focusEnd() { var n = $wl('note-content'); try { n.focus({ preventScroll: true }); var r = document.createRange(); r.selectNodeContents(n); r.collapse(false); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
+(function () { var n = $wl('note-content');
+  n.addEventListener('input', function () { scheduleSave(); updateDocumentStats(); });
+  n.addEventListener('focus', function () { editable(n); });
+  $wl('doc-title').addEventListener('input', scheduleSave); $wl('doc-title').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); focusEnd(); } });
+  $wl('wl-docs-btn').onclick = openDocs; $wl('wl-docs-x').onclick = closeDocs; $wl('wl-docs').addEventListener('click', function (e) { if (e.target === this) closeDocs(); });
+  $wl('wl-new-btn').onclick = function () { createNewDocument(); focusEnd(); };
+  /* for now (Jordan's tablet: "Nothing shows up when I type", "None of the buttons work"): the typing check, live, in one faint line under the title, so one
+     screenshot after trying says where the touches and the letters go. Off: localStorage write-lite-diag = '0'. */
+  var diagOn = true; try { diagOn = localStorage.getItem('write-lite-diag') !== '0'; } catch (e) {}
+  if (diagOn) setInterval(function () { var d = $wl('wl-diag'), R = window.__rfSeen || {}; if (d) d.textContent = typingCheck().replace('Typing check · ', '') + ' · last touch on ' + (R.lastDown || '-') + ' · clicks ' + (R.clicks || 0); }, 700);
+  addEventListener('pagehide', saveCurrentDocument); document.addEventListener('visibilitychange', function () { if (document.hidden) saveCurrentDocument(); });
+  if (currentDocId) loadDocument(currentDocId); else { var s = sorted(); if (s.length) loadDocument(s[0].id); else createNewDocument(); } 
+  /* the cursor on the page from the start, at the end of the text, as the notebook puts it there when its cover opens: the keys draw their tool bar for a page in hand */
+  function startFocus() { setTimeout(function () { var a = document.activeElement; if (!a || a === document.body) focusEnd(); }, 60); }
+  window.WriteLiteFocus = focusEnd; if (document.readyState === 'complete') startFocus(); else addEventListener('load', startFocus); })();
+</script>
+<!--WL-BLOCKS-->
+</body>
+</html>
