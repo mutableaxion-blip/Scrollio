@@ -8857,16 +8857,20 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function bksMake() {
     if (bks.el) return; const el = bks.el = document.createElement("div"); el.id = "bookshelf"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", BOOKSHELF.T.label);
     const ti = { home: '<path d="M3.5 9.5 10 4l6.5 5.5V16h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', openings: '<path fill="currentColor" d="M3.2 15v-3.4c0-3.3 1.6-5.6 4.7-6.8l.7 1.5c-1.6.8-2.4 1.9-2.5 3.3h2.6V15zM11.3 15v-3.4c0-3.3 1.6-5.6 4.7-6.8l.7 1.5c-1.6.8-2.4 1.9-2.5 3.3h2.6V15z"/>', search: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="5"/><path d="m13 13 3.5 3.5"/></g>', terms: '<path d="M4.5 5.5h11M4.5 9.5h7M4.5 13.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', kinds: '<path d="M4 4.5h5v4.5H4zM11 4.5h5v4.5h-5zM4 11h5v4.5H4zM11 11h5v4.5h-5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', yours: '<path d="M6 3.5h8v13l-4-3-4 3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' };
-    el.innerHTML = '<div class="sf-h"><h2>' + ESC(BOOKSHELF.T.head) + '</h2><button type="button" class="sf-x" aria-label="Close the shelf">✕</button></div><div class="sf-find" hidden><input type="search" placeholder="' + ESC(BOOKSHELF.T.search) + '" aria-label="' + ESC(BOOKSHELF.T.search) + '"></div><div class="sf-chips"></div><div class="sf-body"></div>' +
+    el.innerHTML = '<div class="sf-h"><h2>' + ESC(BOOKSHELF.T.head) + '</h2><button type="button" class="sf-style" aria-label="The shelf\'s reading style"></button><button type="button" class="sf-x" aria-label="Close the shelf">✕</button></div><div class="sf-find" hidden><input type="search" placeholder="' + ESC(BOOKSHELF.T.search) + '" aria-label="' + ESC(BOOKSHELF.T.search) + '"></div><div class="sf-chips"></div><div class="sf-body"></div>' +
       '<div class="sf-tabs">' + Object.keys(BOOKSHELF.T.tabs).map(t => '<button type="button" data-tab="' + t + '"><svg viewBox="0 0 20 20" aria-hidden="true">' + ti[t] + "</svg>" + ESC(BOOKSHELF.T.tabs[t]) + "</button>").join("") + "</div>";
     document.body.appendChild(el);
+    el.querySelector(".sf-style").addEventListener("click", () => rsPick(null)); rsMake(); rsShelfSync();   // Readfeed 229: the shelf's reading style
     el.querySelector(".sf-x").addEventListener("click", () => { bksClose(); sortsShelfBack(); });   // Readfeed 228: a shelf opened by ⌂ Shelf closes back to the sorts
     el.querySelector(".sf-find input").addEventListener("input", e => { bks.q = e.target.value; bksRender(); });
     el.addEventListener("click", e => { const c = e.target.closest("[data-chip]"), t = e.target.closest("[data-tab]"), d = e.target.closest("[data-k]"), x = e.target.closest("[data-remix]");
       if (c) { bks.chip = c.dataset.chip; bksRender(); } else if (t) { bks.tab = t.dataset.tab; if (bks.tab === "yours" || /^[gk]-/.test(bks.chip || "")) bks.chip = "all"; bksRender(); if (bks.tab === "search") el.querySelector(".sf-find input").focus(); }
       else if (x) { bksClose(); wrOpen([{ op: "new", focus: true }]); } else if (d) bksGo(d.dataset.k); });
   }
-  function bksGo(k) { buzz(READ.HAPTIC); return bar.places[k] ? placeGo(k) : openWork(k); }   // back to your place in it, else its beginning
+  function bksGo(k) {                                      // Readfeed 229: in the shelf's own style (rsKept); "whole" and "one" are the reader's two views
+    buzz(READ.HAPTIC); const s = RSTYLE.ON ? rsKept() : "whole"; if (s !== "whole" && s !== "one") return rsOpen(s, k);
+    const p = bar.places[k] ? placeGo(k) : openWork(k); if (s === "one") Promise.resolve(p).then(() => { if (!rd.el.hidden && !one.on) setOne(true); }); return p;
+  }   // back to your place in it, else its beginning
   function bksOpen() { if (!BOOKSHELF.ON) return false; bksMake(); bks.open = true; bks.el.hidden = false; bksRender(); return true; }
   function bksClose() { if (!bks.open) return false; bks.open = false; bks.el.hidden = true; if (bks.io) bks.io.disconnect(); bks.el.querySelector(".sf-body").innerHTML = ""; sortsShelfDrop(); return true; }
   { const st = document.createElement("style");
@@ -10540,7 +10544,147 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   rd.el.querySelector(".rd-back").addEventListener("click", () => closeReader());
   rd.el.querySelector(".rd-out").addEventListener("click", () => { const e = rdEntry.get(rd.uid); const u = e ? srcPlaceUrl(e) : ""; if (u) try { SOURCE.OPEN(u); } catch (err) { /* blocked */ } });
   window.addEventListener("popstate", () => { if (!rd.el.hidden) closeReader(false, true); });
-  window.__scrollioBack = () => (document.body.classList.contains("writing") && rd.el.classList.contains("gl-over") && closeReader()) || wrClose() || closeReader() || (echo.open && echo.sheet ? (echoSheet(""), true) : echoClose()) || bksClose();   // the phone's back button: true if it closed the writing page or the work (fix 227a: a work opened over the writing page first)
+  window.__scrollioBack = () => rsBack() || (document.body.classList.contains("writing") && rd.el.classList.contains("gl-over") && closeReader()) || wrClose() || closeReader() || (echo.open && echo.sheet ? (echoSheet(""), true) : echoClose()) || bksClose();   // the phone's back button: true if it closed the writing page or the work (fix 227a: a work opened over the writing page first)   // Readfeed 229: a style's page, or its chooser, goes first
+  // ── Readfeed 229: Read in style. Any work on the shelf, in any reader that can stand on its own. ──────────────────────────────
+  // Leeriana's readers live in the writing page (#leeriana-src), and opening that page whole costs a phone more than it has:
+  // 18 MB of text set three times over and four hundred blocks unpacked before the first word shows. A reader needs only its own
+  // few blocks. So a style is opened in a small page of its own, built here from the holder's text: the unpacker, the brotli
+  // decoder, and the blocks that style names (RSTYLE.STYLES[].ids), each lifted as it stands, still packed. The work's text comes
+  // from rdLoad and is handed to the reader's own open(). Nothing of Leeriana is changed, and nothing of it is copied in the file.
+  //   rsPick(key)            the chooser for one work (key = null: choose the shelf's style)
+  //   rsOpen(styleId, key)   that work in that style
+  //   rsClose()              the style's page put away
+  // The shelf opens a work in the style kept as its own (RSTYLE.KEY, { def }); "whole" and "one" are Readfeed's own two views.
+  const RSTYLE = { ON: true, KEY: "readfeed-readstyle", PACK_ID: "leeriana-src", Z: 9060, POLL_MS: 450, WAIT_MS: 30000, HAPTIC: 14,
+    BASE: ["lr-brotli123", "lr-unpacker"],
+    T: { head: "Read in style", shelfHead: "The shelf's style", sub: "Tap a style to read this work in it. ☆ keeps it as the shelf's style.", shelfSub: "Every work you open from the shelf opens in the style you tap.",
+      opening: "Opening ", missing: "This style could not be opened here.", noText: "This work's text is not on this device.", kept: " is the shelf's style", own: "Readfeed", theirs: "From Leeriana", glyph: "◈", back: "‹ Back" },
+    STYLES: [
+      { id: "whole", own: true, glyph: "▤", name: "Whole work", say: "The work as one page, scrolling, opened at its beginning or your place." },
+      { id: "one", own: true, glyph: "▬", name: "One line", say: "A line at a time, in the reader's ONE view." },
+      { id: "page", glyph: "📖", name: "Page", say: "Turned pages on cream paper, with contents, search and type size.", ids: ["lr-rolla152-css", "lr-page182"],
+        open: (w, o) => w.LeerianaPage182.open({ title: o.title, text: o.text, id: o.id }), alive: w => !!w.document.querySelector(".pg182"), close: w => w.LeerianaPage182.close() },
+      { id: "pop", glyph: "✺", name: "Pop Reader", say: "One glowing word at a time, at your pace.", ids: ["lr-pop257-src", "lr-pop257-css", "lr-pop257"], css: "#pop257-page{display:none!important}",   // "This page" is the writing page's; there is none here
+       
+        open: (w, o) => w.LeerianaPopReader.open({ title: o.title, text: o.text, key: o.id }), alive: w => rsShown(w.document.getElementById("pop257-root")), close: w => w.LeerianaPopReader.close() },
+      { id: "lens", glyph: "🔍", name: "Lens", say: "A lens that walks the lines by word, sentence or your own select.", ids: ["lr-lens264-css", "lr-lens264-src", "lr-lens264"], css: "#lens264-page{display:none!important}",
+       
+        open: (w, o) => w.LeerianaLens.open({ title: o.title, text: o.text, key: o.id }), alive: w => rsShown(w.document.getElementById("lens264-root")), close: w => w.LeerianaLens.close() },
+      { id: "city", glyph: "🏙", name: "Strip City", say: "The work as a street of strips: roll by word, by two or three, or by sentence.", ids: ["lr-city398"],
+        open: (w, o) => w.LeerianaStripCity398.open({ title: o.title, text: o.text, book: o.id }), alive: w => w.LeerianaStripCity398.isOpen(), close: w => w.LeerianaStripCity398.close() },
+      { id: "silk", glyph: "🪢", name: "Silk", say: "Draw a line with your finger and the words land along it.", ids: ["lr-silk130-css", "lr-silk130"],
+        open: (w, o) => w.LeerianaSilk.open({ text: o.text, start: 0 }), alive: w => !!w.document.querySelector(".lr-silk"), close: w => w.LeerianaSilk.close() },
+      { id: "rhythm", glyph: "◉", name: "Rhythm Reader", say: "Tap the wheel four times to rev it and pull the reel, then tap to read.", chip: true, hint: "Tap the wheel four times to rev it and pull the reel.",
+        ids: ["lr-press93-css", "lr-press93", "lr-rim98-css", "lr-rim98", "lr-rolla152-css", "lr-rolla152", "lr-road155-css", "lr-road155", "lr-contour161"],
+        open: (w, o) => w.LeerianaRimReader.openText(o.title, o.text, o.id), alive: w => w.LeerianaRimReader.list().length > 0, close: w => { const R = w.LeerianaRimReader.realm228; R.wins().forEach(() => R.discard(0)); } },
+      { id: "gamer", glyph: "🎮", name: "Gamer Reader", say: "The Rhythm Reader as a game board: a key for every move, levels, beats and combos.",
+        ids: ["lr-press93-css", "lr-press93", "lr-rim98-css", "lr-rim98", "lr-rolla152-css", "lr-rolla152", "lr-road155-css", "lr-road155", "lr-contour161", "lr-rollbus280", "lr-gamer221"],
+        open: (w, o) => { w.LeerianaRimReader.openText(o.title, o.text, o.id); w.LeerianaGamer221.open(); }, alive: w => w.LeerianaGamer221.isOpen(), close: w => w.LeerianaGamer221.close() },
+    ] };
+  const rs = { el: null, frame: null, style: null, key: "", pick: null, pickKey: null, t: 0, seen: false, slices: new Map(), gen: 0 };
+  const rsShown = el => !!el && !el.hidden && el.getClientRects().length > 0;
+  const rsStyle = id => RSTYLE.STYLES.find(s => s.id === id) || null;
+  function rsKept() { try { const o = JSON.parse(localStorage.getItem(RSTYLE.KEY) || "{}"); return rsStyle(o.def) ? o.def : "whole"; } catch (err) { return "whole"; } }
+  function rsKeep(id) { try { localStorage.setItem(RSTYLE.KEY, JSON.stringify({ def: id })); } catch (err) { /* private mode */ } rsShelfSync(); }
+  function rsBlock(H, id) {                                  // one block of the writing page, as it stands in the holder (still packed), unescaped
+    if (rs.slices.has(id)) return rs.slices.get(id);
+    let out = "";
+    const plain = '<script id="' + id + '">', plainCss = '<style id="' + id + '">', END = "<\\/script>";
+    let a = H.indexOf(plain);
+    if (a >= 0) { const z = H.indexOf(END, a); if (z > a) out = H.slice(a, z + END.length); }
+    else if ((a = H.indexOf(plainCss)) >= 0) { const z = H.indexOf("</style>", a); if (z > a) out = H.slice(a, z + 8); }
+    else {
+      const needle = '"id":"' + id + '"'; let i = -1;
+      while ((i = H.indexOf(needle, i + 1)) >= 0) {
+        const z = H.indexOf(END, i), s = H.lastIndexOf("<script>__lrp", i);
+        if (s < 0 || z < 0 || z - i > 400 || H.indexOf(END, s) !== z || !/^[^<]*\}\)$/.test(H.slice(i, z))) continue;
+        out = H.slice(s, z + END.length); break;
+      }
+    }
+    out = out.replace(/<\\/g, "<"); if (out) rs.slices.set(id, out);
+    return out;
+  }
+  function rsPage(style) {                                   // the style's own small page, or "" when a block of it is not in the file
+    const need = RSTYLE.BASE.concat(style.ids).filter(id => !rs.slices.has(id)); let H = "";
+    if (need.length) { const h = document.getElementById(RSTYLE.PACK_ID); H = h ? h.textContent : ""; if (!H) return ""; }
+    const got = id => rsBlock(H, id), base = RSTYLE.BASE.map(got), body = style.ids.map(got);
+    if (base.concat(body).some(x => !x)) return "";
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' + ESC(style.name) + "</title>" +
+      "<style>html,body{margin:0;height:100%;background:#14110d;color:#e9e1d2;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}.rf-hint{position:fixed;left:0;right:0;top:22%;text-align:center;padding:0 28px;font:17px/1.5 Georgia,serif;opacity:.72;pointer-events:none}.rf-hint b{display:block;font-size:22px;margin-bottom:10px;opacity:1}" + (style.css || "") + "</style>" +
+      base.join("") + "</head><body>" + (style.hint ? '<div class="rf-hint"><b></b>' + ESC(style.hint) + "</div>" : "") + body.join("\n") + "</body></html>";
+  }
+  function rsMake() {
+    if (rs.el) return;
+    const css = document.createElement("style"); css.id = "rstyle-css";
+    css.textContent = "#rstyle{position:fixed;inset:0;z-index:" + RSTYLE.Z + ";background:#14110d;display:flex;align-items:center;justify-content:center}#rstyle[hidden]{display:none}#rstyle iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#14110d}" +
+      "#rstyle .rs-load{color:#d8cdb8;font:17px/1.4 Georgia,serif;padding:0 30px;text-align:center}#rstyle .rs-chip{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2;border:1px solid #c9a22766;background:#1d1812e6;color:#ecd9a0;font:600 14px system-ui,sans-serif;padding:9px 14px;border-radius:999px}#rstyle .rs-chip[hidden]{display:none}" +
+      "#rstyle-pick{position:fixed;inset:0;z-index:" + (RSTYLE.Z + 1) + ";background:#0b0906b8;display:flex;align-items:flex-end;justify-content:center}#rstyle-pick[hidden]{display:none}" +
+      "#rstyle-pick .rs-card{width:min(560px,100%);max-height:86vh;overflow:auto;background:#1b1611;color:#ece3d0;border-radius:20px 20px 0 0;border:1px solid #c9a22740;border-bottom:0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;font-family:system-ui,sans-serif}" +
+      "#rstyle-pick h2{margin:2px 6px 2px;font:600 20px Georgia,serif;color:#f0dfae}#rstyle-pick .rs-sub{margin:0 6px 10px;font-size:13px;opacity:.72}#rstyle-pick .rs-sec{margin:12px 6px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.55}" +
+      "#rstyle-pick .rs-row{display:flex;align-items:stretch;gap:6px;margin:6px 0}#rstyle-pick .rs-go{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:#262019;border:1px solid #ffffff14;border-radius:14px;color:inherit;padding:11px 12px;font:inherit;min-height:58px}" +
+      "#rstyle-pick .rs-go i{font-style:normal;font-size:24px;width:34px;text-align:center;flex:none}#rstyle-pick .rs-go b{display:block;font-size:16px}#rstyle-pick .rs-go span{display:block;font-size:12.5px;opacity:.7;margin-top:2px;line-height:1.35}" +
+      "#rstyle-pick .rs-row.kept .rs-go{border-color:#c9a227;background:#2e2616}#rstyle-pick .rs-star{flex:none;width:52px;background:#262019;border:1px solid #ffffff14;border-radius:14px;color:#8d8068;font-size:22px}#rstyle-pick .rs-row.kept .rs-star{color:#f0c94a;border-color:#c9a227}" +
+      ".sf-h .sf-style{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;font:600 13px system-ui,sans-serif;padding:6px 11px;margin:0 6px;opacity:.85;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}";
+    document.head.appendChild(css);
+    const el = rs.el = document.createElement("div"); el.id = "rstyle"; el.hidden = true; el.setAttribute("role", "dialog");
+    el.innerHTML = '<div class="rs-load"></div><button type="button" class="rs-chip" hidden>' + ESC(RSTYLE.T.back) + "</button>";
+    el.querySelector(".rs-chip").addEventListener("click", () => rsClose());
+    const pk = rs.pick = document.createElement("div"); pk.id = "rstyle-pick"; pk.hidden = true; pk.setAttribute("role", "dialog"); pk.setAttribute("aria-label", RSTYLE.T.head);
+    pk.addEventListener("click", e => {
+      const star = e.target.closest("[data-star]"), go = e.target.closest("[data-go]");
+      if (star) { buzz(RSTYLE.HAPTIC); rsKeep(star.dataset.star); rsPickDraw(); popup(rsStyle(star.dataset.star).name + RSTYLE.T.kept, null); }
+      else if (go) { const id = go.dataset.go, key = rs.pickKey; buzz(RSTYLE.HAPTIC); if (!key) { rsKeep(id); rsPickDraw(); popup(rsStyle(id).name + RSTYLE.T.kept, null); rsPickClose(); } else { rsPickClose(); rsOpen(id, key); } }
+      else if (e.target === pk) rsPickClose();
+    });
+    document.body.append(el, pk);
+  }
+  function rsPickDraw() {
+    const kept = rsKept(), row = s => '<div class="rs-row' + (s.id === kept ? " kept" : "") + '"><button type="button" class="rs-go" data-go="' + s.id + '"><i>' + s.glyph + "</i><div><b>" + ESC(s.name) + "</b><span>" + ESC(s.say) + "</span></div></button>" +
+      (rs.pickKey ? '<button type="button" class="rs-star" data-star="' + s.id + '" aria-label="Keep ' + ESC(s.name) + ' as the shelf\'s style" aria-pressed="' + (s.id === kept) + '">' + (s.id === kept ? "★" : "☆") + "</button>" : "") + "</div>";
+    rs.pick.innerHTML = '<div class="rs-card"><h2>' + ESC(rs.pickKey ? RSTYLE.T.head : RSTYLE.T.shelfHead) + '</h2><p class="rs-sub">' + ESC(rs.pickKey ? RSTYLE.T.sub : RSTYLE.T.shelfSub) + "</p>" +
+      '<p class="rs-sec">' + ESC(RSTYLE.T.own) + "</p>" + RSTYLE.STYLES.filter(s => s.own).map(row).join("") + '<p class="rs-sec">' + ESC(RSTYLE.T.theirs) + "</p>" + RSTYLE.STYLES.filter(s => !s.own).map(row).join("") + "</div>";
+  }
+  function rsPick(key) { if (!RSTYLE.ON) return false; rsMake(); rs.pickKey = key || null; rsPickDraw(); rs.pick.hidden = false; return true; }
+  function rsPickClose() { if (!rs.pick || rs.pick.hidden) return false; rs.pick.hidden = true; rs.pick.innerHTML = ""; return true; }
+  function rsShelfSync() { const s = rsStyle(rsKept()); document.querySelectorAll(".sf-style").forEach(b => { b.textContent = RSTYLE.T.glyph + " " + s.name; }); }
+  async function rsOpen(id, key) {                           // the work in that style; true when it opened (or is opening)
+    const style = rsStyle(id); if (!RSTYLE.ON || !style || !key) return false;
+    if (style.own) { rsClose(true); const p = await openWork(key); if (p) setOne(style.id === "one"); return p; }
+    rsMake(); rsClose(true); const gen = ++rs.gen, W = SCROLIO.works[key] || [null, "", ""], title = W[1] || "";
+    const load = rs.el.querySelector(".rs-load"); load.textContent = RSTYLE.T.opening + style.name + "…"; load.hidden = false; rs.el.querySelector(".rs-chip").hidden = false; rs.el.hidden = false; rs.style = style; rs.key = key; rs.seen = false;
+    const fail = msg => { if (gen !== rs.gen) return false; rsClose(true); popup(msg, null); return false; };
+    const text = await rdLoad(key); if (gen !== rs.gen) return false; if (!text) return fail(RSTYLE.T.noText);
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // the "Opening…" line is on the glass before the holder is read
+    if (gen !== rs.gen) return false;
+    let page = ""; try { page = rsPage(style); } catch (err) { page = ""; } if (!page) return fail(RSTYLE.T.missing);
+    const f = rs.frame = document.createElement("iframe"); f.title = style.name; f.setAttribute("allow", "fullscreen; autoplay");
+    const done = new Promise(res => { const t = setTimeout(() => res(false), RSTYLE.WAIT_MS); f.addEventListener("load", () => { clearTimeout(t); res(true); }, { once: true }); });
+    f.srcdoc = page; page = ""; rs.el.appendChild(f);
+    if (!(await done) || gen !== rs.gen) return fail(RSTYLE.T.missing);
+    try { const w = f.contentWindow, hb = w.document.querySelector(".rf-hint b"); if (hb) hb.textContent = title; style.open(w, { title, text, id: "rf:" + key }); }
+    catch (err) { try { console.warn("read in style:", style.id, err); } catch (e2) { /* no console */ } return fail(RSTYLE.T.missing); }
+    load.hidden = true; rs.el.querySelector(".rs-chip").hidden = !style.chip;
+    clearInterval(rs.t); let gone = 0;
+    rs.t = setInterval(() => {                               // the reader's own way out puts the page away too
+      if (gen !== rs.gen || !rs.frame) { clearInterval(rs.t); return; }
+      let up = false; try { up = !!style.alive(rs.frame.contentWindow); } catch (err) { up = false; }
+      if (up) { rs.seen = true; gone = 0; } else if (rs.seen && ++gone >= 2) rsClose();
+    }, RSTYLE.POLL_MS);
+    return true;
+  }
+  function rsClose(quiet) {
+    if (!rs.el || rs.el.hidden) return false;
+    rs.gen++; clearInterval(rs.t); const f = rs.frame, style = rs.style; rs.frame = null; rs.style = null; rs.key = "";
+    if (f) { try { if (style && style.close) style.close(f.contentWindow); } catch (err) { /* already gone */ } f.remove(); }   // its own close keeps your place
+    rs.el.hidden = true; if (!quiet) buzz(FOCUS.HAPTIC_OFF);
+    return true;
+  }
+  function rsBack() { return rsPickClose() || rsClose(); }     // the phone's back button
+  if (RSTYLE.ON) {
+    const out = rd.el.querySelector(".rd-out"), b = document.createElement("button"); b.type = "button"; b.className = "rd-style"; b.setAttribute("aria-label", RSTYLE.T.head); b.textContent = RSTYLE.T.glyph;
+    out.parentNode.insertBefore(b, out); b.addEventListener("click", () => { if (rd.key) rsPick(rd.key); });
+  }
+  window.ReadfeedReadInStyle = { pick: rsPick, open: rsOpen, close: rsClose, kept: rsKept, keep: rsKeep, styles: () => RSTYLE.STYLES.map(s => ({ id: s.id, name: s.name, own: !!s.own })), state: () => ({ open: !!rs.el && !rs.el.hidden, style: rs.style && rs.style.id, key: rs.key, frame: rs.frame }) };
   rdCol.addEventListener("click", ev => {
     if (performance.now() - (rd.openedAt || 0) < 500) return;   // the tap that opened the work is not a tap in it
     if (performance.now() - (rd.keptAt || 0) < 700) return;     // round 63: the hold that kept a sentence is not a tap
