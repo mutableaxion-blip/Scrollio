@@ -1818,6 +1818,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     <div class="shelf tour-box" role="group" aria-label="Tournament"><button type="button" data-tour="new">New tournament</button></div>
     <p class="sheet-label">Memorize</p>
     <div class="shelf memo-box" role="group" aria-label="Memorize"><button type="button" data-memo="toggle">Recall after a toss</button></div>
+    <p class="sheet-label">Wonder Paths</p>
+    <div class="shelf wonder-box" role="group" aria-label="Wonder Paths"><button type="button" data-wonder="open">Open Wonder Paths</button></div>
     <p class="sheet-label">Sound</p>
     <div class="shelf sound-box" role="group" aria-label="Sound"><button type="button" data-sound="music">Music</button><button type="button" data-sound="heart">Heartbeat</button><button type="button" data-sound="steady">Steady beat</button></div>
     <p class="sheet-label">Look</p>
@@ -3828,7 +3830,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // MENU: the menu's rows gathered into categories, one open at a time. CATS lists each category and the rows in it;
   // a row not listed lands in OTHER. NEST false gives the old flat menu.
   const MENU = { KEY: "lexicon-feed-menu", NEST: true, OPEN: "Feed", ONE_AT_A_TIME: true, OTHER: "More",
-    CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People"]], ["Play", ["Tournament", "Memorize"]],
+    CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People"]], ["Play", ["Tournament", "Memorize", "Wonder Paths"]],
            ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Strip paper", "Finish", "Portal shape", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
   // MEMO (menu > Play > Memorize): with it on, tossing a scroll opens a page to write it back from memory.
   // "word for word" scores the words you got, in order (F-score on the longest run in common); "in my own words"
@@ -10551,14 +10553,18 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // few blocks. So a style is opened in a small page of its own, built here from the holder's text: the unpacker, the brotli
   // decoder, and the blocks that style names (RSTYLE.STYLES[].ids), each lifted as it stands, still packed. The work's text comes
   // from rdLoad and is handed to the reader's own open(). Nothing of Leeriana is changed, and nothing of it is copied in the file.
+  // Readfeed 230 (Jordan, 2026-12-15: “Gotta get ring reader for Readfeed” · “And Scrolleer too” · “we gotta add wonder paths”): the Ring
+  // Reader (its markup stands in the page itself, so a name beginning with @ lifts that markup), Scrolleer (its own blocks and Silk; its
+  // Word Order and Cinematic buttons need the whole writing page and are put away), and Wonder Paths, which is no reader: it stands
+  // under “Play and make”, opens with or without a work (free), and is also in the menu under Play. The library reaches its Loom below.
   //   rsPick(key)            the chooser for one work (key = null: choose the shelf's style)
   //   rsOpen(styleId, key)   that work in that style
   //   rsClose()              the style's page put away
   // The shelf opens a work in the style kept as its own (RSTYLE.KEY, { def }); "whole" and "one" are Readfeed's own two views.
-  const RSTYLE = { ON: true, KEY: "readfeed-readstyle", PACK_ID: "leeriana-src", Z: 9060, POLL_MS: 450, WAIT_MS: 30000, HAPTIC: 14,
+  const RSTYLE = { ON: true, KEY: "readfeed-readstyle", PACK_ID: "leeriana-src", Z: 9060, POLL_MS: 450, WAIT_MS: 30000, SAY_MS: 3200, HAPTIC: 14,
     BASE: ["lr-brotli123", "lr-unpacker"],
     T: { head: "Read in style", shelfHead: "The shelf's style", sub: "Tap a style to read this work in it. ☆ keeps it as the shelf's style.", shelfSub: "Every work you open from the shelf opens in the style you tap.",
-      opening: "Opening ", missing: "This style could not be opened here.", noText: "This work's text is not on this device.", kept: " is the shelf's style", own: "Readfeed", theirs: "From Leeriana", glyph: "◈", back: "‹ Back" },
+      opening: "Opening ", missing: "This style could not be opened here.", noText: "This work's text is not on this device.", kept: " is the shelf's style", own: "Readfeed", theirs: "From Leeriana", glyph: "◈", back: "‹ Back", play: "Play and make" },
     STYLES: [
       { id: "whole", own: true, glyph: "▤", name: "Whole work", say: "The work as one page, scrolling, opened at its beginning or your place." },
       { id: "one", own: true, glyph: "▬", name: "One line", say: "A line at a time, in the reader's ONE view." },
@@ -10580,6 +10586,19 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       { id: "gamer", glyph: "🎮", name: "Gamer Reader", say: "The Rhythm Reader as a game board: a key for every move, levels, beats and combos.",
         ids: ["lr-press93-css", "lr-press93", "lr-rim98-css", "lr-rim98", "lr-rolla152-css", "lr-rolla152", "lr-road155-css", "lr-road155", "lr-contour161", "lr-rollbus280", "lr-gamer221"],
         open: (w, o) => { w.LeerianaRimReader.openText(o.title, o.text, o.id); w.LeerianaGamer221.open(); }, alive: w => w.LeerianaGamer221.isOpen(), close: w => w.LeerianaGamer221.close() },
+      // Readfeed 230. A name that begins with @ is not a block: it is the markup that stands in the writing page from that tag to the next block.
+      { id: "ring", glyph: "◎", name: "Ring Reader", say: "The work on turning rings. Tap the ring where the text should start, then drag to turn the words.",
+        ids: ["genoba-rings", "@<div id=\"rs-root\" hidden>", "genoba-rings-script", "narrow-fit", "leeriana-v0715-style", "lr-ring417"], css: "#rs-edit,#rs-notes{display:none!important}",   // Edit and Notes write into the writing page
+        open: (w, o) => w.GenobaRings.open({ title: o.title, kind: "Shelf · Whole book", text: o.text, unit: "passage", wholeBook: true }), alive: w => { const r = w.document.getElementById("rs-root"); return !!r && !r.hidden; }, close: w => w.GenobaRings.close() },
+      { id: "scrolleer", glyph: "✦", name: "Scrolleer", say: "One framed line at a time: swipe up for the next. Normal reading and Silk are a tap away.",
+        ids: ["ss-observatory-style", "ss-scrolleer-style", "ss-leerio-thoughtseed", "ss-question-touch-fix", "ss-leerio-luminous", "ss-leerio-expanding-frame", "ss-leerio-word-studio", "ss-studio-combo-fix", "ss-leerio-breath", "ss-leerio-linewalk", "ss-selecting-words-style",
+          "ss-sentence-mode-style", "ss-leerio-frame-style", "geenie-scrolleer-css", "leeria-elegant-controls", "ss-reading-fix-style", "ss-reader-scroll-lock", "ss-next-style", "ss-reading-polish-style", "scrolleer-genoba", "scrolleer-bottom-rail-restoration", "ss-observatory-ui", "lr-silk130-css", "lr-silk130"],
+        open: (w, o) => { const st = w.StarSeekerUI.openScrolleer(o.title, "Whole book", o.text, []); if (st) { st.wholeBook = true; st.bookId = o.id; st.bookTitle = o.title; if (st.normal && st._wholeBookUnlaid) { const m = w.document.getElementById("ss-scroll-mode"); if (m) m.click(); } }
+          w.document.querySelectorAll("#ss-leerio-size button").forEach(b => { if (/Word Order|Cinematic/.test(b.textContent)) b.style.display = "none"; }); },   // those two are the writing page's own
+        alive: w => { const s = w.document.getElementById("ss-scrolleer"); return (!!s && !s.hidden) || !!w.document.querySelector(".lr-silk"); }, close: w => { try { w.LeerianaSilk.close(); } catch (err) { /* not open */ } w.document.getElementById("ss-scroll-back").click(); } },
+      { id: "wonder", play: true, free: true, glyph: "🛤️", name: "Wonder Paths", say: "The word game: hammer words open, grow paths, and let Loom remix them. From a work, its words and its voice come along.",
+        ids: ["lf-hyperlegible", "lr-wp258-src", "lr-wp258-css", "lr-wp258"],
+        open: (w, o) => { w.LeerianaWonderPaths.open({ text: "" }); llAttach(w, o); }, alive: w => w.LeerianaWonderPaths.isOpen(), close: w => { llDetach(); w.LeerianaWonderPaths.close(); } },
     ] };
   const rs = { el: null, frame: null, style: null, key: "", pick: null, pickKey: null, t: 0, seen: false, slices: new Map(), gen: 0 };
   const rsShown = el => !!el && !el.hidden && el.getClientRects().length > 0;
@@ -10589,6 +10608,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function rsBlock(H, id) {                                  // one block of the writing page, as it stands in the holder (still packed), unescaped
     if (rs.slices.has(id)) return rs.slices.get(id);
     let out = "";
+    if (id.charAt(0) === "@") { const a = H.indexOf(id.slice(1)), z = a < 0 ? -1 : H.indexOf("<script>__lrp", a); if (z > a) { out = H.slice(a, z).replace(/<\\/g, "<"); rs.slices.set(id, out); } return out; }   // Readfeed 230: a run of the page's own markup
     const plain = '<script id="' + id + '">', plainCss = '<style id="' + id + '">', END = "<\\/script>";
     let a = H.indexOf(plain);
     if (a >= 0) { const z = H.indexOf(END, a); if (z > a) out = H.slice(a, z + END.length); }
@@ -10617,7 +10637,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (rs.el) return;
     const css = document.createElement("style"); css.id = "rstyle-css";
     css.textContent = "#rstyle{position:fixed;inset:0;z-index:" + RSTYLE.Z + ";background:#14110d;display:flex;align-items:center;justify-content:center}#rstyle[hidden]{display:none}#rstyle iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#14110d}" +
-      "#rstyle .rs-load{color:#d8cdb8;font:17px/1.4 Georgia,serif;padding:0 30px;text-align:center}#rstyle .rs-chip{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2;border:1px solid #c9a22766;background:#1d1812e6;color:#ecd9a0;font:600 14px system-ui,sans-serif;padding:9px 14px;border-radius:999px}#rstyle .rs-chip[hidden]{display:none}" +
+      "#rstyle .rs-load{color:#d8cdb8;font:17px/1.4 Georgia,serif;padding:0 30px;text-align:center}#rstyle .rs-chip{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2;border:1px solid #c9a22766;background:#1d1812e6;color:#ecd9a0;font:600 14px system-ui,sans-serif;padding:9px 14px;border-radius:999px}#rstyle .rs-chip[hidden]{display:none}#rstyle .rs-say{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;max-width:min(86%,460px);background:#1d1812f2;color:#f0dfae;border:1px solid #c9a22766;border-radius:14px;padding:10px 16px;font:500 14px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .25s}#rstyle .rs-say[hidden]{display:none}" +
       "#rstyle-pick{position:fixed;inset:0;z-index:" + (RSTYLE.Z + 1) + ";background:#0b0906b8;display:flex;align-items:flex-end;justify-content:center}#rstyle-pick[hidden]{display:none}" +
       "#rstyle-pick .rs-card{width:min(560px,100%);max-height:86vh;overflow:auto;background:#1b1611;color:#ece3d0;border-radius:20px 20px 0 0;border:1px solid #c9a22740;border-bottom:0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;font-family:system-ui,sans-serif}" +
       "#rstyle-pick h2{margin:2px 6px 2px;font:600 20px Georgia,serif;color:#f0dfae}#rstyle-pick .rs-sub{margin:0 6px 10px;font-size:13px;opacity:.72}#rstyle-pick .rs-sec{margin:12px 6px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.55}" +
@@ -10627,33 +10647,34 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       ".sf-h .sf-style{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;font:600 13px system-ui,sans-serif;padding:6px 11px;margin:0 6px;opacity:.85;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}";
     document.head.appendChild(css);
     const el = rs.el = document.createElement("div"); el.id = "rstyle"; el.hidden = true; el.setAttribute("role", "dialog");
-    el.innerHTML = '<div class="rs-load"></div><button type="button" class="rs-chip" hidden>' + ESC(RSTYLE.T.back) + "</button>";
+    el.innerHTML = '<div class="rs-load"></div><button type="button" class="rs-chip" hidden>' + ESC(RSTYLE.T.back) + '</button><div class="rs-say" role="status" hidden></div>';
     el.querySelector(".rs-chip").addEventListener("click", () => rsClose());
     const pk = rs.pick = document.createElement("div"); pk.id = "rstyle-pick"; pk.hidden = true; pk.setAttribute("role", "dialog"); pk.setAttribute("aria-label", RSTYLE.T.head);
     pk.addEventListener("click", e => {
       const star = e.target.closest("[data-star]"), go = e.target.closest("[data-go]");
       if (star) { buzz(RSTYLE.HAPTIC); rsKeep(star.dataset.star); rsPickDraw(); popup(rsStyle(star.dataset.star).name + RSTYLE.T.kept, null); }
-      else if (go) { const id = go.dataset.go, key = rs.pickKey; buzz(RSTYLE.HAPTIC); if (!key) { rsKeep(id); rsPickDraw(); popup(rsStyle(id).name + RSTYLE.T.kept, null); rsPickClose(); } else { rsPickClose(); rsOpen(id, key); } }
+      else if (go) { const id = go.dataset.go, key = rs.pickKey; buzz(RSTYLE.HAPTIC); if (!key && rsStyle(id).free) { rsPickClose(); rsOpen(id, null); } else if (!key) { rsKeep(id); rsPickDraw(); popup(rsStyle(id).name + RSTYLE.T.kept, null); rsPickClose(); } else { rsPickClose(); rsOpen(id, key); } }
       else if (e.target === pk) rsPickClose();
     });
     document.body.append(el, pk);
   }
+  function rsSay(msg) { if (!rs.el || rs.el.hidden) return popup(msg, null); const s = rs.el.querySelector(".rs-say"); s.textContent = msg; s.hidden = false; clearTimeout(rs.sayT); rs.sayT = setTimeout(() => { s.hidden = true; }, RSTYLE.SAY_MS); }   // Readfeed 230: said over the style's page
   function rsPickDraw() {
     const kept = rsKept(), row = s => '<div class="rs-row' + (s.id === kept ? " kept" : "") + '"><button type="button" class="rs-go" data-go="' + s.id + '"><i>' + s.glyph + "</i><div><b>" + ESC(s.name) + "</b><span>" + ESC(s.say) + "</span></div></button>" +
       (rs.pickKey ? '<button type="button" class="rs-star" data-star="' + s.id + '" aria-label="Keep ' + ESC(s.name) + ' as the shelf\'s style" aria-pressed="' + (s.id === kept) + '">' + (s.id === kept ? "★" : "☆") + "</button>" : "") + "</div>";
     rs.pick.innerHTML = '<div class="rs-card"><h2>' + ESC(rs.pickKey ? RSTYLE.T.head : RSTYLE.T.shelfHead) + '</h2><p class="rs-sub">' + ESC(rs.pickKey ? RSTYLE.T.sub : RSTYLE.T.shelfSub) + "</p>" +
-      '<p class="rs-sec">' + ESC(RSTYLE.T.own) + "</p>" + RSTYLE.STYLES.filter(s => s.own).map(row).join("") + '<p class="rs-sec">' + ESC(RSTYLE.T.theirs) + "</p>" + RSTYLE.STYLES.filter(s => !s.own).map(row).join("") + "</div>";
+      '<p class="rs-sec">' + ESC(RSTYLE.T.own) + "</p>" + RSTYLE.STYLES.filter(s => s.own).map(row).join("") + '<p class="rs-sec">' + ESC(RSTYLE.T.theirs) + "</p>" + RSTYLE.STYLES.filter(s => !s.own && !s.play).map(row).join("") + '<p class="rs-sec">' + ESC(RSTYLE.T.play) + "</p>" + RSTYLE.STYLES.filter(s => s.play).map(row).join("") + "</div>";
   }
   function rsPick(key) { if (!RSTYLE.ON) return false; rsMake(); rs.pickKey = key || null; rsPickDraw(); rs.pick.hidden = false; return true; }
   function rsPickClose() { if (!rs.pick || rs.pick.hidden) return false; rs.pick.hidden = true; rs.pick.innerHTML = ""; return true; }
   function rsShelfSync() { const s = rsStyle(rsKept()); document.querySelectorAll(".sf-style").forEach(b => { b.textContent = RSTYLE.T.glyph + " " + s.name; }); }
   async function rsOpen(id, key) {                           // the work in that style; true when it opened (or is opening)
-    const style = rsStyle(id); if (!RSTYLE.ON || !style || !key) return false;
+    const style = rsStyle(id); if (!RSTYLE.ON || !style || (!key && !style.free)) return false; key = key || "";
     if (style.own) { rsClose(true); const p = await openWork(key); if (p) setOne(style.id === "one"); return p; }
-    rsMake(); rsClose(true); const gen = ++rs.gen, W = SCROLIO.works[key] || [null, "", ""], title = W[1] || "";
+    rsMake(); rsClose(true); const gen = ++rs.gen, W = key && SCROLIO.works[key] || [null, "", ""], title = W[1] || "";
     const load = rs.el.querySelector(".rs-load"); load.textContent = RSTYLE.T.opening + style.name + "…"; load.hidden = false; rs.el.querySelector(".rs-chip").hidden = false; rs.el.hidden = false; rs.style = style; rs.key = key; rs.seen = false;
     const fail = msg => { if (gen !== rs.gen) return false; rsClose(true); popup(msg, null); return false; };
-    const text = await rdLoad(key); if (gen !== rs.gen) return false; if (!text) return fail(RSTYLE.T.noText);
+    const text = key ? await rdLoad(key) : ""; if (gen !== rs.gen) return false; if (!text && !style.free) return fail(RSTYLE.T.noText);
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // the "Opening…" line is on the glass before the holder is read
     if (gen !== rs.gen) return false;
     let page = ""; try { page = rsPage(style); } catch (err) { page = ""; } if (!page) return fail(RSTYLE.T.missing);
@@ -10661,7 +10682,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const done = new Promise(res => { const t = setTimeout(() => res(false), RSTYLE.WAIT_MS); f.addEventListener("load", () => { clearTimeout(t); res(true); }, { once: true }); });
     f.srcdoc = page; page = ""; rs.el.appendChild(f);
     if (!(await done) || gen !== rs.gen) return fail(RSTYLE.T.missing);
-    try { const w = f.contentWindow, hb = w.document.querySelector(".rf-hint b"); if (hb) hb.textContent = title; style.open(w, { title, text, id: "rf:" + key }); }
+    try { const w = f.contentWindow, hb = w.document.querySelector(".rf-hint b"); if (hb) hb.textContent = title; style.open(w, { title, text, id: "rf:" + key, key }); }
     catch (err) { try { console.warn("read in style:", style.id, err); } catch (e2) { /* no console */ } return fail(RSTYLE.T.missing); }
     load.hidden = true; rs.el.querySelector(".rs-chip").hidden = !style.chip;
     clearInterval(rs.t); let gone = 0;
@@ -10676,7 +10697,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!rs.el || rs.el.hidden) return false;
     rs.gen++; clearInterval(rs.t); const f = rs.frame, style = rs.style; rs.frame = null; rs.style = null; rs.key = "";
     if (f) { try { if (style && style.close) style.close(f.contentWindow); } catch (err) { /* already gone */ } f.remove(); }   // its own close keeps your place
-    rs.el.hidden = true; if (!quiet) buzz(FOCUS.HAPTIC_OFF);
+    rs.el.hidden = true; clearTimeout(rs.sayT); rs.el.querySelector(".rs-say").hidden = true; if (!quiet) buzz(FOCUS.HAPTIC_OFF);
     return true;
   }
   function rsBack() { return rsPickClose() || rsClose(); }     // the phone's back button
@@ -10685,6 +10706,219 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     out.parentNode.insertBefore(b, out); b.addEventListener("click", () => { if (rd.key) rsPick(rd.key); });
   }
   window.ReadfeedReadInStyle = { pick: rsPick, open: rsOpen, close: rsClose, kept: rsKept, keep: rsKeep, styles: () => RSTYLE.STYLES.map(s => ({ id: s.id, name: s.name, own: !!s.own })), state: () => ({ open: !!rs.el && !rs.el.hidden, style: rs.style && rs.style.id, key: rs.key, frame: rs.frame }) };
+  // ================= Readfeed 230: the library in Loom (Jordan, 2026-12-15: “we gotta add wonder paths and find the highest leverage
+  // way to link it's corpus to the loom”) =================
+  // Wonder Paths (the word game, with Loom, its remix engine) opens inside Readfeed as one of the Read-in-style pages, and the library
+  // reaches Loom through the three seams Wonder Paths already has, so its own source stays as it is:
+  //   ANSWER  every word lookup of its tools goes through one fetch to one word service. Here the library answers first: meanings and
+  //           synonyms from the meaning layer, family, ladders and hidden words from the library's word list, travelling words, describers
+  //           and followers from the sentences that hold the word (the work in hand first, then the whole library), rhymes from Loom's own
+  //           sound table over the library's words. Whatever the library cannot answer still goes to the internet, as before.
+  //   SPIRIT  the work in hand becomes a spirit in the orb. Its dials are read from its own text (light, warmth, wildness, tempo, old
+  //           speech), and Loom's word lists gain the work's own images, qualities, actions and closing phrases, sorted bright or dark and
+  //           gentle or fierce by the sentences they stand in. The last KEEP works stay as spirits.
+  //   LINES   📚 in the dock puts a short real line that holds the picked word onto the field, where Loom can remix it with the rest.
+  // Settings: LOOMLINK. window.ReadfeedLoom has the state and the same asks, for looking at what the library gave.
+  const LOOMLINK = { ON: true, ANSWER: true, SPIRIT: true, SEED: true, LINES: true, KEY: "readfeed-loomlink", KEEP: 6,
+    HOST: "https://api.datamuse.com/words?", WAIT_MS: 25000, TICK_MS: 150, READ_MAX: 900000,
+    SEED_WORDS: 5, SEED_LINE: true, BANK: 12, CAND: 160, MIN_USES: 3, MIN_LEN: 4, KEYNESS: 1.3, INTRANS: 0.45, COMMON: 700, PLAIN_PM: 20,
+    NEAR_SENT: 70, NEAR_MIN: 2, LINE_MIN: 4, LINE_MAX: 16, CACHE: 400, RHYME_MIN: 4, NAME_MAX: 30,
+    T: { line: "📚 Line", lineSay: "A line from the library that holds the picked word, onto the field", noLine: w => "The library has no short line with “" + w + "” left.",
+         noWord: "Put a word on the field first, then 📚.", spirit: t => "🔮 " + t + " is the spirit in the orb", what: (t, a) => "the voice of " + t + (a ? ", by " + a : "") + ", read from its own words" },
+    BRIGHT: "light bright sun sunlight sunshine morning dawn day gold golden white clear shining shine shone glow glowing warm spring summer joy joyful happy glad smile smiled laugh laughed laughter hope love loved sweet fair beautiful heaven star stars flower flowers garden green fresh song sing sang blessed glory radiant merry delight pleasant peace".split(" "),
+    DARK: "dark darkness night black shadow shadows gloom gloomy grey gray cold winter death dead die died grave tomb fear afraid dread terror horror sorrow grief tears wept weep pain blood storm fog mist midnight pit abyss silent silence lonely alone lost ruin ruins ghost evil hell despair dim dusk mourning".split(" "),
+    GENTLE: "gentle gently soft softly quiet quietly calm still slow slowly tender tenderly kind kindly mild sleep slept rest peace whisper whispered murmur murmured hush hushed warm patient sweet breeze drift drifted smooth easy meek humble pray prayer silence silent dream dreamed".split(" "),
+    FIERCE: "fierce wild rage raging fury furious storm thunder lightning fire flame burn burning roar roared scream screamed cry cried shout shouted strike struck blow fight fought battle war sword blood kill killed crash rush rushed sudden suddenly violent tore break broke broken burst wrath terrible mighty tempest".split(" "),
+    OLD: "thee thou thy thine mine hath doth unto ye shalt wilt hast didst dost wherefore verily behold thereof thereon whereat whence hither thither twixt ere oft nay yea saith".split(" "),
+    HELP: "to will would could should shall may might must can cannot did do does let 'll".split(" "),
+    NOUN_PLAIN: "thing things something nothing anything everything time times way ways place minute minutes moment moments while part parts side kind sort one bit lot matter fact case deal number rest course manner sense point end means instant sir madam".split(" "),
+    ADJ_PLAIN: "more most much many other first last such same several whole further longer own few next certain able aware less least former latter various another every each both either neither little great good old new long short full sure second third only very mere due overhead".split(" "),
+    VERB_PLAIN: "be have do say let get".split(" "),
+    OBJ: "the a an his her my your their our its this that these those me him them us it you one some any no every all each".split(" "),
+    STOP: "the of and a to in is was he that it his her you for with as had not be at by on but she they have from this which i all were or an my one so him their me are no there we when what said been would out them if who will up more then into has could now some do very than its our did upon such these any only can about over after before may should must where how down made like again came come went go much those own through your us am being shall might yet too still also thus while here ever never across toward towards heard seemed".split(" ") };
+  const ll = { kits: new Map(), cache: new Map(), idx: null, idxP: null, total: 0, rhymes: null, link: null, stat: { library: 0, internet: 0, taught: "", bank: "" }, used: new Set() };
+  const llSet = (() => { const m = new Map(); return k => { let s = m.get(k); if (!s) m.set(k, s = new Set(LOOMLINK[k])); return s; }; })();
+  const llClamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  const llWordsOf = s => String(s).toLowerCase().replace(/’/g, "'").match(/[a-z]+(?:'[a-z]+)?/g) || [];
+  const llSents = t => String(t).split(/(?<=[.!?]["”’)\]]*)\s+|\n\s*\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const llFam = tag => { for (const f of ["N", "V", "J", "R"]) if (UNITS.POS[f].test(tag)) return f; return ""; };
+  function llIndex() {                                       // the library's words by spelling: uses, books, and the families they are read as
+    if (ll.idx) return Promise.resolve(ll.idx);
+    if (!ll.idxP) ll.idxP = unWordsLoad().then(W => { const X = new Map(); let total = 0;
+      for (const r of W) { const w = r[0]; if (!w || (UNITS.HOLD && r[8] === "x")) continue; const n = +r[2] || 0; total += n; let o = X.get(w); if (!o) X.set(w, o = { n: 0, books: 0, fam: {} });
+        o.n += n; o.books = Math.max(o.books, +r[3] || 0); const f = llFam(r[1] || ""); if (f) o.fam[f] = (o.fam[f] || 0) + n; }
+      ll.idx = X; ll.total = total || 1; ll.idxP = null; return X; });
+    return ll.idxP;
+  }
+  const llPer = o => Math.round(o.n / ll.total * 1e8) / 100;  // uses in a million words, as the word service gives them
+  const llTags = o => Object.keys(o.fam).filter(f => o.fam[f] >= o.n * 0.08).sort((a, b) => o.fam[b] - o.fam[a]).map(f => ({ N: "n", V: "v", J: "adj", R: "adv" })[f]);
+  const llObj = (w, o, score) => ({ word: w, score: score || (o ? o.n : 1), tags: o ? llTags(o).concat("f:" + llPer(o)) : [] });
+  async function llWord(w, o, md, iw) {                      // one word, with what was asked of it: d meanings, p kinds, s beats, f uses
+    const out = llObj(w, o);
+    if (md.indexOf("s") >= 0) { try { out.numSyllables = iw.Loom.sound(w).syl; } catch (err) { /* Loom is not up yet */ } }
+    if (md.indexOf("d") >= 0) { const m = await unMeanings({ word: w }), P = { n: "n", v: "v", a: "adj", s: "adj", r: "adv" };
+      out.defs = (m.senses || []).slice(0, 10).map(s => (P[s.pos] || "u") + "\t" + s.gloss); if (!out.defs.length) return null;
+      (m.senses || []).forEach(s => { const p = P[s.pos]; if (p && out.tags.indexOf(p) < 0) out.tags.unshift(p); }); }
+    return out;
+  }
+  async function llFellows(w) { const m = await unMeanings({ word: w }), out = [], seen = new Set([w]);
+    (m.senses || []).forEach(s => (s.fellows || []).forEach(f => { f = String(f).replace(/_/g, " ").toLowerCase(); if (!seen.has(f)) { seen.add(f); out.push(f); } })); return out; }
+  function llPattern(X, sp, max, M) {                           // ? one letter, * any run of letters: over the library's own words, the most used first
+    const re = new RegExp("^" + sp.replace(/[^a-z?*' -]/g, "").replace(/\?/g, "[a-z]").replace(/\*/g, "[a-z' -]*") + "$"), out = [];
+    X.forEach((o, w) => { if (re.test(w) && (!M || M.words.has(w) || llPer(o) >= LOOMLINK.PLAIN_PM)) out.push([w, o]); });   // a word the meaning layer knows, or one in common use
+    return out.sort((a, b) => b[1].n - a[1].n).slice(0, max).map(x => llObj(x[0], x[1]));
+  }
+  async function llLines(word, n) {                          // sentences that hold the word: the work in hand first, then the whole library
+    const out = [], seen = new Set(), re = new RegExp("(^|[^a-z'])" + word.replace(/[^a-z' -]/gi, "") + "($|[^a-z'])", "i"), kit = ll.link && ll.link.kit;
+    const put = (t, key) => { t = String(t).replace(/\s+/g, " ").trim(); const k = t.toLowerCase(); if (t && !seen.has(k) && re.test(t)) { seen.add(k); out.push({ t, key }); } };
+    if (kit && kit.sents) for (let i = 0; i < kit.sents.length && out.length < n; i++) put(kit.sents[i], kit.key);
+    if (out.length < n) { try { const r = await unQuery({ kind: "s", search: word, limit: Math.min(80, n - out.length + 10), seed: 1 + word.length }); (r.items || []).forEach(it => { if (out.length < n) put(it.text, it.key || it.book || ""); }); } catch (err) { /* the sort is not on this device */ } }
+    return out;
+  }
+  async function llNear(word) {                              // what stands by the word in those sentences: near it, just before it, just after it
+    const X = await llIndex(), L = await llLines(word, LOOMLINK.NEAR_SENT), stop = llSet("STOP"), nb = Math.max(1, Object.keys(SCROLIO.works).length), near = new Map(), before = new Map(), after = new Map();
+    const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1), parts = word.split(" "), head = parts[0], tail = parts[parts.length - 1];
+    L.forEach(s => { const ws = llWordsOf(s.t), once = new Set();
+      ws.forEach((w, i) => { if (w === head && i > 0) bump(before, ws[i - 1]); if (w === tail && i + 1 < ws.length) bump(after, ws[i + 1]);
+        if (parts.indexOf(w) >= 0 || once.has(w) || w.length < 3 || stop.has(w)) return; const o = X.get(w); if (!o || ((o.fam.N || 0) + (o.fam.J || 0) + (o.fam.V || 0)) < o.n * 0.7 || llPer(o) > LOOMLINK.COMMON) return; once.add(w); bump(near, w); }); });
+    const rank = (m, score) => [...m].map(([w, c]) => [w, score(w, c), c]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const many = [...near.values()].filter(c => c >= LOOMLINK.NEAR_MIN).length >= 6;
+    return { lines: L.length,
+      near: rank(near, (w, c) => many && c < LOOMLINK.NEAR_MIN ? 0 : c * Math.log(1 + nb / Math.max(1, X.get(w).books))),
+      before: rank(before, (w, c) => { const o = X.get(w); return o && o.fam.J >= o.n * 0.3 ? c : 0; }),
+      after: rank(after, (w, c) => c) };
+  }
+  function llRhymes(w, iw, X, max) {                         // the library's words that end in the same sound, by Loom's own sound table
+    const snd = iw.Loom && iw.Loom.ready() ? iw.Loom.sound : null; if (!snd) return null;
+    if (!ll.rhymes) { const R = ll.rhymes = new Map(); X.forEach((o, x) => { if (o.n < LOOMLINK.RHYME_MIN || !/^[a-z]+$/.test(x)) return; const k = snd(x).rk; if (!k) return; let a = R.get(k); if (!a) R.set(k, a = []); a.push(x); }); }
+    const k = snd(w).rk, a = (k && ll.rhymes.get(k) || []).filter(x => x !== w); return a.sort((p, q) => X.get(q).n - X.get(p).n).slice(0, max).map(x => llObj(x, X.get(x)));
+  }
+  async function llAnswer(qs, iw) {                          // the word service's ask, answered by the library; null when the library has nothing to say
+    if (ll.cache.has(qs)) return ll.cache.get(qs);
+    const P = new URLSearchParams(qs), max = Math.min(100, +P.get("max") || 30), md = P.get("md") || "", keys = []; P.forEach((v, k) => { if (k !== "max" && k !== "md") keys.push(k); });
+    const X = await llIndex(), one = k => keys.length === 1 && keys[0] === k, val = k => String(P.get(k) || "").toLowerCase().trim(), list = ws => ws.slice(0, max).map((w, i) => llObj(w, X.get(w), 1000 - i));
+    let out = null;
+    if (one("sp")) { const sp = val("sp"); if (!/[?*]/.test(sp)) { const o = X.get(sp); out = o ? [await llWord(sp, o, md, iw)].filter(Boolean) : null; } else out = llPattern(X, sp, max, await Promise.resolve().then(mnLoad).catch(() => null)); }
+    else if (one("rel_syn")) out = list(await llFellows(val("rel_syn")));
+    else if (one("rel_trg")) out = list((await llNear(val("rel_trg"))).near.map(x => x[0]));
+    else if (one("rel_jjb")) out = list((await llNear(val("rel_jjb"))).before.map(x => x[0]));
+    else if (one("rel_bga")) out = list((await llNear(val("rel_bga"))).after.map(x => x[0]));
+    else if (one("rel_rhy")) out = llRhymes(val("rel_rhy"), iw, X, max);
+    else if (keys.indexOf("ml") >= 0 && keys.every(k => k === "ml" || k === "sp")) { const w = val("ml"), sp = val("sp"), seen = new Set(w.split(" "));
+      let ws = (await llFellows(w)).concat((await llNear(w)).near.map(x => x[0])).filter(x => !seen.has(x) && seen.add(x));
+      if (sp) { const re = new RegExp("^" + sp.replace(/[^a-z?*]/g, "").replace(/\?/g, "[a-z]").replace(/\*/g, "[a-z' -]*") + "$"); ws = ws.filter(x => re.test(x)); }
+      out = list(ws); }
+    if (out && !out.length) out = null;
+    if (ll.cache.size >= LOOMLINK.CACHE) ll.cache.delete(ll.cache.keys().next().value);
+    ll.cache.set(qs, out); return out;
+  }
+  function llShim(iw) {                                      // the one door every lookup of Wonder Paths goes through: the library stands in it first
+    if (!LOOMLINK.ANSWER || iw.__rfFetch) return; const real = iw.fetch.bind(iw); iw.__rfFetch = real;
+    iw.fetch = function (url, opts) {
+      const u = String(url && url.url || url); if (u.indexOf(LOOMLINK.HOST) !== 0) return real(url, opts);
+      const net = () => { ll.stat.internet++; return real(url, opts); };
+      return llAnswer(u.slice(LOOMLINK.HOST.length), iw).then(a => { if (!a) return net(); ll.stat.library++; return new iw.Response(JSON.stringify(a), { status: 200, headers: { "Content-Type": "application/json" } }); }, net);
+    };
+  }
+  async function llKit(key, text) {                          // a work as Loom can take it: a spirit with its dials, its own words for Loom's lists, and words and a line for the field
+    if (ll.kits.has(key) && ll.kits.get(key).sents) return ll.kits.get(key);
+    const C = LOOMLINK, W = SCROLIO.works[key] || [], title = W[1] || "", author = W[2] || "", T = String(text || "").slice(0, C.READ_MAX), sents = llSents(T), X = await llIndex(), M = await Promise.resolve().then(mnLoad).catch(() => null);
+    const sense = (w, ps) => { if (!M) return true; const r = M.words.get(w); return !!r && ps.some(p => (";" + r).indexOf(";" + p + ":") >= 0); };   // the meaning layer knows the word in that family
+    const B = llSet("BRIGHT"), D = llSet("DARK"), G = llSet("GENTLE"), F = llSet("FIERCE"), OLD = llSet("OLD"), OBJ = llSet("OBJ"), HELP = llSet("HELP");
+    // first reading: how often each word stands, how often with a capital inside a sentence (a name), how often after a helper (a verb in its plain form)
+    const cnt = new Map(), cap = new Map(), plain = new Map(), toks = [], bump = (m, k) => m.set(k, (m.get(k) || 0) + 1); let nWords = 0;
+    for (const s of sents) { const raw = s.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g) || [], ws = raw.map(w => w.toLowerCase().replace(/’/g, "'")); toks.push(ws); nWords += ws.length;
+      ws.forEach((w, i) => { bump(cnt, w); if (i > 0) { const c = raw[i].charCodeAt(0); if (c >= 65 && c <= 90) bump(cap, w); if (HELP.has(ws[i - 1])) bump(plain, w); } }); }
+    // the work's own words: used here more than the library uses them, and plainly of one family (a verb in its plain form: it stands after a helper, and the library knows its -ing)
+    const key2 = (w, o) => (cnt.get(w) / Math.max(1, nWords)) / (o.n / ll.total), share = (o, f) => (o.fam[f] || 0) / Math.max(1, o.n), third = v => /(s|x|z|ch|sh|o)$/.test(v) ? v + "es" : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + "ies" : v + "s";
+    const cand = new Map(), form = new Map(), pool = { noun: [], adj: [], verb: [] };
+    cnt.forEach((n, w) => { if (n < C.MIN_USES || w.length < C.MIN_LEN || !/^[a-z]+$/.test(w)) return; const o = X.get(w); if (!o) return; const k = key2(w, o); if (k < C.KEYNESS) return;
+      if ((cap.get(w) || 0) / n >= 0.5 || OLD.has(w) || llSet("STOP").has(w)) return;            // a name, or a word of the old speech
+      const c = { w, sc: n * Math.log(k), show: w, L: 0, F: 0, n: 0, tr: 0, it: 0 };
+      if (share(o, "V") >= 0.5) { const e = w.replace(/e$/, ""); if ((plain.get(w) || 0) >= 2 && sense(w, ["v"]) && !llSet("VERB_PLAIN").has(w) && !/(ing|ed)$/.test(w) && (X.has(w + "ing") || X.has(e + "ing") || X.has(w + w.slice(-1) + "ing"))) { c.cls = "verb"; c.show = third(w); pool.verb.push(c); } }
+      else if (share(o, "J") >= 0.6) { if (sense(w, ["a", "s"]) && !llSet("ADJ_PLAIN").has(w) && !(/(er|est)$/.test(w) && (X.has(w.replace(/(er|est)$/, "")) || X.has(w.replace(/(r|st)$/, ""))))) { c.cls = "adj"; pool.adj.push(c); } }
+      else if (share(o, "N") >= 0.6) { const one = w.replace(/(ies)$/, "y").replace(/s$/, ""); if (sense(w, ["n"]) && !llSet("NOUN_PLAIN").has(w) && !(/s$/.test(w) && !/ss$/.test(w) && X.has(one))) { c.cls = "noun"; pool.noun.push(c); } } });
+    Object.keys(pool).forEach(k => pool[k].sort((a, b) => b.sc - a.sc).slice(0, C.CAND).forEach(c => cand.set(c.w, c)));
+    cand.forEach(c => { if (c.cls !== "verb") return; const v = c.w, e = v.replace(/e$/, ""); [v, third(v), v + "ed", e + "ed", e + "ing", v + "ing"].forEach(f => { if (!form.has(f) && (f === v || !cand.has(f))) form.set(f, v); }); });
+    // second reading: each sentence's weather falls on the words that stand in it
+    const flo = new Map(), FRE = /\b(in|at|on|under|beneath|beyond|among|before|after|through|upon|within|across|over|into|from|by|against|toward|towards)\s+(the|a|an|my|his|her|our|their|that|this)\s+(?:[a-z]+\s+)?([a-z]+)(?=[.,;:!?]|$)/g;
+    let nB = 0, nD = 0, nG = 0, nF = 0, nOld = 0, nAsk = 0, nLoud = 0, nSaid = 0;
+    sents.forEach((s, si) => { const ws = toks[si]; if (!ws.length) return; let b = 0, d = 0, g = 0, f = 0;
+      for (const w of ws) { if (B.has(w)) b++; if (D.has(w)) d++; if (G.has(w)) g++; if (F.has(w)) f++; if (OLD.has(w)) nOld++; if (w === "said" || w === "replied" || w === "asked" || w === "answered") nSaid++; }
+      nB += b; nD += d; nG += g; nF += f; if (/\?/.test(s)) nAsk++; if (/!|—|--/.test(s)) nLoud++;
+      const lt = b - d, fc = g - f, once = new Set();
+      ws.forEach((w, i) => { const base = form.get(w), c = cand.get(base || w); if (!c) return; if (c.cls === "verb") { if (!base) return; const nx = ws[i + 1]; if (nx && OBJ.has(nx)) c.tr++; else c.it++; }
+        if (once.has(c.w)) return; once.add(c.w); c.L += lt; c.F += fc; c.n++; });
+      if (ws.length <= 60) { const low = s.toLowerCase(); let m; FRE.lastIndex = 0; while ((m = FRE.exec(low))) { const end = X.get(m[3]); if (!end || share(end, "N") < 0.5 || llSet("NOUN_PLAIN").has(m[3]) || (cap.get(m[3]) || 0) / (cnt.get(m[3]) || 1) >= 0.5) continue;
+        const p = m[0].replace(/\s+/g, " "); let o = flo.get(p); if (!o) flo.set(p, o = { w: p, show: p, sc: 0, L: 0, F: 0, n: 0 }); o.sc++; o.n++; o.L += lt; o.F += fc; } }
+    });
+    const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+    const sortOut = (L, four) => { const live = L.filter(c => c.n > 0), mL = median(live.map(c => c.L / c.n)), mF = median(live.map(c => c.F / c.n)), out = {};
+      live.sort((a, b) => b.sc - a.sc).forEach(c => { const k = (c.L / c.n >= mL ? "b" : "d") + (four ? (c.F / c.n >= mF ? "g" : "f") : ""); (out[k] = out[k] || []).push(c.show); });
+      Object.keys(out).forEach(k => { out[k] = out[k].slice(0, C.BANK); }); return out; };
+    const all = [...cand.values()], nouns = sortOut(all.filter(c => c.cls === "noun"), false), adjs = sortOut(all.filter(c => c.cls === "adj"), true),
+      verbs = sortOut(all.filter(c => c.cls === "verb" && c.it + c.tr > 0 && c.it / (c.it + c.tr) >= C.INTRANS), true),
+      flour = sortOut([...flo.values()].filter(o => o.sc >= 2 && o.w.split(" ").length <= 4), false), words = [];
+    const give = (kind, L) => { if (L && L.length) words.push({ kind, words: L }); };
+    ["bg", "bf", "dg", "df"].forEach(q => { give("quality-" + q, adjs[q]); give("action-" + q, verbs[q]); }); ["b", "d"].forEach(q => { give("image-" + q, nouns[q]); give("flourish-" + q, flour[q]); });
+    const lines = T.split("\n").map(l => l.trim()).filter(Boolean), verse = lines.length > 20 && lines.filter(l => l.length >= 12 && l.length <= 60).length / lines.length > 0.6;
+    const ns = Math.max(1, sents.length), old = llClamp(nOld / Math.max(1, nWords) * 9000, 0, 90), askRate = nAsk / ns * 100;
+    const favour = verse ? ["couplet", "haiku", "litany"] : old >= 50 ? ["litany", "weave", "couplet"] : askRate >= 12 ? ["question", "mirror", "weave"] : nSaid / Math.max(1, nWords) * 1000 >= 2 ? ["tale", "weave", "question"] : ["weave", "mirror", "haiku"];
+    const name = title.length > C.NAME_MAX ? title.slice(0, C.NAME_MAX - 1).replace(/\s+\S*$/, "") + "…" : title || key;
+    const spirit = { id: "rf-" + String(key).replace(/[^a-z0-9]+/gi, "-"), name, what: C.T.what(title || key, author), light: llClamp(nB + nD ? nB / (nB + nD) * 100 : 50, 8, 92), warmth: llClamp(nG + nF ? nG / (nG + nF) * 100 : 50, 8, 92),
+      wild: llClamp(20 + nLoud / ns * 120, 15, 90), tempo: llClamp(100 - (nWords / ns - 6) * 2.6, 15, 90), old, favour };
+    const seeds = all.filter(c => c.cls === "noun" && c.n > 0).sort((a, b) => b.sc - a.sc).slice(0, C.SEED_WORDS).map(c => c.w);
+    const short = (s, ws) => ws.length >= C.LINE_MIN && ws.length <= C.LINE_MAX && !/["“”]|--|—/.test(s) && /^[A-Z]/.test(s) && /[.!?]$/.test(s);
+    const li = seeds.length ? sents.findIndex((s, i) => short(s, toks[i]) && toks[i].indexOf(seeds[0]) >= 0) : -1, line = li >= 0 ? sents[li] : "";
+    const kit = { key, title, author, spirit, words, seeds, line, sents, read: { sentences: sents.length, words: nWords, bright: nB, dark: nD, gentle: nG, fierce: nF, old: nOld, verse } };
+    ll.kits.set(key, kit); return kit;
+  }
+  function llKept() { try { const a = JSON.parse(localStorage.getItem(LOOMLINK.KEY) || "[]"); return Array.isArray(a) ? a.filter(k => k && k.spirit && Array.isArray(k.words)) : []; } catch (err) { return []; } }
+  function llKeep(kit) { try { const a = llKept().filter(k => k.key !== kit.key); a.unshift({ key: kit.key, spirit: kit.spirit, words: kit.words }); localStorage.setItem(LOOMLINK.KEY, JSON.stringify(a.slice(0, LOOMLINK.KEEP))); } catch (err) { /* private mode */ } }
+  function llTeach(iw) {                                     // the kept works as spirits in the orb; a work's own words stand in Loom's lists while its spirit is the one remixing
+    const L = iw.Loom; if (!LOOMLINK.SPIRIT || !L) return;
+    const spirits = () => { const names = []; llKept().reverse().forEach(k => { try { if (L.addSpirit(k.spirit)) names.push(k.spirit.name); } catch (err) { /* not a spirit Loom can take */ } }); ll.stat.taught = names.reverse().join(" · "); };
+    const bank = id => { const k = id ? llKept().find(x => x.spirit.id === id) : null; if (k) k.words.forEach(x => { try { L.addWords(x.kind, x.words); } catch (err) { /* a list Loom no longer has */ } }); ll.stat.bank = k ? k.spirit.name : ""; };
+    if (!L.__rfApply) {
+      L.__rfApply = L.apply; L.__rfRemix = L.remix; L.__rfBank = "";
+      L.apply = function (mine) { const done = L.__rfApply.call(L, mine); spirits(); bank(L.__rfBank); return done; };   // Loom given its own pieces anew: the library's go back over them
+      L.remix = function (opt) { const sp = opt && opt.spirit, base = sp ? (typeof sp === "string" ? sp : sp.base || "") : "", want = /^rf-/.test(base) && L.SPIRITS[base] ? base : "";
+        if (want !== L.__rfBank) { L.__rfBank = want; let mine = {}; try { mine = iw.WP.S.loomMine || {}; } catch (err) { mine = {}; } L.apply(mine); }
+        return L.__rfRemix.call(L, opt); };
+    }
+    spirits();
+  }
+  async function llLine(iw) {                                // 📚: a short line of the library that holds the picked word (else the newest word on the field)
+    const WP = iw.WP, hubs = (WP.hubs || []), pk = WP.picked, last = ll.link && ll.link.last && hubs.indexOf(ll.link.last) >= 0 ? ll.link.last : null;
+    const pick = Array.isArray(pk) && pk.length ? pk[pk.length - 1] : last || hubs.filter(n => n.t && n.t.split(/\s+/).length <= 3).slice(-1)[0];
+    if (!pick) { rsSay(LOOMLINK.T.noWord); return false; }
+    const word = String(pick.t).toLowerCase().replace(/[^a-z' -]/g, "").trim(), ws = llWordsOf(word); if (!ws.length) { rsSay(LOOMLINK.T.noWord); return false; }
+    const find = ws.length <= 3 ? ws.join(" ") : ws.filter(w => !llSet("STOP").has(w)).sort((a, b) => b.length - a.length)[0] || ws[0];
+    const on = new Set(hubs.map(n => String(n.t).toLowerCase())), L = await llLines(find, 60), ok = s => { const n = llWordsOf(s.t).length, k = s.t.toLowerCase(); return n >= LOOMLINK.LINE_MIN && n <= LOOMLINK.LINE_MAX && !/--|—/.test(s.t) && /[.!?]["”’)]*$/.test(s.t) && !on.has(k) && !ll.used.has(k); };
+    const hit = L.find(ok); if (!hit) { rsSay(LOOMLINK.T.noLine(find)); return false; }
+    ll.used.add(hit.t.toLowerCase()); WP.add([hit.t]); buzz(RSTYLE.HAPTIC); return hit;
+  }
+  async function llAttach(w, o) {                            // w: the page that holds Wonder Paths; o: the work in hand, if there is one
+    if (!LOOMLINK.ON) return false; const link = ll.link = { w, iw: null, kit: null, key: o && o.key || "" }, t0 = Date.now();
+    const inner = () => { try { const f = w.LeerianaWonderPaths.frame && w.LeerianaWonderPaths.frame(), x = f && f.contentWindow; return x && x.WP && x.Loom ? x : null; } catch (err) { return null; } };
+    let iw = null; while (!(iw = inner()) || !iw.Loom.ready()) { if (ll.link !== link || Date.now() - t0 > LOOMLINK.WAIT_MS) { if (!iw) return false; break; } await new Promise(r => setTimeout(r, LOOMLINK.TICK_MS)); }
+    link.iw = iw; llShim(iw); llTeach(iw);
+    try { iw.document.addEventListener("pointerdown", e => { const n = (iw.WP.nodes || []).find(x => x.el && x.el.contains(e.target)); if (n && ll.link === link) link.last = n; }, true); } catch (err) { /* the field is its own */ }   // the word last touched is the one 📚 reads for
+    if (LOOMLINK.LINES) { try { const dock = w.document.getElementById("wp258-dock"); if (dock && !w.document.getElementById("rf-loom-line")) { const b = w.document.createElement("button"); b.type = "button"; b.id = "rf-loom-line"; b.textContent = LOOMLINK.T.line; b.title = LOOMLINK.T.lineSay; b.setAttribute("aria-label", LOOMLINK.T.lineSay);
+      b.style.cssText = "margin-left:auto;border:1px solid #c9a22788;background:#1d1812;color:#ecd9a0;font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px;white-space:nowrap"; const note = w.document.getElementById("wp258-note"); if (note) note.style.marginLeft = "8px"; dock.insertBefore(b, note || null);
+      b.addEventListener("click", () => { if (ll.link && ll.link.iw) llLine(ll.link.iw); }); } } catch (err) { /* the dock is not there */ } }
+    if (!o || !o.key || !o.text) return true;
+    const kit = link.kit = await llKit(o.key, o.text); if (ll.link !== link) return false;
+    if (LOOMLINK.SPIRIT) { llKeep(kit); llTeach(iw); try { if (iw.Loom.SPIRITS[kit.spirit.id]) { iw.WP.S.spirit = kit.spirit.id; iw.WP.S.dials = {}; rsSay(LOOMLINK.T.spirit(kit.spirit.name)); } } catch (err) { /* its settings are its own */ } }
+    if (LOOMLINK.SEED) { try { const on = new Set((iw.WP.hubs || []).map(n => String(n.t).toLowerCase())), put = kit.seeds.concat(LOOMLINK.SEED_LINE && kit.line ? [kit.line] : []).filter(t => !on.has(t.toLowerCase())); if (put.length) iw.WP.add(put); } catch (err) { /* the field is its own */ } }
+    return true;
+  }
+  function llDetach() { ll.link = null; }
+  window.ReadfeedLoom = { settings: LOOMLINK, open: key => rsOpen("wonder", key || null), state: () => ({ on: LOOMLINK.ON, linked: !!(ll.link && ll.link.iw), work: ll.link && ll.link.key || "", library: ll.stat.library, internet: ll.stat.internet, taught: ll.stat.taught, bank: ll.stat.bank, kept: llKept().map(k => k.spirit.name) }),
+    kit: async key => { const k = await llKit(key, await rdLoad(key)); return { key: k.key, spirit: k.spirit, words: k.words, seeds: k.seeds, line: k.line, read: k.read }; },
+    ask: qs => llAnswer(qs, ll.link && ll.link.iw || window), near: llNear, lines: llLines, line: () => ll.link && ll.link.iw ? llLine(ll.link.iw) : Promise.resolve(false) };
+  { const wb = document.querySelector(".wonder-box"); if (wb) wb.addEventListener("click", e => { if (e.target.closest("[data-wonder]")) { closeSheet(); rsOpen("wonder", null); } }); }   // menu > Play > Wonder Paths
+  // ================= end of Readfeed 230's Loom link =================
   rdCol.addEventListener("click", ev => {
     if (performance.now() - (rd.openedAt || 0) < 500) return;   // the tap that opened the work is not a tap in it
     if (performance.now() - (rd.keptAt || 0) < 700) return;     // round 63: the hold that kept a sentence is not a tap
