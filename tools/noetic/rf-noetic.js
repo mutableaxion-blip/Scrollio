@@ -80,9 +80,13 @@
     var text = typeof d === 'string' ? d : (d && (d.t || d.text || d.sentence || d.line)) || ''; text = String(text).replace(/\s+/g, ' ').trim(); if (!text) return false;
     post({ type: 'take', text: text, src: srcOf(d) }); buzz(10); return true;
   }
+  /* Readfeed 250: Carry hands a unit to the mode from anywhere: the mode opens if it is shut, and the unit becomes a body with its source on a node */
+  var gifts = [];
+  function giveFlush() { if (!nb.open || !nb.ready) return; gifts.splice(0).forEach(function (g) { post({ type: 'take', text: g.text, src: g.src }); }); }
+  function give(text, src) { text = String(text || '').replace(/\s+/g, ' ').trim(); if (!text) return false; gifts.push({ text: text, src: String(src || '') }); if (!nb.open && !open()) { gifts.pop(); return false; } giveFlush(); return true; }
   addEventListener('message', function (e) {
     if (!nb.frame || e.source !== nb.frame.contentWindow) return; var m = e.data; if (!m || m.nb !== 1) return;
-    if (m.type === 'ready') { nb.ready = true; nb.load.hidden = true; }
+    if (m.type === 'ready') { nb.ready = true; nb.load.hidden = true; giveFlush(); }
     else if (m.type === 'close') close();
     else if (m.type === 'weaver') weave(m);
     else if (m.type === 'page') { if (m.token) { var f0 = pageQ.get(m.token); if (f0) { pageQ.delete(m.token); f0(m.res || {}); } } else if (nb.weave && window.ReadfeedWeaver && window.ReadfeedWeaver.isOpen()) window.ReadfeedWeaver.send('page', { res: m.res || {}, push: 1 }); }
@@ -122,5 +126,5 @@
   function boot() { style(); buttons(); hookBack(); hookPage(); setInterval(function () { buttons(); hookBack(); hookPage(); }, 800); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.ReadfeedNoetic = { open: open, close: close, isOpen: function () { return nb.open; }, isWin: function (w) { return !!(nb.frame && w && w === nb.frame.contentWindow); },
-    take: take, ready: function () { return nb.ready; }, weaving: function () { return nb.weave; }, frame: function () { return nb.frame; }, NOETIC: NOETIC };
+    take: take, give: give, ready: function () { return nb.ready; }, weaving: function () { return nb.weave; }, frame: function () { return nb.frame; }, NOETIC: NOETIC };
 })();

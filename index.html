@@ -1816,6 +1816,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     <div class="az-row" role="group" aria-label="Authors by letter" hidden></div>
     <div class="shelf people-box" role="group" aria-label="People"></div>
     <div class="looks" role="group" aria-label="Authors"><button type="button" data-r22="author">Author always showing</button><button type="button" data-az aria-pressed="false">Authors A–Z</button><button type="button" data-azb aria-pressed="false">Books A–Z</button></div>
+    <p class="sheet-label">Pocket</p>
+    <div class="shelf pocket-box" role="group" aria-label="Pocket"><button type="button" data-pocket="open">Open the Pocket</button><button type="button" data-pocket="carry">Carry this line</button></div>
     <p class="sheet-label">Tournament</p>
     <div class="shelf tour-box" role="group" aria-label="Tournament"><button type="button" data-tour="new">New tournament</button></div>
     <p class="sheet-label">Memorize</p>
@@ -6298,7 +6300,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // MENU: the menu's rows gathered into categories, one open at a time. CATS lists each category and the rows in it;
   // a row not listed lands in OTHER. NEST false gives the old flat menu.
   const MENU = { KEY: "lexicon-feed-menu", NEST: true, OPEN: "Feed", ONE_AT_A_TIME: true, OTHER: "More",
-    CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People"]], ["Play", ["Tournament", "Memorize", "Wonder Paths"]],
+    CATS: [["Feed", ["Mode", "Journey", "Mood", "Source", "Lexical facets", "Jump to letter", "Definitions"]], ["Collections", ["Search", "Kinds", "Shelf", "People", "Pocket"]], ["Play", ["Tournament", "Memorize", "Wonder Paths"]],
            ["Sound", ["Sound"]], ["Look", ["Look", "Size", "Strip paper", "Finish", "Portal shape", "Blobs", "Capture corners", "Progress", "Roll-up", "Nests"]], ["Gestures", ["Tap on empty space", "Swipe right (rolling)", "Swipe left (rolling)", "Invert gestures"]]] };
   // MEMO (menu > Play > Memorize): with it on, tossing a scroll opens a page to write it back from memory.
   // "word for word" scores the words you got, in order (F-score on the longest run in common); "in my own words"
@@ -13445,6 +13447,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (LOOMLINK.LINES) { try { const dock = w.document.getElementById("wp258-dock"); if (dock && !w.document.getElementById("rf-loom-line")) { const b = w.document.createElement("button"); b.type = "button"; b.id = "rf-loom-line"; b.textContent = LOOMLINK.T.line; b.title = LOOMLINK.T.lineSay; b.setAttribute("aria-label", LOOMLINK.T.lineSay);
       b.style.cssText = "margin-left:auto;border:1px solid #c9a22788;background:#1d1812;color:#ecd9a0;font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px;white-space:nowrap"; const note = w.document.getElementById("wp258-note"); if (note) note.style.marginLeft = "8px"; dock.insertBefore(b, note || null);
       b.addEventListener("click", () => { if (ll.link && ll.link.iw) llLine(ll.link.iw); }); } } catch (err) { /* the dock is not there */ } }
+    if (ll.give) { const g = ll.give; ll.give = null; try { iw.WP.add([g]); } catch (err) { /* the field is its own */ } }   /* Readfeed 250: a line carried here is set down */
     if (!o || !o.key || !o.text) return true;
     const kit = link.kit = await llKit(o.key, o.text); if (ll.link !== link) return false;
     if (LOOMLINK.SPIRIT) { llKeep(kit); llTeach(iw); try { if (iw.Loom.SPIRITS[kit.spirit.id]) { iw.WP.S.spirit = kit.spirit.id; iw.WP.S.dials = {}; rsSay(LOOMLINK.T.spirit(kit.spirit.name)); } } catch (err) { /* its settings are its own */ } }
@@ -13533,14 +13536,271 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       if (u > 0.18) S.words.forEach((w, k) => { const f = Math.max(0, Math.min(1, (u - 0.18) / 0.82 * S.words.length - k)); w.classList.add("bk-hold"); w.style.setProperty("--bk-p", (f * 100).toFixed(0) + "%"); });
       if (u < 1) bk.raf = requestAnimationFrame(fill); };
     bk.raf = requestAnimationFrame(fill);
-    bk.t = setTimeout(() => { if (!bk) return; const S2 = bk.S; bkClear(true); rd.keptAt = performance.now();
-      S2.words.forEach(w => { w.classList.remove("bk-hold"); w.style.removeProperty("--bk-p"); w.classList.add("bk-kept"); });
-      keepSentence(S2); }, BOOKSTRIP.HOLD_MS);
+    bk.t = setTimeout(() => { if (!bk) return; const S2 = bk.S, hx = bk.x, hy = bk.y; bkClear(true); rd.keptAt = performance.now();
+      const toCarry = typeof CARRY !== "undefined" && CARRY.ON && CARRY.BOOK_HOLD;   /* Readfeed 250: the hold opens Carry; the strip is one of its destinations */
+      S2.words.forEach(w => { w.classList.remove("bk-hold"); w.style.removeProperty("--bk-p"); if (!toCarry) w.classList.add("bk-kept"); });
+      if (!toCarry || !carryFromBook(S2, hx, hy)) keepSentence(S2); }, BOOKSTRIP.HOLD_MS);
   });
   rdCol.addEventListener("pointermove", e => { if (bk && e.pointerId === bk.id && Math.hypot(e.clientX - bk.x, e.clientY - bk.y) > BOOKSTRIP.MOVE) bkClear(); });
   ["pointerup", "pointercancel"].forEach(t => rdCol.addEventListener(t, e => { if (bk && e.pointerId === bk.id) bkClear(); }));
   rdBody.addEventListener("scroll", () => { if (bk) bkClear(); }, { passive: true });
   rdCol.addEventListener("contextmenu", e => e.preventDefault());
+  // ================= Readfeed 250 (Jordan, 2026-12-17: "Build Carry and the Pocket") =================
+  // The first two pieces of the intellectual operating system: one way to hand a thing from any faculty to any other, and one place where what you kept stands.
+  //
+  // CARRY: one sheet that sends a unit (a word, phrase, clause, sentence or passage, with its source) to a faculty. It opens when a sentence is held in a
+  //   whole book's page view (BOOK_HOLD; false = the hold keeps a strip at once, as before round 250), from the ▣ button in a whole work's head (HEAD: the sentence
+  //   being read; in the one-sentence view the hold is auto roll's, so the button is the way there), from Menu > Collections > Pocket > "Carry this line" (the
+  //   sentence lit in a work, or the quote the feed has stopped on), and from every card in the Pocket. The unit row changes what is carried: the parts
+  //   of the sentence are drawn and a tap picks one (the word under the finger is the one picked first). The clause and phrase cuts are by rule (CUT:
+  //   the marks that end a clause; JOIN: joining words that begin one; LEAD: words that begin a phrase), not by the library's parse.
+  //   DESTS: where a unit can go; each names the station of the thread it marks. A destination is offered only when it can be honoured:
+  //     pocket (kept) · strip, the old hold (kept; a whole sentence in an open book) · book (read; needs a book) · find, Find a line kept to its book
+  //     (asked; needs a book) · weaver, loom, bodies, write (made) · memorize, the write-it-back page (recalled; three words or more) · copy.
+  // POCKET: what you kept, in one list (KEY). An item is a unit with its source and its thread: { id, u, text, key, title, author, para, part, uid, from,
+  //   t, kept, thread: [{ k: station, to, t, note }] }. Everything carried is noted; only what was sent to the Pocket is kept (MAX), the rest stands under
+  //   "Carried" (CARRIED of them). The list also shows, without copying them, what the app already keeps elsewhere: the lines pinned in Find a line
+  //   (FINDER_KEY), bookmarks, strips kept from books, your own lines, sealed scrolls and the Loom's kits. STATIONS: the five marks on every card.
+  //   A recall score comes from Memorize's own log. What a faculty made from a carried unit is not read back yet: the thread says where it was sent.
+  const CARRY = { ON: true, BOOK_HOLD: true, HEAD: true, HEAD_TIGHT: 480, GLYPH: "\u25a3", Z: 9100, PASSAGE_MAX: 1400, CLAUSE_MIN: 3, RECALL_MIN: 3, SAY_MS: 2600, HAPTIC: [10, 30, 14],
+    UNITS: [["w", "word"], ["p", "phrase"], ["c", "clause"], ["s", "sentence"], ["g", "passage"]],
+    CUT: /[,;:\u2014\u2013)]["\u201d\u2019']*$/, TRIM: /^[\u201c"'\u2018(\[]+|[,;:\u2014\u2013.!?\u201d"'\u2019)\]]+$/g,
+    JOIN: ["and", "but", "or", "nor", "yet", "that", "which", "who", "whom", "whose", "when", "where", "while", "if", "because", "though", "although", "until", "unless", "since", "than"],
+    LEAD: ["of", "to", "in", "on", "at", "by", "for", "from", "with", "into", "upon", "over", "under", "through", "within", "without", "between", "among", "against", "before", "after", "about", "as",
+           "a", "an", "the", "this", "that", "these", "those", "my", "your", "our", "their", "his", "her", "its"],
+    DESTS: [{ id: "pocket", glyph: "\u25a3", name: "Pocket", say: "keep it", station: "kept", hue: "#f6c453" },
+            { id: "strip", glyph: "\u25ad", name: "Strip", say: "next in your feed", station: "kept", hue: "#f6c453" },
+            { id: "book", glyph: "\u25a4", name: "Its book", say: "open here", station: "read", hue: "#7fb0ff" },
+            { id: "find", glyph: "?", name: "Find a line", say: "in its book", station: "asked", hue: "#b79cff" },
+            { id: "weaver", glyph: "\u224b", name: "Weaver", say: "weave it in", station: "made", hue: "#ff8a4a" },
+            { id: "loom", glyph: "\u2726", name: "Loom", say: "seed a path", station: "made", hue: "#ff8a4a" },
+            { id: "bodies", glyph: "\u25cd", name: "Bodies", say: "as a body", station: "made", hue: "#ff8a4a" },
+            { id: "write", glyph: "\u270e", name: "Write", say: "to the page", station: "made", hue: "#ff8a4a" },
+            { id: "memorize", glyph: "\u21bb", name: "Memorize", say: "write it back", station: "recalled", hue: "#f2a7c8" },
+            { id: "copy", glyph: "\u29c9", name: "Copy", say: "with its source", station: "", hue: "#e9d6c6" }],
+    T: { title: "Carry this", head: "Carry this sentence: send it to the Pocket, the Weaver, the Loom and the rest", pick: u => "tap the " + u + " to carry", src: "The source travels with it: ", noSrc: "It has no book: it travels as written.", none: "nothing here to carry: light a sentence in a book, or stop the feed on a quote",
+         pocket: "open the Pocket", kept: "kept in the Pocket", have: "already in the Pocket", copied: "copied with its source", noCopy: "this browser would not copy it", weaver: "set in the Weaver",
+         loom: "carried to the Loom", bodies: "carried to Bodies: it becomes a body", write: "sent to the writing page", find: "Find a line, kept to its book", noGo: n => n + " is not here", close: "Close" } };
+  const POCKET = { ON: true, KEY: "readfeed-pocket", FINDER_KEY: "rf-finder-pocket", MAX: 400, CARRIED: 60, THREAD_MAX: 40, Z: 9080, SNIP: 220, SHOW: 120,
+    STATIONS: [["read", "#7fb0ff"], ["asked", "#b79cff"], ["kept", "#f6c453"], ["made", "#ff8a4a"], ["recalled", "#f2a7c8"]],
+    FILTERS: [["all", "All"], ["line", "Lines"], ["word", "Words"], ["place", "Places"], ["mine", "Mine"], ["kit", "Kits"], ["carried", "Carried"]],
+    TO: { pocket: "the Pocket", strip: "a strip in your feed", book: "its book", find: "Find a line", weaver: "the Weaver", loom: "the Loom", bodies: "Bodies", write: "the writing page", memorize: "Memorize", copy: "the clipboard" },
+    FROM: { book: "read in its book", feed: "read in the feed", pocket: "", found: "found in Find a line" },
+    T: { title: "Pocket", empty: "Nothing kept yet. Hold a sentence in a book and send it to the Pocket.", none: "Nothing of this kind yet.", carry: "Carry", open: "Open in its book", forget: "Take it out", gone: "taken out of the Pocket", close: "Close the Pocket",
+         found: p => "found in Find a line" + (p ? ": " + p : ""), place: "a bookmark", strip: "a strip kept from its book", own: "a line of your own", sealed: n => "sealed" + (n ? " in \u201c" + n + "\u201d" : ""), kit: n => n + " words for the Loom", openKit: "Open in the Loom",
+         best: (b, k) => "best " + b + "% \u00b7 " + k + (k === 1 ? " try" : " tries"), sent: "sent to ", lives: w => "It lives in " + w + ": take it away there." } };
+  const carry = { el: null, src: null, u: "s", pick: 0, S: null, sayT: 0 }, pocket = { el: null, filter: "all", open: "", items: [] };
+  try { const m = JSON.parse(localStorage.getItem(POCKET.KEY) || "null"); if (m && Array.isArray(m.items)) pocket.items = m.items.filter(x => x && typeof x.text === "string" && x.id); } catch (err) { /* nothing kept */ }
+  function pocketSave() { const kept = pocket.items.filter(x => x.kept).slice(-POCKET.MAX), rest = pocket.items.filter(x => !x.kept).slice(-POCKET.CARRIED); pocket.items = kept.concat(rest).sort((a, b) => a.t - b.t);
+    try { localStorage.setItem(POCKET.KEY, JSON.stringify({ v: 1, items: pocket.items })); } catch (err) { /* private mode */ } }
+  const pocketNorm = t => String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  function pocketFind(unit) { const n = pocketNorm(unit.text), k = String(unit.key || ""); return pocket.items.find(x => String(x.key || "") === k && pocketNorm(x.text) === n) || null; }
+  function pocketNote(unit, station, to, note) {              // the unit's item (made if it is new), with one more step on its thread
+    let it = pocketFind(unit), fresh = false;
+    if (!it) { fresh = true; it = { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), u: unit.u || "s", text: unit.text, key: String(unit.key || ""), title: unit.title || "", author: unit.author || "", para: unit.para == null ? null : +unit.para,
+      part: unit.part || "", uid: unit.uid || "", from: unit.from || "", t: Date.now(), kept: false, thread: [] }; pocket.items.push(it);
+      if (POCKET.FROM[it.from]) it.thread.push({ k: unit.from === "found" ? "asked" : "read", to: "", t: it.t, note: POCKET.FROM[it.from] }); }
+    if ((station || to) && !(to === "pocket" && it.kept)) { it.thread.push({ k: station || "", to: to || "", t: Date.now(), note: note || "" }); if (it.thread.length > POCKET.THREAD_MAX) it.thread.splice(1, it.thread.length - POCKET.THREAD_MAX); }
+    const had = it.kept; if (to === "pocket") it.kept = true; pocketSave(); return { it, fresh, had };
+  }
+  function pocketEntry(it) {                                 // the feed's entry for an item: its own quote, or one made for it (not placed in the feed)
+    let e = it.uid ? rdEntry.get(it.uid) : null; if (e) return e; const id = MINE.SOURCE + "-p" + it.id; e = ENTRIES.find(x => x.id === id); if (e) return e;
+    e = bookEntry({ id, uid: "P-" + it.id, text: it.text, key: it.key || "", author: it.author || "", title: it.title || "", url: "", mood: MOODS[0], added: new Date(it.t || Date.now()).toISOString().slice(0, 10) });
+    ENTRIES.push(e); ENTRY_INDEX.set(e.id, ENTRIES.length - 1); return e;
+  }
+  function pocketBest(it) { const ids = [MINE.SOURCE + "-p" + it.id]; const e = it.uid ? rdEntry.get(it.uid) : null; if (e) ids.push(e.id); for (const id of ids) { const L = memo.log && memo.log[id]; if (L && L.n) return L; } return null; }
+  const carrySrc = u => [u.author, u.title, u.part, u.para != null && !u.part ? "\u00b6 " + (+u.para + 1) : ""].filter(Boolean).join(" \u00b7 ");
+  // ---- the cuts: a sentence's words, clauses and phrases as [first word, after-last word] ----
+  const carryWord = w => String(w || "").toLowerCase().replace(/[^\p{L}']/gu, "");
+  function carryParts(text, u) {
+    const ws = String(text).split(/\s+/).filter(Boolean); if (u === "w") return ws.map((w, i) => [i, i + 1]);
+    const cl = []; let a = 0;
+    for (let i = 0; i < ws.length; i++) { const next = carryWord(ws[i + 1]);
+      if (i === ws.length - 1 || CARRY.CUT.test(ws[i]) || (CARRY.JOIN.includes(next) && i + 1 - a >= CARRY.CLAUSE_MIN && ws.length - (i + 1) >= 2)) { cl.push([a, i + 1]); a = i + 1; } }
+    if (u === "c") return cl;
+    const ph = []; cl.forEach(([x, y]) => { let s = x; for (let i = x + 1; i < y; i++) { const w = carryWord(ws[i]), lead = CARRY.LEAD.includes(w) || CARRY.JOIN.includes(w), alone = i - s === 1 && (CARRY.LEAD.includes(carryWord(ws[s])) || CARRY.JOIN.includes(carryWord(ws[s])));
+      if (lead && !alone) { ph.push([s, i]); s = i; } } ph.push([s, y]); });
+    return ph;
+  }
+  function carryNow() {                                      // the unit as it would travel now
+    const s = carry.src; if (!s) return null; let text = s.text;
+    if (carry.u === "g") text = (s.passage || s.text).slice(0, CARRY.PASSAGE_MAX);
+    else if (carry.u !== "s") { const ws = s.text.split(/\s+/).filter(Boolean), P = carryParts(s.text, carry.u), p = P[Math.max(0, Math.min(P.length - 1, carry.pick))] || [0, ws.length]; text = ws.slice(p[0], p[1]).join(" ").replace(CARRY.TRIM, ""); }
+    return { u: carry.u, text: text.replace(/\s+/g, " ").trim(), key: s.key || "", title: s.title || "", author: s.author || "", para: s.para == null ? null : s.para, part: s.part || "", uid: carry.u === "s" ? s.uid || "" : "", from: s.from || "" };
+  }
+  // ---- the sheet ----
+  function carryCss() { if (document.getElementById("carry-css")) return; const st = document.createElement("style"); st.id = "carry-css";
+    st.textContent = "#carry{position:fixed;inset:0;z-index:" + CARRY.Z + ";display:flex;flex-direction:column;justify-content:flex-end;background:rgba(18,8,22,.42);-webkit-tap-highlight-color:transparent}#carry[hidden],#pocket[hidden]{display:none}" +
+      "#carry .cy-sheet{background:linear-gradient(170deg,#241330,#3a1a2a);color:#f6e6d6;border-radius:22px 22px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow-y:auto;box-shadow:0 -8px 30px rgba(0,0,0,.4);font:14px/1.4 system-ui,sans-serif;animation:cy-up .2s ease-out}" +
+      "@keyframes cy-up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){#carry .cy-sheet{animation:none}}" +
+      "#carry .cy-grab{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.3);margin:0 auto 9px}#carry .cy-cap{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#d9bfae}" +
+      "#carry .cy-x{background:none;border:0;color:#d9bfae;font-size:20px;line-height:1;padding:4px 8px;margin:-4px -6px -4px 0}" +
+      "#carry .cy-text{margin:9px 0 2px;font:16px/1.55 Georgia,'Iowan Old Style',serif;color:#bfa797;max-height:30vh;overflow-y:auto}#carry .cy-text span{border-radius:5px;padding:1px 0;cursor:pointer}#carry .cy-text .cy-on{color:#2a1608;background:#f2d98c;padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}" +
+      "#carry .cy-hint{font-size:11px;color:#bfa797;min-height:16px}#carry .cy-units{display:flex;gap:5px;margin:8px 0 12px}#carry .cy-units button{flex:1;font:11.5px system-ui,sans-serif;padding:8px 0;border-radius:20px;border:1px solid rgba(255,255,255,.24);background:none;color:#f6e6d6}" +
+      "#carry .cy-units button[aria-pressed=true]{background:#f2d98c;color:#2a1608;border-color:#f2d98c;font-weight:700}#carry .cy-units button:disabled{opacity:.3}" +
+      "#carry .cy-dests{display:grid;grid-template-columns:repeat(4,1fr);gap:11px 4px}#carry .cy-d{background:none;border:0;color:#f6e6d6;font:11px/1.25 system-ui,sans-serif;padding:0;text-align:center}" +
+      "#carry .cy-d i{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;margin:0 auto 5px;font-style:normal;font-size:21px;color:#2a1608;background:var(--h)}#carry .cy-d small{display:block;color:#bfa797;font-size:9.5px;margin-top:1px}#carry .cy-d:active i{transform:scale(.92)}" +
+      "#carry .cy-src{margin-top:12px;font-size:11px;color:#d9bfae;border-top:1px solid rgba(255,255,255,.14);padding-top:9px;display:flex;gap:10px;justify-content:space-between;align-items:baseline}#carry .cy-src button{flex:none;background:none;border:0;color:#f2d98c;font:11px system-ui,sans-serif;text-decoration:underline;padding:2px 0}" +
+      "#carry-say{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:" + (CARRY.Z + 2) + ";max-width:86vw;background:#100c1af2;color:#f6e6d6;border:1px solid #c9a22788;border-radius:20px;padding:9px 15px;font:13px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.45)}#carry-say[hidden]{display:none}#carry-say u{color:#f2d98c}" +
+      ".rw.cy-lit{background:linear-gradient(transparent 58%,var(--bk-glow,#f2d98c) 58%)}" +
+      "#pocket{position:fixed;inset:0;z-index:" + POCKET.Z + ";background:#f7dfcd;color:#3a2418;display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}" +
+      "#pocket .pk-head{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px}#pocket .pk-head b{flex:1;font:400 19px Georgia,serif}#pocket .pk-back{background:none;border:1px solid #e2c2ab;border-radius:20px;color:#3a2418;font:13px system-ui,sans-serif;padding:6px 12px}" +
+      "#pocket .pk-filters{display:flex;gap:5px;padding:2px 12px 10px;flex-wrap:wrap}#pocket .pk-filters button{font:11.5px system-ui,sans-serif;padding:6px 10px;border-radius:20px;border:1px solid #e2c2ab;background:#fff6ee;color:#3a2418}#pocket .pk-filters button[aria-pressed=true]{background:#3a2418;color:#fbeadd;border-color:#3a2418}#pocket .pk-filters button:disabled{opacity:.4}" +
+      "#pocket .pk-list{flex:1;overflow-y:auto;padding:0 12px calc(20px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}#pocket .pk-none{color:#8a6a58;font-style:italic;text-align:center;padding:36px 24px}" +
+      "#pocket .pk-card{margin:0 0 9px;padding:11px 12px;border-radius:14px;background:#fff6ee;border:1px solid #e2c2ab}#pocket .pk-card q{display:block;quotes:none;font:15px/1.45 Georgia,'Iowan Old Style',serif}#pocket .pk-from{font-size:10.5px;color:#8a6a58;margin-top:6px}" +
+      "#pocket .pk-steps{display:flex;margin-top:9px}#pocket .pk-st{flex:1;text-align:center;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#8a6a58;position:relative}#pocket .pk-st:before{content:'';display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 4px;border:1.5px solid #8a6a58;background:#f7dfcd;position:relative;z-index:1;box-sizing:border-box}" +
+      "#pocket .pk-st.done:before{border-color:transparent;background:var(--c)}#pocket .pk-st:not(:first-child):after{content:'';position:absolute;top:5px;right:50%;width:100%;height:1.5px;background:#e2c2ab}" +
+      "#pocket .pk-card.open{background:linear-gradient(170deg,#241330,#3a1a2a);border-color:transparent;color:#f6e6d6}#pocket .pk-card.open .pk-from,#pocket .pk-card.open .pk-st{color:#d9bfae}#pocket .pk-card.open .pk-st:before{background:#241330;border-color:#8a7480}#pocket .pk-card.open .pk-st.done:before{background:var(--c);border-color:transparent}#pocket .pk-card.open .pk-st:not(:first-child):after{background:rgba(255,255,255,.18)}" +
+      "#pocket .pk-tl{margin-top:11px;border-top:1px solid rgba(255,255,255,.14);padding-top:6px}#pocket .pk-tl div{display:flex;gap:9px;font-size:11.5px;line-height:1.4;padding:4px 0}#pocket .pk-tl em{flex:none;width:58px;font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#f2d98c;padding-top:2px}#pocket .pk-tl span small{color:#bfa797}" +
+      "#pocket .pk-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}#pocket .pk-acts button{font:12px system-ui,sans-serif;padding:7px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:none;color:#f6e6d6}#pocket .pk-acts .pk-go{background:#f2d98c;color:#2a1608;border-color:#f2d98c;font-weight:700}#pocket .pk-acts p{flex-basis:100%;margin:0;font-size:10.5px;color:#bfa797}";
+    document.head.appendChild(st); }
+  function carrySay(msg, toPocket) { let b = document.getElementById("carry-say"); if (!b) { carryCss(); b = document.createElement("div"); b.id = "carry-say"; b.setAttribute("role", "status"); document.body.appendChild(b); b.addEventListener("click", () => { if (b.dataset.pocket) { b.hidden = true; pocketOpen(); } }); }
+    b.dataset.pocket = toPocket ? "1" : ""; b.innerHTML = ESC(msg) + (toPocket ? " \u00b7 <u>" + ESC(CARRY.T.pocket) + "</u>" : ""); b.hidden = false; clearTimeout(carry.sayT); carry.sayT = setTimeout(() => { b.hidden = true; }, CARRY.SAY_MS); }
+  function carryCan(d, unit) {                               // is this destination one that can be honoured for this unit, here and now
+    const words = unit.text.split(/\s+/).filter(Boolean).length, hasBook = !!(unit.key && bksEntry(unit.key));
+    if (d.id === "strip") return !!(carry.S && unit.u === "s" && !rd.el.hidden && rd.key === unit.key);
+    if (d.id === "book") return hasBook || !!(unit.uid && rdEntry.get(unit.uid));
+    if (d.id === "find") return hasBook && !!window.ReadfeedFinder;
+    if (d.id === "weaver") return !!window.ReadfeedWeaver;
+    if (d.id === "loom") return typeof rsOpen === "function" && RSTYLE.ON;
+    if (d.id === "bodies") return !!(window.ReadfeedNoetic && window.ReadfeedNoetic.give);
+    if (d.id === "write") return WRITE.ON && unit.u !== "w";
+    if (d.id === "memorize") return words >= CARRY.RECALL_MIN && unit.u !== "g" && !!tourEl;
+    return true;
+  }
+  function carryDraw() {
+    const el = carry.el, s = carry.src; if (!el || !s) return; const unit = carryNow(), box = el.querySelector(".cy-text"), ws = s.text.split(/\s+/).filter(Boolean);
+    if (carry.u === "s") box.innerHTML = '<span class="cy-on">' + ESC(s.text) + "</span>";
+    else if (carry.u === "g") box.innerHTML = '<span class="cy-on">' + ESC((s.passage || s.text).slice(0, CARRY.PASSAGE_MAX)) + "</span>";
+    else { const P = carryParts(s.text, carry.u); carry.pick = Math.max(0, Math.min(P.length - 1, carry.pick)); box.innerHTML = P.map((p, i) => '<span data-part="' + i + '"' + (i === carry.pick ? ' class="cy-on"' : "") + ">" + ESC(ws.slice(p[0], p[1]).join(" ")) + "</span>").join(" "); const on = box.querySelector(".cy-on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+    el.querySelector(".cy-hint").textContent = carry.u === "s" || carry.u === "g" ? "" : CARRY.T.pick(CARRY.UNITS.find(x => x[0] === carry.u)[1]);
+    el.querySelectorAll(".cy-units button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.unit === carry.u ? "true" : "false"); b.disabled = b.dataset.unit === "g" && !(s.passage && s.passage.length > s.text.length + 8); });
+    el.querySelector(".cy-dests").innerHTML = CARRY.DESTS.filter(d => carryCan(d, unit)).map(d => '<button type="button" class="cy-d" data-dest="' + d.id + '" style="--h:' + d.hue + '"><i>' + d.glyph + "</i>" + ESC(d.name) + "<small>" + ESC(d.say) + "</small></button>").join("");
+    const src = carrySrc(unit); el.querySelector(".cy-src span").textContent = src ? CARRY.T.src + src + "." : CARRY.T.noSrc;
+  }
+  function carryOpen(src) {                                  // src: { text, key, title, author, para, part, uid, from, passage, word (index into the sentence's words), u, S }
+    if (!CARRY.ON || !src || !String(src.text || "").trim()) return false; carryCss();
+    if (!carry.el) { const el = carry.el = document.createElement("div"); el.id = "carry"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", CARRY.T.title);
+      el.innerHTML = '<div class="cy-sheet"><div class="cy-grab"></div><div class="cy-cap"><span>' + ESC(CARRY.T.title) + '</span><button type="button" class="cy-x" aria-label="' + ESC(CARRY.T.close) + '">\u00d7</button></div><div class="cy-text"></div><div class="cy-hint"></div>' +
+        '<div class="cy-units" role="group" aria-label="Unit">' + CARRY.UNITS.map(u => '<button type="button" data-unit="' + u[0] + '">' + u[1] + "</button>").join("") + '</div><div class="cy-dests"></div><div class="cy-src"><span></span><button type="button" data-pocket-open>' + ESC(CARRY.T.pocket) + "</button></div></div>";
+      document.body.appendChild(el);
+      el.addEventListener("click", e => { const t = e.target;
+        if (t === el || t.closest(".cy-x")) { carryClose(); return; }
+        const u = t.closest("[data-unit]"); if (u && !u.disabled) { if (carry.u !== u.dataset.unit) { const ws = carry.src.text.split(/\s+/).filter(Boolean), was = carry.u === "s" || carry.u === "g" ? null : carryParts(carry.src.text, carry.u)[carry.pick]; carry.u = u.dataset.unit;
+            if (carry.u !== "s" && carry.u !== "g") { const at = was ? was[0] : Math.max(0, Math.min(ws.length - 1, carry.src.word || 0)), P = carryParts(carry.src.text, carry.u); carry.pick = Math.max(0, P.findIndex(p => at >= p[0] && at < p[1])); } buzz(6); carryDraw(); } return; }
+        const p = t.closest("[data-part]"); if (p) { carry.pick = +p.dataset.part; buzz(6); carryDraw(); return; }
+        const d = t.closest("[data-dest]"); if (d) { carrySend(d.dataset.dest); return; }
+        if (t.closest("[data-pocket-open]")) { carryClose(); pocketOpen(); } }); }
+    carry.src = Object.assign({}, src, { text: String(src.text).replace(/\s+/g, " ").trim(), passage: src.passage ? String(src.passage).replace(/\s+/g, " ").trim() : "" }); carry.S = src.S || null;
+    carry.u = CARRY.UNITS.some(x => x[0] === src.u) ? src.u : "s"; carry.pick = 0;
+    if (carry.u !== "s" && carry.u !== "g") { const P = carryParts(carry.src.text, carry.u), at = carry.src.word || 0; carry.pick = Math.max(0, P.findIndex(p => at >= p[0] && at < p[1])); }
+    carry.el.hidden = false; carryDraw(); buzz(CARRY.HAPTIC);
+    const cs = carry.src; if (cs.from === "book" && cs.para != null && !cs.part && cs.key === rd.key && typeof rnTocLoad === "function") rnTocLoad().then(() => { if (carry.src !== cs || carry.el.hidden || rd.key !== cs.key) return; const pt = carryPart(cs.para); if (pt) { cs.part = pt; carryDraw(); } });   // the book's contents may still be on their way: the part is named when they land
+    return true;
+  }
+  function carryClose() { if (!carry.el || carry.el.hidden) return false; carry.el.hidden = true; if (carry.S) carry.S.words.forEach(w => w.classList.remove("cy-lit")); carry.S = null; return true; }
+  function carryCopy(text) { try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => false); } catch (err) { /* no clipboard */ }
+    try { const a = document.createElement("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove(); return Promise.resolve(ok); } catch (err) { return Promise.resolve(false); } }
+  function carrySend(id) {                                   // do it, and note the step on the unit's thread
+    const unit = carryNow(), d = CARRY.DESTS.find(x => x.id === id); if (!unit || !unit.text || !d || !carryCan(d, unit)) return false; const src = carrySrc(unit), S = carry.S; let note = "";
+    if (id === "pocket") { const r = pocketNote(unit, "kept", "pocket", ""); carryClose(); carrySay(r.had ? CARRY.T.have : CARRY.T.kept, true); buzz(CARRY.HAPTIC); pocketDraw(); return true; }
+    if (id === "copy") { carryCopy("\u201c" + unit.text + "\u201d" + (src ? " \u2014 " + src : "")).then(ok => carrySay(ok ? CARRY.T.copied : CARRY.T.noCopy)); pocketNote(unit, "", "copy", ""); carryClose(); return true; }
+    if (id === "strip") { carry.S = null; carry.el.hidden = true; S.words.forEach(w => { w.classList.remove("cy-lit"); w.classList.add("bk-kept"); }); const e = keepSentence(S); if (e) unit.uid = e.uid; pocketNote(unit, "kept", "strip", ""); return true; }
+    const it = pocketNote(unit, d.station, id, "").it; carryClose(); pocketClose();
+    if (id === "book") { const e = unit.uid ? rdEntry.get(unit.uid) : null; if (unit.key && unit.para != null && bksEntry(unit.key)) glOpenBook(unit.key, unit.para); else if (e) openReader(e); else glOpenBook(unit.key, 0); }
+    else if (id === "find") { const M = unMeta(unit.key) || {}; if (!rd.el.hidden && rd.key === unit.key) rnFinder("here");
+      else window.ReadfeedFinder.open({ mount: document.body, fixed: true, z: CARRY.Z - 10, scope: { key: unit.key, title: M.title || unit.title || unit.key, author: M.author || unit.author || "" },
+        hooks: { ask: sortsAsk, genreOf: k => { try { return (typeof unGenre === "function" ? unGenre(String(k)) : "") || (unMeta(k) || {}).kind || ""; } catch (err) { return ""; } }, onRead: f => { try { window.ReadfeedFinder.close(); } catch (err) { /* shut */ } glOpenBook(unit.key, f.a); } } });
+      carrySay(CARRY.T.find); }
+    else if (id === "weaver") { window.ReadfeedWeaver.open({ mode: "words", seed: { text: unit.text, ref: { author: unit.author, work: unit.title } } }); note = CARRY.T.weaver; }
+    else if (id === "loom") { ll.give = unit.text; rsOpen("wonder", unit.key && bksEntry(unit.key) ? unit.key : null); note = CARRY.T.loom; }
+    else if (id === "bodies") { window.ReadfeedNoetic.give(unit.text, [unit.author, unit.title].filter(Boolean).join(" \u00b7 ")); note = CARRY.T.bodies; }
+    else if (id === "write") { wrDo([{ op: "add", item: { text: unit.text, uid: unit.uid || "P:" + it.id, src: [unit.author, unit.title].filter(Boolean).join(" \u00b7 "), at: unit.key && unit.para != null ? unit.key + ":" + unit.para + ":0" : "" } }], true); note = CARRY.T.write; }
+    else if (id === "memorize") { const e = pocketEntry(it); if (!openRecall(e.id)) note = CARRY.T.noGo("Memorize"); }
+    if (note) carrySay(note); buzz(CARRY.HAPTIC); return true;
+  }
+  // ---- where a carry begins ----
+  function carryPart(i) { if (!rd.paras || !rd.paras[i] || typeof rnTocAt !== "function" || rn.tocKey !== rd.key) return ""; const k = rnTocAt(rd.paras[i][0]); return k >= 0 ? rnName(rn.toc.toc[k]) || "" : ""; }   // the part of the open book a paragraph lies in, the pages before the first part too (the contents want the place in the text, not the paragraph)
+  function carryFromBook(S, x, y) {                          // a sentence held in a whole book: S from bkSentence
+    const text = bkText(S); if (!text || !rd.key) return false; const W = SCROLIO.works[rd.key] || [null, "", ""], M = (typeof unMeta === "function" && unMeta(rd.key)) || {};
+    let word = 0, best = 1e9; S.words.forEach((w, k) => { const r = w.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (d < best) { best = d; word = k; } });
+    const para = rd.paras && rd.paras[S.i] ? rd.text.slice(rd.paras[S.i][0], rd.paras[S.i][1]) : "", part = carryPart(S.i);
+    S.words.forEach(w => w.classList.add("cy-lit"));
+    return carryOpen({ text, key: rd.key, title: W[1] || M.title || "", author: W[2] || M.author || "", para: S.i, part, uid: "", from: "book", passage: para, word, S });
+  }
+  function carryHere() {                                     // the sentence at hand: lit in a work, or the quote the feed has stopped on
+    if (!rd.el.hidden && rd.key) { let h = wrHere(), word = 0;
+      if (h && h.text) { const s0 = +String(h.at).split(":")[2]; if (isFinite(s0) && rr.w >= s0) word = rr.w - s0; }
+      else { const p0 = rd.paras ? Math.max(0, Math.min(rd.paras.length - 1, scrubAt())) : -1, pEl = p0 >= 0 ? rrPara(p0) : null, ws = pEl ? rrWords(pEl) : [], ss = ws.length ? rrSentences(ws) : [], t = ss.length ? oneText(ws, ss[0][0], ss[0][1]) : ""; h = t ? { text: t, at: rd.key + ":" + p0 + ":" + ss[0][0] } : null; }   // the page view, nothing lit: the first sentence of the paragraph at the top
+      if (!h || !h.text) { carrySay(CARRY.T.none); return false; } const W = SCROLIO.works[rd.key] || [null, "", ""], p = +String(h.at).split(":")[1];
+      return carryOpen({ word, text: h.text, key: rd.key, title: W[1] || "", author: W[2] || "", para: isFinite(p) ? p : null, part: isFinite(p) ? carryPart(p) : "", uid: "", from: "book", passage: isFinite(p) && rd.paras && rd.paras[p] ? rd.text.slice(rd.paras[p][0], rd.paras[p][1]) : "" }); }
+    const c = list.length ? list[current] : 0, e = c < 0 ? entryOf(c) : null; if (!e || !e.text) { carrySay(CARRY.T.none); return false; }
+    const q = e.uid && SCROLIO.qpos ? SCROLIO.qpos[e.uid] : null, key = q ? String(q[0]) : e.kept ? String(e.kept) : "";
+    return carryOpen({ text: e.text, key, title: e.work || "", author: e.author || "", para: null, part: "", uid: e.uid || "", from: "feed", u: e.kind === "word" ? "w" : "s" });
+  }
+  // ---- the Pocket ----
+  function pocketWhen(t) { if (!t) return ""; const d = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(n) - day(d)) / 864e5);
+    return k <= 0 ? "today" : k === 1 ? "yesterday" : k < 7 ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()] : d.toISOString().slice(0, 10); }
+  function pocketRows() {                                    // own items, then what the app keeps elsewhere (shown, not copied)
+    const rows = [], seen = new Set(), sig = (text, key) => String(key || "") + "|" + pocketNorm(text), W = k => SCROLIO.works[k] || [null, "", ""];
+    pocket.items.forEach(it => { seen.add(sig(it.text, it.key)); rows.push({ id: "i:" + it.id, kind: it.kept ? (it.u === "w" ? "word" : "line") : "carried", it, text: it.text, key: it.key, title: it.title, author: it.author, para: it.para, part: it.part, uid: it.uid, t: it.thread.length ? it.thread[it.thread.length - 1].t : it.t, u: it.u }); });
+    const add = r => { const s = sig(r.text, r.key); if (r.kind !== "place" && r.kind !== "kit" && seen.has(s)) { const own = rows.find(x => x.it && sig(x.text, x.key) === s); if (own) { own.also = (own.also || []).concat([r.note]); own.extra = (own.extra || []).concat(r.marks); } return; } seen.add(s); rows.push(r); };
+    try { const P = JSON.parse(localStorage.getItem(POCKET.FINDER_KEY) || "[]"); (Array.isArray(P) ? P : []).forEach((x, i) => { if (!x || !x.text) return; add({ id: "f:" + x.key + ":" + x.a, kind: "line", text: String(x.text), key: String(x.key || ""), title: x.title || W(x.key)[1], author: x.author || W(x.key)[2], para: +x.a || 0, uid: "", t: x.at || 0, u: "s", from: "found",
+      note: POCKET.T.found((x.path || []).join(" \u203a ")), marks: ["asked", "kept"], lives: "Find a line\u2019s pocket" }); }); } catch (err) { /* none */ }
+    (mine.book || []).forEach(r => add({ id: "b:" + r.id, kind: "line", text: r.text, key: String(r.key || ""), title: r.title, author: r.author, para: null, uid: r.uid, t: Date.parse(r.added) || 0, u: "s", from: "book", note: POCKET.T.strip, marks: ["read", "kept"], lives: "your feed, as a strip" }));
+    Object.keys(seals.items || {}).forEach(id => { const k = ENTRY_INDEX.get(id), e = k === undefined ? null : ENTRIES[k], s = seals.items[id]; if (!e || !e.text || !s) return; const f = seals.folders.find(x => x.id === s.f), q = e.uid && SCROLIO.qpos ? SCROLIO.qpos[e.uid] : null;
+      add({ id: "s:" + id, kind: e.kind === "word" ? "word" : "line", text: e.text, key: q ? String(q[0]) : "", title: e.work || "", author: e.author || "", para: null, uid: e.uid || "", t: s.t || 0, u: e.kind === "word" ? "w" : "s", from: "feed", note: POCKET.T.sealed(f && f.name), marks: ["read", "kept"], lives: "its folder (the seal on the scroll)" }); });
+    Object.keys(bm.all || {}).forEach(key => (bm.all[key].marks || []).forEach(m => add({ id: "p:" + key + ":" + m.p + ":" + m.w, kind: "place", text: (m.snip || "") + "\u2026", key: String(key), title: W(key)[1] || bm.all[key].title || "", author: W(key)[2], para: m.p, uid: "", t: m.t || 0, u: "g", from: "book",
+      note: POCKET.T.place + " \u00b7 \u00b6 " + (m.p + 1) + " \u00b7 word " + (m.w + 1), marks: ["read", "kept"], lives: "the book\u2019s bookmarks", place: true })));
+    (mine.own || []).forEach(r => add({ id: "o:" + r.id, kind: "mine", text: r.text, key: "", title: "", author: MINE.SIGN, para: null, uid: "", t: Date.parse(r.added) || 0, u: "s", from: "mine", note: POCKET.T.own, marks: ["made"], lives: "your feed" }));
+    llKept().forEach(k => add({ id: "k:" + k.key, kind: "kit", text: k.spirit.name + ": " + k.words.slice(0, 14).map(w => typeof w === "string" ? w : w && (w.w || w.word || w[0]) || "").filter(Boolean).join(", "), key: String(k.key || ""), title: W(k.key)[1], author: W(k.key)[2], para: null, uid: "", t: 0, u: "g", from: "book",
+      note: POCKET.T.kit(k.words.length), marks: ["read", "made"], lives: "the Loom\u2019s kept spirits", kit: true }));
+    return rows.sort((a, b) => (b.t || 0) - (a.t || 0));
+  }
+  function pocketMarks(r) { const s = new Set(r.marks || []); (r.extra || []).forEach(m => s.add(m)); if (r.it) { r.it.thread.forEach(x => { if (x.k) s.add(x.k); }); if (r.it.kept) s.add("kept"); if (pocketBest(r.it)) s.add("recalled"); } return s; }
+  function pocketCard(r) {
+    const open = pocket.open === r.id, m = pocketMarks(r), src = carrySrc(r), also = (r.also || []).concat(r.it ? [] : [r.note]).filter(Boolean);
+    let h = '<div class="pk-card' + (open ? " open" : "") + '" data-row="' + ESC(r.id) + '"><q>' + ESC(r.text.length > POCKET.SNIP && !open ? r.text.slice(0, POCKET.SNIP) + "\u2026" : r.text) + '</q><div class="pk-from">' + ESC([src, r.kind === "carried" ? "carried, not kept" : ""].concat(also).filter(Boolean).join(" \u00b7 ")) + "</div>" +
+      '<div class="pk-steps">' + POCKET.STATIONS.map(s => '<span class="pk-st' + (m.has(s[0]) ? " done" : "") + '" style="--c:' + s[1] + '">' + s[0] + "</span>").join("") + "</div>";
+    if (open) { const tl = [], best = r.it ? pocketBest(r.it) : null;
+      if (r.it) r.it.thread.forEach(x => tl.push([x.k || "sent", (x.to ? POCKET.T.sent + (POCKET.TO[x.to] || x.to) : x.note || "") + (x.to && x.note ? " \u00b7 " + x.note : ""), pocketWhen(x.t)]));
+      (r.it ? r.also || [] : [r.note]).filter(Boolean).forEach(n => tl.push(["kept", n, r.it ? "" : pocketWhen(r.t)]));
+      if (best) tl.push(["recalled", POCKET.T.best(best.best || 0, best.n), ""]);
+      h += '<div class="pk-tl">' + tl.map(x => "<div><em>" + ESC(x[0]) + "</em><span>" + ESC(x[1]) + (x[2] ? " <small>" + ESC(x[2]) + "</small>" : "") + "</span></div>").join("") + '</div><div class="pk-acts"><button type="button" class="pk-go" data-act="' + (r.kit ? "kit" : "carry") + '">' + ESC(r.kit ? POCKET.T.openKit : POCKET.T.carry) + "</button>" +
+        (r.key && bksEntry(r.key) && !r.kit ? '<button type="button" data-act="book">' + ESC(POCKET.T.open) + "</button>" : "") + (r.it ? '<button type="button" data-act="forget">' + ESC(POCKET.T.forget) + "</button>" : "<p>" + ESC(POCKET.T.lives(r.lives)) + "</p>") + "</div>"; }
+    return h + "</div>";
+  }
+  function pocketDraw() {
+    const el = pocket.el; if (!el || el.hidden) return; const rows = pocket.rows = pocketRows(), n = k => k === "all" ? rows.filter(r => r.kind !== "carried").length : rows.filter(r => r.kind === k).length;
+    el.querySelector(".pk-head b").textContent = POCKET.T.title + " \u00b7 " + n("all");
+    el.querySelector(".pk-filters").innerHTML = POCKET.FILTERS.map(f => { const c = n(f[0]); return '<button type="button" data-filter="' + f[0] + '" aria-pressed="' + (pocket.filter === f[0]) + '"' + (c || f[0] === "all" ? "" : " disabled") + ">" + f[1] + (f[0] === "all" ? "" : " " + c) + "</button>"; }).join("");
+    const show = rows.filter(r => pocket.filter === "all" ? r.kind !== "carried" : r.kind === pocket.filter).slice(0, POCKET.SHOW), L = el.querySelector(".pk-list"), top = L.scrollTop;
+    L.innerHTML = show.length ? show.map(pocketCard).join("") : '<p class="pk-none">' + ESC(rows.length && pocket.filter !== "all" ? POCKET.T.none : POCKET.T.empty) + "</p>"; L.scrollTop = top;
+  }
+  function pocketOpen(filter) {
+    if (!POCKET.ON) return false; carryCss();
+    if (!pocket.el) { const el = pocket.el = document.createElement("div"); el.id = "pocket"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", POCKET.T.title);
+      el.innerHTML = '<div class="pk-head"><button type="button" class="pk-back" aria-label="' + ESC(POCKET.T.close) + '">\u2039 Back</button><b></b></div><div class="pk-filters" role="group" aria-label="Kinds"></div><div class="pk-list"></div>'; document.body.appendChild(el);
+      el.addEventListener("click", e => { const t = e.target; if (t.closest(".pk-back")) { pocketClose(); return; }
+        const f = t.closest("[data-filter]"); if (f && !f.disabled) { pocket.filter = f.dataset.filter; pocket.open = ""; buzz(6); pocketDraw(); el.querySelector(".pk-list").scrollTop = 0; return; }
+        const c = t.closest(".pk-card"); if (!c) return; const r = (pocket.rows || []).find(x => x.id === c.dataset.row); if (!r) return; const a = t.closest("[data-act]");
+        if (!a) { pocket.open = pocket.open === r.id ? "" : r.id; buzz(6); pocketDraw(); return; }
+        if (a.dataset.act === "carry") carryOpen({ text: r.text.replace(/\u2026$/, ""), key: r.key, title: r.title, author: r.author, para: r.para, part: r.part || "", uid: r.uid, from: r.it ? "pocket" : r.from, u: r.u === "g" ? "s" : r.u });
+        else if (a.dataset.act === "book") { pocketClose(); if (r.it) pocketNote(r.it, "read", "book", ""); if (r.para != null) glOpenBook(r.key, r.para); else { const e2 = r.uid ? rdEntry.get(r.uid) : null; if (e2) openReader(e2); else glOpenBook(r.key, 0); } }
+        else if (a.dataset.act === "kit") { pocketClose(); rsOpen("wonder", r.key); }
+        else if (a.dataset.act === "forget" && r.it) { pocket.items = pocket.items.filter(x => x !== r.it); pocketSave(); pocket.open = ""; carrySay(POCKET.T.gone); pocketDraw(); } }); }
+    if (POCKET.FILTERS.some(f => f[0] === filter)) pocket.filter = filter; pocket.el.hidden = false; pocketDraw(); buzz(8); return true;
+  }
+  function pocketClose() { if (!pocket.el || pocket.el.hidden) return false; pocket.el.hidden = true; return true; }
+  function carryBack() { return carryClose() || pocketClose(); }
+  { const prev = window.__scrollioBack; window.__scrollioBack = () => carryBack() || (prev ? prev() : false); }
+  { const pb = document.querySelector(".pocket-box"); if (pb) pb.addEventListener("click", e => { const b = e.target.closest("[data-pocket]"); if (!b) return; closeSheet(); if (b.dataset.pocket === "carry") carryHere(); else pocketOpen(); }); }   // Menu > Collections > Pocket
+  if (CARRY.ON && CARRY.HEAD) { const out = rd.el.querySelector(".rd-out"), b = document.createElement("button"); b.type = "button"; b.className = "rd-carry"; b.setAttribute("aria-label", CARRY.T.head); b.title = CARRY.T.head; b.textContent = CARRY.GLYPH;
+    out.parentNode.insertBefore(b, out); b.addEventListener("click", () => carryHere());
+    out.parentNode.classList.add("rd-h-carry"); const hs = document.createElement("style"); hs.id = "carry-head-css"; hs.textContent = "@media (max-width:" + CARRY.HEAD_TIGHT + "px){#reader .rd-h.rd-h-carry{gap:5px;padding-left:7px;padding-right:7px}}"; document.head.appendChild(hs); }   // one more button in the head: on a phone the row closes up, so the title keeps its room
+  window.ReadfeedCarry = { settings: CARRY, reader: { one: on => setOne(on), close: () => closeReader() }, open: carryOpen, here: carryHere, close: carryClose, send: carrySend, parts: carryParts, state: () => ({ open: !!(carry.el && !carry.el.hidden), u: carry.u, pick: carry.pick, unit: carry.src ? carryNow() : null, dests: carry.src ? CARRY.DESTS.filter(d => carryCan(d, carryNow())).map(d => d.id) : [] }) };
+  window.ReadfeedPocket = { settings: POCKET, open: pocketOpen, close: pocketClose, note: pocketNote, rows: pocketRows, items: () => pocket.items.slice(), state: () => ({ open: !!(pocket.el && !pocket.el.hidden), filter: pocket.filter, kept: pocket.items.filter(x => x.kept).length, carried: pocket.items.filter(x => !x.kept).length }) };
+  // ================= end of Readfeed 250's Carry and Pocket =================
   // round 33: a tap on the source line opens the text at that place (a drag still pulls the source down; it never rolls, crumples or locks)
   let poDown = null;
   document.addEventListener("pointerdown", e => { const el = PROVTAP.MODE === "open" && e.target && e.target.closest && !e.target.closest(".voice .who") ? e.target.closest(".slide.active > .opens") : null;   /* round 222: the voice's name is its own tap */
@@ -135845,9 +136105,13 @@ dialog #lk-panel label,dialog .lk-sheet label{margin:0}
     var text = typeof d === 'string' ? d : (d && (d.t || d.text || d.sentence || d.line)) || ''; text = String(text).replace(/\s+/g, ' ').trim(); if (!text) return false;
     post({ type: 'take', text: text, src: srcOf(d) }); buzz(10); return true;
   }
+  /* Readfeed 250: Carry hands a unit to the mode from anywhere: the mode opens if it is shut, and the unit becomes a body with its source on a node */
+  var gifts = [];
+  function giveFlush() { if (!nb.open || !nb.ready) return; gifts.splice(0).forEach(function (g) { post({ type: 'take', text: g.text, src: g.src }); }); }
+  function give(text, src) { text = String(text || '').replace(/\s+/g, ' ').trim(); if (!text) return false; gifts.push({ text: text, src: String(src || '') }); if (!nb.open && !open()) { gifts.pop(); return false; } giveFlush(); return true; }
   addEventListener('message', function (e) {
     if (!nb.frame || e.source !== nb.frame.contentWindow) return; var m = e.data; if (!m || m.nb !== 1) return;
-    if (m.type === 'ready') { nb.ready = true; nb.load.hidden = true; }
+    if (m.type === 'ready') { nb.ready = true; nb.load.hidden = true; giveFlush(); }
     else if (m.type === 'close') close();
     else if (m.type === 'weaver') weave(m);
     else if (m.type === 'page') { if (m.token) { var f0 = pageQ.get(m.token); if (f0) { pageQ.delete(m.token); f0(m.res || {}); } } else if (nb.weave && window.ReadfeedWeaver && window.ReadfeedWeaver.isOpen()) window.ReadfeedWeaver.send('page', { res: m.res || {}, push: 1 }); }
@@ -135887,7 +136151,7 @@ dialog #lk-panel label,dialog .lk-sheet label{margin:0}
   function boot() { style(); buttons(); hookBack(); hookPage(); setInterval(function () { buttons(); hookBack(); hookPage(); }, 800); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.ReadfeedNoetic = { open: open, close: close, isOpen: function () { return nb.open; }, isWin: function (w) { return !!(nb.frame && w && w === nb.frame.contentWindow); },
-    take: take, ready: function () { return nb.ready; }, weaving: function () { return nb.weave; }, frame: function () { return nb.frame; }, NOETIC: NOETIC };
+    take: take, give: give, ready: function () { return nb.ready; }, weaving: function () { return nb.weave; }, frame: function () { return nb.frame; }, NOETIC: NOETIC };
 })();
 </script>
 </body>

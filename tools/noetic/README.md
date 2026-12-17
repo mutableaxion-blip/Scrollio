@@ -14,7 +14,7 @@ The module (`Readfeed_Noetic_Bodies_38_Keys.html`: living bodies of thought in a
 | --- | --- |
 | `build.js` | Puts the module into `index.html` as the holder `#noetic-src` (Leeriana's escaping), with `nb-readfeed.js` set into the page, and `rf-noetic.js` after it. `--keep` rebuilds from the page already inside. |
 | `nb-readfeed.js` | The page's door to Readfeed: rail buttons, taking what the Weaver sets down, answering Back and the Weaver's page asks. |
-| `rf-noetic.js` | Readfeed's side: the frame, the starting-screen buttons, the docked Weaver, Back. `window.ReadfeedNoetic`. |
+| `rf-noetic.js` | Readfeed's side: the frame, the starting-screen buttons, the docked Weaver, Back. `window.ReadfeedNoetic`; `give(text, src)` opens the mode if it is shut and makes a body of the text (Carry's Bodies destination, Readfeed 250). |
 | `noetic-test.js` | 12 checks (N1–N11). `[shots dir] [w h] [dsf]`. |
 | `hose-test.js` | 19 checks (H1–H9, in the free field and in Fill): a standalone hose is flicked off as a body is. `[index.html]`, env `W`, `H`, `SHOT`. |
 

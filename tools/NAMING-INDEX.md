@@ -2,7 +2,7 @@
 
 Made by `node tools/names.js index.html tools/NAMING-INDEX.md`. Do not edit by hand. Look one up: `node tools/names.js index.html --find lift`.
 
-12331 names in 448 scripts. Found by reading: public globals, and functions and constants kept at the top of a block or script.
+13717 names in 452 scripts. Found by reading: public globals, and functions and constants kept at the top of a block or script.
 
 ## How to name (see tools/NAMING.md)
 
@@ -15,373 +15,424 @@ A family of four or more names. If you want a new one, look here first: it may a
 | family | names | some of them |
 | --- | ---: | --- |
 | `wt` | 230 | `__wtStack` `__wtOpts` `WT_S97` `WT_SET97` `wtBare` `wtAffordance` |
-| `set` | 132 | `setInterval` `setTimeout` `setNavMode` `setAxis` `setRung` `setScrollOpen` |
+| `set` | 138 | `setInterval` `setTimeout` `setNavMode` `setAxis` `setRung` `setScrollOpen` |
 | `leeriana` | 148 | `LeerianaGovernor` `LeerianaMouth` `LeerianaGuest235` `LeerianaBrotli` `LeerianaPack` `__leerianaStorageRecovery` |
-| `open` | 80 | `openAxisMenuV291` `open` `openPanel` `openStarBag` `openLeerioDocumentById` `openLeerioDocument` |
-| `save` | 44 | `save` `saveState` `saveWorking` `saveSelectionAfter` `saveNode` `saveRelation` |
-| `close` | 45 | `closeAxisMenuV291` `close` `closePanel` `closeCircle` `closeSpeckMenu` `closeNucMenu` |
+| `open` | 81 | `openAxisMenuV291` `open` `openPanel` `openStarBag` `openLeerioDocumentById` `openLeerioDocument` |
+| `save` | 45 | `save` `saveState` `saveWorking` `saveSelectionAfter` `saveNode` `saveRelation` |
+| `close` | 46 | `closeAxisMenuV291` `close` `closePanel` `closeCircle` `closeSpeckMenu` `closeNucMenu` |
 | `paint` | 61 | `paint` `paintBeam` `paintConnections` `paintCompass` `paintBundle` `paintConstellations` |
-| `render` | 52 | `renderAxisMenuV291` `renderGadgets` `renderLibrary` `renderGrammarHome` `renderEditor` `renderRungs` |
+| `render` | 54 | `renderAxisMenuV291` `renderGadgets` `renderLibrary` `renderGrammarHome` `renderEditor` `renderRungs` |
+| `wf` | 42 | `__wfSaveFailed` `wfSourcePOS` `wfWords` `wfAsk` `wfKindAsk` `wfKinds` |
 | `un` | 79 | `unFloat` `unRaw` `unCat` `unRule` `unRuleSig` `unRuleKeep` |
-| `place` | 47 | `place` `placeBubbles` `placeSpecks` `placeMotive` `PLACE_KEY` `placeHash` |
+| `place` | 48 | `place` `placeBubbles` `placeSpecks` `placeMotive` `PLACE_KEY` `placeHash` |
 | `build` | 43 | `build` `buildScope` `buildKit` `buildArch` `buildKitTools` `buildSpecks` |
-| `sync` | 56 | `syncAxisPatchUIV291` `syncPsychologyFolio` `sync` `syncNavUI` `syncMenuState` `syncNodeText` |
+| `sync` | 57 | `syncAxisPatchUIV291` `syncPsychologyFolio` `sync` `syncNavUI` `syncMenuState` `syncNodeText` |
 | `echo` | 64 | `echoGap` `ECHO` `echoCoreMake` `echoCore` `echo` `echoSettings` |
+| `sug` | 31 | `sugUnit` `sugFramed` `sugCss` `sugBtn` `sugPoolAsk` `sugPool` |
 | `ch` | 59 | `chText` `chOn` `chStage` `chStack` `chIs` `chBox` |
-| `sq` | 57 | `sqHid` `SQ_BOOT` `sqHold` `sqExpire` `sqHideKey` `sqShowKey` |
-| `rm` | 53 | `RM_ART` `rmTwoOn` `rmSq` `rmBarX` `rmOn` `rmBoot` |
-| `apply` | 35 | `apply` `applyNavFloat` `applyRoleHue` `applyStyle` `applyLeerioStyle` `applyUnit` |
 | `draw` | 39 | `drawCandidates` `drawCandidateDetail` `drawSoon` `drawOverlays` `drawJunctions` `drawWayfinderTrailTips` |
-| `show` | 36 | `showAnxiety` `showTab` `showShapePanel` `show` `showAnswer` `showScale` |
-| `add` | 33 | `addBetween` `addDetached` `addRelation` `add` `addCombo` `addEv` |
-| `note` | 18 | `note` `noteW` `noteRec` `noteVH` `noteMax` `noteRows` |
-| `on` | 24 | `onClick` `onKey` `onScroll` `on` `onFocusTrack` `onDown` |
+| `sq` | 57 | `sqHid` `SQ_BOOT` `sqHold` `sqExpire` `sqHideKey` `sqShowKey` |
+| `apply` | 36 | `apply` `applyNavFloat` `applyRoleHue` `applyStyle` `applyLeerioStyle` `applyUnit` |
+| `rm` | 53 | `RM_ART` `rmTwoOn` `rmSq` `rmBarX` `rmOn` `rmBoot` |
+| `show` | 37 | `showAnxiety` `showTab` `showShapePanel` `show` `showAnswer` `showScale` |
+| `add` | 35 | `addBetween` `addDetached` `addRelation` `add` `addCombo` `addEv` |
+| `on` | 25 | `onClick` `onKey` `onScroll` `on` `onFocusTrack` `onDown` |
+| `note` | 21 | `note` `noteW` `noteRec` `noteVH` `noteMax` `noteRows` |
+| `word` | 32 | `word` `wordRoles` `wordGroups` `wordRequest` `wordDefinitions` `wordP` |
+| `last` | 26 | `lastNote` `last` `lastOpen` `lastSeek` `lastCoreShift` `lastRingSel` |
+| `readfeed` | 38 | `__readfeedFramed` `ReadfeedWaters` `ReadfeedLook` `ReadfeedFinder` `ReadfeedBlobs` `ReadfeedWeaverPage` |
 | `fx` | 43 | `fx` `fxEl` `fxClone` `FX_READY` `FX_CAT` `fxCache` |
 | `en` | 42 | `enC01` `enSeg` `enEO` `enEI` `enEIO` `enSmooth` |
 | `toast` | 4 | `toast` `toastT` `toastIn` `toastEl` |
-| `last` | 26 | `lastNote` `last` `lastOpen` `lastSeek` `lastCoreShift` `lastRingSel` |
+| `start` | 27 | `startSound` `startRelate` `startNodes` `startFill` `startReviewOverlay` `startWheel` |
+| `sorts` | 40 | `SORTS` `sorts` `sortsMode` `sortsCan` `sortsOn` `sortsKeep` |
 | `hook` | 18 | `hookDocumentButton` `hookReaderButtons` `hookTheme` `hook` `hookScrolleer` `hookEntrances` |
 | `ensure` | 14 | `ensurePsychologyFolio` `ensureDockChrome` `ensure` `ensureLayer` `ensureBar` `ensureDoc` |
-| `pool` | 35 | `pool` `poolSave208` `poolList208` `poolPlay208` `POOL` `poolSt` |
-| `start` | 25 | `startSound` `startRelate` `startNodes` `startFill` `startReviewOverlay` `startWheel` |
-| `install` | 13 | `installAxisTriggers` `installFunctionSyncHooks` `installPsychologyHooks` `installGlobalDismissal` `install` `installNavButton` |
-| `word` | 27 | `word` `wordRoles` `wordGroups` `wordRequest` `wordDefinitions` `wordP` |
-| `n` | 30 | `N` `nArch` `nArchPick` `nPersona` `nChar` `nWord` |
-| `readfeed` | 30 | `__readfeedFramed` `ReadfeedWeaverPage` `ReadfeedSpm` `ReadfeedWeaverQuotes` `ReadfeedWeaverBooks` `ReadfeedWeaverArrange` |
-| `load` | 16 | `loadGadget` `loadState` `load` `loadStarBag` `loadCtx` `loadSaved` |
+| `pool` | 36 | `pool` `POOL_U` `poolSave208` `poolList208` `poolPlay208` `POOL` |
+| `load` | 17 | `loadGadget` `loadState` `load` `loadStarBag` `loadCtx` `loadSaved` |
 | `wire` | 18 | `wire` `wireEditW` `wireEdit` `wireSticky` `wireDock` `wireNote` |
+| `page` | 18 | `pageTimer` `pageName` `pageOf` `pageText` `pageSwipe` `pageHtml` |
+| `install` | 13 | `installAxisTriggers` `installFunctionSyncHooks` `installPsychologyHooks` `installGlobalDismissal` `install` `installNavButton` |
 | `stop` | 16 | `stopAxisEvent` `stop` `stopBuzz` `stopMotion` `stopLeerioPurr` `stopOverflow` |
+| `n` | 30 | `N` `nArch` `nArchPick` `nPersona` `nChar` `nWord` |
+| `watch` | 14 | `watch` `watchNotes` `watchMenuLayer` `watchFan` `watchView` `watchScrolleer` |
+| `sheet` | 12 | `sheet` `sheetOpen` `sheetHead` `sheetSearch` `sheetEl` `sheetGo` |
+| `unit` | 24 | `unit` `UNIT_LIST` `unitName` `unitNote` `unitOf` `UNIT_OPTS` |
+| `st` | 31 | `st` `stPips` `stSizeCfg` `stSize` `stPins` `stFit` |
 | `ter` | 32 | `TER_KEY` `TER_SIG` `TER_SHAPES` `TER_MINI` `TER_STORY_079_SIG` `TER_STORY_SCENES_079` |
 | `pr` | 32 | `PR_READY` `prOn` `prText` `prRange` `PR_ENT` `prAlign` |
 | `eye` | 32 | `eyeU` `eyeUnpack` `eyeLoad` `eyeFeat` `eyeResults` `eyeCamera` |
-| `st` | 30 | `st` `stPips` `stSizeCfg` `stSize` `stPins` `stFit` |
-| `watch` | 14 | `watch` `watchNotes` `watchMenuLayer` `watchFan` `watchView` `watchScrolleer` |
+| `kn` | 32 | `knLoad` `knRow` `knFam` `knSys` `knActName` `knActs` |
+| `words` | 14 | `words` `wordsOf` `wordsIn` `wordsOrGlyphs` `wordsEnd` `wordsBetween190` |
 | `ring` | 24 | `ringPath` `ring` `ringDown` `ringMove` `ringUp` `RING_DEF` |
-| `ax` | 30 | `AX` `AX_READY` `axUse` `axLive` `axAxis` `axStrip` |
+| `list` | 16 | `list` `listPanel` `listSheet` `listResume` `listDom` `listShow` |
+| `wr` | 31 | `wrPrevS` `wrRelease` `wrKeep` `wrHere` `wrPost` `wrFlush` |
 | `star` | 29 | `StarSeekerGranularity` `StarSeekerSenses` `StarSeekerCover` `starSize` `starCandidates` `starPoint` |
-| `words` | 13 | `words` `wordsOf` `wordsIn` `wordsOrGlyphs` `wordsEnd` `wordsBetween190` |
+| `is` | 25 | `isDescendant` `isWitnessed` `isOpen` `isHex` `isRep` `isOriginal` |
+| `go` | 14 | `goMark` `go` `goTools` `goOrigin` `goStart` `goBookmark` |
+| `ax` | 30 | `AX` `AX_READY` `axUse` `axLive` `axAxis` `axStrip` |
+| `pick` | 17 | `pick` `_pick` `pickCmd` `pickTokens` `pickLabel` `pickPrompt` |
+| `tick` | 12 | `tick` `tickSession` `tickPage` `tickEnsure` `tickFill` `tickBrake` |
+| `settings` | 4 | `settings` `settingsRows` `settingsCell` `settingsBox` |
 | `rr` | 26 | `rrIndexGrouped` `rrIndex` `RR` `rrWins` `rrSpot` `rrIdFor` |
 | `th` | 29 | `TH_READY` `thAxes` `thAxDist` `thSave` `thStop` `thActive` |
 | `sy` | 29 | `syMaskCv` `syHash` `syAlloc` `syCanvas` `sySize` `syUnset` |
-| `kn` | 29 | `knLoad` `knRow` `knFam` `knSys` `knActName` `knActs` |
-| `go` | 13 | `goMark` `go` `goTools` `goOrigin` `goStart` `goBookmark` |
-| `settings` | 4 | `settings` `settingsRows` `settingsCell` `settingsBox` |
-| `wr` | 28 | `wrPrevS` `wrRelease` `wrKeep` `wrHere` `wrPost` `wrFlush` |
-| `is` | 25 | `isDescendant` `isWitnessed` `isOpen` `isHex` `isRep` `isOriginal` |
-| `unit` | 22 | `unit` `UNIT_LIST` `unitName` `unitNote` `unitOf` `UNIT_OPTS` |
-| `sheet` | 11 | `sheet` `sheetOpen` `sheetHead` `sheetSearch` `sheetEl` `sheetGo` |
-| `sug` | 27 | `sugUnit` `sugFramed` `sugCss` `sugBtn` `sugKids` `sugLoop` |
+| `toggle` | 20 | `toggleMenuMinimized` `toggleWayfinderMenuMinimized` `toggle` `toggleBuild` `toggleArrange` `toggleWords` |
+| `keep` | 18 | `keepCircleAlive` `keepHandShape` `keep` `keepInSight` `keepWord` `keepCaretVisible` |
+| `end` | 16 | `endGhost` `end` `endReview` `endHold` `endFeedListeners` `endSpin` |
+| `read` | 19 | `readFps` `read` `readUI` `readEditor` `readLens` `readWord` |
+| `key` | 12 | `keyOf` `keyFor` `KEY` `keySound` `keyRelease` `keyAt` |
 | `tu` | 27 | `TU_STOP` `tuGet` `tuStem` `tuWords` `tuContent` `tuSentences` |
 | `rain` | 27 | `RAIN` `rain` `rainPlace` `rainBufs` `rainPan` `rainChain` |
-| `read` | 19 | `readFps` `read` `readUI` `readEditor` `readLens` `readWord` |
-| `toggle` | 20 | `toggleMenuMinimized` `toggleWayfinderMenuMinimized` `toggle` `toggleBuild` `toggleArrange` `toggleWords` |
-| `tick` | 12 | `tick` `tickSession` `tickPage` `tickEnsure` `tickFill` `tickBrake` |
+| `move` | 15 | `moveRung` `moveModularWayfinder` `move` `moveGhost` `moveDown` `moveDrag` |
+| `refresh` | 18 | `refreshFiles` `refreshDocumentTools` `refreshAnswers` `refreshSession` `refreshPresetList` `refreshPanel` |
+| `line` | 15 | `lineBurst` `line` `lineCount` `lineStarts` `lineAt185` `lineKind` |
 | `nd` | 26 | `ndSavePrefs` `ndW` `ndWidth` `ndLimits` `ndEnd` `ndSetWidth` |
 | `clamp` | 7 | `clamp` `clampMove` `clampScroll` `clampTop` `clampDock` `clampT` |
-| `page` | 17 | `pageTimer` `pageName` `pageOf` `pageText` `pageSwipe` `pageHtml` |
 | `rd` | 26 | `rdGet` `rdSave` `rdSetCorners` `rdLeverEl` `rdProgress` `rdVoiceShow` |
-| `end` | 16 | `endGhost` `end` `endReview` `endHold` `endFeedListeners` `endSpin` |
-| `pp` | 25 | `ppIds` `ppSaveT` `ppGlides` `ppSave` `ppLater` `ppT` |
 | `wrap` | 12 | `wrap` `wrapReading` `wrapLine` `wrapApi` `wrapPara` `wrapAll` |
-| `keep` | 16 | `keepCircleAlive` `keepHandShape` `keep` `keepInSight` `keepWord` `keepCaretVisible` |
 | `edge` | 18 | `edge` `EDGE_TRIM` `EDGE` `edgeScroll` `edgePanLoop` `edgeHints` |
-| `pick` | 16 | `pick` `_pick` `pickCmd` `pickTokens` `pickLabel` `pickPrompt` |
-| `lens` | 20 | `lensView` `lens` `lensName` `__lensVoicePaint` `lensWin` `lensSpanish` |
-| `fig` | 24 | `figEsc` `figPrep` `figLoad` `figGems` `figGem` `figSet` |
+| `step` | 10 | `step` `STEP` `stepRing` `stepNow` `stepParts` `stepScale` |
+| `ask` | 19 | `ask` `askVal` `askSt` `askRun` `askOwn` `askX` |
+| `rs` | 24 | `rsDown` `rsTryResume` `rsWatch` `rsD` `rsOpen` `rsWhole` |
+| `pp` | 25 | `ppIds` `ppSaveT` `ppGlides` `ppSave` `ppLater` `ppT` |
 | `mark` | 16 | `markSave` `mark` `markDirty` `markHungry` `markButton` `markT` |
 | `restore` | 19 | `restoreTarget` `restoreImportedSettings` `restoreLeerio` `restorePiece` `restore` `restoreLast` |
-| `step` | 10 | `step` `STEP` `stepRing` `stepNow` `stepParts` `stepScale` |
+| `lens` | 20 | `lensView` `lens` `lensName` `__lensVoicePaint` `lensWin` `lensSpanish` |
+| `sel` | 15 | `sel` `selChange` `selRingObj` `selId` `selRow` `selRange` |
 | `auto` | 22 | `autoLoop` `auto` `autoShift` `autoBtn` `autoKind` `autoCap239` |
+| `ll` | 24 | `llSet` `llClamp` `llWordsOf` `llSents` `llFam` `llIndex` |
+| `fig` | 24 | `figEsc` `figPrep` `figLoad` `figGems` `figGem` `figSet` |
+| `base` | 13 | `baseRenderCompass` `baseStarMarkup` `base` `baseW` `baseDrag` `baseOptions` |
+| `focus` | 18 | `focus` `focusPoint` `focusGesture` `focusLeerioWord` `focusPosition` `focusEditor` |
+| `chip` | 14 | `chipOf` `chipGesture` `chip` `chipFor` `chipEl` `chipRow` |
+| `live` | 20 | `live` `liveTop211` `liveOn` `liveApply` `liveToggle` `liveSoon2` |
+| `block` | 5 | `BLOCK` `blockOf` `BLOCK_RE` `blockAt` `blockOf184` |
+| `name` | 10 | `name` `nameOf` `nameBar` `NAME` `nameOf219` `nameByHand209` |
+| `book` | 17 | `bookCache` `bookName` `bookSwipe` `bookSheet` `bookRoll` `bookCanon` |
 | `bw` | 23 | `bwPathOf` `bwPathWords` `bwPathsTidy` `bwPathsShift` `bwPathsDropLevel` `bwPathLetter` |
-| `key` | 11 | `keyOf` `keyFor` `KEY` `keySound` `keyRelease` `keyAt` |
-| `wf` | 22 | `__wfSaveFailed` `wfSourcePOS` `wfSave` `wfLists` `wfSeedNow` `wfNode` |
-| `refresh` | 18 | `refreshFiles` `refreshDocumentTools` `refreshAnswers` `refreshSession` `refreshPresetList` `refreshPanel` |
+| `card` | 13 | `card` `cardEl` `cardClose` `cardWhole` `cardOpen` `cardTrail` |
+| `fit` | 16 | `fit` `fitWord` `fitBox` `fitOpen` `fitWorld` `fitK` |
+| `tap` | 14 | `tap` `tapWord` `tapN` `tapStar` `tapRange` `tapOpen` |
 | `leerio` | 22 | `leerioDefaults` `leerioSyllables` `leerioSwipeHaptics` `leerioMaxRows` `leerioLayoutTimer` `leerioSentenceMode` |
-| `name` | 9 | `name` `nameOf` `nameBar` `NAME` `nameOf219` `nameByHand209` |
+| `rail` | 20 | `railChip` `rail` `railTick` `railSpin` `railGesture` `railRaf` |
+| `door` | 19 | `door` `DOOR` `doorAngle` `doorAtStart` `doorBelow` `doorAbove` |
+| `rn` | 22 | `rnEsc` `rnTime` `rnTocLoad` `rnTocAt` `rnName` `rnHere` |
+| `root` | 5 | `rootEl` `rootNodes` `root` `rootOf` `rootOk` |
 | `text` | 10 | `text` `textElement` `textRange` `textRoot` `textMetrics` `textW` |
 | `init` | 15 | `initDictionary` `init` `initDpad` `initRecording` `initShapePanel` `initFocusTools` |
-| `move` | 15 | `moveRung` `moveModularWayfinder` `move` `moveGhost` `moveDown` `moveDrag` |
-| `base` | 13 | `baseRenderCompass` `baseStarMarkup` `base` `baseW` `baseDrag` `baseOptions` |
-| `fit` | 16 | `fit` `fitWord` `fitBox` `fitOpen` `fitWorld` `fitK` |
 | `finish` | 15 | `finish` `finishScrolleerUnitEdit` `finishStar` `finishWord` `finishOf` `finishStars` |
-| `door` | 19 | `door` `DOOR` `doorAngle` `doorAtStart` `doorBelow` `doorAbove` |
-| `book` | 16 | `bookCache` `bookName` `bookSwipe` `bookSheet` `bookRoll` `bookCanon` |
-| `al` | 21 | `alKeep` `alSync` `alPost` `alFrame` `alSpeak` `alText` |
-| `rn` | 21 | `rnEsc` `rnTime` `rnTocLoad` `rnTocAt` `rnName` `rnHere` |
-| `bind` | 15 | `bindEditor` `bindMap` `bindScrolleerUnitKeys` `bindWord` `bindNormalReader` `bindWriteSpeck` |
-| `strip` | 12 | `strip` `stripTick229` `stripHtml` `STRIP` `stripShatter` `stripPhoenix` |
-| `block` | 5 | `BLOCK` `blockOf` `BLOCK_RE` `blockAt` `blockOf184` |
-| `focus` | 17 | `focus` `focusPoint` `focusGesture` `focusLeerioWord` `focusPosition` `focusEditor` |
-| `mount` | 12 | `mountHistoryStar` `mountStation` `mount` `mountOn` `mountUid` `mountSheet` |
-| `roll` | 13 | `roll` `rollArrive` `rollItems` `rollQ194` `ROLL` `rollBtn` |
-| `line` | 9 | `lineBurst` `line` `lineCount` `lineStarts` `lineAt185` `lineKind` |
-| `frame` | 7 | `FRAME_SOURCE` `frame` `frameRings` `frameOn189` `frameMake189` `frameWire189` |
 | `hash` | 4 | `hash` `hashOf` `hashStr` `hashCells` |
-| `bar` | 14 | `bar` `barHtml` `barPaint` `barDo` `barIdle` `barShow` |
+| `bar` | 16 | `bar` `barHtml` `barPaint` `barDo` `barIdle` `barShow` |
+| `punct` | 10 | `punct` `PUNCT_D` `punctFrom` `punctList` `punctRows` `punctMove` |
+| `def` | 17 | `DEF_MINE` `DEF_EXTRA` `DEF_PACKS` `DEF_DRAWERS` `DEF_MAP` `defMap190` |
+| `al` | 21 | `alKeep` `alSync` `alPost` `alFrame` `alSpeak` `alText` |
+| `bind` | 15 | `bindEditor` `bindMap` `bindScrolleerUnitKeys` `bindWord` `bindNormalReader` `bindWriteSpeck` |
+| `hide` | 13 | `hideGranAction` `hideShapePanel` `hide` `hideAct` `hideDefinitionOnly` `hideTip` |
+| `say` | 5 | `say` `sayOn` `sayOff` `sayT` `sayNum` |
+| `mount` | 12 | `mountHistoryStar` `mountStation` `mount` `mountOn` `mountUid` `mountSheet` |
+| `frame` | 7 | `FRAME_SOURCE` `frame` `frameRings` `frameOn189` `frameMake189` `frameWire189` |
+| `caret` | 9 | `caret` `caretTo` `caretOf` `caretBlock` `caretRect` `caretAt` |
+| `lib` | 17 | `libOpen` `libFlat` `libNode` `libMsg` `libAct` `libSec` |
+| `strip` | 12 | `strip` `stripTick229` `stripHtml` `STRIP` `stripShatter` `stripPhoenix` |
+| `to` | 17 | `to` `toRead` `toWriting` `toDoc` `toSkyline` `toAttic` |
+| `range` | 9 | `rangeAt` `rangeOffset` `rangeFor` `rangeText` `rangeOf` `rangeOf239` |
+| `make` | 7 | `makeSample` `makeOval` `make` `makeRing` `makeTrack` `makeNote` |
+| `roll` | 13 | `roll` `rollArrive` `rollItems` `rollQ194` `ROLL` `rollBtn` |
+| `cur` | 10 | `curCell` `cur` `curId` `curSeg` `curDraft` `curNote` |
+| `act` | 7 | `act` `actId` `actScrolleerWord` `actSel219` `actByName` `actOfScale` |
 | `w` | 12 | `wInspect` `wCompare` `wReject` `wUse` `wSeek` `wTok` |
 | `find` | 14 | `findPath` `findNode` `find` `findBlank` `findRange` `findScale` |
-| `chip` | 14 | `chipOf` `chipGesture` `chip` `chipFor` `chipEl` `chipRow` |
-| `rail` | 18 | `railChip` `rail` `railTick` `railSpin` `railGesture` `railRaf` |
-| `lib` | 17 | `libOpen` `libFlat` `libNode` `libMsg` `libAct` `libSec` |
-| `sel` | 15 | `sel` `selChange` `selRingObj` `selId` `selRow` `selRange` |
+| `in` | 16 | `inNucleus` `inPoly` `inGuard` `inWord` `inSet` `inCloud` |
 | `nest` | 18 | `nestSelection` `nestBlock` `nestBlockInto` `nestFromLoop` `nestCount` `nestHtml` |
+| `carry` | 19 | `carryRelease` `CARRY` `carry` `carrySrc` `carryWord` `carryParts` |
 | `az` | 19 | `azSave` `azColl` `azCache` `azLetter` `azYear` `azSurname` |
-| `to` | 16 | `to` `toRead` `toWriting` `toDoc` `toSkyline` `toAttic` |
-| `current` | 9 | `currentDoc` `currentIndex` `current` `currentMode` `currentWord` `currentEntry` |
-| `say` | 4 | `say` `sayOn` `sayOff` `sayT` |
-| `tap` | 14 | `tap` `tapWord` `tapN` `tapStar` `tapRange` `tapOpen` |
-| `view` | 15 | `view` `viewH` `viewSvg` `viewSrc` `viewCard` `viewHTML` |
-| `clear` | 16 | `clearTimeout` `clearInk` `clearUnitHold` `clearBubbles` `clearAgreement` `clearTimers` |
-| `s` | 12 | `s` `S` `sAll229` `sSave229` `sBook229` `sList229` |
-| `cur` | 10 | `curCell` `cur` `curId` `curSeg` `curDraft` `curNote` |
-| `act` | 6 | `act` `actId` `actScrolleerWord` `actSel219` `actByName` `actOfScale` |
-| `hist` | 17 | `histGo` `histSnap` `histMove` `HIST_MODES` `hist` `histSave` |
-| `def` | 17 | `DEF_MINE` `DEF_EXTRA` `DEF_PACKS` `DEF_DRAWERS` `DEF_MAP` `defMap190` |
-| `sh` | 17 | `sh` `SH` `shInit` `shLabel` `shOff` `shCycle` |
 | `mk` | 7 | `mk` `mkH` `mkS` `mkField` `mkProg` `mkSpot` |
+| `current` | 9 | `currentDoc` `currentIndex` `current` `currentMode` `currentWord` `currentEntry` |
+| `label` | 5 | `label` `LABEL` `labelOf` `labelFor` `labelEdges` |
+| `view` | 15 | `view` `viewH` `viewSvg` `viewSrc` `viewCard` `viewHTML` |
+| `pop` | 15 | `pop` `popAnchor` `popEl` `popKidsOf` `popOut` `popHome` |
+| `mic` | 9 | `micPaint` `micSheet` `micStart` `micHello` `micHalfWrite` `micAgain` |
+| `clear` | 16 | `clearTimeout` `clearInk` `clearUnitHold` `clearBubbles` `clearAgreement` `clearTimers` |
+| `node` | 12 | `nodeSpan` `nodeInspector` `node` `nodeDown` `nodeMove` `nodeUp` |
+| `layout` | 6 | `layoutConnections` `layout` `layoutLeerio` `layoutStruct` `layoutSpan` `layoutKeepRow` |
+| `sentence` | 12 | `sentenceBatch` `sentenceRange` `sentenceInfo` `sentenceFor` `sentence` `sentenceAround` |
+| `s` | 12 | `s` `S` `sAll229` `sSave229` `sBook229` `sList229` |
+| `hist` | 17 | `histGo` `histSnap` `histMove` `HIST_MODES` `hist` `histSave` |
+| `row` | 10 | `row` `rowGestures` `rowHtml` `rowOf` `rowAt` `rowMenu` |
+| `br` | 12 | `BR_D` `brGroups` `brPages` `brWrite` `brKey` `br` |
+| `sh` | 17 | `sh` `SH` `shInit` `shLabel` `shOff` `shCycle` |
+| `ladder` | 15 | `ladder` `ladderFor` `ladderHud` `ladderProfile` `ladderDiffs` `ladderSources` |
 | `active` | 7 | `active` `activeUnit` `activeRingId` `activeCap` `activeWord` `activeSlot` |
-| `make` | 7 | `makeSample` `makeOval` `make` `makeRing` `makeTrack` `makeNote` |
-| `caret` | 9 | `caret` `caretTo` `caretOf` `caretBlock` `caretRect` `caretAt` |
-| `ask` | 13 | `ask` `askVal` `askSt` `askRun` `askOwn` `askX` |
 | `gl` | 16 | `gl` `GL` `glNorm` `glSing` `glKey` `glLoad` |
-| `in` | 15 | `inNucleus` `inPoly` `inGuard` `inWord` `inSet` `inCloud` |
+| `saved` | 7 | `savedFlash` `saved` `savedInputMode` `savedT` `savedMark` `savedNote` |
+| `tb` | 13 | `tbState` `tbSave` `tbHome` `tbApply` `tbAvoid` `tbDefault` |
+| `take` | 14 | `takeParts` `takeChoice` `takeBack` `takeIn` `takeById208` `takeWord208` |
+| `drum` | 12 | `drum` `DRUM` `drumSave` `drumLevel` `drumLoad` `drumHit` |
 | `lp` | 16 | `lpCfg` `lpG` `lpBarStart` `lpStep` `lpKind` `lpVoice` |
 | `ud` | 13 | `udAt` `udVerbAhead` `udNpVerb` `udPoss` `udFin` `udVPStart` |
 | `mg` | 16 | `mgOld` `mgZoom` `mgHoldMs` `mgIs` `mgPaint` `mgStrip` |
 | `bk` | 15 | `bkPost` `bkBody` `bkBodyP` `bkParts` `bkText` `bkShow` |
 | `lq` | 16 | `lqEsc` `lqForms` `lqWord` `lqParse` `lqRe` `lqSentence` |
 | `om` | 16 | `omSave` `omLevel` `omGraph` `omBreath` `omLoop` `omStart` |
-| `label` | 5 | `label` `LABEL` `labelOf` `labelFor` `labelEdges` |
+| `clean` | 5 | `clean` `cleanWord` `cleanFoundationPrefs` `cleanName` `cleanHtml` |
+| `g` | 9 | `$g` `G` `g` `G_DEF` `gLabel` `gRaf` |
 | `host` | 4 | `host` `hostCall` `hostCount` `hostFetch` |
-| `hide` | 13 | `hideGranAction` `hideShapePanel` `hide` `hideAct` `hideDefinitionOnly` `hideTip` |
-| `range` | 9 | `rangeAt` `rangeOffset` `rangeFor` `rangeText` `rangeOf` `rangeOf239` |
-| `ladder` | 14 | `ladder` `ladderFor` `ladderHud` `ladderProfile` `ladderDiffs` `ladderSources` |
-| `node` | 11 | `nodeSpan` `nodeInspector` `node` `nodeDown` `nodeMove` `nodeUp` |
-| `layout` | 6 | `layoutConnections` `layout` `layoutLeerio` `layoutStruct` `layoutSpan` `layoutKeepRow` |
-| `sentence` | 12 | `sentenceBatch` `sentenceRange` `sentenceInfo` `sentenceFor` `sentence` `sentenceAround` |
+| `orbit` | 14 | `orbitFacts` `orbit` `orbitFor` `orbitTick` `orbitRaf` `orbitPills` |
+| `back` | 6 | `back` `backToDws` `backToSeek` `backFrom` `backToPage` `backRail` |
+| `defs` | 8 | `defsFor` `defs` `defsHtml` `DEFS` `defsAsk` `defsPaint` |
+| `c` | 4 | `c` `C` `cCount239` `cKey` |
 | `doc` | 12 | `docText` `docKey` `docIdOf` `docId` `docOpened` `docRolls266` |
+| `next` | 11 | `next` `nextPaint` `nextHot` `nextOf` `nextLevel` `nextToken` |
+| `shelf` | 12 | `shelfH140` `shelf` `Shelf` `shelfToast` `shelfList` `shelfOpen` |
 | `bm` | 15 | `BM_SVG` `bmStore` `bmList` `bmSnip` `bmToggle` `bmWordEl` |
+| `nb` | 14 | `nbKey` `nbStore` `nbRender` `nbPump` `nbPlay` `nbOpen239` |
+| `pocket` | 15 | `pocket` `POCKET` `pocketSave` `pocketNorm` `pocketFind` `pocketNote` |
 | `sides` | 15 | `SIDES` `SIDES_PANE` `sidesShim` `sidesRead` `sidesKeep` `sidesSrc` |
+| `rk` | 15 | `rkHostHtml` `rkGuest` `rkEditable` `rkHold` `rkLet` `rkValue` |
 | `wa` | 15 | `waClean` `waNorm` `waText` `waParts` `waSrc` `waWrite` |
 | `wheel` | 11 | `wheelPage` `wheel` `Wheel` `wheelItems` `wheelShift` `wheelFor` |
-| `defs` | 8 | `defsFor` `defs` `defsHtml` `DEFS` `defsAsk` `defsPaint` |
+| `choose` | 9 | `chooseAxisV291` `choose` `choosePassage` `chooseAnswer` `chooseScale` `chooseAdaptive` |
+| `pos` | 11 | `posCode` `POS_T` `posNow` `pos` `posAt` `posAt239` |
+| `drop` | 10 | `dropSide` `dropTarget` `drop` `dropY` `dropLand` `dropSet` |
+| `order` | 7 | `order` `ORDER` `orderLoad` `orderTrunk` `orderToBrew` `orderHome` |
 | `kb` | 13 | `kbLift` `kb` `kbKey239` `kbLbl239` `kbRail239` `kbPad239` |
-| `take` | 14 | `takeParts` `takeChoice` `takeBack` `takeIn` `takeById208` `takeWord208` |
-| `shelf` | 11 | `shelfH140` `shelf` `Shelf` `shelfToast` `shelfList` `shelfOpen` |
-| `drum` | 12 | `drum` `DRUM` `drumSave` `drumLevel` `drumLoad` `drumHit` |
-| `nb` | 14 | `nbKey` `nbStore` `nbRender` `nbPump` `nbPlay` `nbOpen239` |
+| `voice` | 10 | `voice` `voiceAt` `Voice` `voiceSample` `VOICE` `voiceList` |
 | `pg` | 14 | `pgOn` `pgWS` `pgLH` `pgToast` `pgApply` `pgToggle` |
 | `bks` | 14 | `bksEntry` `bksBooks` `bksHash` `bksArch` `bksDoor` `bksList` |
-| `rk` | 14 | `rkHostHtml` `rkGuest` `rkEditable` `rkHold` `rkLet` `rkValue` |
-| `choose` | 8 | `chooseAxisV291` `choose` `choosePassage` `chooseAnswer` `chooseScale` `chooseAdaptive` |
-| `clean` | 4 | `clean` `cleanWord` `cleanFoundationPrefs` `cleanName` |
-| `export` | 10 | `exportAll` `exportProject` `exportMarkdown` `exportCsv` `exportJSON` `exportSession` |
-| `order` | 7 | `order` `ORDER` `orderLoad` `orderTrunk` `orderToBrew` `orderHome` |
-| `live` | 10 | `live` `liveTop211` `liveOn` `liveApply` `liveToggle` `liveSoon2` |
-| `loop` | 4 | `loop` `loopEnd` `loopTrack` `loopGuard215` |
-| `saved` | 7 | `savedFlash` `saved` `savedInputMode` `savedT` `savedMark` `savedNote` |
-| `tb` | 13 | `tbState` `tbSave` `tbHome` `tbApply` `tbAvoid` `tbDefault` |
-| `heart` | 13 | `HEART_RHYTHMS` `HEART` `heart` `heartAudio` `heartRace` `heartFin` |
-| `aud` | 13 | `audPut210` `audGet210` `audDel210` `audDecode210` `audOn` `audToggle` |
-| `tour` | 13 | `TOUR` `tourEl` `tour` `tourLine` `tourQualifies` `tourPool` |
-| `enl` | 13 | `enlBoxEl` `enlBox` `enlCan` `enlCopy` `enlBuild` `enlFit` |
 | `run` | 6 | `run` `runScript` `runNode` `runSize` `runRange` `RUN_TAGS` |
 | `rf` | 12 | `__rfSeen` `rfCreateNote` `rfAsk` `__rfAudLv` `__rfAudPaint` `__rfAudMsg` |
-| `tinf` | 12 | `TINF_OK` `TINF_DATA_ERROR` `tinf_build_bits_base` `tinf_build_fixed_trees` `tinf_build_tree` `tinf_getbit` |
-| `pos` | 11 | `posCode` `POS_T` `posNow` `pos` `posAt` `posAt239` |
-| `lock` | 10 | `lock` `lockOn190` `lockOff190` `lockNote176` `LOCK` `lockView` |
+| `export` | 10 | `exportAll` `exportProject` `exportMarkdown` `exportCsv` `exportJSON` `exportSession` |
 | `scroll` | 12 | `scrollDirection` `scrollCoreLabel` `scroll` `scrollWin` `SCROLL` `scrollSvg` |
-| `back` | 5 | `back` `backToDws` `backToSeek` `backFrom` `backToPage` |
-| `portal` | 12 | `portal` `portalList` `portalName` `PORTAL` `portalEl` `portalShape` |
-| `reader` | 5 | `reader` `readerBar` `readerCell` `readerRow` `readerGo` |
-| `mv` | 12 | `mvH` `mv` `mvPaint` `mvRect` `mvBox` `mvClear` |
+| `reader` | 6 | `reader` `readerBar` `readerCell` `readerRow` `readerFit` `readerGo` |
+| `gather` | 6 | `gather` `gatherOn` `gatherOff` `gatherClear` `gatherChip` `gatherRun` |
+| `fill` | 8 | `fillSlot` `fill` `fillSheet` `fillW` `fillWin` `FILL` |
+| `loop` | 4 | `loop` `loopEnd` `loopTrack` `loopGuard215` |
 | `mix` | 9 | `mixHex` `mix` `mixMenu` `mixParams` `mixSet172` `mixIn172` |
-| `next` | 10 | `next` `nextPaint` `nextHot` `nextOf` `nextLevel` `nextToken` |
 | `first` | 6 | `first` `firstLine` `firstWord` `firstAt` `FIRST` `firstLetter` |
-| `menu` | 6 | `menu` `menuObs` `menuPlace229` `MENU` `menuAll` `menuOpenAll` |
+| `menu` | 7 | `menu` `menuObs` `menuPlace229` `menuShow` `MENU` `menuAll` |
+| `heart` | 13 | `HEART_RHYTHMS` `HEART` `heart` `heartAudio` `heartRace` `heartFin` |
 | `sent` | 9 | `SENT_END` `sentBounds190` `sentEnd207` `sentOf188` `sentChord253` `SENT` |
-| `br` | 12 | `BR_D` `brGroups` `brPages` `brWrite` `brKey` `br` |
-| `ink` | 12 | `inkLoad` `inkFrac` `inkStrip` `inkAll230` `inkKey230` `inkSave230` |
-| `pad` | 12 | `padDefMap197` `padMap197` `padWin197` `padGet197` `padSticks197` `padHold197` |
+| `ink` | 13 | `inkLoad` `inkFrac` `inkStrip` `inkAll230` `inkKey230` `inkSave230` |
+| `aud` | 13 | `audPut210` `audGet210` `audDel210` `audDecode210` `audOn` `audToggle` |
 | `src` | 7 | `src` `SRC_LABEL` `srcUrl` `srcText` `srcPlaceUrl` `srcHold` |
+| `tour` | 13 | `TOUR` `tourEl` `tour` `tourLine` `tourQualifies` `tourPool` |
+| `enl` | 13 | `enlBoxEl` `enlBox` `enlCan` `enlCopy` `enlBuild` `enlFit` |
+| `look` | 7 | `look` `lookNow` `LOOK_KEY` `lookGet` `lookSet` `lookApply` |
+| `tinf` | 12 | `TINF_OK` `TINF_DATA_ERROR` `tinf_build_bits_base` `tinf_build_fixed_trees` `tinf_build_tree` `tinf_getbit` |
+| `play` | 7 | `play` `playWord` `playSpan` `playHere` `playOn` `playCue` |
+| `lock` | 10 | `lock` `lockOn190` `lockOff190` `lockNote176` `LOCK` `lockView` |
+| `seek` | 11 | `seekAt` `seek` `seekShow` `seekPos` `seekAll` `seekHit` |
+| `portal` | 12 | `portal` `portalList` `portalName` `PORTAL` `portalEl` `portalShape` |
+| `write` | 10 | `writeScrolleerUnit` `writeUsage` `writeHtml` `write` `writeSpoken` `WRITE` |
+| `feed` | 7 | `feed` `feedBeast` `feedNear` `feedTraits` `feedFramed` `feedMoving` |
+| `fam` | 9 | `famNode` `famOk` `famPath` `famOf` `famKey` `famName` |
+| `mv` | 12 | `mvH` `mv` `mvPaint` `mvRect` `mvBox` `mvClear` |
+| `head` | 7 | `head` `headWord` `HEAD` `headPos` `headFit` `headList` |
+| `lines` | 7 | `lines` `linesToHtml` `linesFor` `linesOpen` `linesLoad` `linesShut` |
+| `pad` | 12 | `padDefMap197` `padMap197` `padWin197` `padGet197` `padSticks197` `padHold197` |
 | `choc` | 12 | `CHOC` `chocPool` `chocScale` `chocVoice` `chocSwitch` `chocRoll` |
 | `one` | 12 | `oneOn` `oneBody` `oneText` `oneNear` `oneRender` `oneFit` |
 | `lava` | 12 | `LAVA` `lava` `lavaRand` `lavaRgb` `lavaCols` `lavaSync` |
 | `beam` | 12 | `BEAM` `beamOn` `beamCfg` `beamRgba` `beamDrop` `beamSerp` |
+| `keys` | 6 | `keys` `keysUp` `KEYS` `keysHtml` `keysPatch` `keysRow` |
+| `commit` | 6 | `commit` `commitWitnesses` `commitSpan` `commitSeg` `commitNucleus` `commitInk` |
+| `all` | 7 | `allGadgets` `all` `allN` `allRecs` `allBest` `allWords` |
+| `enter` | 6 | `enter` `ENTER` `enterSettings` `enterSave` `enterNext` `enterBtn` |
 | `turn` | 7 | `turn` `TURN_READY` `TURN` `turnBridge` `turnMode` `turnSync` |
+| `drag` | 7 | `drag` `dragDelta` `dragEl` `dragBubble` `dragPill` `dragRow219` |
+| `has` | 8 | `hasWord` `hasAudience` `hasExample` `hasConstraint` `hasMaterial` `hasFormat` |
 | `pouch` | 11 | `pouchIdleTimer` `pouchArt` `POUCH_KEY` `pouchAll` `pouchSave` `pouchIn` |
 | `jump` | 8 | `jump` `jumpHistory` `jumpParent` `jumpTo` `jumpPush207` `jumpTo207` |
-| `drop` | 8 | `dropSide` `dropTarget` `drop` `dropY` `dropLand` `dropSet` |
+| `layer` | 4 | `layer` `layerOf190` `layerNow` `layerNote` |
 | `rev` | 11 | `revConditions` `revChecks` `revMeasure` `revValue` `revGrade` `revRecord` |
-| `row` | 8 | `row` `rowGestures` `rowHtml` `rowOf` `rowAt` `rowMenu` |
+| `hit` | 5 | `hit` `hitRing` `hitP` `hitAt` `hitCard` |
 | `now` | 5 | `now` `nowT` `nowObs` `nowISO` `nowText` |
 | `stack` | 9 | `stack` `stackChip` `stackOf` `STACK_READY` `STACK` `stackClear` |
 | `source` | 8 | `source` `sourceText` `sourceWords` `SOURCE_KEYS` `sourceOf` `sourceOn` |
-| `punct` | 10 | `punct` `PUNCT_D` `punctFrom` `punctList` `punctRows` `punctMove` |
+| `size` | 4 | `size` `sizeGL` `sizeBox` `sizeGesture` |
 | `holy` | 7 | `HOLY` `holyWritten` `holyMark` `holyUp` `holyAlias` `holyPath` |
+| `with` | 6 | `withSpace` `withWeave` `withHand` `withUndo` `withPhrases` `withAI` |
 | `rc` | 10 | `rc` `rcEntry` `rcBg` `rcEl` `rcClose` `rcNoteOff` |
-| `voice` | 10 | `voice` `voiceAt` `Voice` `voiceSample` `VOICE` `voiceList` |
 | `journey` | 11 | `journey` `journeyReplace` `journeyOn` `JOURNEY_DEFAULTS` `JOURNEY_MOODS` `journeyShape` |
 | `tc` | 11 | `tc` `tcBus` `tcVoice` `tcPitch` `tcRole` `tcLane` |
 | `md` | 11 | `MD_READY` `mdKey` `mdOn` `mdGem` `mdStep` `mdPulling` |
 | `ln` | 11 | `lnThin` `lnTrace` `lnBitmap` `lnEase` `lnArmed` `lnStop` |
 | `cancel` | 6 | `cancelAnimationFrame` `cancel` `cancelScrolleerUnitEdit` `cancelGesture` `cancelLp` `cancelCrumple` |
-| `commit` | 6 | `commit` `commitWitnesses` `commitSpan` `commitSeg` `commitNucleus` `commitInk` |
 | `position` | 9 | `positionAxisMenuV291` `positionPanel` `positionGranAction` `position` `positionShells` `positionStars` |
-| `all` | 7 | `allGadgets` `all` `allN` `allRecs` `allBest` `allWords` |
-| `g` | 9 | `$g` `G` `g` `G_DEF` `gLabel` `gRaf` |
-| `play` | 7 | `play` `playWord` `playSpan` `playHere` `playOn` `playCue` |
-| `enter` | 6 | `enter` `ENTER` `enterSettings` `enterSave` `enterNext` `enterBtn` |
-| `record` | 8 | `record` `recordVisit` `recordUse` `recordEdit` `recordJSON` `recordJSON0` |
-| `count` | 4 | `countSyllables` `count` `countJobs` `countT` |
-| `drag` | 6 | `drag` `dragDelta` `dragEl` `dragBubble` `dragPill` `dragRow219` |
-| `shape` | 8 | `SHAPE_SYMBOLS` `shapeResample` `shapeTemplates` `shapeDefinition` `shapePhrase` `shape` |
-| `spiral` | 9 | `spiralEnvelope` `spiralBusyState` `spiralTouchSwell` `spiralFitScale` `spiralMotionActive` `spiralOn` |
-| `has` | 8 | `hasWord` `hasAudience` `hasExample` `hasConstraint` `hasMaterial` `hasFormat` |
-| `scrolleer` | 10 | `scrolleer` `scrolleerUnitLock` `ScrolleerDoor` `Scrolleer` `scrolleerSpeed` `scrolleerRows` |
-| `feed` | 5 | `feed` `feedBeast` `feedFramed` `feedMoving` `feedSize` |
-| `layer` | 4 | `layer` `layerOf190` `layerNow` `layerNote` |
-| `slot` | 8 | `slot` `slotGroups` `slotNodes` `SLOT` `slotWords` `slotSpin` |
-| `edit` | 8 | `editSentence` `editPolish` `editWord` `editCell` `edit` `editBtn` |
-| `nuc` | 10 | `nucSide` `nucApplyLevel` `nucMode` `nucStep` `nucIdleTick` `nucWrite` |
-| `head` | 5 | `head` `headWord` `HEAD` `headList` `headSub` |
-| `band` | 10 | `bandCol` `bandFor194` `bandName208` `BAND` `bandTick` `bandSay` |
-| `rs` | 10 | `rsDown` `rsTryResume` `rsWatch` `rsD` `rsOpen` `rsWhole` |
-| `size` | 4 | `size` `sizeGL` `sizeBox` `sizeGesture` |
-| `beat` | 10 | `beat` `beatFromTaps208` `beatPer208` `beatRun208` `beatStop208` `beatHit208` |
-| `keys` | 5 | `keys` `keysUp` `KEYS` `keysHtml` `keysPatch` |
 | `preview` | 7 | `previewAxisV291` `previewImport` `previewTokens` `preview` `previewReplacement` `previewSlots` |
-| `local` | 8 | `localItems` `local` `localPoint` `localSentence` `localFacts` `localBack` |
-| `capture` | 6 | `capture` `captureGranTarget` `captureOrigin` `captureForm` `captureCircle` `captureDoc` |
+| `use` | 8 | `use` `useWord` `usePreset` `useMine` `useClaude` `useQs` |
 | `select` | 5 | `selectItem` `select` `selectInner` `selectRing` `selectIn` |
 | `html` | 7 | `html` `htmlWithUnit` `htmlToPlainWithNests` `htmlToLines` `htmlText` `htmlText266` |
-| `orbit` | 8 | `orbitFacts` `orbit` `orbitFor` `orbitTick` `orbitRaf` `orbitPills` |
-| `leave` | 5 | `leaveFocus` `leave` `leaveCover` `leaveSeekStars` `leaveSeek` |
+| `record` | 8 | `record` `recordVisit` `recordUse` `recordEdit` `recordJSON` `recordJSON0` |
+| `count` | 4 | `countSyllables` `count` `countJobs` `countT` |
+| `shape` | 8 | `SHAPE_SYMBOLS` `shapeResample` `shapeTemplates` `shapeDefinition` `shapePhrase` `shape` |
+| `spiral` | 9 | `spiralEnvelope` `spiralBusyState` `spiralTouchSwell` `spiralFitScale` `spiralMotionActive` `spiralOn` |
+| `scrolleer` | 10 | `scrolleer` `scrolleerUnitLock` `ScrolleerDoor` `Scrolleer` `scrolleerSpeed` `scrolleerRows` |
+| `slot` | 8 | `slot` `slotGroups` `slotNodes` `SLOT` `slotWords` `slotSpin` |
 | `arm` | 9 | `armSelection` `armDefinition` `armIdle` `armRings` `armDrag` `armRing` |
-| `new` | 9 | `newStructure` `newScalesIn` `newLadder` `newRound` `newBrew` `newVersion` |
-| `fill` | 7 | `fillSlot` `fill` `fillSheet` `fillW` `fillWin` `FILL` |
-| `scale` | 8 | `scale` `scaleAbout` `scaleBy` `scaleOrder` `scaleMenu` `scaleByName` |
+| `hint` | 4 | `HINT` `hint` `hintT` `HINT_KEY` |
+| `edit` | 8 | `editSentence` `editPolish` `editWord` `editCell` `edit` `editBtn` |
+| `path` | 6 | `path` `pathOf` `pathArc` `pathRail` `pathDo` `pathBar` |
+| `new` | 10 | `newStructure` `newScalesIn` `newLadder` `newRound` `newBrew` `newVersion` |
+| `nuc` | 10 | `nucSide` `nucApplyLevel` `nucMode` `nucStep` `nucIdleTick` `nucWrite` |
+| `ctx` | 6 | `ctxAround` `ctxNow` `ctx` `ctxKey` `ctxSheet` `ctxInto` |
 | `from` | 8 | `fromDws` `fromJourney` `fromShelf` `fromText` `fromLens` `fromSelection` |
 | `more` | 6 | `more` `MORE` `moreWords` `moreDraw` `moreClick` `moreSigns` |
-| `metal` | 6 | `metalFor` `METAL` `metalRoles242` `metalCss242` `metalApply242` `metal` |
 | `dock` | 4 | `dock` `dockT` `dockWake` `DOCK` |
-| `rec` | 6 | `rec` `recAt` `recCard` `recForm` `recOf` `recOverlay` |
-| `seg` | 6 | `seg` `segCv` `segFont` `segWidth` `segAt` `segText` |
+| `home` | 10 | `home` `homeLeaf` `homeOpen` `homeStop` `homeEnd` `homeBack` |
 | `fold` | 7 | `foldNote` `fold` `FOLD_READY` `FOLD` `foldHtml` `foldSync` |
 | `span` | 9 | `SPAN_MAX` `SPAN_OUTSIDE` `spanSettings` `span` `spanClamp` `spanOrder` |
+| `band` | 10 | `bandCol` `bandFor194` `bandName208` `BAND` `bandTick` `bandSay` |
 | `dress` | 4 | `dressRing` `dressPen` `dress` `dressRot` |
-| `whole` | 7 | `WHOLE_BOOK_CACHE` `wholeBookText` `wholeBook` `WHOLE` `wholeKey` `wholeWrap` |
 | `mine` | 7 | `mineLayout` `mineKeys308` `mineLocal308` `mineFromAccount308` `MINE` `mine` |
-| `dict` | 9 | `dictCache` `dictArea` `dict` `DICT` `DICT_MOOD` `dictReady` |
-| `seal` | 9 | `seal` `sealTray` `sealSvg` `sealShelves` `sealOnOrb` `sealStamp` |
-| `cov` | 9 | `covGet` `covSave` `covBook` `covLook` `covPut` `covClear` |
-| `q139` | 9 | `Q139_TIERS` `Q139_FACETS` `Q139_LENSES` `Q139_STYLES` `Q139_CHARTER` `Q139_ACTS` |
-| `kx` | 9 | `kxClose242` `kxPlace242` `kxDraw242` `kxSwipe242` `kxWire242` `kxOpen` |
-| `mic` | 9 | `micPaint` `micSheet` `micStart` `micHello` `micHalfWrite` `micAgain` |
-| `memo` | 9 | `MEMO` `memo` `memoBox` `memoSave` `memoWords` `memoStem` |
-| `begin` | 4 | `begin` `beginScrolleerUnitEdit` `beginStarRestart` `beginPick` |
+| `hd` | 5 | `hdStop` `hdAt` `hdFire` `hdOpen` `hdLift` |
+| `beat` | 10 | `beat` `beatFromTaps208` `beatPer208` `beatRun208` `beatStop208` `beatHit208` |
+| `heard` | 5 | `heard` `HEARD` `heardEl` `heardWeave` `heardMenu` |
+| `toss` | 10 | `tossTo` `tossShow` `tossDown` `tossCycle` `tossAll` `tossKey` |
+| `spirit` | 10 | `spiritOf` `spiritEnd` `spiritMark` `spirit` `spiritMix` `spiritTouch` |
+| `local` | 8 | `localItems` `local` `localPoint` `localSentence` `localFacts` `localBack` |
+| `capture` | 6 | `capture` `captureGranTarget` `captureOrigin` `captureForm` `captureCircle` `captureDoc` |
 | `get` | 4 | `get` `getAxis` `getWords` `getJ` |
-| `attach` | 5 | `attachReader` `attachMini` `attachDoor` `attachField` `attach` |
-| `gather` | 6 | `gather` `gatherOn` `gatherOff` `gatherClear` `gatherChip` `gatherRun` |
+| `replace` | 5 | `replaceCandidate` `replaceSelection` `replace` `replaceUnit` `replaceAll` |
+| `seed` | 8 | `seed` `SEED` `seedPaint194` `seedRoom` `seedXY` `seedIt` |
+| `group` | 4 | `group` `groupOf` `groupInfo` `groupRing` |
+| `leave` | 5 | `leaveFocus` `leave` `leaveCover` `leaveSeekStars` `leaveSeek` |
+| `context` | 5 | `contextKey` `context` `contextOf` `contextFor` `contextMoved` |
 | `selection` | 6 | `selectionArmed` `selectionRoots` `selectionInText` `selection` `selectionCuts` `selectionRange` |
-| `hint` | 4 | `HINT` `hint` `hintT` `HINT_KEY` |
-| `cmp` | 8 | `cmpView` `cmpRead` `cmp` `cmpEl` `cmpNames` `cmpList` |
-| `arch` | 8 | `ARCH` `ARCH_ORDER` `archMoves` `archLoop` `archAct` `archNode` |
+| `parse` | 5 | `parseCsv` `parse` `parseAct` `parseBooks` `parseList` |
+| `own` | 8 | `ownWords` `ownSig` `ownVocab` `ownText` `ownStores` `ownStores0` |
+| `mini` | 5 | `mini` `MINI` `miniT` `miniCheck` `miniReadOpen` |
+| `scale` | 8 | `scale` `scaleAbout` `scaleBy` `scaleOrder` `scaleMenu` `scaleByName` |
 | `scales` | 4 | `scales` `SCALES` `scalesFor` `scalesIn` |
 | `pin` | 6 | `pin` `pinRings` `pinDist` `pinWhere` `pinAnchor` `pinApply` |
 | `hold` | 8 | `holdGroup` `HOLD` `holdSince` `holdFor` `holdCaret` `holdTimer` |
+| `metal` | 6 | `metalFor` `METAL` `metalRoles242` `metalCss242` `metalApply242` `metal` |
+| `rec` | 6 | `rec` `recAt` `recCard` `recForm` `recOf` `recOverlay` |
+| `seg` | 6 | `seg` `segCv` `segFont` `segWidth` `segAt` `segText` |
+| `after` | 5 | `afterLoad` `after` `afterCalm` `afterPath` `afterQ` |
+| `books` | 6 | `BOOKS` `books` `booksLocal` `booksFromAccount` `booksCard` `booksRail` |
+| `whole` | 7 | `WHOLE_BOOK_CACHE` `wholeBookText` `wholeBook` `WHOLE` `wholeKey` `wholeWrap` |
+| `extra` | 6 | `extra` `extraCache` `extraRules` `extraSense` `extraQs` `extraLines` |
+| `dict` | 9 | `dictCache` `dictArea` `dict` `DICT` `DICT_MOOD` `dictReady` |
+| `seal` | 9 | `seal` `sealTray` `sealSvg` `sealShelves` `sealOnOrb` `sealStamp` |
+| `cov` | 9 | `covGet` `covSave` `covBook` `covLook` `covPut` `covClear` |
+| `light` | 8 | `lightWord188` `lightPicked188` `lightPickToggle188` `lightUnitOf188` `lightOk188` `lightFilter188` |
+| `q139` | 9 | `Q139_TIERS` `Q139_FACETS` `Q139_LENSES` `Q139_STYLES` `Q139_CHARTER` `Q139_ACTS` |
+| `kx` | 9 | `kxClose242` `kxPlace242` `kxDraw242` `kxSwipe242` `kxWire242` `kxOpen` |
+| `memo` | 9 | `MEMO` `memo` `memoBox` `memoSave` `memoWords` `memoStem` |
+| `create` | 8 | `createAxisMenu` `createWrap` `createLeerio` `create` `createScale` `createNestFromSelection` |
+| `undo` | 5 | `undoUse` `undo` `undoThrow` `undoReplacement` `undoOnce` |
+| `begin` | 4 | `begin` `beginScrolleerUnitEdit` `beginStarRestart` `beginPick` |
+| `fresh` | 4 | `freshNode` `freshNuclei` `fresh` `freshDevice198` |
+| `insert` | 6 | `insertNode` `insert` `insertIntoNote` `insertSlip` `insertRaw` `insertFresh` |
+| `attach` | 5 | `attachReader` `attachMini` `attachDoor` `attachField` `attach` |
+| `cmp` | 8 | `cmpView` `cmpRead` `cmp` `cmpEl` `cmpNames` `cmpList` |
+| `arch` | 8 | `ARCH` `ARCH_ORDER` `archMoves` `archLoop` `archAct` `archNode` |
+| `scope` | 8 | `scopeIdx` `scopeOf` `scopeKey` `scopeQs` `scopeYes` `scopeQ` |
+| `foot` | 4 | `foot` `footParts` `FOOT` `footFit` |
+| `font` | 6 | `fontFam` `fontInfo` `font` `fontOf218` `fontStep218` `fontOf` |
+| `fly` | 4 | `flyBy` `flyTo` `fly` `flyTick` |
 | `leeria` | 8 | `leeriaInstalled` `LeeriaDoor` `LeeriaWindows` `LeeriaText` `LeeriaHaptic` `LeeriaField` |
 | `svg` | 6 | `svgH` `svg` `svgPt` `svgEl` `SVG_OWN` `svgI` |
 | `at` | 4 | `atEnd` `at` `atPtCache` `atPt` |
 | `grip` | 7 | `gripEl` `grip` `gripDown` `gripOn188` `gripDouble188` `gripL` |
-| `books` | 5 | `BOOKS` `books` `booksLocal` `booksFromAccount` `booksCard` |
+| `split` | 7 | `splitByUnit` `splitByUnit_raw` `splitFiner` `splitState` `SPLIT` `splitClaims` |
+| `clip` | 6 | `clip` `clipB` `clipA` `clipT` `CLIP` `clipSave` |
+| `trace` | 7 | `trace` `traceHtml` `traceCell` `traceChromeCols` `traceOn` `traceOff188` |
+| `map` | 7 | `mapOf` `mapLine` `mapCanvas` `mapDraw` `mapFrame` `mapGo` |
+| `type` | 4 | `typeChar` `type` `typeIt` `typeAt` |
+| `orb` | 5 | `orbScene` `orbRaf` `orbCell` `orbN` `orbText` |
+| `claude` | 7 | `CLAUDE_NEWSCALES` `CLAUDE_DIST` `claudeStep` `CLAUDE_TERRAIN` `CLAUDE_LADDERS` `claudeLadder` |
 | `joy` | 8 | `joyKnobs187` `joyDress187` `joyStart187` `joyMove187` `joyEnd187` `joyVec187` |
 | `stick` | 8 | `stickTarget197` `stickApply197` `stickSnap197` `stickRender197` `stickRest197` `stickStep197` |
 | `song` | 6 | `songById210` `songPlay210` `songStop210` `songBring210` `songLetGo210` `songMeasure210` |
-| `light` | 8 | `lightWord188` `lightPicked188` `lightPickToggle188` `lightUnitOf188` `lightOk188` `lightFilter188` |
 | `poke` | 7 | `poke` `POKE` `pokeView` `pokeBtn` `pokeSpans` `pokeAt` |
 | `fd` | 8 | `FD` `fdOn` `fdRoom` `fdParts` `fdFits` `fdPass` |
 | `bn` | 8 | `BN_ENTRY` `BN_LABEL` `BN_CONT` `bnKey` `bnSplit` `bnCase` |
 | `cm` | 8 | `cmMode` `cmSet` `cmLw` `cmKind` `cmClauseKind` `cmPhrases` |
+| `release` | 4 | `release` `RELEASE` `releaseGrasp` `releaseSlot` |
 | `ss` | 6 | `__ssLibraryIntent` `ssState` `ssReady` `ssTitle` `ssSpot` `ssPlace` |
 | `axis` | 6 | `axisMenuState` `axisDefinition` `axisFamilies` `axisCapable` `axisIdFor` `axisOf` |
-| `create` | 7 | `createAxisMenu` `createWrap` `createLeerio` `create` `createScale` `createNestFromSelection` |
-| `undo` | 5 | `undoUse` `undo` `undoThrow` `undoReplacement` `undoOnce` |
-| `replace` | 5 | `replaceCandidate` `replaceSelection` `replace` `replaceUnit` `replaceAll` |
-| `fresh` | 4 | `freshNode` `freshNuclei` `fresh` `freshDevice198` |
-| `insert` | 6 | `insertNode` `insert` `insertIntoNote` `insertSlip` `insertRaw` `insertFresh` |
+| `update` | 7 | `updatePreview` `updateTarget` `updateFocusPose` `updateBagCount` `updateDock` `update` |
+| `task` | 6 | `task` `taskMenu` `taskOf` `taskExtras` `taskShow` `taskCycle` |
 | `reset` | 5 | `reset` `resetPinch` `resetPass` `resetWork` `resetOut` |
+| `names` | 4 | `names` `NAMES` `namesIn` `namesNow` |
 | `old` | 7 | `oldHaptic` `oldFocus` `oldCenter` `oldReveal` `oldSelect` `oldCommit` |
-| `write` | 6 | `writeScrolleerUnit` `writeUsage` `writeHtml` `write` `writeSpoken` `WRITE` |
-| `context` | 5 | `contextKey` `context` `contextOf` `contextFor` `contextMoved` |
-| `parse` | 5 | `parseCsv` `parse` `parseAct` `parseBooks` `parseList` |
+| `typing` | 5 | `typingTimer` `typingCharacters` `typingPattern` `typingNow` `typingCheck` |
+| `box` | 6 | `box` `boxXform` `boxNote` `boxOf` `boxOff` `boxName` |
 | `sz` | 7 | `sz` `szStrip232` `szRange224` `szOf224` `szT224` `szNow224` |
-| `own` | 7 | `ownWords` `ownSig` `ownVocab` `ownText` `ownStores` `ownStores0` |
+| `kind` | 5 | `kindNode` `kind` `kindNow` `kindOf` `kindDrops` |
 | `hub` | 7 | `hubEl` `hubDown` `hubMove` `hubEnd` `hubCancel` `hubUp` |
-| `font` | 6 | `fontFam` `fontInfo` `font` `fontOf218` `fontStep218` `fontOf` |
-| `fly` | 4 | `flyBy` `flyTo` `fly` `flyTick` |
+| `top` | 6 | `topMotive` `topPivot` `topOf` `topBar` `topOfKeys` `topTab` |
+| `remove` | 6 | `removePreset` `removeMotion` `removeHere` `removePlace` `removeSheet` `removeNest` |
 | `atlas` | 7 | `ATLAS_Q` `ATLAS_BUILTIN` `atlasData` `atlas` `atlasCtx` `atlasCard` |
 | `tag` | 6 | `tagT` `tag` `tagD` `tagHowCS` `tagParts` `tagPos` |
 | `tape` | 7 | `tapeChar` `tapeFontOf` `tapeMax` `tapeCap` `tapePx` `tapeOf` |
 | `sphere` | 7 | `sphereWanted` `sphereLoad` `sphereGeo` `sphereDraw` `sphereLayout` `sphereFrame` |
 | `haptic` | 7 | `hapticPrefs` `haptic` `hapticReady` `HAPTIC_MS` `hapticUnlocked` `hapticHintShown` |
-| `clip` | 6 | `clip` `clipB` `clipA` `clipT` `CLIP` `clipSave` |
-| `map` | 7 | `mapOf` `mapLine` `mapCanvas` `mapDraw` `mapFrame` `mapGo` |
-| `orb` | 5 | `orbScene` `orbRaf` `orbCell` `orbN` `orbText` |
-| `claude` | 7 | `CLAUDE_NEWSCALES` `CLAUDE_DIST` `claudeStep` `CLAUDE_TERRAIN` `CLAUDE_LADDERS` `claudeLadder` |
+| `glow` | 6 | `glowBehind` `glow` `glowC` `glowFill` `glowSlot` `glowOff` |
+| `pack` | 4 | `packCache` `packRules` `packSense` `pack` |
+| `arr` | 6 | `ARR_DEF` `arrOver` `arrOf` `arrInfo` `arrChips` `arrCards` |
+| `hush` | 4 | `hush` `hushOn237` `hushOff237` `HUSH` |
+| `trim` | 5 | `trimRange` `trimP` `trim` `trimMask` `trimUnit` |
 | `charge` | 7 | `chargeLoop` `CHARGE` `CHARGE_DATA` `chargePull` `chargeShow` `chargeEnd` |
 | `scrub` | 7 | `scrubBarEl` `scrubMap208` `scrubAt190` `SCRUB` `scrub` `scrubAt` |
 | `prov` | 6 | `provBox` `PROV` `prov` `provHtml` `provPlace` `provOpenAttr` |
+| `swap` | 5 | `swapPumps` `swapHex222` `swapWord` `swap` `swapIn` |
 | `jm` | 7 | `jmMap190` `jmDown190` `jmMove190` `jmEndHold190` `jmEnd190` `jmFlick190` |
 | `facet` | 7 | `facetName` `FACET_DIMENSIONS` `FACET_KEYS` `facetToken` `facetOk` `facetSummary` |
 | `mach` | 7 | `MACH` `machOn197` `machBus197` `machNoise197` `machBurst197` `machTone197` |
 | `flute` | 7 | `fluteChord` `fluteScale` `fluteNote` `fluteBar` `fluteTick` `fluteStart` |
+| `water` | 7 | `WATER` `waterCell` `waterAt` `waterTouch` `waterLost` `waterInit` |
+| `genre` | 7 | `genreQs` `genreOf` `genreOf0` `genrePaths` `genrePath` `genreNode` |
+| `wl` | 7 | `__wlDown` `__wlUp` `__wlReload` `$wl` `wlUid` `WL_PLAIN` |
 | `cc` | 7 | `ccRects` `ccRoom` `ccPads` `ccLines` `ccOutline` `ccPool` |
 | `cs` | 7 | `csJoin` `csMode` `csBreak` `csStop` `csStack` `csFit` |
-| `release` | 4 | `release` `RELEASE` `releaseGrasp` `releaseSlot` |
-| `update` | 6 | `updatePreview` `updateTarget` `updateFocusPose` `updateBagCount` `updateDock` `update` |
 | `search` | 5 | `search` `searchBar` `SEARCH` `searchHit` `searchIn` |
-| `use` | 5 | `use` `useWord` `usePreset` `useMine` `useClaude` |
+| `can` | 5 | `canUse` `canSee` `canShare` `canShareFiles` `canFling` |
 | `import` | 6 | `importAll` `importCommit` `importGalaxyFile` `importCsv` `importJSON` `importBooks` |
 | `history` | 6 | `historyFor` `historySaveFailed` `history` `historyBack` `historyForward` `HISTORY` |
 | `log` | 6 | `logEvent` `logLoop` `logEl` `logGet` `logKey` `log` |
 | `reveal` | 4 | `revealBurst` `reveal` `revealStar` `revealName` |
 | `nav` | 6 | `nav` `navStop238` `navOpen` `navPaint` `navDo` `navClose` |
 | `plain` | 5 | `plainHtml` `plainToHtml` `plainIndex` `plain` `PLAIN` |
+| `rings` | 5 | `rings` `__ringsReaderGuard` `ringsOf` `ringsChanged` `ringsAll` |
+| `choice` | 4 | `choice` `choiceData` `choiceStep` `choiceControls` |
 | `center` | 5 | `center` `centerLines` `centerDown` `centerMove` `centerUp` |
 | `pull` | 4 | `pull` `pullOf` `pullMeta` `pullDown` |
 | `fm` | 6 | `fm` `fmMode` `fmWanted` `fmApply` `fmFit` `fmRedo` |
+| `cell` | 4 | `cell` `cellTraits` `cellRing` `cellDraw` |
 | `tr` | 6 | `tr` `trRGB` `trLum` `trHue` `trSat` `trHd` |
-| `kind` | 4 | `kindNode` `kind` `kindNow` `kindOf` |
-| `fam` | 6 | `famNode` `famOk` `famPath` `famOf` `famKey` `famName` |
-| `mini` | 5 | `mini` `MINI` `miniT` `miniCheck` `miniReadOpen` |
 | `idle` | 5 | `idleJewelTick` `IDLE_MS` `idleTimer` `idleView` `idle` |
 | `cycle` | 6 | `cycleCorner` `cycleShape` `cycleRingColor` `cycleUnit` `cycleHaptics` `cycleVersion` |
-| `top` | 6 | `topMotive` `topPivot` `topOf` `topBar` `topOfKeys` `topTab` |
+| `syl` | 5 | `sylGuess` `sylDeg209` `sylView209` `syl` `sylOf` |
 | `mid` | 6 | `midAdded` `midKeys` `midHold` `midScrollAt` `midLeverRoom` `midStrips` |
-| `ctx` | 6 | `ctxAround` `ctxNow` `ctx` `ctxKey` `ctxSheet` `ctxInto` |
-| `remove` | 6 | `removePreset` `removeMotion` `removeHere` `removePlace` `removeSheet` `removeNest` |
+| `para` | 4 | `para` `paraCache` `paraHtml` `paraEst` |
+| `persist` | 4 | `persist` `persistOpen` `_persist` `persistDocs` |
 | `win` | 5 | `winW` `winOf` `winFor` `winOf208` `winStart` |
 | `fab` | 6 | `fabHome` `fabLoad` `fabPlace` `fabAvoid` `fabWire` `fabHomeAll` |
+| `bg` | 5 | `bgStr` `bgOf` `bgOn` `bg` `bgAt` |
+| `colour` | 5 | `colourPreview` `colourSettings` `colourInput` `colourAt194` `colour` |
+| `guard` | 4 | `guard` `guardUntil` `guardGrowth` `guardSheet` |
+| `quote` | 5 | `quote` `quoteShape` `quotePos` `quoteStrip` `quoteLive` |
 | `blank` | 5 | `blank` `BLANK_LINES` `blankExact` `blankAt` `blankRoll` |
-| `trace` | 6 | `trace` `traceHtml` `traceCell` `traceChromeCols` `traceOn` `traceOff188` |
-| `arr` | 6 | `ARR_DEF` `arrOver` `arrOf` `arrInfo` `arrChips` `arrCards` |
-| `with` | 6 | `withSpace` `withWeave` `withHand` `withUndo` `withPhrases` `withAI` |
-| `hush` | 4 | `hush` `hushOn237` `hushOff237` `HUSH` |
-| `type` | 4 | `typeChar` `type` `typeIt` `typeAt` |
-| `trim` | 5 | `trimRange` `trimP` `trim` `trimMask` `trimUnit` |
 | `p` | 4 | `P` `pHz` `pState` `pSig` |
+| `hl` | 5 | `hl` `HL` `hlCss` `HL_OK` `hlPaint` |
 | `rg` | 6 | `rgLevels` `rgLvl` `RG_GROUPS` `RG_RULES` `RG_SECT` `rgSect` |
 | `who` | 4 | `who` `whoFrom` `whoGen` `whoNames` |
 | `rails` | 6 | `railsSet219` `railsUI219` `railsBuild219` `RAILS_READY` `RAILS` `rails` |
-| `swap` | 5 | `swapPumps` `swapHex222` `swapWord` `swap` `swapIn` |
 | `ball` | 6 | `ballHash197` `ballMono197` `ballMaterial197` `ballFace197` `ball` `ballSvg` |
+| `off` | 4 | `off` `offAt229` `offAt` `offSet` |
 | `tt` | 6 | `ttCl` `ttBuild` `ttNeedle` `ttScratch` `ttFrame` `ttTap` |
+| `lad` | 5 | `ladW186` `ladIdx186` `ladLabel186` `ladW194` `ladEl` |
 | `inst` | 6 | `instBus208` `instVol208` `instNote208` `instChord208` `INST` `instMark` |
 | `spot` | 6 | `spotInWhole` `spotOf` `spotWord184` `spotTop184` `spotNow` `spotHere` |
 | `lane` | 5 | `laneThin242` `lane` `laneLook224` `laneKeep224` `laneXAt` |
 | `paper` | 6 | `paper` `PAPER` `paperStyle` `paperOn` `paperFrame` `paperPass` |
-| `genre` | 6 | `genreOf` `genreOf0` `genrePaths` `genrePath` `genreNode` `genreIn` |
+| `form` | 4 | `formOf` `formText` `formMark` `formSet` |
+| `weaver` | 4 | `weaver` `weaverOn` `__weaverEnter` `weaverHtml` |
+| `topic` | 6 | `topicGrid` `topicOf` `topicField` `topicLines` `topicCard` `topicDo` |
 | `mind` | 6 | `mindHave` `mindInfo` `mindModel` `__mindEvent` `mindAsk` `mindWake` |
 | `prm` | 6 | `prmGems` `prmHtml` `prmPlace` `prmFill` `prmGo` `prmOpen` |
 | `ra` | 6 | `raWords` `raDelay` `raSentence` `raTick` `raStart` `raStop` |
@@ -393,43 +444,37 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `code` | 4 | `code_tree` `CODE` `code` `codeOfEntry` |
 | `valid` | 4 | `validGadget` `valid` `validSelection` `validContext` |
 | `sound` | 5 | `soundMatch` `soundSettings` `soundEvent` `SOUND` `sound` |
-| `can` | 5 | `canUse` `canSee` `canShare` `canShareFiles` `canFling` |
+| `restart` | 5 | `restartSoundLoop` `restartColorTimer` `restartThisRing` `restart` `restartJourney` |
 | `touch` | 4 | `touchPoints` `touch` `touchView` `touchDone` |
-| `rings` | 4 | `rings` `__ringsReaderGuard` `ringsOf` `ringsChanged` |
 | `style` | 4 | `styleOf` `styleSlot` `styleEl` `styleRun` |
 | `sources` | 4 | `sources` `SOURCES` `sourcesOff` `sourcesBox` |
-| `choice` | 4 | `choice` `choiceData` `choiceStep` `choiceControls` |
 | `walk` | 4 | `walkLeerioWord` `walkAll` `walk` `WALK` |
+| `snapshot` | 4 | `snapshotLeerio` `snapshotNonSeek` `snapshot` `snapshotCurrentDoc` |
 | `phrase` | 4 | `phraseOf` `phrase` `phraseMode` `phraseMark` |
+| `q` | 4 | `qMemo` `q` `Q` `qAct` |
 | `dws` | 5 | `DWS_SPEC` `__dws` `dwsOrbits` `dwsDial` `dwsDock` |
+| `free` | 5 | `freeRing` `freeSlot` `FREE_EMO` `freeTick` `free` |
 | `ctl` | 5 | `ctlMove` `ctlHide` `ctlReset` `ctlActs` `ctl` |
-| `syl` | 5 | `sylGuess` `sylDeg209` `sylView209` `syl` `sylOf` |
 | `gm` | 5 | `gmQuest` `gmStage` `gmCheck` `gmFeed` `gmUnfed` |
 | `tool` | 5 | `toolRoots` `tool` `toolNode` `toolItems` `toolCol` |
 | `fin` | 4 | `fin` `finNow194` `finSorted` `finEdit` |
-| `para` | 4 | `para` `paraCache` `paraHtml` `paraEst` |
 | `full` | 4 | `full` `fullCache242` `fullSave242` `FULL_DICTIONARY` |
 | `iso` | 5 | `isoShow` `isoClear` `isoStart` `isoMove` `isoEnd` |
 | `anchor` | 4 | `anchorOf` `anchor` `anchorAt` `anchorPoke` |
-| `bg` | 4 | `bgStr` `bgOf` `bgOn` `bg` |
-| `colour` | 5 | `colourPreview` `colourSettings` `colourInput` `colourAt194` `colour` |
-| `split` | 5 | `splitByUnit` `splitByUnit_raw` `splitFiner` `splitState` `SPLIT` |
+| `push` | 4 | `pushOut` `push` `pushHist` `pushOp` |
+| `quiet` | 4 | `quietOtherDialogs` `quietCreativeReader` `quietBed` `quiet` |
 | `copy` | 4 | `copyRings` `copy` `copyText` `copyOut` |
 | `chapter` | 4 | `chapterText` `chapterAt` `chapterCard236` `chapter` |
 | `held` | 4 | `held` `HELD` `heldLayout` `heldRect` |
-| `glow` | 4 | `glowBehind` `glow` `glowSlot` `glowOff` |
-| `hd` | 5 | `hdStop` `hdAt` `hdFire` `hdOpen` `hdLift` |
+| `lyre` | 4 | `lyre` `lyreStrings` `lyrePluck` `lyreRoll` |
 | `fs` | 4 | `fs` `FS_PTS` `FS_Q` `fsOf` |
 | `pen` | 5 | `penSync` `penOn` `penPath` `penAt` `penProgress` |
-| `hl` | 5 | `hl` `HL` `hlCss` `HL_OK` `hlPaint` |
 | `ob` | 5 | `obRaf` `obElectronField` `obOrbit` `obTarget` `obEdge` |
 | `cat` | 4 | `catOf` `catMean` `catNode` `catName` |
 | `cl` | 4 | `cl` `clR` `clBx` `clPad` |
 | `combo` | 5 | `comboBraked` `combo` `comboArm187` `comboArmB187` `comboFrame210` |
 | `folder` | 5 | `folderPick` `folderForget` `folderWrite` `folderOpen` `folderT` |
-| `off` | 4 | `off` `offAt229` `offAt` `offSet` |
-| `lad` | 5 | `ladW186` `ladIdx186` `ladLabel186` `ladW194` `ladEl` |
-| `heard` | 5 | `heard` `HEARD` `heardEl` `heardWeave` `heardMenu` |
+| `forms` | 4 | `forms` `FORMS` `formsList` `formsShow` |
 | `clips` | 5 | `clipsPlace` `clipsPaint` `clipsDo` `clipsOpen` `clipsClose` |
 | `ph` | 5 | `phZ` `phG` `phMarks` `phMode` `phApply` |
 | `crumple` | 5 | `CRUMPLE` `crumpleLayer` `crumpleFrames` `crumple` `crumpleNote` |
@@ -437,43 +482,46 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `balloon` | 5 | `BALLOON` `balloonLetters` `balloonFits` `balloonFit` `balloonRoom` |
 | `safe` | 4 | `safeEscape` `safe` `safeR` `safeName` |
 | `handle` | 4 | `handleAxisMenuKeydownV291` `handleSpiral` `handleShape` `handle` |
+| `near` | 4 | `near` `nearNucleus` `nearIdx306` `nearScore` |
 | `editor` | 4 | `editorMarkup` `editor` `editorSource` `editorSteps` |
+| `delete` | 4 | `deleteWorking` `deleteBook307` `deleteMine308` `deleteDocument` |
 | `return` | 4 | `returnToBook` `returnToLaunch` `returnToSource` `returnBall` |
-| `restart` | 4 | `restartSoundLoop` `restartColorTimer` `restartThisRing` `restartJourney` |
 | `shell` | 4 | `shell` `shellLevels` `shellGesture` `shellOf` |
-| `typing` | 4 | `typingTimer` `typingCharacters` `typingPattern` `typingNow` |
-| `box` | 4 | `box` `boxXform` `boxNote` `boxOf` |
+| `pinch` | 4 | `pinchMetrics` `pinchEvent` `pinchOn` `PINCH` |
 | `version` | 4 | `versionText` `VERSION` `versionNote` `versionStep` |
 | `question` | 4 | `questionList` `QUESTION` `questionCuts` `questionCell` |
 | `leerialexa` | 4 | `LeerialexaDefinitionLikes` `LeerialexaPersonalReading` `LeerialexaLeerioMeaning` `LeerialexaOriginalWheelShortcut` |
+| `docs` | 4 | `docs` `docsMap` `docsInPress` `DOCS_KEY` |
 | `m` | 4 | `m` `mLead` `mAt` `M` |
 | `j` | 4 | `J` `jDebug` `jPath` `jStartBox` |
 | `rel` | 4 | `relSet` `relCommit` `relGroups` `REL_SYN` |
-| `free` | 4 | `freeRing` `freeSlot` `FREE_EMO` `freeTick` |
 | `review` | 4 | `review` `reviewAccept` `reviewEdit` `reviewNext` |
 | `color` | 4 | `colorOf` `colorPop` `colorIdx` `colorCache` |
-| `quiet` | 4 | `quietOtherDialogs` `quietCreativeReader` `quietBed` `quiet` |
 | `stk` | 4 | `STK_KEY` `stkLoad` `stkSave` `stkFit` |
-| `guard` | 4 | `guard` `guardUntil` `guardGrowth` `guardSheet` |
 | `nucleus` | 4 | `nucleusAt` `NUCLEUS_MAX` `nucleusIssue` `nucleus` |
-| `extra` | 4 | `extra` `extraCache` `extraRules` `extraSense` |
 | `fallback` | 4 | `fallback` `fallbackNote` `fallbackPersonality` `FALLBACK` |
-| `pack` | 4 | `packCache` `packRules` `packSense` `pack` |
-| `lyre` | 4 | `lyre` `lyreStrings` `lyrePluck` `lyreRoll` |
+| `rest` | 4 | `restBlend` `restSince` `restOf` `rest` |
 | `queue` | 4 | `queueAt` `queue` `queueRoll` `queueStrip` |
 | `merge` | 4 | `mergeMarks` `merge` `mergeRecord` `mergeRecord0` |
 | `recs` | 4 | `recs` `recsFor` `recsCsv` `RECS` |
 | `wt85` | 4 | `WT85_FACEAFF` `wt85Who` `wt85When` `WT85_PKEY` |
+| `o` | 4 | `oBranchOf` `oUnplace` `o` `oDrag` |
 | `dx` | 4 | `dxRead` `dxBetter` `dxKey` `dxNotes` |
 | `user` | 4 | `userRoll` `USER` `userList` `userOn` |
+| `piece` | 4 | `piece` `pieceOf` `pieceAs` `pieceRow` |
 | `fr` | 4 | `frCols189` `frGrad189` `frLater189` `frSt189` |
+| `fuse` | 4 | `fuse` `fuseEnd` `fuseCells` `fuseDraw` |
+| `by` | 4 | `BY` `byLocal` `byOf` `byTurn` |
 | `chrome` | 4 | `chromeT` `chromeTape` `chromeUI` `chromeNext205` |
 | `cue` | 4 | `cueRoles195` `cueTune195` `cueTune` `cueBus` |
 | `harp` | 4 | `harpSlice202` `harpNote202` `harpPlay202` `harpChord202` |
+| `hue` | 4 | `hueAt` `hue` `hueOf` `hueStep` |
 | `vol` | 4 | `vol` `VOL` `volLevel` `volApply` |
 | `sym` | 4 | `symOn` `symZ` `symS` `symDraw` |
-| `weaver` | 4 | `weaver` `weaverOn` `__weaverEnter` `weaverHtml` |
+| `inq` | 4 | `inqAdd` `inqBack` `inqChain` `inqAgain` |
+| `mood` | 4 | `moodPaint` `MOOD_GLOW` `moodOk` `moodCentroids` |
 | `people` | 4 | `PEOPLE` `peopleOf` `peopleOff` `peopleBox` |
+| `wi` | 4 | `wiWin` `wiBuild` `wiMake` `wiFull` |
 | `emph` | 4 | `emph` `emphOf` `emphWord` `emphTap` |
 | `rdl` | 4 | `rdlReading` `rdlSentence` `rdlClear` `rdlSync` |
 | `hr` | 4 | `hrStop` `hrRunMs` `hrTick` `hrKeyHook` |
@@ -485,206 +533,206 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 
 | name | places |
 | --- | --- |
-| `AXES` | `wt-script` `readfeed-script-2` |
-| `BASE` | `lk-keys` `lr-gamerwriter246` |
-| `BLOCK` | `lb-nests-js` `lww-script` `cmp-script` `lr-gamerwriter246` `lr-lkx288` …4 |
-| `BOOKS` | `shelf-library` `lr-glyph120` `readfeed-script-2` |
-| `BREATH` | `lr-guard443` `readfeed-script-2` |
-| `CACHE` | `lr-gamerwriter246` `lr-corners412` |
+| `ARIA` | `lk-keys` `rf-blobs` |
+| `ARRS` | `lr-weave404` `rf-blobs` |
+| `ARR_DEF` | `lk-keys` `rf-blobs` |
+| `AXES` | `wt-script` `readfeed-script-5` |
+| `BARE` | `lr-weave404` `rf-blobs` |
+| `BASE` | `lk-keys` `lr-gamerwriter246` `rf-blobs` |
+| `BLOCK` | `lb-nests-js` `lww-script` `cmp-script` `lr-gamerwriter246` `lr-lkx288` …5 |
+| `BLOCK_RE` | `lk-keys` `rf-blobs` |
+| `BOOK` | `lr-weave404` `rf-blobs` |
+| `BOOKS` | `shelf-library` `lr-glyph120` `readfeed-script-5` |
+| `BREATH` | `lr-guard443` `readfeed-script-5` |
+| `BR_D` | `lk-keys` `rf-blobs` |
+| `CACHE` | `lr-gamerwriter246` `lr-corners412` `rf-finder` |
 | `CELLS` | `lo-script` `lr-rollbus280` |
-| `CLASP` | `lr-corners412` `readfeed-script-2` |
-| `CODE` | `lr-shelf140` `readfeed-script-2` |
-| `COLS` | `lb-tblx-script` `readfeed-script-2` |
+| `CLASP` | `lr-corners412` `readfeed-script-5` |
+| `CMDS` | `lr-lkx288` `rf-blobs` |
+| `CODE` | `lr-shelf140` `readfeed-script-5` |
+| `COLS` | `lb-tblx-script` `readfeed-script-5` |
 | `CORE` | `leeriana-thought-maker-script` `lr-gamerwriter246` |
 | `DATA` | `lg59-script` `lr-scale-ontology-v56-script` `lr58-js` |
-| `DEFS` | `lr-weave404` `readfeed-script-2` |
-| `EDGE` | `leeriana-living-words-script` `readfeed-script-2` |
+| `DEFS` | `lr-weave404` `readfeed-script-5` `rf-blobs` |
+| `DEF_EXTRA` | `lk-keys` `rf-blobs` |
+| `DEF_MINE` | `lk-keys` `rf-blobs` |
+| `DEF_PACKS` | `lk-keys` `rf-blobs` |
+| `DIRS` | `lr-lkx288` `rf-blobs` |
+| `DRIFT` | `lr-lkx288` `rf-blobs` |
+| `EACH` | `lr-lkx288` `rf-blobs` |
+| `EDGE` | `leeriana-living-words-script` `readfeed-script-5` |
+| `ENGINE` | `lr-lkx288` `rf-blobs` |
 | `FACES` | `lr-rim98` `lr-page182` |
+| `FAMS` | `lr-weave404` `rf-blobs` |
+| `FILL` | `lr-lkx288` `rf-blobs` |
 | `FKEY` | `lb-nests-js` `lks-script` |
 | `FONTS` | `lb-nests-js` `genoba-rings-script` |
-| `FUNC` | `gwp-words` `lr-lkx288` |
-| `GLYPHS` | `lk-cinema` `leeriana-living-words-script` `readfeed-script-2` |
-| `HEAD` | `lr-digest308` `readfeed-script-2` |
-| `HINT` | `leerio-picker` `readfeed-script-2` |
-| `HOLY` | `lk-cinema` `lr-press93` `lr-glyph120` `lr-rim98` `readfeed-script-2` |
+| `FUNC` | `gwp-words` `lr-lkx288` `rf-blobs` |
+| `GLYPHS` | `lk-cinema` `leeriana-living-words-script` `readfeed-script-5` |
+| `HEAD` | `lr-digest308` `readfeed-script-5` |
+| `HEARD` | `lr-weave404` `rf-blobs` |
+| `HINT` | `leerio-picker` `readfeed-script-5` |
+| `HOLD` | `lk-keys` `rf-blobs` |
+| `HOLY` | `lk-cinema` `lr-press93` `lr-glyph120` `lr-rim98` `readfeed-script-5` |
 | `ICON` | `leeriana-v0715-script` `lr-replay178` `lr-v466` `lr-v467` |
 | `INKS` | `lb-nests-js` `lr-shelf140` |
-| `KEYS` | `lr-rolla152` `readfeed-script-2` |
-| `KINDS` | `lb-dws-script` `lk-cinema` `wt-script` `lup-script` `readfeed-script-2` |
-| `LABEL` | `leerio-unit-engine` `lk-keys` |
+| `IRRA` | `lr-weave404` `rf-blobs` |
+| `IRRN` | `lr-weave404` `rf-blobs` |
+| `KEYS` | `lr-rolla152` `readfeed-script-5` |
+| `KINDS` | `lb-dws-script` `lk-cinema` `wt-script` `lup-script` `readfeed-script-5` |
+| `LABEL` | `leerio-unit-engine` `lk-keys` `rf-blobs` |
 | `LAST` | `lr-hop272` `lr-score282` |
-| `LEVELS` | `gwp-script` `leeriana-living-words-script` `lr-lkx288` |
+| `LAYOUTS` | `lk-keys` `rf-blobs` |
+| `LEVELS` | `gwp-script` `leeriana-living-words-script` `lr-lkx288` `rf-blobs` |
+| `LeerianaEar` | `lr-lkx288` `rf-blobs` |
 | `LeerianaHand` | `lr-hand260-js` `lr-free439` |
+| `LeerianaKeys` | `lk-keys` `rf-blobs` |
+| `LeerianaNebulaOrb` | `lr-lkx288` `rf-blobs` |
+| `LeerianaReadfeed` | `lr-readfeed-bridge` `rf-blobs` |
 | `LeerianaSeekBack` | `leeriana-seek-definition-backfix-v10` `leeriana-seek-definition-backfix-v14` |
 | `LeerianaSeekSenseExit` | `leeriana-seek-definition-backfix-v10` `leeriana-seek-definition-backfix-v14` |
-| `METALS` | `lr-corners412` `readfeed-script-2` |
-| `MINE` | `lr-hop398` `readfeed-script-2` |
-| `MORE` | `leeriana-star-smash-interface-script` `readfeed-script-2` |
+| `LeerianaSplitChip` | `lr-v472` `rf-blobs` |
+| `LeerianaToolbar` | `lr-readfeed-bridge` `rf-blobs` |
+| `LeerianaWeave` | `lr-weave404` `rf-blobs` |
+| `LeerianaWeaver443` | `lr-weaver443` `rf-blobs` |
+| `METALS` | `lr-corners412` `readfeed-script-5` |
+| `MINE` | `lr-hop398` `readfeed-script-5` |
+| `MINI` | `lr-weave404` `rf-blobs` |
+| `MODE_V` | `lk-keys` `rf-blobs` |
+| `MORE` | `leeriana-star-smash-interface-script` `readfeed-script-5` |
 | `NAME` | `lr-silk130` `lr-readinstyle98` `lr-pop257` `lr-wp258` `lr-w3d263` …2 |
+| `NAMES` | `lr-store172` `rf-finder` |
 | `NKEY` | `lb-nests-js` `leeriana-menu-orbit-notes-script` |
 | `NOTE` | `lr-rollbus280` `lr-shelf399` |
+| `NebulaOrb` | `lr-lkx288` `rf-blobs` |
 | `OPEN` | `lr-hop272` `lr-nest337` |
-| `ORDER` | `lk-keys` `lr-silk130` `lr-qual139` `lr-corners412` `readfeed-script-2` |
+| `ORDER` | `lk-keys` `lr-silk130` `lr-qual139` `lr-corners412` `readfeed-script-5` …1 |
+| `PAGE` | `lr-lkx288` `rf-blobs` |
+| `PAGECNT` | `lr-weave404` `rf-blobs` |
 | `PKEY` | `lb-nests-js` `leeriana-menu-orbit-notes-script` `lr-rolla152` |
+| `POOL_U` | `lk-keys` `rf-blobs` |
 | `PRESETS` | `leeria-layer-script` `lr-rolla152` |
-| `PROV` | `lr-v458` `readfeed-script-2` |
-| `ROWS` | `leeriana-living-words-script` `lb-tblx-script` `lr-rolla152` |
-| `ReadfeedWeaverBooks` | `readfeed-script-2` `readfeed-weaver` |
-| `ReadfeedWeaverQuotes` | `readfeed-script-2` `readfeed-weaver` |
-| `ReadfeedWeaverUnits` | `readfeed-script-2` `readfeed-weaver` |
-| `SCALES` | `lk-keys` `lr-score282` |
-| `SEALS` | `leeriana-star-smash-interface-script` `readfeed-script-2` |
+| `PRIDE` | `lr-lkx288` `rf-blobs` |
+| `PROV` | `lr-v458` `readfeed-script-5` |
+| `PUNCT` | `lr-lkx288` `rf-blobs` |
+| `PUNCT_D` | `lk-keys` `rf-blobs` |
+| `ROWCLS` | `lr-lkx288` `rf-blobs` |
+| `ROWS` | `leeriana-living-words-script` `lb-tblx-script` `lr-rolla152` `rf-waters` |
+| `ReadfeedWeaverBooks` | `readfeed-script-5` `readfeed-weaver` |
+| `ReadfeedWeaverQuotes` | `readfeed-script-5` `readfeed-weaver` |
+| `ReadfeedWeaverUnits` | `readfeed-script-5` `readfeed-weaver` |
+| `SCALES` | `lk-keys` `lr-score282` `rf-blobs` |
+| `SEALS` | `leeriana-star-smash-interface-script` `readfeed-script-5` |
 | `SENT` | `lr-page182` `lr-shelf399` |
-| `SENT_END` | `lk-keys` `readfeed-script-2` |
-| `SHAPES` | `genoba-rings-script` `leeriana-symbi-script` `lr-rollbus280` `lr-river417` `readfeed-script-2` |
+| `SENT_END` | `lk-keys` `readfeed-script-5` `rf-blobs` |
+| `SHAPES` | `genoba-rings-script` `leeriana-symbi-script` `lr-rollbus280` `lr-river417` `readfeed-script-5` |
 | `SKIP` | `lr-ledger330` `lr-signon138` `lr-line174` `lr-digest308` |
+| `SPLIT` | `lr-v472` `rf-blobs` |
 | `ST237` | `lr-rolla152` `lr-gamer221` |
-| `STOP` | `leeriana-prompt-pirate-script` `cmp-script` `lks-script` `lr-silk130` `lr-rim98` …3 |
+| `STOP` | `leeriana-prompt-pirate-script` `cmp-script` `lks-script` `lr-silk130` `lr-rim98` …4 |
 | `STYLES` | `lr-readinstyle98` `lr-w3d263` |
 | `TERM` | `gwp-script` `leeriana-living-words-script` `lww-script` |
 | `UKEY` | `leeriana-reader-orb-script` `lr-ledger330` |
 | `UNITS` | `leerio-unit-engine` `leeriana-reader-orb-script` `lb-tblx-script` `lr-page182` `lr-score282` …1 |
-| `VOICE` | `lr-weave404` `readfeed-script-2` |
-| `WHOLE` | `lr-hop398` `readfeed-script-2` |
+| `VOICE` | `lr-weave404` `readfeed-script-5` `rf-blobs` |
+| `WHOLE` | `lr-hop398` `readfeed-script-5` |
+| `WORD_DEF` | `lk-keys` `rf-blobs` |
+| `__lkWoke` | `lk-keys` `rf-blobs` |
+| `__lkx` | `lr-lkx288` `rf-blobs` |
 | `__quiet273` | `lr-gamer221` `lr-lensrec281` |
+| `__readfeedFramed` | `lr-readfeed-early` `readfeed-script-5` `rf-blobs` |
+| `__rfSeen` | `lr-readfeed-early` `rf-blobs` |
 | `__ssLibraryIntent` | `wayfinder-core-script` `ss-reading-cover-next` |
 | `__wtOpts` | `lo-script` `lup-script` |
 | `__wtStack` | `lo-script` `lup-script` |
 | `accept` | `ss-reading-polish-script` `lr-ledger330` |
+| `acomp` | `lr-weave404` `rf-blobs` |
 | `actions` | `wf-screen-record-script` `ss-granularity-click-v18-script` `lb-script` `ss-journey-languages-script` `lx-leeria-og-wheel-shortcut-script` |
 | `activate` | `lx-leeria-tactile-definition-script` `leeriana-v17-wheels-script` `wt-script` |
 | `active` | `studio-v32-script` `wf-desktop-dock-script` `wf-mobile-discovery` `ss-polish-script` `ss-seek-chrome-script` …5 |
 | `acts` | `shelf-library` `lr-shelf140` |
 | `addButton` | `ss-journey-script` `leeriana-v17-wheels-script` `shelf-library` |
-| `addNest` | `lr-city398` `readfeed-script-2` |
+| `addC` | `lk-keys` `rf-blobs` |
+| `addN` | `lk-keys` `rf-blobs` |
+| `addNest` | `lr-city398` `readfeed-script-5` |
 | `addRecent` | `leeriana-map-script` `leeriana-nav-v8-script` |
-| `after` | `lk-keys` `lr-corners412` |
+| `adorn` | `lr-readfeed-bridge` `rf-blobs` |
+| `after` | `lk-keys` `lr-corners412` `rf-blobs` |
 | `afterLoad` | `genoba-rings-script` `shelf-library` `lr-shelf140` |
-| `aiKey` | `lk-keys` `lr-lkx288` |
+| `aheadN` | `lr-lkx288` `rf-blobs` |
+| `aiKey` | `lk-keys` `lr-lkx288` `rf-blobs` |
+| `aiModel` | `lr-lkx288` `rf-blobs` |
+| `allWords` | `lr-weave404` `rf-blobs` |
 | `allowed` | `ss-reading-fix-script` `genoba-rings-script` |
 | `analyse` | `gwp-words` `cmp-script` `lr-rim98` |
 | `anchor` | `leeriana-prompt-pirate-script` `lk-cinema` |
 | `angle` | `wf-thought-galaxy` `leeriana-prompt-pirate-script` |
-| `apply` | `lr-mute297-core` `ss-observatory-ui` `geenie-scrolleer-js` `lb-dws-script` `wg-orb-label-script` …7 |
-| `applyLook` | `lr-cover131` `lr-lkx288` |
-| `applyMotion` | `leeriana-star-smash-interface-script` `lk-keys` |
+| `apply` | `lr-mute297-core` `ss-observatory-ui` `geenie-scrolleer-js` `lb-dws-script` `wg-orb-label-script` …9 |
+| `applyLook` | `lr-cover131` `lr-lkx288` `rf-blobs` |
+| `applyMotion` | `leeriana-star-smash-interface-script` `lk-keys` `rf-blobs` |
 | `applyTheme` | `lb-nests-js` `genoba-rings-script` |
 | `applyUnit` | `leerio-units-script` `leeriana-reader-orb-script` |
 | `applyVars` | `leeriana-reader-orb-script` `lb-tblx-script` |
 | `area` | `leeriana-thought-maker-script` `leeriana-symbi-script` |
 | `arrange` | `leeriana-menu-orbit-notes-script` `lw-drawers-script` `lr-gamerwriter246` |
+| `askLabel` | `lr-weave404` `rf-blobs` |
+| `askVoice` | `lr-weave404` `rf-blobs` |
 | `attach` | `lr58-js` `oow-v065-patch` `grok-film-rivers-v079` `lr-sound309` |
 | `audio` | `studio-v32-script` `lr-rolla152` |
 | `authored` | `oow-v065-patch` `grok-film-rivers-v079` |
-| `autoTick` | `lr-v467` `readfeed-script-2` |
+| `autoShift` | `lk-keys` `rf-blobs` |
+| `autoTick` | `lr-v467` `readfeed-script-5` |
+| `autopilotSheet` | `lr-lkx288` `rf-blobs` |
 | `away` | `lr-governor` `lb-dws-script` |
 | `axisOf` | `wt-script` `lup-script` |
-| `back` | `wf-mobile-discovery` `leerio-picker` `leeriana-nav-v8-script` `genoba-rings-script` `shelf-library` …3 |
-| `backspace` | `lk-keys` `lr-hand260-js` |
+| `back` | `wf-mobile-discovery` `leerio-picker` `leeriana-nav-v8-script` `genoba-rings-script` `shelf-library` …4 |
+| `backToPage` | `lr-weaver443` `rf-blobs` |
+| `backspace` | `lk-keys` `lr-hand260-js` `rf-blobs` |
 | `bank` | `lr-dist-workspace-script` `leeriana-thought-maker-script` `lr-river417` |
-| `bare` | `lr-gamerwriter246` `lr-readfeed-bridge` `readfeed-script-2` |
+| `bare` | `lr-gamerwriter246` `lr-readfeed-bridge` `readfeed-script-5` `rf-blobs` |
 | `base` | `leeriana-nav-v8-script` `leeriana-star-smash-interface-script` `lr-ledger330` `lr-press93` `lr-rolla152` …3 |
+| `baseBi` | `lk-keys` `rf-blobs` |
 | `before` | `studio-v32-script` `lb-dws-script` `genoba-rings-script` `leeriana-prompt-pirate-script` `leeriana-star-smash-interface-script` |
 | `begin` | `granularity-v310-script` `wayfinder-branding` `ss-journey-script` `leeriana-prompt-pirate-script` |
+| `bestForm` | `lk-keys` `rf-blobs` |
+| `bigRange` | `lr-lkx288` `rf-blobs` |
 | `bind` | `lb-pen-script` `ss-reader-scroll-lock-script` `leeriana-v19-1-helm-movefix-script` `genoba-rings-script` `leeriana-orb-forge-script` …1 |
-| `bkText` | `lr-v467` `readfeed-script-2` |
+| `bkText` | `lr-v467` `readfeed-script-5` |
 | `blank` | `leeriana-thought-maker-script` `lr-press93` |
 | `blob` | `granularity-v310-script` `leeriana-star-smash-interface-script` `gfr-script` |
-| `blockOf` | `lb-nests-js` `lk-cinema` `lk-keys` `lww-script` `lr-lkx288` …3 |
+| `blockOf` | `lb-nests-js` `lk-cinema` `lk-keys` `lww-script` `lr-lkx288` …4 |
+| `blocksIn` | `lk-keys` `rf-blobs` |
+| `bloom` | `lr-lkx288` `rf-blobs` |
 | `body` | `lx-leeria-tactile-definition-script` `lb-dws-script` `lb-nests-js` `leeria-layer-script` `lr-rollbus280` …1 |
 | `book` | `lr-pickup177` `lr-digest308` |
 | `bookName` | `lks-script` `lr-rim98` |
-| `bookOf` | `lr-hop272` `lr-hop398` `lr-shelf399` `readfeed-script-2` |
+| `bookOf` | `lr-hop272` `lr-hop398` `lr-shelf399` `readfeed-script-5` |
 | `books` | `lr-glyph120` `lr-rim98` |
-| `boot` | `lx-leeria-tactile-definition-script` `lb-script` `lx-leeria-banner-meaning-script` `lx-leeria-og-wheel-shortcut-script` `lb-nests-js` …12 |
-| `bridge` | `lr-hand260-js` `lr-free439` |
+| `boot` | `lx-leeria-tactile-definition-script` `lb-script` `lx-leeria-banner-meaning-script` `lx-leeria-og-wheel-shortcut-script` `lb-nests-js` …13 |
+| `brGroups` | `lk-keys` `rf-blobs` |
+| `brKey` | `lk-keys` `rf-blobs` |
+| `brPages` | `lk-keys` `rf-blobs` |
+| `brWrite` | `lk-keys` `rf-blobs` |
+| `bracketRows` | `lk-keys` `rf-blobs` |
+| `bridge` | `lr-hand260-js` `lr-free439` `rf-blobs` |
 | `btns` | `lb-nests-js` `lr-signon138` |
-| `build` | `wf-thought-galaxy` `geenie-scrolleer-js` `lb-nests-js` `genoba-rings-script` `lk-keys` …25 |
+| `build` | `wf-thought-galaxy` `geenie-scrolleer-js` `lb-nests-js` `genoba-rings-script` `lk-keys` …27 |
 | `buildArch` | `lb-dws-script` `lk-cinema` |
-| `burst` | `ss-leerio-wordplay` `genoba-rings-script` |
-| `busy` | `leeriana-seek-definition-backfix-v14` `shelf-name-script` `lr-wand107` `lr-signon138` `lr-line174` …3 |
+| `buildKeys` | `lk-keys` `rf-blobs` |
+| `buildScope` | `wf-thought-galaxy` `rf-finder` |
+| `buildUser` | `lk-keys` `rf-blobs` |
+| `burst` | `ss-leerio-wordplay` `genoba-rings-script` `rf-finder` |
+| `busy` | `leeriana-seek-definition-backfix-v14` `shelf-name-script` `lr-wand107` `lr-signon138` `lr-line174` …4 |
 | `button` | `wf-screen-record-script` `leerio-units-script` `lg59-script` `ss-journey-languages-script` `lr-del307` |
-| `buzz` | `wf-mobile-discovery` `ss-leerio-wordplay` `ss-journey-script` `lx-leeria-og-wheel-shortcut-script` `leeriana-map-script` …7 |
-| `calm` | `lb-nests-js` `lo-script` `readfeed-script-2` |
+| `buzz` | `wf-mobile-discovery` `ss-leerio-wordplay` `ss-journey-script` `lx-leeria-og-wheel-shortcut-script` `leeriana-map-script` …9 |
+| `calm` | `lb-nests-js` `lo-script` `readfeed-script-5` |
+| `canFling` | `lr-lkx288` `rf-blobs` |
 | `cancel` | `wf-mobile-discovery` `ss-leerio-wordplay` `ss-journey-languages-script` |
 | `cancelAnimationFrame` | `lr-governor` `lr-head309` |
-| `candidates` | `wf-mobile-discovery` `lr-lkx288` `lr-weave404` |
+| `candidates` | `wf-mobile-discovery` `lr-lkx288` `lr-weave404` `rf-blobs` |
 | `canvas` | `ss-leerio-wordplay` `lb-script` |
 | `capture` | `wf300-script` `studio-v32-script` `ss-options-script` `lb-dws-script` |
-| `card` | `granularity-v310-script` `ss-observatory-ui` `lb-dws-script` `leeriana-seekstars-toolbox-v16-script` `lr-glyph120` …4 |
-| `cards` | `leeriana-prompt-pirate-script` `lr58-js` |
-| `caret` | `ss-options-script` `lww-script` `lr-corners412` `lr-readfeed-bridge` |
-| `caretAt` | `lr-vacuum333` `lr-readfeed-bridge` |
-| `caretRect` | `lr-lkx288` `lr-weave404` `lr-selpill410` |
-| `caretTo` | `lb-nests-js` `lr-readfeed-bridge` |
-| `caseLike` | `wt-script` `lr-gamerwriter246` |
-| `cast` | `ss-leerio-wordplay` `lk-cinema` |
-| `catOf` | `lr-press93` `lr-shelf140` |
-| `catalogue` | `ss-options-script` `ss-journey-script` |
-| `cell` | `lb-tbl-script` `lo-script` `leeriana-symbi-script` |
-| `cells` | `leeriana-symbi-script` `lr-vacuum333` |
-| `center` | `ss-observatory-ui` `genoba-rings-script` |
-| `chText` | `lr-pickup177` `lr-page182` `lr-hop272` |
-| `changed` | `genoba-rings-script` `lk-keys` `lb-tblx-script` `lww-script` `lr-signon138` |
-| `chapterText` | `shelf-library` `lr-rim98` |
-| `check` | `lb-dws-script` `lr-guard443` `lr-readfeed-bridge` |
-| `chip` | `leeriana-prompt-pirate-script` `occ-hall-script` `lo-script` `lr-rim98` `lr-pickup177` |
-| `chipEl` | `wt-script` `lr-pickup177` |
-| `choice` | `ss-observatory-ui` `lr-lkx288` |
-| `choices` | `wf-mobile-discovery` `ss-journey-languages-script` `leeriana-thought-maker-script` |
-| `choose` | `wf300-script` `ss-word-choice-script` `lb-dws-script` `lr-scale-ontology-v56-script` `wt-script` …1 |
-| `circ` | `lo-script` `lr-press93` `lr-qual139` |
-| `clamp` | `leeriana-map-script` `leeriana-nav-orb-script` `leeriana-nav-v8-script` `leeriana-v19-1-helm-movefix-script` `genoba-rings-script` …15 |
-| `claspSVG` | `lr-corners412` `readfeed-script-2` |
-| `clean` | `wf300-script` `genoba-rings-script` `lk-cinema` `lk-keys` `gwp-words` …5 |
-| `clearInk` | `wf-mobile-discovery` `lb-nests-js` |
-| `clip` | `leeriana-prompt-pirate-script` `wt-script` |
-| `clock` | `leerio-units-script` `lr-rec420` |
-| `clone` | `granularity-v310-script` `genoba-rings-script` `lr-ledger330` `lr-qual139` |
-| `close` | `wf300-script` `studio-v32-script` `wf-thought-galaxy` `sf-reading-views` `ss-leerio-wordplay` …32 |
-| `closeMenu` | `gfr-script` `lo-script` `lr-vacuum333` `lr-maps342` `lr-spiral417` |
-| `closeOverlay` | `lb-dws-script` `herald-gate2-structural-kernel` |
-| `closeReader` | `lr-pickup177` `readfeed-script-2` |
-| `closeSheet` | `genoba-rings-script` `shelf-library` `lr-lkx288` `lr-weave404` `readfeed-script-2` |
-| `closeWheel` | `ss-journey-script` `genoba-rings-script` `leeriana-thought-maker-script` |
-| `closed` | `leerio-wand-script` `lb-nests-js` |
-| `collapse` | `lb-dws-script` `leeriana-nav-orb-script` `leeriana-nav-v8-script` `leeriana-v17-wheels-script` `lb-nests-js` |
-| `collect` | `leerio-wand-script` `lr-replay178` |
-| `cols` | `genoba-rings-script` `leeriana-prompt-pirate-script` `lr-shelf140` |
-| `commit` | `lr-guest235` `lk-keys` `lr-hand260-js` `readfeed-script-2` |
-| `commitNucleus` | `leeriana-thought-maker-script` `leeriana-star-smash-interface-script` |
-| `context` | `leerio-units-script` `ss-journey-languages-script` `lk-keys` |
-| `contour` | `studio-v32-script` `lr-v467` |
-| `contrast` | `ss-reading-fix-script` `lr-shelf140` |
-| `controls` | `ss-granularity-click-v18-script` `lb-nests-js` `lr-qual139` |
-| `copy` | `leeriana-prompt-pirate-script` `wt-script` |
-| `core` | `lgx-cinema-js` `leeriana-star-smash-interface-script` |
-| `cornerSVG` | `lr-corners412` `readfeed-script-2` |
-| `count` | `wf-mobile-discovery` `lb-nests-js` `scrolleer-bottom-rail-restoration-script` `lr-ledger330` `lr58-js` …2 |
-| `counts` | `lr-v464` `lr-v467` |
-| `curBook` | `lr-glyph120` `lr-rolla152` |
-| `curlLeaf` | `lr-corners412` `readfeed-script-2` |
-| `current` | `leerio-units-script` `ss-seek-next` `leeriana-nav-orb-script` `lr-dist-workspace-script` `leeriana-v0715-script` …3 |
-| `currentWord` | `lx-leeria-og-wheel-shortcut-script` `leeriana-seekstars-toolbox-v16-script` `leeriana-star-smash-interface-script` |
-| `custom` | `ss-observatory-ui` `ss-journey-languages-script` `leeriana-prompt-pirate-script` |
-| `data` | `granularity-v310-script` `leerialexa-personal-reading-vnext-script` |
-| `decorate` | `ss-leerio-wordplay` `lb-dws-script` |
-| `defaults` | `wf300-script` `ss-leerio-wordplay` `leerio-units-script` |
-| `defs` | `lb-dws-script` `genoba-rings-script` `lr-corners412` `readfeed-script-2` |
-| `defsFor` | `leerio-breath-script` `readfeed-script-2` |
-| `delta` | `lb-dws-script` `lr-rim98` |
-| `describe` | `wf-thought-galaxy` `gfr-script` `lr-glyph120` |
-| `docId` | `lww-script` `wt-script` |
-| `docText` | `lb-dws-script` `leeriana-reader-orb-script` `lo-script` |
-| `dock` | `leeriana-v19-1-helm-movefix-script` `genoba-rings-script` `leeriana-thought-maker-script` `cult-drawers-and-scrolleer-unit` `scrolleer-bottom-rail-restoration-script` …1 |
-| `done` | `leerio-picker` `lb-dws-script` `lb-nests-js` `genoba-rings-script` `shelf-library` …2 |
-| `door` | `genoba-rings-script` `lr-readinstyle98` `readfeed-script-2` |
-| `dots` | `lb-dws-script` `lgx-cinema-js` |
-| `down` | `wf-mobile-discovery` `ss-options-script` `lb-pen-script` `ss-reading-polish-script` `lb-nests-js` …2 |
-| `drag` | `wf-mobile-discovery` `lb-script` `genoba-rings-script` `leeriana-star-smash-interface-script` `readfeed-script-2` |
-| `draw` | `wf-thought-galaxy` `lb-script` `lb-doc-script` `lb-dws-script` `lb-nests-js` …7 |
-| `drawOverlays` | `studio-v32-script` `readfeed-script-2` |
-| `dress` | `leeriana-reader-orb-script` `lr-lkx288` `lr-selpill410` `lr-corners412` `lr-weaver443` …1 |
+| `card` | `granularity-v310-script` `ss-observatory-ui` `lb-dws-script` `leeriana-seekstars-toolbox-v16-script` `lr-glyph120` …5 |
 
 ## Public globals
 
@@ -693,48 +741,58 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `__book281` | `lr-lensrec281` | 25 |
 | `__cultivationReady` | `cultivation-script` | 20 |
 | `__dws` | `lb-dws-script` | 630 |
-| `__earEvent` | `readfeed-script-2` | 19164 |
+| `__earEvent` | `readfeed-script-5` | 20283 |
 | `__gfrLoaded` | `gfr-script` | 5 |
 | `__grMetal242` | `lr-gamer221` | 900 |
 | `__kb239keys` | `lr-gamer221` | 815 |
-| `__leerianaLastSaveError` | `wayfinder-core-script` | 4308 |
-| `__leerianaStorageRecovery` | `wayfinder-core-script` | 4265 |
+| `__leerianaLastSaveError` | `wayfinder-core-script` | 4319 |
+| `__leerianaStorageRecovery` | `wayfinder-core-script` | 4276 |
 | `__lensVoicePaint` | `lr-voice306` | 7 |
-| `__lexicon` | `readfeed-script-2` | 12067 |
-| `__lexiconDictMs` | `readfeed-script-2` | 828 |
+| `__lexicon` | `readfeed-script-5` | 13118 |
+| `__lexiconDictMs` | `readfeed-script-5` | 828 |
 | `__lkWoke` | `lk-keys` | 647 |
+| `__lkWoke` | `rf-blobs` | 890 |
 | `__lkx` | `lr-lkx288` | 846 |
+| `__lkx` | `rf-blobs` | 2926 |
 | `__lrBehind309` | `lr-head309` | 16 |
 | `__lrDuck` | `lr-duck307` | 9 |
 | `__lrLine` | `lr-line174-early` | 3 |
 | `__lrMute` | `lr-mute297-core` | 11 |
 | `__lrpk` | `lr-unpacker` | 4 |
 | `__lrpl` | `lr-unpacker` | 5 |
-| `__mindEvent` | `readfeed-script-2` | 5673 |
+| `__mindEvent` | `readfeed-script-5` | 5767 |
 | `__ndDebug` | `lb-dws-script` | 887 |
 | `__quiet273` | `lr-gamer221` | 416 |
 | `__quiet273` | `lr-lensrec281` | 26 |
 | `__readfeedFramed` | `lr-readfeed-early` | 6 |
-| `__rfAudLv` | `readfeed-script-2` | 14878 |
-| `__rfAudMsg` | `readfeed-script-2` | 14940 |
-| `__rfAudPaint` | `readfeed-script-2` | 14917 |
-| `__rfDrumRender` | `readfeed-script-2` | 18060 |
-| `__rfkHide` | `readfeed-script-2` | 18256 |
-| `__rfkSeed` | `readfeed-script-2` | 18249 |
-| `__rfOmRender` | `readfeed-script-2` | 17988 |
-| `__rfOmVoiceRender` | `readfeed-script-2` | 18115 |
-| `__rfSeen` | `lr-readfeed-early` | 8 |
-| `__rfVoiceEnd` | `readfeed-script-2` | 15312 |
-| `__rfVoicePace` | `readfeed-script-2` | 15313 |
-| `__rfVoiceWord` | `readfeed-script-2` | 15307 |
+| `__readfeedFramed` | `readfeed-script-5` | 4938 |
+| `__readfeedFramed` | `rf-blobs` | 74 |
+| `__rfAudLv` | `readfeed-script-5` | 15929 |
+| `__rfAudMsg` | `readfeed-script-5` | 15991 |
+| `__rfAudPaint` | `readfeed-script-5` | 15968 |
+| `__rfDrumRender` | `readfeed-script-5` | 19142 |
+| `__rfkHide` | `readfeed-script-5` | 19344 |
+| `__rfkSeed` | `readfeed-script-5` | 19337 |
+| `__rfOmRender` | `readfeed-script-5` | 19070 |
+| `__rfOmVoiceRender` | `readfeed-script-5` | 19197 |
+| `__rfSeen` | `lr-readfeed-early` | 17 |
+| `__rfSeen` | `rf-blobs` | 88 |
+| `__rfVoiceEnd` | `readfeed-script-5` | 16363 |
+| `__rfVoicePace` | `readfeed-script-5` | 16364 |
+| `__rfVoiceWord` | `readfeed-script-5` | 16358 |
 | `__ringsReaderGuard` | `genoba-rings-script` | 1733 |
-| `__scrollioBack` | `readfeed-script-2` | 6949 |
-| `__ssLibraryIntent` | `wayfinder-core-script` | 4876 |
+| `__scrollioBack` | `readfeed-script-5` | 7043 |
+| `__ssLibraryIntent` | `wayfinder-core-script` | 4887 |
 | `__ssLibraryIntent` | `ss-reading-cover-next` | 19 |
 | `__vibrateReal` | `readfeed-script-1` | 5 |
 | `__wayfinderV291PatchInstalled` | `wayfinder-v291-axis-psychology-script` | 7 |
-| `__weaverEnter` | `readfeed-script-2` | 18248 |
-| `__wfSaveFailed` | `wayfinder-core-script` | 4307 |
+| `__weaverEnter` | `readfeed-script-5` | 19330 |
+| `__wfSaveFailed` | `wayfinder-core-script` | 4318 |
+| `__wlDown` | `readfeed-script-5` | 4937 |
+| `__wlReload` | `readfeed-script-5` | 4938 |
+| `__wlUp` | `readfeed-script-5` | 4937 |
+| `__writeInline` | `readfeed-script-5` | 4938 |
+| `__writeLite` | `rf-blobs` | 74 |
 | `__wtBypass` | `wt-script` | 5437 |
 | `__wtOpts` | `lo-script` | 630 |
 | `__wtOpts` | `lup-script` | 164 |
@@ -780,7 +838,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaCompanion` | `cmp-script` | 261 |
 | `LeerianaConceptNotes` | `leeriana-v17-wheels-script` | 69 |
 | `LeerianaContour161` | `lr-contour161` | 19 |
-| `LeerianaCorners` | `lr-corners412` | 341 |
+| `LeerianaCorners` | `lr-corners412` | 342 |
 | `LeerianaCover` | `lr-cover131` | 5 |
 | `LeerianaCover183` | `lr-cover183` | 4 |
 | `LeerianaDigest` | `lr-digest308` | 124 |
@@ -790,6 +848,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaDrawers` | `lw-drawers-script` | 138 |
 | `LeerianaDWS` | `lb-dws-script` | 1057 |
 | `LeerianaEar` | `lr-lkx288` | 301 |
+| `LeerianaEar` | `rf-blobs` | 2381 |
 | `LeerianaFontScale` | `lks-script` | 33 |
 | `LeerianaFreehand` | `lr-free439` | 239 |
 | `LeerianaGamer221` | `lr-gamer221` | 1124 |
@@ -808,7 +867,8 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaHoldStop` | `leeriana-hold-stop-script` | 12 |
 | `LeerianaHop` | `lr-hop398` | 9 |
 | `LeerianaIdeaDoula` | `leeriana-idea-doula-script` | 355 |
-| `LeerianaKeys` | `lk-keys` | 1419 |
+| `LeerianaKeys` | `lk-keys` | 1623 |
+| `LeerianaKeys` | `rf-blobs` | 1866 |
 | `LeerianaLaunch325` | `lr-launch325` | 44 |
 | `LeerianaLedger` | `lr-ledger330` | 86 |
 | `LeerianaLens` | `lr-lens264` | 150 |
@@ -826,6 +886,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaMiniWheel` | `leeriana-v17-wheels-script` | 23 |
 | `LeerianaMouth` | `lr-head309` | 8 |
 | `LeerianaNebulaOrb` | `lr-lkx288` | 97 |
+| `LeerianaNebulaOrb` | `rf-blobs` | 2177 |
 | `LeerianaNest337` | `lr-nest337` | 67 |
 | `LeerianaNests` | `lb-nests-js` | 112 |
 | `LeerianaOcc` | `lr-ledger330` | 89 |
@@ -853,6 +914,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaReaderOrbConfig` | `leeriana-reader-orb-script` | 4 |
 | `LeerianaReaderTab` | `lr-hop272` | 179 |
 | `LeerianaReadfeed` | `lr-readfeed-bridge` | 151 |
+| `LeerianaReadfeed` | `rf-blobs` | 4039 |
 | `LeerianaReadInStyle` | `lr-readinstyle98` | 52 |
 | `LeerianaReadRec281` | `lr-rim98` | 542 |
 | `LeerianaRealm228` | `lr-rim98` | 117 |
@@ -890,6 +952,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaSpeak` | `lks-script` | 352 |
 | `LeerianaSpiral` | `lr-spiral417` | 160 |
 | `LeerianaSplitChip` | `lr-v472` | 36 |
+| `LeerianaSplitChip` | `rf-blobs` | 3885 |
 | `LeerianaStabilization` | `leeriana-stabilization-v19` | 5 |
 | `LeerianaStarSmash` | `leeriana-prompt-pirate-script` | 530 |
 | `LeerianaStarSmashInterface` | `leeriana-star-smash-interface-script` | 1326 |
@@ -903,15 +966,18 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaTextFilter` | `lr-rim98` | 2155 |
 | `LeerianaThoughtMaker` | `leeriana-thought-maker-script` | 466 |
 | `LeerianaToolbar` | `lr-readfeed-bridge` | 170 |
+| `LeerianaToolbar` | `rf-blobs` | 4058 |
 | `LeerianaTube` | `lr-vacuum333` | 162 |
 | `LeerianaUnitPicker` | `lup-script` | 167 |
 | `LeerianaVacuum` | `lr-vacuum333` | 162 |
 | `LeerianaViewOnly` | `lr-viewonly114` | 19 |
-| `LeerianaVoice` | `readfeed-script-2` | 18257 |
+| `LeerianaVoice` | `readfeed-script-5` | 19345 |
 | `LeerianaWand` | `lr-wand107` | 69 |
 | `LeerianaWeave` | `lr-weave404` | 739 |
+| `LeerianaWeave` | `rf-blobs` | 3671 |
 | `LeerianaWeaveLayer` | `lr-v467` | 38 |
 | `LeerianaWeaver443` | `lr-weaver443` | 18 |
+| `LeerianaWeaver443` | `rf-blobs` | 3704 |
 | `LeerianaWeaverLook445` | `lr-weaverlook445` | 12 |
 | `LeerianaWonderPaths` | `lr-wp258` | 69 |
 | `LeerianaWordTuner` | `wt-script` | 5464 |
@@ -940,42 +1006,50 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LGX` | `lgx-cinema-js` | 42 |
 | `LittleReaderMenu` | `leeriana-v0717-script` | 85 |
 | `moveModularWayfinder` | `granularity-v310-script` | 264 |
-| `NotebookWayfinderRetrieval` | `wayfinder-core-script` | 6231 |
-| `onload` | `wayfinder-core-script` | 5204 |
+| `NotebookWayfinderRetrieval` | `wayfinder-core-script` | 6242 |
+| `onload` | `wayfinder-core-script` | 5215 |
 | `openNestEditor` | `lb-nests-js` | 94 |
 | `printCurrentWhite` | `gfr-script` | 312 |
-| `ReadfeedBookNav` | `readfeed-script-2` | 17207 |
-| `ReadfeedCharacters` | `readfeed-script-2` | 17302 |
-| `ReadfeedLibrary` | `readfeed-script-2` | 17368 |
-| `ReadfeedOpenBook` | `readfeed-script-2` | 19270 |
-| `ReadfeedOpenVoice` | `readfeed-script-2` | 17302 |
-| `ReadfeedSpm` | `readfeed-script-2` | 15291 |
-| `ReadfeedVoiceAt` | `readfeed-script-2` | 17272 |
-| `ReadfeedWeaver` | `readfeed-weaver` | 186 |
-| `ReadfeedWeaverArrange` | `readfeed-script-2` | 16903 |
-| `ReadfeedWeaverBooks` | `readfeed-script-2` | 16423 |
+| `ReadfeedBlobs` | `rf-blobs` | 2178 |
+| `ReadfeedBookNav` | `readfeed-script-5` | 18274 |
+| `ReadfeedCarry` | `readfeed-script-5` | 7755 |
+| `ReadfeedCharacters` | `readfeed-script-5` | 18369 |
+| `ReadfeedFinder` | `rf-finder` | 16 |
+| `ReadfeedLibrary` | `readfeed-script-5` | 18435 |
+| `ReadfeedLook` | `rf-waters` | 214 |
+| `ReadfeedLoom` | `readfeed-script-5` | 7412 |
+| `ReadfeedOpenBook` | `readfeed-script-5` | 20389 |
+| `ReadfeedOpenVoice` | `readfeed-script-5` | 18369 |
+| `ReadfeedPocket` | `readfeed-script-5` | 7756 |
+| `ReadfeedReadInStyle` | `readfeed-script-5` | 7202 |
+| `ReadfeedSpm` | `readfeed-script-5` | 16342 |
+| `ReadfeedVoiceAt` | `readfeed-script-5` | 18339 |
+| `ReadfeedWaters` | `rf-waters` | 198 |
+| `ReadfeedWeaver` | `readfeed-weaver` | 194 |
+| `ReadfeedWeaverArrange` | `readfeed-script-5` | 17955 |
+| `ReadfeedWeaverBooks` | `readfeed-script-5` | 17474 |
 | `ReadfeedWeaverBooks` | `readfeed-weaver` | 11 |
 | `ReadfeedWeaverCount` | `readfeed-weaver` | 12 |
-| `ReadfeedWeaverFeed` | `readfeed-script-2` | 18425 |
-| `ReadfeedWeaverFeedClose` | `readfeed-script-2` | 18425 |
-| `ReadfeedWeaverFeedDo` | `readfeed-script-2` | 18431 |
+| `ReadfeedWeaverFeed` | `readfeed-script-5` | 19518 |
+| `ReadfeedWeaverFeedClose` | `readfeed-script-5` | 19518 |
+| `ReadfeedWeaverFeedDo` | `readfeed-script-5` | 19524 |
 | `ReadfeedWeaverFetchBook` | `readfeed-weaver` | 13 |
-| `ReadfeedWeaverFind` | `readfeed-script-2` | 17052 |
-| `ReadfeedWeaverGloss` | `readfeed-script-2` | 19262 |
-| `ReadfeedWeaverKinds` | `readfeed-script-2` | 19531 |
-| `ReadfeedWeaverMeanings` | `readfeed-script-2` | 19531 |
-| `ReadfeedWeaverPage` | `readfeed-script-2` | 4949 |
-| `ReadfeedWeaverQuotes` | `readfeed-script-2` | 16419 |
+| `ReadfeedWeaverFind` | `readfeed-script-5` | 18104 |
+| `ReadfeedWeaverGloss` | `readfeed-script-5` | 20381 |
+| `ReadfeedWeaverKinds` | `readfeed-script-5` | 20716 |
+| `ReadfeedWeaverMeanings` | `readfeed-script-5` | 20716 |
+| `ReadfeedWeaverPage` | `readfeed-script-5` | 5039 |
+| `ReadfeedWeaverQuotes` | `readfeed-script-5` | 17470 |
 | `ReadfeedWeaverQuotes` | `readfeed-weaver` | 9 |
-| `ReadfeedWeaverRead` | `readfeed-script-2` | 16916 |
-| `ReadfeedWeaverReadings` | `readfeed-script-2` | 19531 |
-| `ReadfeedWeaverResort` | `readfeed-script-2` | 19662 |
-| `ReadfeedWeaverSpeakers` | `readfeed-script-2` | 17273 |
-| `ReadfeedWeaverToc` | `readfeed-script-2` | 17015 |
-| `ReadfeedWeaverUnits` | `readfeed-script-2` | 19662 |
+| `ReadfeedWeaverRead` | `readfeed-script-5` | 17968 |
+| `ReadfeedWeaverReadings` | `readfeed-script-5` | 20716 |
+| `ReadfeedWeaverResort` | `readfeed-script-5` | 20853 |
+| `ReadfeedWeaverSpeakers` | `readfeed-script-5` | 18340 |
+| `ReadfeedWeaverToc` | `readfeed-script-5` | 18067 |
+| `ReadfeedWeaverUnits` | `readfeed-script-5` | 20853 |
 | `ReadfeedWeaverUnits` | `readfeed-weaver` | 14 |
-| `ReadfeedWeaverUnitsCat` | `readfeed-script-2` | 19662 |
-| `ReadfeedWeaverWordAt` | `readfeed-script-2` | 19661 |
+| `ReadfeedWeaverUnitsCat` | `readfeed-script-5` | 20853 |
+| `ReadfeedWeaverWordAt` | `readfeed-script-5` | 20852 |
 | `requestAnimationFrame` | `lr-governor` | 80 |
 | `requestAnimationFrame` | `lr-head309` | 14 |
 | `RingSphere` | `genoba-rings-script` | 690 |
@@ -985,7 +1059,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `ScrolleerBookmarks` | `leeriana-v0715-script` | 140 |
 | `ScrolleerCircleDock` | `leeriana-v0716-script` | 108 |
 | `ScrolleerDoor` | `lb-nests-js` | 239 |
-| `ScrollioMind` | `readfeed-script-2` | 5694 |
+| `ScrollioMind` | `readfeed-script-5` | 5788 |
 | `setInterval` | `lr-governor` | 75 |
 | `setTimeout` | `lr-governor` | 77 |
 | `Shelf` | `shelf-library` | 291 |
@@ -1003,7 +1077,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `StarSeekerPolish` | `ss-polish-script` | 20 |
 | `StarSeekerQuest` | `ss-seek-next` | 14 |
 | `StarSeekerReadingChrome` | `ss-reading-cover-next` | 13 |
-| `StarSeekerSenses` | `wayfinder-core-script` | 2313 |
+| `StarSeekerSenses` | `wayfinder-core-script` | 2324 |
 | `StarSeekerTranslation` | `ss-journey-languages-script` | 29 |
 | `StarSeekerUI` | `ss-observatory-ui` | 138 |
 | `StarSeekerWordChoice` | `ss-word-choice-script` | 17 |
@@ -1013,6 +1087,8 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `WayfinderTouch` | `wf-mobile-discovery` | 281 |
 | `WF300` | `wf300-script` | 64 |
 | `wfSourcePOS` | `wf300-script` | 43 |
+| `WriteLiteFocus` | `rf-blobs` | 182 |
+| `WriteLiteHaptic` | `rf-blobs` | 85 |
 | `WT_QUAL139` | `lr-qual139` | 769 |
 | `WT_S97` | `wt-script` | 33 |
 | `WT_SET97` | `wt-script` | 33 |
@@ -1107,7 +1183,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 - `cult-drawers-and-scrolleer-unit` (leeriana): `$` `categories` `groupOf` `mountDrawer` `d` `paint` `currentUnit` `launch` `mountScrolleer` `dock` `mo`
 - `scrolleer-bottom-rail-restoration-script` (leeriana): `ensure` `root` `dock` `count`
 - `lk-cinema` (leeriana): `KEY` `HEART_RHYTHMS` `DIVINE_OCCASIONS` `D` `st` `save` `PI` `clamp` `lerp` `seg` `hump` `E` `h1` `noise` `rng` `hashStr` `ring` `dropY` `dropLand` `cctx` `colorCache` `rgbOf` `mix` `rgba` `stage` `ensureStage` `resize` `hidden` `hasHL` `syncHide` …132
-- `lk-keys` (leeriana): `KEY` `DEF_MINE` `DEF_EXTRA` `DEF_PACKS` `D` `st` `MODE_V` `save` `$` `note` `cinema` `writing` `isSp` `WCH` `cap` `toast` `buzz` `BLOCK_RE` `blockOf` `mapOf` `offsetIn` `pointAt` `rangeOf` `lastRange` `ctxNow` `partial` `context` `LEX` `lex` `lowerBound` …196
+- `lk-keys` (leeriana): `KEY` `DEF_MINE` `DEF_EXTRA` `DEF_PACKS` `D` `st` `MODE_V` `save` `$` `note` `cinema` `writing` `isSp` `WCH` `cap` `toast` `buzz` `BLOCK_RE` `blockOf` `mapOf` `offsetIn` `pointAt` `rangeOf` `lastRange` `ctxNow` `partial` `context` `LEX` `lex` `lowerBound` …225
 - `gwp-words` (leeriana): `setOf` `FUNC` `FUNC_S_BASE` `ACTION` `ACTION_IRREG` `EMOTION` `VIVID` `HEAVY` `NOT_VERBISH` `TERMINAL` `EDGE_TRIM` `clean` `isFunction` `stems` `inSet` `isAction` `endsVerbish` `isAllCaps` `isCapitalised` `clamp` `round3` `hash` `str` `analyse` `wordWeight` `STILL` `wordPersonality` `analyzeText` `selfTest`
 - `gwp-script` (leeriana): `KEY` `LEVELS` `st` `save` `mq` `reduced` `clamp` `setOf` `FW` `VIV` `placeholderWeight` `weight` `hashStr` `fallbackPersonality` `personality` `TERM` `ws` `rcache` `rc` `tokBefore` `recAt` `CHUNK` `topOf` `heroState` `tracks` `uid` `clearSlot` `clearTrack` `paint` `repaintAll` …3
 - `leeriana-reader-orb-script` (leeriana): `CFG` `SHORT` `UNITS` `UNIT_SHORT` `UNIT_GLYPH` `UKEY` `open` `applyVars` `art` `dress` `tools` `glyphOf` `nameOf` `winOf` `store` `remember` `docText` `bounded` `sentenceCuts` `questionCuts` `fittedCuts` `selectionCuts` `engineCut` `selectionRange` `cut` `cutLocal` `say` `applyUnit` `shrink` `toolItems` …5
@@ -1217,6 +1293,10 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 - `lr-v472` (leeriana): `SPLIT` `st` `busy` `apply` `mo` `watch`
 - `lr-readfeed-bridge` (leeriana): `CFG` `post` `$` `cur` `list` `state` `bare` `hash` `stampN` `caret` `setCaret` `unwrap` `cut` `moveOut` `composing` `tidy` `tidySoon` `add` `saved` `run` `check` `weaver` `typeAt` `earFan` `weaverOn` `flat` `caretAt` `pageNow` `caretTo` `pageDo` …31
 - `readfeed-script-1` (readfeed): `HAPTICS`
-- `readfeed-script-2` (readfeed): `boot` `SIDES` `SIDES_PANE` `sidesShim` `FULL_DICTIONARY` `MOODS` `MOOD_GLOW` `NEUTRAL_GLOW` `UNTAGGED` `POS_LABEL` `ARCHETYPES` `SOURCES` `DEFAULT_SOURCE` `SOURCE_KEYS` `sourceOf` `sourcesOff` `sourceOn` `FACET_DIMENSIONS` `FACET_KEYS` `facetsOf` `facetToken` `activeFacets` `facetOk` `facetSummary` `SENTENCE_SORT` `MINE` `mine` `verAt` `saveMine` `mineEntry` …2252
-- `readfeed-script-3` (readfeed): `music` `startMusic`
-- `readfeed-weaver` (readfeed): `wrap` `DOCK` `look` `lookMsg` `bg` `setLook` `dress` `libNow` `place` `watchView` `setMode` `ctxInto` `weaverHtml` `post` `send` `quotes` `fire` `build` `hostCall` `PCCORE` `hostCount` `hostFetch` `readerGo` `open` `close` `unload` `exportNow`
+- `rf-waters` (readfeed): `MAX` `VS` `FS` `rgb` `lin` `make` `LOOK_KEY` `lookGet` `lookSet` `ROWS` `panels` `syncPanels` `panel` `sheetPanel`
+- `rf-finder` (readfeed): `F` `NS` `reduce` `rgbC` `rgb` `mix` `mk` `ce` `hash` `buzz` `CACHE` `scopeKey` `load` `inBook` `buildScope` `partsOf` `build` `H2` `sums` `topOf` `questions` `score` `scopeQs` `apply` `fresh` `next` `askUnit` `setUnit` `askFam` `ask` …247
+- `rf-blobs` (readfeed): `B` `NS` `H` `cards` `el` `rnd` `hash` `buzz` `still` `load` `mz` `fell` `nodeMz` `unitTotal` `unitFell` `rootOf` `rootOk` `famTotal` `famFell` `sift` `restOf` `addRest` `levelOf` `drop` `names` `noneLine` `ownOf` `fellOf` `pathOf` `famOf` …873
+- `readfeed-script-5` (readfeed): `boot` `SIDES` `SIDES_PANE` `sidesShim` `FULL_DICTIONARY` `MOODS` `MOOD_GLOW` `NEUTRAL_GLOW` `UNTAGGED` `POS_LABEL` `ARCHETYPES` `SOURCES` `DEFAULT_SOURCE` `SOURCE_KEYS` `sourceOf` `sourcesOff` `sourceOn` `FACET_DIMENSIONS` `FACET_KEYS` `facetsOf` `facetToken` `activeFacets` `facetOk` `facetSummary` `SENTENCE_SORT` `MINE` `mine` `verAt` `saveMine` `mineEntry` …2386
+- `readfeed-script-6` (readfeed): `music` `startMusic`
+- `readfeed-weaver` (readfeed): `wrap` `DOCK` `look` `lookMsg` `bg` `setLook` `dress` `libNow` `place` `watchView` `setMode` `ctxInto` `weaverHtml` `post` `send` `quotes` `fire` `build` `hostCall` `PCCORE` `hostCount` `hostFetch` `readerFit` `readerGo` `open` `close` `unload` `exportNow`
+- `rf-blobs` (readfeed): `B` `NS` `H` `cards` `el` `rnd` `hash` `buzz` `still` `load` `mz` `fell` `nodeMz` `unitTotal` `unitFell` `rootOf` `rootOk` `famTotal` `famFell` `sift` `restOf` `addRest` `levelOf` `drop` `names` `noneLine` `ownOf` `fellOf` `pathOf` `famOf` …873
