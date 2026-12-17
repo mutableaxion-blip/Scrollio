@@ -2,7 +2,7 @@
 
 Made by `node tools/names.js index.html tools/NAMING-INDEX.md`. Do not edit by hand. Look one up: `node tools/names.js index.html --find lift`.
 
-13717 names in 452 scripts. Found by reading: public globals, and functions and constants kept at the top of a block or script.
+13756 names in 452 scripts. Found by reading: public globals, and functions and constants kept at the top of a block or script.
 
 ## How to name (see tools/NAMING.md)
 
@@ -38,9 +38,9 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `add` | 35 | `addBetween` `addDetached` `addRelation` `add` `addCombo` `addEv` |
 | `on` | 25 | `onClick` `onKey` `onScroll` `on` `onFocusTrack` `onDown` |
 | `note` | 21 | `note` `noteW` `noteRec` `noteVH` `noteMax` `noteRows` |
+| `readfeed` | 40 | `__readfeedFramed` `ReadfeedWaters` `ReadfeedLook` `ReadfeedFinder` `ReadfeedBlobs` `ReadfeedWeaverPage` |
 | `word` | 32 | `word` `wordRoles` `wordGroups` `wordRequest` `wordDefinitions` `wordP` |
 | `last` | 26 | `lastNote` `last` `lastOpen` `lastSeek` `lastCoreShift` `lastRingSel` |
-| `readfeed` | 38 | `__readfeedFramed` `ReadfeedWaters` `ReadfeedLook` `ReadfeedFinder` `ReadfeedBlobs` `ReadfeedWeaverPage` |
 | `fx` | 43 | `fx` `fxEl` `fxClone` `FX_READY` `FX_CAT` `fxCache` |
 | `en` | 42 | `enC01` `enSeg` `enEO` `enEI` `enEIO` `enSmooth` |
 | `toast` | 4 | `toast` `toastT` `toastIn` `toastEl` |
@@ -124,6 +124,7 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `finish` | 15 | `finish` `finishScrolleerUnitEdit` `finishStar` `finishWord` `finishOf` `finishStars` |
 | `hash` | 4 | `hash` `hashOf` `hashStr` `hashCells` |
 | `bar` | 16 | `bar` `barHtml` `barPaint` `barDo` `barIdle` `barShow` |
+| `carry` | 21 | `carryRelease` `CARRY` `carry` `carrySrc` `carryWord` `carryParts` |
 | `punct` | 10 | `punct` `PUNCT_D` `punctFrom` `punctList` `punctRows` `punctMove` |
 | `def` | 17 | `DEF_MINE` `DEF_EXTRA` `DEF_PACKS` `DEF_DRAWERS` `DEF_MAP` `defMap190` |
 | `al` | 21 | `alKeep` `alSync` `alPost` `alFrame` `alSpeak` `alText` |
@@ -145,7 +146,6 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `find` | 14 | `findPath` `findNode` `find` `findBlank` `findRange` `findScale` |
 | `in` | 16 | `inNucleus` `inPoly` `inGuard` `inWord` `inSet` `inCloud` |
 | `nest` | 18 | `nestSelection` `nestBlock` `nestBlockInto` `nestFromLoop` `nestCount` `nestHtml` |
-| `carry` | 19 | `carryRelease` `CARRY` `carry` `carrySrc` `carryWord` `carryParts` |
 | `az` | 19 | `azSave` `azColl` `azCache` `azLetter` `azYear` `azSurname` |
 | `mk` | 7 | `mk` `mkH` `mkS` `mkField` `mkProg` `mkSpot` |
 | `current` | 9 | `currentDoc` `currentIndex` `current` `currentMode` `currentWord` `currentEntry` |
@@ -169,6 +169,7 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `tb` | 13 | `tbState` `tbSave` `tbHome` `tbApply` `tbAvoid` `tbDefault` |
 | `take` | 14 | `takeParts` `takeChoice` `takeBack` `takeIn` `takeById208` `takeWord208` |
 | `drum` | 12 | `drum` `DRUM` `drumSave` `drumLevel` `drumLoad` `drumHit` |
+| `voice` | 12 | `voice` `voiceAt` `Voice` `voiceSample` `VOICE` `voiceList` |
 | `lp` | 16 | `lpCfg` `lpG` `lpBarStart` `lpStep` `lpKind` `lpVoice` |
 | `ud` | 13 | `udAt` `udVerbAhead` `udNpVerb` `udPoss` `udFin` `udVPStart` |
 | `mg` | 16 | `mgOld` `mgZoom` `mgHoldMs` `mgIs` `mgPaint` `mgStrip` |
@@ -189,6 +190,7 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `nb` | 14 | `nbKey` `nbStore` `nbRender` `nbPump` `nbPlay` `nbOpen239` |
 | `pocket` | 15 | `pocket` `POCKET` `pocketSave` `pocketNorm` `pocketFind` `pocketNote` |
 | `sides` | 15 | `SIDES` `SIDES_PANE` `sidesShim` `sidesRead` `sidesKeep` `sidesSrc` |
+| `strips` | 15 | `STRIPS` `strips` `stripsSaveAsks` `stripsCan` `stripsOn` `stripsLog` |
 | `rk` | 15 | `rkHostHtml` `rkGuest` `rkEditable` `rkHold` `rkLet` `rkValue` |
 | `wa` | 15 | `waClean` `waNorm` `waText` `waParts` `waSrc` `waWrite` |
 | `wheel` | 11 | `wheelPage` `wheel` `Wheel` `wheelItems` `wheelShift` `wheelFor` |
@@ -197,7 +199,6 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `drop` | 10 | `dropSide` `dropTarget` `drop` `dropY` `dropLand` `dropSet` |
 | `order` | 7 | `order` `ORDER` `orderLoad` `orderTrunk` `orderToBrew` `orderHome` |
 | `kb` | 13 | `kbLift` `kb` `kbKey239` `kbLbl239` `kbRail239` `kbPad239` |
-| `voice` | 10 | `voice` `voiceAt` `Voice` `voiceSample` `VOICE` `voiceList` |
 | `pg` | 14 | `pgOn` `pgWS` `pgLH` `pgToast` `pgApply` `pgToggle` |
 | `bks` | 14 | `bksEntry` `bksBooks` `bksHash` `bksArch` `bksDoor` `bksList` |
 | `run` | 6 | `run` `runScript` `runNode` `runSize` `runRange` `RUN_TAGS` |
@@ -291,6 +292,7 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `heard` | 5 | `heard` `HEARD` `heardEl` `heardWeave` `heardMenu` |
 | `toss` | 10 | `tossTo` `tossShow` `tossDown` `tossCycle` `tossAll` `tossKey` |
 | `spirit` | 10 | `spiritOf` `spiritEnd` `spiritMark` `spirit` `spiritMix` `spiritTouch` |
+| `mu` | 10 | `muName` `muCtx` `muLoad` `muLevel` `muGain` `muStart` |
 | `local` | 8 | `localItems` `local` `localPoint` `localSentence` `localFacts` `localBack` |
 | `capture` | 6 | `capture` `captureGranTarget` `captureOrigin` `captureForm` `captureCircle` `captureDoc` |
 | `get` | 4 | `get` `getAxis` `getWords` `getJ` |
@@ -435,6 +437,7 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `topic` | 6 | `topicGrid` `topicOf` `topicField` `topicLines` `topicCard` `topicDo` |
 | `mind` | 6 | `mindHave` `mindInfo` `mindModel` `__mindEvent` `mindAsk` `mindWake` |
 | `prm` | 6 | `prmGems` `prmHtml` `prmPlace` `prmFill` `prmGo` `prmOpen` |
+| `vx` | 6 | `vxSrc` `vxLives` `vxSentence` `vxRow` `vxUnit` `vxPara` |
 | `ra` | 6 | `raWords` `raDelay` `raSentence` `raTick` `raStart` `raStop` |
 | `cb` | 6 | `cbDone` `cbParas` `cbReady` `cbSend` `cbCopy` `cbEnd` |
 | `lr` | 5 | `__lrMute` `__lrDuck` `__lrBehind309` `__lrLine` `lr` |
@@ -521,6 +524,7 @@ A family of four or more names. If you want a new one, look here first: it may a
 | `inq` | 4 | `inqAdd` `inqBack` `inqChain` `inqAgain` |
 | `mood` | 4 | `moodPaint` `MOOD_GLOW` `moodOk` `moodCentroids` |
 | `people` | 4 | `PEOPLE` `peopleOf` `peopleOff` `peopleBox` |
+| `music` | 4 | `musicEl` `musicInit` `MUSIC` `music` |
 | `wi` | 4 | `wiWin` `wiBuild` `wiMake` `wiFull` |
 | `emph` | 4 | `emph` `emphOf` `emphWord` `emphTap` |
 | `rdl` | 4 | `rdlReading` `rdlSentence` `rdlClear` `rdlSync` |
@@ -741,14 +745,14 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `__book281` | `lr-lensrec281` | 25 |
 | `__cultivationReady` | `cultivation-script` | 20 |
 | `__dws` | `lb-dws-script` | 630 |
-| `__earEvent` | `readfeed-script-5` | 20283 |
+| `__earEvent` | `readfeed-script-5` | 20530 |
 | `__gfrLoaded` | `gfr-script` | 5 |
 | `__grMetal242` | `lr-gamer221` | 900 |
 | `__kb239keys` | `lr-gamer221` | 815 |
 | `__leerianaLastSaveError` | `wayfinder-core-script` | 4319 |
 | `__leerianaStorageRecovery` | `wayfinder-core-script` | 4276 |
 | `__lensVoicePaint` | `lr-voice306` | 7 |
-| `__lexicon` | `readfeed-script-5` | 13118 |
+| `__lexicon` | `readfeed-script-5` | 13128 |
 | `__lexiconDictMs` | `readfeed-script-5` | 828 |
 | `__lkWoke` | `lk-keys` | 647 |
 | `__lkWoke` | `rf-blobs` | 890 |
@@ -767,26 +771,26 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `__readfeedFramed` | `lr-readfeed-early` | 6 |
 | `__readfeedFramed` | `readfeed-script-5` | 4938 |
 | `__readfeedFramed` | `rf-blobs` | 74 |
-| `__rfAudLv` | `readfeed-script-5` | 15929 |
-| `__rfAudMsg` | `readfeed-script-5` | 15991 |
-| `__rfAudPaint` | `readfeed-script-5` | 15968 |
-| `__rfDrumRender` | `readfeed-script-5` | 19142 |
-| `__rfkHide` | `readfeed-script-5` | 19344 |
-| `__rfkSeed` | `readfeed-script-5` | 19337 |
-| `__rfOmRender` | `readfeed-script-5` | 19070 |
-| `__rfOmVoiceRender` | `readfeed-script-5` | 19197 |
+| `__rfAudLv` | `readfeed-script-5` | 15939 |
+| `__rfAudMsg` | `readfeed-script-5` | 16068 |
+| `__rfAudPaint` | `readfeed-script-5` | 15978 |
+| `__rfDrumRender` | `readfeed-script-5` | 19389 |
+| `__rfkHide` | `readfeed-script-5` | 19591 |
+| `__rfkSeed` | `readfeed-script-5` | 19584 |
+| `__rfOmRender` | `readfeed-script-5` | 19317 |
+| `__rfOmVoiceRender` | `readfeed-script-5` | 19444 |
 | `__rfSeen` | `lr-readfeed-early` | 17 |
 | `__rfSeen` | `rf-blobs` | 88 |
-| `__rfVoiceEnd` | `readfeed-script-5` | 16363 |
-| `__rfVoicePace` | `readfeed-script-5` | 16364 |
-| `__rfVoiceWord` | `readfeed-script-5` | 16358 |
+| `__rfVoiceEnd` | `readfeed-script-5` | 16440 |
+| `__rfVoicePace` | `readfeed-script-5` | 16441 |
+| `__rfVoiceWord` | `readfeed-script-5` | 16435 |
 | `__ringsReaderGuard` | `genoba-rings-script` | 1733 |
 | `__scrollioBack` | `readfeed-script-5` | 7043 |
 | `__ssLibraryIntent` | `wayfinder-core-script` | 4887 |
 | `__ssLibraryIntent` | `ss-reading-cover-next` | 19 |
 | `__vibrateReal` | `readfeed-script-1` | 5 |
 | `__wayfinderV291PatchInstalled` | `wayfinder-v291-axis-psychology-script` | 7 |
-| `__weaverEnter` | `readfeed-script-5` | 19330 |
+| `__weaverEnter` | `readfeed-script-5` | 19577 |
 | `__wfSaveFailed` | `wayfinder-core-script` | 4318 |
 | `__wlDown` | `readfeed-script-5` | 4937 |
 | `__wlReload` | `readfeed-script-5` | 4938 |
@@ -971,7 +975,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `LeerianaUnitPicker` | `lup-script` | 167 |
 | `LeerianaVacuum` | `lr-vacuum333` | 162 |
 | `LeerianaViewOnly` | `lr-viewonly114` | 19 |
-| `LeerianaVoice` | `readfeed-script-5` | 19345 |
+| `LeerianaVoice` | `readfeed-script-5` | 19592 |
 | `LeerianaWand` | `lr-wand107` | 69 |
 | `LeerianaWeave` | `lr-weave404` | 739 |
 | `LeerianaWeave` | `rf-blobs` | 3671 |
@@ -1011,45 +1015,47 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 | `openNestEditor` | `lb-nests-js` | 94 |
 | `printCurrentWhite` | `gfr-script` | 312 |
 | `ReadfeedBlobs` | `rf-blobs` | 2178 |
-| `ReadfeedBookNav` | `readfeed-script-5` | 18274 |
-| `ReadfeedCarry` | `readfeed-script-5` | 7755 |
-| `ReadfeedCharacters` | `readfeed-script-5` | 18369 |
+| `ReadfeedBookNav` | `readfeed-script-5` | 18351 |
+| `ReadfeedCarry` | `readfeed-script-5` | 7765 |
+| `ReadfeedCharacters` | `readfeed-script-5` | 18446 |
 | `ReadfeedFinder` | `rf-finder` | 16 |
-| `ReadfeedLibrary` | `readfeed-script-5` | 18435 |
+| `ReadfeedLibrary` | `readfeed-script-5` | 18512 |
 | `ReadfeedLook` | `rf-waters` | 214 |
 | `ReadfeedLoom` | `readfeed-script-5` | 7412 |
-| `ReadfeedOpenBook` | `readfeed-script-5` | 20389 |
-| `ReadfeedOpenVoice` | `readfeed-script-5` | 18369 |
-| `ReadfeedPocket` | `readfeed-script-5` | 7756 |
+| `ReadfeedMusic` | `readfeed-script-5` | 16059 |
+| `ReadfeedOpenBook` | `readfeed-script-5` | 20636 |
+| `ReadfeedOpenVoice` | `readfeed-script-5` | 18446 |
+| `ReadfeedPocket` | `readfeed-script-5` | 7766 |
 | `ReadfeedReadInStyle` | `readfeed-script-5` | 7202 |
-| `ReadfeedSpm` | `readfeed-script-5` | 16342 |
-| `ReadfeedVoiceAt` | `readfeed-script-5` | 18339 |
+| `ReadfeedSpm` | `readfeed-script-5` | 16419 |
+| `ReadfeedStrips` | `readfeed-script-5` | 18680 |
+| `ReadfeedVoiceAt` | `readfeed-script-5` | 18416 |
 | `ReadfeedWaters` | `rf-waters` | 198 |
 | `ReadfeedWeaver` | `readfeed-weaver` | 194 |
-| `ReadfeedWeaverArrange` | `readfeed-script-5` | 17955 |
-| `ReadfeedWeaverBooks` | `readfeed-script-5` | 17474 |
+| `ReadfeedWeaverArrange` | `readfeed-script-5` | 18032 |
+| `ReadfeedWeaverBooks` | `readfeed-script-5` | 17551 |
 | `ReadfeedWeaverBooks` | `readfeed-weaver` | 11 |
 | `ReadfeedWeaverCount` | `readfeed-weaver` | 12 |
-| `ReadfeedWeaverFeed` | `readfeed-script-5` | 19518 |
-| `ReadfeedWeaverFeedClose` | `readfeed-script-5` | 19518 |
-| `ReadfeedWeaverFeedDo` | `readfeed-script-5` | 19524 |
+| `ReadfeedWeaverFeed` | `readfeed-script-5` | 19765 |
+| `ReadfeedWeaverFeedClose` | `readfeed-script-5` | 19765 |
+| `ReadfeedWeaverFeedDo` | `readfeed-script-5` | 19771 |
 | `ReadfeedWeaverFetchBook` | `readfeed-weaver` | 13 |
-| `ReadfeedWeaverFind` | `readfeed-script-5` | 18104 |
-| `ReadfeedWeaverGloss` | `readfeed-script-5` | 20381 |
-| `ReadfeedWeaverKinds` | `readfeed-script-5` | 20716 |
-| `ReadfeedWeaverMeanings` | `readfeed-script-5` | 20716 |
+| `ReadfeedWeaverFind` | `readfeed-script-5` | 18181 |
+| `ReadfeedWeaverGloss` | `readfeed-script-5` | 20628 |
+| `ReadfeedWeaverKinds` | `readfeed-script-5` | 20963 |
+| `ReadfeedWeaverMeanings` | `readfeed-script-5` | 20963 |
 | `ReadfeedWeaverPage` | `readfeed-script-5` | 5039 |
-| `ReadfeedWeaverQuotes` | `readfeed-script-5` | 17470 |
+| `ReadfeedWeaverQuotes` | `readfeed-script-5` | 17547 |
 | `ReadfeedWeaverQuotes` | `readfeed-weaver` | 9 |
-| `ReadfeedWeaverRead` | `readfeed-script-5` | 17968 |
-| `ReadfeedWeaverReadings` | `readfeed-script-5` | 20716 |
-| `ReadfeedWeaverResort` | `readfeed-script-5` | 20853 |
-| `ReadfeedWeaverSpeakers` | `readfeed-script-5` | 18340 |
-| `ReadfeedWeaverToc` | `readfeed-script-5` | 18067 |
-| `ReadfeedWeaverUnits` | `readfeed-script-5` | 20853 |
+| `ReadfeedWeaverRead` | `readfeed-script-5` | 18045 |
+| `ReadfeedWeaverReadings` | `readfeed-script-5` | 20963 |
+| `ReadfeedWeaverResort` | `readfeed-script-5` | 21100 |
+| `ReadfeedWeaverSpeakers` | `readfeed-script-5` | 18417 |
+| `ReadfeedWeaverToc` | `readfeed-script-5` | 18144 |
+| `ReadfeedWeaverUnits` | `readfeed-script-5` | 21100 |
 | `ReadfeedWeaverUnits` | `readfeed-weaver` | 14 |
-| `ReadfeedWeaverUnitsCat` | `readfeed-script-5` | 20853 |
-| `ReadfeedWeaverWordAt` | `readfeed-script-5` | 20852 |
+| `ReadfeedWeaverUnitsCat` | `readfeed-script-5` | 21100 |
+| `ReadfeedWeaverWordAt` | `readfeed-script-5` | 21099 |
 | `requestAnimationFrame` | `lr-governor` | 80 |
 | `requestAnimationFrame` | `lr-head309` | 14 |
 | `RingSphere` | `genoba-rings-script` | 690 |
@@ -1296,7 +1302,7 @@ These are the ones to watch: a later block may be hiding or replacing an earlier
 - `rf-waters` (readfeed): `MAX` `VS` `FS` `rgb` `lin` `make` `LOOK_KEY` `lookGet` `lookSet` `ROWS` `panels` `syncPanels` `panel` `sheetPanel`
 - `rf-finder` (readfeed): `F` `NS` `reduce` `rgbC` `rgb` `mix` `mk` `ce` `hash` `buzz` `CACHE` `scopeKey` `load` `inBook` `buildScope` `partsOf` `build` `H2` `sums` `topOf` `questions` `score` `scopeQs` `apply` `fresh` `next` `askUnit` `setUnit` `askFam` `ask` …247
 - `rf-blobs` (readfeed): `B` `NS` `H` `cards` `el` `rnd` `hash` `buzz` `still` `load` `mz` `fell` `nodeMz` `unitTotal` `unitFell` `rootOf` `rootOk` `famTotal` `famFell` `sift` `restOf` `addRest` `levelOf` `drop` `names` `noneLine` `ownOf` `fellOf` `pathOf` `famOf` …873
-- `readfeed-script-5` (readfeed): `boot` `SIDES` `SIDES_PANE` `sidesShim` `FULL_DICTIONARY` `MOODS` `MOOD_GLOW` `NEUTRAL_GLOW` `UNTAGGED` `POS_LABEL` `ARCHETYPES` `SOURCES` `DEFAULT_SOURCE` `SOURCE_KEYS` `sourceOf` `sourcesOff` `sourceOn` `FACET_DIMENSIONS` `FACET_KEYS` `facetsOf` `facetToken` `activeFacets` `facetOk` `facetSummary` `SENTENCE_SORT` `MINE` `mine` `verAt` `saveMine` `mineEntry` …2386
+- `readfeed-script-5` (readfeed): `boot` `SIDES` `SIDES_PANE` `sidesShim` `FULL_DICTIONARY` `MOODS` `MOOD_GLOW` `NEUTRAL_GLOW` `UNTAGGED` `POS_LABEL` `ARCHETYPES` `SOURCES` `DEFAULT_SOURCE` `SOURCE_KEYS` `sourceOf` `sourcesOff` `sourceOn` `FACET_DIMENSIONS` `FACET_KEYS` `facetsOf` `facetToken` `activeFacets` `facetOk` `facetSummary` `SENTENCE_SORT` `MINE` `mine` `verAt` `saveMine` `mineEntry` …2423
 - `readfeed-script-6` (readfeed): `music` `startMusic`
 - `readfeed-weaver` (readfeed): `wrap` `DOCK` `look` `lookMsg` `bg` `setLook` `dress` `libNow` `place` `watchView` `setMode` `ctxInto` `weaverHtml` `post` `send` `quotes` `fire` `build` `hostCall` `PCCORE` `hostCount` `hostFetch` `readerFit` `readerGo` `open` `close` `unload` `exportNow`
 - `rf-blobs` (readfeed): `B` `NS` `H` `cards` `el` `rnd` `hash` `buzz` `still` `load` `mz` `fell` `nodeMz` `unitTotal` `unitFell` `rootOf` `rootOk` `famTotal` `famFell` `sift` `restOf` `addRest` `levelOf` `drop` `names` `noneLine` `ownOf` `fellOf` `pathOf` `famOf` …873

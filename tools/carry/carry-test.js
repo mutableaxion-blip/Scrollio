@@ -38,7 +38,7 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const say = () => pg.evaluate(() => { const e = document.getElementById('carry-say'); return e && !e.hidden ? e.textContent : ''; });
   // C1
   const c1 = await pg.evaluate(() => ({ carry: !!window.ReadfeedCarry, pocket: !!window.ReadfeedPocket, row: [...document.querySelectorAll('.pocket-box button')].map(b => b.textContent), give: !!(window.ReadfeedNoetic && window.ReadfeedNoetic.give) }));
-  ok('C1 the doors and the menu row', c1.carry && c1.pocket && c1.row.length === 2 && c1.give, c1);
+  ok('C1 the doors and the menu row', c1.carry && c1.pocket && c1.row.length >= 2 && c1.row.includes('Open the Pocket') && c1.give, c1);
   // a book, opened at a paragraph of prose
   const book = await pg.evaluate(() => { const L = window.ReadfeedWeaverBooks.list(); return L.find(x => /Moby/i.test(x.title)) || L.find(x => /Pride and Prejudice|Walden|Frankenstein/i.test(x.title)) || L[0]; });
   await pg.evaluate(k => window.ReadfeedOpenBook(k.id, 40), book); await pg.waitForFunction(() => { const r = document.getElementById('reader'); return r && !r.hidden && r.querySelectorAll('p[data-i] .rw').length > 40; }, null, { timeout: 60000 }); await sleep(2500);
