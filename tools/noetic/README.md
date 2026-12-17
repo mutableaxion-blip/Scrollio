@@ -16,10 +16,13 @@ The module (`Readfeed_Noetic_Bodies_38_Keys.html`: living bodies of thought in a
 | `nb-readfeed.js` | The page's door to Readfeed: rail buttons, taking what the Weaver sets down, answering Back and the Weaver's page asks. |
 | `rf-noetic.js` | Readfeed's side: the frame, the starting-screen buttons, the docked Weaver, Back. `window.ReadfeedNoetic`. |
 | `noetic-test.js` | 12 checks (N1–N11). `[shots dir] [w h] [dsf]`. |
+| `hose-test.js` | 19 checks (H1–H9, in the free field and in Fill): a standalone hose is flicked off as a body is. `[index.html]`, env `W`, `H`, `SHOT`. |
 
     node tools/noetic/build.js path/to/Readfeed_Noetic_Bodies_38_Keys.html
     node tools/noetic/build.js --keep
     NODE_PATH=/opt/node22/lib/node_modules node tools/noetic/noetic-test.js /tmp/nb 412 900
+
+**Readfeed 249** (Jordan, 2026-12-17: "enable to flick off the hose in bodies like the noetic bodies"): a standalone hose, or a standalone ring, is flicked off the field as a body is. Put a finger on the tube and throw it at the release edge (wherever the frame holds Release): the edge arms and says RELEASE, the hose flies off as a drop and bursts, and the field says "Hose released". Undo brings it back, with what was nested in it. A stroke that is still on the tube when it lifts, and runs along it, stays a trace and spins the hose; its nozzle is not a handle for the throw. A body in hose form (Fill, a quarter unit) already left this way. The change is inside the module page (`releaseFree`, `undoFree`, `freeToss`, `freeTrace`, `tossZone`); `livingWaters.releaseFree(id)`, `.undo()` and `.deleteZone()` are there for the test.
 
 Three lines changed inside Readfeed's own code: CSFEED also hears the Noetic frame, `waAsk` hands the Weaver's line to the mode while it is docked there, and `wrStill` rests the feed while the mode is up.
 
