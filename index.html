@@ -11037,6 +11037,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     else if (m.type === "source") wrChip(m);
     else if (m.type === "thaw") { wr.thaws++; if (wr.open && wr.ready && m.why !== "ready" && m.why !== "start") popup(WRITE.T.woke, null); }   // round 146: the page's own watch has woken it (said only once the page was up: a thaw while it loads is part of loading)
     else if (m.type === "notebook") { wrFull(); return; }       // Readfeed 232: the light page asks for the whole notebook
+    else if (m.type === "chop") { csOpenDoc(m.chop || null); return; }   // Readfeed 253: ⌒ on its tool bar, the document in hand in the Chop Shop
     else if (m.type === "full") { wr.fulls++; if (m.space) wr.rep = Object.assign(wr.rep || {}, { save: m.space }); if (wr.open) popup(WRITE.T.full, null); }
     else if (m.type === "check") { wr.rep = m.rep || null; wr.asked = 0; }
     else if (m.type === "page") wrPage(m);                    // round 220: the page around the cursor, for the keys' wells (an answer, or the page's own push)
@@ -13139,6 +13140,11 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       { id: "wonder", play: true, free: true, glyph: "🛤️", name: "Wonder Paths", say: "The word game: hammer words open, grow paths, and let Loom remix them. From a work, its words and its voice come along.",
         ids: ["lf-hyperlegible", "lr-wp258-src", "lr-wp258-css", "lr-wp258"],
         open: (w, o) => { w.LeerianaWonderPaths.open({ text: "" }); llAttach(w, o); }, alive: w => w.LeerianaWonderPaths.isOpen(), close: w => { llDetach(); w.LeerianaWonderPaths.close(); } },
+      // Readfeed 253: the Chop Shop (CHOPSTYLE, below): a work in its book view, or the document in hand from the writing page's tool bar (o.doc)
+      { id: "chop", glyph: "⌒", name: "Chop Shop", say: "The work in the glyph grammar: words underlined, phrases tied, clauses bracketed, sentences framed. Tap a piece for its weave.",
+        ids: ["lr-weaver443-src", "lr-v464", "lr-v467"], body: '<div id="cs-paper"><div id="note-content" contenteditable="true"></div></div>',
+        css: "html,body{margin:0;height:100%;background:#f6ecd6}#cs-paper{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}#note-content{min-height:100%;box-sizing:border-box;padding:18px 18px 40vh;font:19px/1.6 Georgia,serif;color:#2b2116;outline:none}",
+        open: (w, o) => csStyleOpen(w, o), alive: w => { const L = w.LeerianaWeaveLayer; return !!(L && L.state().open); }, close: w => csStyleClose(w) },
     ] };
   const rs = { el: null, frame: null, style: null, key: "", pick: null, pickKey: null, t: 0, seen: false, slices: new Map(), gen: 0 };
   const rsShown = el => !!el && !el.hidden && el.getClientRects().length > 0;
@@ -13171,7 +13177,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (base.concat(body).some(x => !x)) return "";
     return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' + ESC(style.name) + "</title>" +
       "<style>html,body{margin:0;height:100%;background:#14110d;color:#e9e1d2;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}.rf-hint{position:fixed;left:0;right:0;top:22%;text-align:center;padding:0 28px;font:17px/1.5 Georgia,serif;opacity:.72;pointer-events:none}.rf-hint b{display:block;font-size:22px;margin-bottom:10px;opacity:1}" + (style.css || "") + "</style>" +
-      base.join("") + "</head><body>" + (style.hint ? '<div class="rf-hint"><b></b>' + ESC(style.hint) + "</div>" : "") + body.join("\n") + "</body></html>";
+      base.join("") + "</head><body>" + (style.hint ? '<div class="rf-hint"><b></b>' + ESC(style.hint) + "</div>" : "") + (style.body || "") + body.join("\n") + "</body></html>";   // Readfeed 253: style.body, the style's own markup
   }
   function rsMake() {
     if (rs.el) return;
@@ -13184,6 +13190,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       "#rstyle-pick .rs-row{display:flex;align-items:stretch;gap:6px;margin:6px 0}#rstyle-pick .rs-go{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:#262019;border:1px solid #ffffff14;border-radius:14px;color:inherit;padding:11px 12px;font:inherit;min-height:58px}" +
       "#rstyle-pick .rs-go i{font-style:normal;font-size:24px;width:34px;text-align:center;flex:none}#rstyle-pick .rs-go b{display:block;font-size:16px}#rstyle-pick .rs-go span{display:block;font-size:12.5px;opacity:.7;margin-top:2px;line-height:1.35}" +
       "#rstyle-pick .rs-row.kept .rs-go{border-color:#c9a227;background:#2e2616}#rstyle-pick .rs-star{flex:none;width:52px;background:#262019;border:1px solid #ffffff14;border-radius:14px;color:#8d8068;font-size:22px}#rstyle-pick .rs-row.kept .rs-star{color:#f0c94a;border-color:#c9a227}" +
+      "body.rs-up .wl-owned{visibility:hidden!important}" +   /* Readfeed 253: the writing page's keys (set in Readfeed's own page) do not stand over a style's page */
       ".sf-h .sf-style{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;font:600 13px system-ui,sans-serif;padding:6px 11px;margin:0 6px;opacity:.85;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}";
     document.head.appendChild(css);
     const el = rs.el = document.createElement("div"); el.id = "rstyle"; el.hidden = true; el.setAttribute("role", "dialog");
@@ -13208,13 +13215,13 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function rsPick(key) { if (!RSTYLE.ON) return false; rsMake(); rs.pickKey = key || null; rsPickDraw(); rs.pick.hidden = false; return true; }
   function rsPickClose() { if (!rs.pick || rs.pick.hidden) return false; rs.pick.hidden = true; rs.pick.innerHTML = ""; return true; }
   function rsShelfSync() { const s = rsStyle(rsKept()); document.querySelectorAll(".sf-style").forEach(b => { b.textContent = RSTYLE.T.glyph + " " + s.name; }); }
-  async function rsOpen(id, key) {                           // the work in that style; true when it opened (or is opening)
-    const style = rsStyle(id); if (!RSTYLE.ON || !style || (!key && !style.free)) return false; key = key || "";
+  async function rsOpen(id, key, doc) {                      // the work in that style; true when it opened (or is opening). Readfeed 253: doc, a document from the writing page
+    const style = rsStyle(id); if (!RSTYLE.ON || !style || (!key && !style.free && !doc)) return false; key = key || ""; doc = doc || null;
     if (style.own) { rsClose(true); const p = await openWork(key); if (p) setOne(style.id === "one"); return p; }
-    rsMake(); rsClose(true); const gen = ++rs.gen, W = key && SCROLIO.works[key] || [null, "", ""], title = W[1] || "";
-    const load = rs.el.querySelector(".rs-load"); load.textContent = RSTYLE.T.opening + style.name + "…"; load.hidden = false; rs.el.querySelector(".rs-chip").hidden = false; rs.el.hidden = false; rs.style = style; rs.key = key; rs.seen = false;
+    rsMake(); rsClose(true); const gen = ++rs.gen, W = key && SCROLIO.works[key] || [null, "", ""], title = doc ? doc.title || "" : W[1] || "";
+    const load = rs.el.querySelector(".rs-load"); load.textContent = RSTYLE.T.opening + style.name + "…"; load.hidden = false; rs.el.querySelector(".rs-chip").hidden = false; rs.el.hidden = false; document.body.classList.add("rs-up"); rs.style = style; rs.key = key; rs.seen = false;
     const fail = msg => { if (gen !== rs.gen) return false; rsClose(true); popup(msg, null); return false; };
-    const text = key ? await rdLoad(key) : ""; if (gen !== rs.gen) return false; if (!text && !style.free) return fail(RSTYLE.T.noText);
+    const text = doc ? String(doc.text || "") : key ? await rdLoad(key) : ""; if (gen !== rs.gen) return false; if (!text && !style.free && !doc) return fail(RSTYLE.T.noText);
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // the "Opening…" line is on the glass before the holder is read
     if (gen !== rs.gen) return false;
     let page = ""; try { page = rsPage(style); } catch (err) { page = ""; } if (!page) return fail(RSTYLE.T.missing);
@@ -13222,7 +13229,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     const done = new Promise(res => { const t = setTimeout(() => res(false), RSTYLE.WAIT_MS); f.addEventListener("load", () => { clearTimeout(t); res(true); }, { once: true }); });
     f.srcdoc = page; page = ""; rs.el.appendChild(f);
     if (!(await done) || gen !== rs.gen) return fail(RSTYLE.T.missing);
-    try { const w = f.contentWindow, hb = w.document.querySelector(".rf-hint b"); if (hb) hb.textContent = title; style.open(w, { title, text, id: "rf:" + key, key }); }
+    try { const w = f.contentWindow, hb = w.document.querySelector(".rf-hint b"); if (hb) hb.textContent = title; style.open(w, { title, text, id: "rf:" + key, key, doc }); }
     catch (err) { try { console.warn("read in style:", style.id, err); } catch (e2) { /* no console */ } return fail(RSTYLE.T.missing); }
     load.hidden = true; rs.el.querySelector(".rs-chip").hidden = !style.chip;
     clearInterval(rs.t); let gone = 0;
@@ -13237,15 +13244,70 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     if (!rs.el || rs.el.hidden) return false;
     rs.gen++; clearInterval(rs.t); const f = rs.frame, style = rs.style; rs.frame = null; rs.style = null; rs.key = "";
     if (f) { try { if (style && style.close) style.close(f.contentWindow); } catch (err) { /* already gone */ } f.remove(); }   // its own close keeps your place
-    rs.el.hidden = true; clearTimeout(rs.sayT); rs.el.querySelector(".rs-say").hidden = true; if (!quiet) buzz(FOCUS.HAPTIC_OFF);
+    rs.el.hidden = true; document.body.classList.remove("rs-up"); clearTimeout(rs.sayT); rs.el.querySelector(".rs-say").hidden = true; if (!quiet) buzz(FOCUS.HAPTIC_OFF);
     return true;
   }
   function rsBack() { return rsPickClose() || rsClose(); }     // the phone's back button
+  // ── Readfeed 253 (Jordan, 2026-12-18: “Chopshop needs to be accessible on the writing tool bar in writing and added to reading styles along with the other
+  // lot” · “Chopshop is found in the Leeriana module in scrollio or Readfeed but the problem is Leeriana won't open through Scrollio or Readfeed”).
+  // The Chop Shop (block lr-v467, window.LeerianaWeaveLayer) lived only in the whole notebook, and the whole notebook does not open on a phone. Like the other
+  // styles it now opens in a small page of its own, from its own blocks: lr-v467 (the Chop Shop), lr-v464 (the parts of speech it asks for) and lr-weaver443-src
+  // (the sleeping Weaver that answers them, unpacked only when first asked). Three ways in, one page:
+  //   · Read in style (◈ in the reader, the shelf's style): the work opens in the Chop Shop's book view, by the Chop Shop's own shelf and book asks (CSBOOKS answers).
+  //   · ⌒ on the writing page's tool bar (lr-readfeed-bridge, { type: "chop", chop }): the document in hand opens in the Chop Shop's page view. What the Chop Shop
+  //     writes there (a piece swapped into the page, the woven copy it makes at the first take, a piece added to a document) is kept in the style's page and goes
+  //     back to the writing page when the Chop Shop is shut ({ op: "put" } and { op: "new", html }). CHOPSTYLE.BACK = false leaves the documents as they were.
+  //   · Chop Shop in the Menu and on the Make rail (chopGo): the writing page, then its document in the Chop Shop, with no whole notebook (CHOPGO.LIGHT).
+  // Nothing of the Chop Shop itself is changed or copied in the file. Settings: CHOPSTYLE.
+  const CHOPSTYLE = { ON: true, ID: "chop", BACK: true, DOCS_KEY: "notebook_docs_v1", CUR_KEY: "notebook_current_id", GO_MS: 60, HAPTIC: 12,
+    T: { back: n => n === 1 ? "The Chop Shop's change is on your page" : "The Chop Shop's " + n + " changes are on your pages", off: "The Chop Shop is off (CHOPSTYLE.ON)" } };
+  const csWin = src => { try { return !!(CHOPSTYLE.ON && rs.frame && rs.style && rs.style.id === CHOPSTYLE.ID && src === rs.frame.contentWindow); } catch (err) { return false; } };   // the Chop Shop's page asks Readfeed (books, inspect, the Weaver's rows)
+  function csStore() { try { return JSON.parse(localStorage.getItem(CHOPSTYLE.DOCS_KEY) || "{}") || {}; } catch (err) { return {}; } }
+  function csShim(w, doc) {                                  // the writing page's documents, as the Chop Shop reaches for them (docs, currentDocId, createNewDocument …)
+    const n = w.document.getElementById("note-content"); n.innerHTML = String(doc.html || ""); const docs = {}, now = Date.now(), store = csStore();
+    Object.keys(store).forEach(k => { const d = store[k]; if (d && d.id) docs[d.id] = { id: String(d.id), title: d.title || "Untitled", html: d.html || "", modified: d.modified || 0, was: d.html || "" }; });
+    const id = String(doc.id || "cs-" + now.toString(36)); docs[id] = { id, title: doc.title || "Untitled", html: n.innerHTML, modified: now, was: n.innerHTML, made: !doc.id };
+    w.docs = docs; w.currentDocId = id;
+    w.snapshotCurrentDoc = () => { const d = docs[w.currentDocId]; if (d) { d.html = n.innerHTML; d.modified = Date.now(); } };
+    w.persistDocs = () => true; w.saveCurrentDocument = () => w.snapshotCurrentDoc();
+    w.createNewDocument = o => { o = o || {}; w.snapshotCurrentDoc(); const nid = "cs-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+      docs[nid] = { id: nid, title: o.title || "Untitled", html: String(o.html || ""), modified: Date.now(), was: "", made: true }; w.currentDocId = nid; n.innerHTML = docs[nid].html; docs[nid].html = n.innerHTML; return nid; };
+  }
+  function csStyleOpen(w, o) {
+    const L = w.LeerianaWeaveLayer; if (!L) throw new Error("no Chop Shop in the page");
+    if (o.doc) { csShim(w, o.doc); L.open(); return; }
+    csShim(w, { id: "", title: "", html: "" }); L.open();     // a work: the Chop Shop's own shelf, then its own ask for the book (answered by CSBOOKS)
+    const books = bksBooks().map(b => ({ k: b.k, title: b.title, author: b.author })); let i = books.findIndex(b => b.k === o.key); if (i < 0) { books.push({ k: o.key, title: o.title || o.key }); i = books.length - 1; }
+    const go = e => { if (e.data && e.data.csGo === 1) { w.removeEventListener("message", go); try { L.act("bk:o:" + i); } catch (err) { /* the Chop Shop is gone */ } } };
+    w.addEventListener("message", go); w.postMessage({ cs: 1, re: 1, type: "shelf", books }, "*"); w.postMessage({ csGo: 1 }, "*");   // in that order: the shelf first, then the book from it
+  }
+  function csStyleClose(w) {
+    let ops = []; try { ops = CHOPSTYLE.BACK ? csBack(w) : []; } catch (err) { ops = []; }
+    try { w.LeerianaWeaveLayer.close(); } catch (err) { /* already shut */ }
+    if (ops.length) setTimeout(() => { wrOpen(ops); popup(CHOPSTYLE.T.back(ops.length), null); }, 0);
+  }
+  function csBack(w) {                                       // what the Chop Shop wrote, as steps for the writing page: changed pages first, then the new ones (the last one opens)
+    if (!w || !w.docs) return []; try { w.snapshotCurrentDoc(); } catch (err) { /* no page */ }
+    const D = Object.keys(w.docs).map(k => w.docs[k]), put = D.filter(d => !d.made && d.html !== d.was).map(d => ({ op: "put", id: d.id, html: d.html })),
+      made = D.filter(d => d.made && d.html.replace(/<[^>]*>|\s|&nbsp;/g, "")).map(d => ({ op: "new", title: d.title, html: d.html }));
+    return put.concat(made);
+  }
+  function csDocNow() {                                      // the writing page's document in hand, as last kept
+    const st = csStore(); let id = ""; try { id = localStorage.getItem(CHOPSTYLE.CUR_KEY) || ""; } catch (err) { id = ""; }
+    const d = st[id] || (wr.doc && st[wr.doc.id]) || null; if (!d) return { id: "", title: "Untitled", html: "", text: "" };
+    const t = document.createElement("div"); t.innerHTML = d.html || ""; return { id: String(d.id), title: d.title || "Untitled", html: d.html || "", text: t.textContent || "" };
+  }
+  function csOpenDoc(doc) {                                  // ⌒ on the writing page's tool bar, and chopGo: the document in hand in the Chop Shop
+    if (!CHOPSTYLE.ON || !RSTYLE.ON) { popup(CHOPSTYLE.T.off, null); return false; }
+    doc = doc && typeof doc === "object" ? doc : csDocNow(); if (!doc.text && doc.html) { const t = document.createElement("div"); t.innerHTML = doc.html; doc.text = t.textContent || ""; }
+    buzz(CHOPSTYLE.HAPTIC); try { const a = document.activeElement; if (a && a.blur) a.blur(); } catch (err) { /* nothing in focus */ }
+    return rsOpen(CHOPSTYLE.ID, null, { id: String(doc.id || ""), title: String(doc.title || "Untitled"), html: String(doc.html || ""), text: String(doc.text || "") });
+  }
   if (RSTYLE.ON) {
     const out = rd.el.querySelector(".rd-out"), b = document.createElement("button"); b.type = "button"; b.className = "rd-style"; b.setAttribute("aria-label", RSTYLE.T.head); b.textContent = RSTYLE.T.glyph;
     out.parentNode.insertBefore(b, out); b.addEventListener("click", () => { if (rd.key) rsPick(rd.key); });
   }
-  window.ReadfeedReadInStyle = { pick: rsPick, open: rsOpen, close: rsClose, kept: rsKept, keep: rsKeep, styles: () => RSTYLE.STYLES.map(s => ({ id: s.id, name: s.name, own: !!s.own })), state: () => ({ open: !!rs.el && !rs.el.hidden, style: rs.style && rs.style.id, key: rs.key, frame: rs.frame }) };
+  window.ReadfeedReadInStyle = { pick: rsPick, open: rsOpen, close: rsClose, kept: rsKept, keep: rsKeep, chop: csOpenDoc,   /* Readfeed 253 */ styles: () => RSTYLE.STYLES.map(s => ({ id: s.id, name: s.name, own: !!s.own })), state: () => ({ open: !!rs.el && !rs.el.hidden, style: rs.style && rs.style.id, key: rs.key, frame: rs.frame }) };
   // ================= Readfeed 248: the library in Loom (Jordan, 2026-12-15: “we gotta add wonder paths and find the highest leverage
   // way to link it's corpus to the loom”) =================
   // Wonder Paths (the word game, with Loom, its remix engine) opens inside Readfeed as one of the Read-in-style pages, and the library
@@ -25270,8 +25332,9 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // "Make a button from Readfeed straight to chopshop"
   // CHOPGO: an orb on the Make rail (first on it, in the feed and in a book) opens the writing page and its Chop Shop in one tap. The writing page
   // is asked for its Chop Shop (window.LeerianaWeaveLayer.open) once it is ready, every TRY_MS for up to WAIT_MS.
-  var CHOPGO = { ON: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 95000, LABEL: "Chop Shop",   /* fix 227a: WAIT_MS as long as WRITE.READY_MS (was 30 s); it ends sooner if the page fails or is shut */ T: { wait: "opening the Chop Shop", fail: "The Chop Shop did not open: the writing page is still loading" } };
+  var CHOPGO = { ON: true, LIGHT: true, RAIL: "rail-make", FIRST: true, TRY_MS: 150, WAIT_MS: 95000, LABEL: "Chop Shop",   /* Readfeed 253: LIGHT, the Chop Shop's own page over the writing page (false: the whole notebook's, as before) */   /* fix 227a: WAIT_MS as long as WRITE.READY_MS (was 30 s); it ends sooner if the page fails or is shut */ T: { wait: "opening the Chop Shop", fail: "The Chop Shop did not open: the writing page is still loading" } };
   function chopGo() {
+    if (CHOPGO.LIGHT && CHOPSTYLE.ON) { if (!wrOpen()) return false; return csOpenDoc(null); }   // Readfeed 253: the document in hand, in the Chop Shop's own page
     if (!wrOpen()) return false; let t0 = Date.now(); try { popup(CHOPGO.T.wait, null); } catch (err) { /* no popup */ }
     let asked = false;
     const tick = () => { if (!wr.full && !asked && (wr.ready || wr.inline || Date.now() - t0 > 1500)) { asked = true; try { wrFull(); } catch (err) { /* the light page stays */ } }   // Readfeed 235: the Chop Shop lives in the whole notebook, not the light page: ask for it (Jordan: "Full chopshop like from the toolbar on writing mode")
@@ -26021,7 +26084,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // The Chop Shop (in Leeriana, the Write page) asks for the shelf and for a book; Readfeed answers with its own books. A book goes over a paragraph to a line
   // (lines broken inside a paragraph are joined), so the Chop Shop's paragraphs are the book's. CSBOOKS.ON switches the answers off.
   var CSBOOKS = { ON: true };
-  addEventListener("message", async e => { const m = e.data; if (!CSBOOKS.ON || !m || m.cs !== 1 || m.re) return; if (!wr.frame || e.source !== wr.frame.contentWindow) return;
+  addEventListener("message", async e => { const m = e.data; if (!CSBOOKS.ON || !m || m.cs !== 1 || m.re) return; if (!csWin(e.source) && (!wr.frame || e.source !== wr.frame.contentWindow)) return;   /* Readfeed 253: and the Chop Shop's own page */
     const back = o => { try { e.source.postMessage(Object.assign({ cs: 1, re: 1 }, o), "*"); } catch (err) { /* the page went */ } };
     if (m.type === "shelf") back({ type: "shelf", books: bksBooks().map(b => ({ k: b.k, title: b.title, author: b.author })) });
     else if (m.type === "book") { const key = String(m.key || ""), W = SCROLIO.works[key]; let t = ""; try { t = W ? (await rdLoad(key)) || "" : ""; } catch (err) { t = ""; }
@@ -26041,7 +26104,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   function csInspectCss() { if (csInspCss) return csInspCss; const out = [];
     for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (err) { continue; } for (const r of rs) { if (r.selectorText && r.selectorText.indexOf(".inspect-frame") >= 0) out.push(r.cssText); } }
     return (csInspCss = out.join("\n")); }
-  addEventListener("message", async e => { const m = e.data; if (!CSINSPECT.ON || !m || m.cs !== 1 || m.re || m.type !== "inspect") return; if (!wr.frame || e.source !== wr.frame.contentWindow) return;
+  addEventListener("message", async e => { const m = e.data; if (!CSINSPECT.ON || !m || m.cs !== 1 || m.re || m.type !== "inspect") return; if (!csWin(e.source) && (!wr.frame || e.source !== wr.frame.contentWindow)) return;   /* Readfeed 253 */
     let html = "", css = ""; try { await lensBoot(); if (pr.core) { const q = { id: "cs\u0001" + m.id, text: String(m.text || "").slice(0, CSINSPECT.MAX) }, st = lensStudy(q); html = st ? lensInspect(st, q) : ""; css = csInspectCss(); } } catch (err) { html = ""; }
     try { e.source.postMessage({ cs: 1, re: 1, type: "inspect", id: m.id, html, css }, "*"); } catch (err) { /* the page went */ } });
   Object.assign(window.__lexicon, { CSINSPECT });
@@ -26184,7 +26247,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
   // { cs:1, type:'units', q } → the books' units; { type:'feed', code } → the Weaver's reader opened in the keyboard area; { type:'feed-do', op, args } its chips,
   // busy line and lists; { type:'feed-close' }. Readfeed sends back { type:'feed-take', u } when a piece is taken, { type:'feed-closed' }, { type:'feed-chip', which }.
   var CSFEED = { ON: true };
-  addEventListener("message", async e => { const m = e.data; if (!CSFEED.ON || !m || m.cs !== 1 || m.re) return; if (!((wr.frame && e.source === wr.frame.contentWindow) || (window.ReadfeedNoetic && window.ReadfeedNoetic.isWin(e.source)))) return;   /* Readfeed 246: Noetic Bodies' keys ask the library too */
+  addEventListener("message", async e => { const m = e.data; if (!CSFEED.ON || !m || m.cs !== 1 || m.re) return; if (!((wr.frame && e.source === wr.frame.contentWindow) || (window.ReadfeedNoetic && window.ReadfeedNoetic.isWin(e.source)) || csWin(e.source))) return;   /* Readfeed 246: Noetic Bodies' keys ask the library too; Readfeed 253: and the Chop Shop's own page */
     const src = e.source, post = x => { try { src.postMessage(Object.assign({ cs: 1 }, x), "*"); } catch (err) { /* the page went */ } }, plain = x => { try { return JSON.parse(JSON.stringify(x == null ? null : x)); } catch (err) { return null; } };
     if (m.type === "units") { let r; try { r = plain(await unQuery(m.q)); } catch (err) { r = { items: [], done: true, error: String(err && err.message || err) }; } post({ re: 1, type: "units", id: m.id, r }); }
     else if (m.type === "gloss") { let r; try { r = plain(await unGloss(m.q)); } catch (err) { r = { items: [], done: true, error: String(err && err.message || err) }; } post({ re: 1, type: "gloss", id: m.id, r }); }   // round 219
@@ -126863,10 +126926,13 @@ body.lkx-a #lk-pop,body.lkx-b #lk-pop{min-width:56px;height:68px;font-size:36px;
   function run(ops) { var added = 0, made = 0;
     (ops || []).forEach(function (o) { try {
       if (!o) return;
-      if (o.op === 'new') { if (added) { saved(); } createNewDocument(o.title ? { title: String(o.title) } : {}); made++; try { if (document.activeElement && document.activeElement.blur && !o.focus) document.activeElement.blur(); } catch (e) {} }
+      if (o.op === 'new') { if (added) { saved(); } var nw = {}; if (o.title) nw.title = String(o.title); if (o.html != null) nw.html = String(o.html); createNewDocument(nw); made++;   /* Readfeed 253: a page with its text (the Chop Shop's woven copy) */ try { if (document.activeElement && document.activeElement.blur && !o.focus) document.activeElement.blur(); } catch (e) {} }
       else if (o.op === 'open') { if (added) saved(); if (docs[o.id] && o.id !== currentDocId) loadDocument(o.id); }
       else if (o.op === 'add') added += add(o.item);
       else if (o.op === 'type') added += typeAt(o.item);      /* Readfeed 122: typed at the cursor (the Weaver on Leeriana's keys) */
+      else if (o.op === 'put' && o.id != null && o.html != null) { var pd = docs[o.id]; if (!pd) return;   /* Readfeed 253: a page the Chop Shop changed, written back whole */
+        if (o.id === currentDocId) { var pn = $('note-content'); if (pn) { pn.innerHTML = String(o.html); try { if (typeof editable === 'function') editable(pn); } catch (e) {} added++; } }
+        else { pd.html = String(o.html); pd.modified = Date.now(); try { persistDocs(); } catch (e) {} } }
     } catch (e) {} });
     if (added) saved(); return { added: added, made: made }; }
   /* ── Readfeed 121, 122 · this page's guard and the Weaver, as Readfeed meets them.
@@ -126956,7 +127022,12 @@ body.lkx-a #lk-pop,body.lkx-b #lk-pop{min-width:56px;height:68px;font-size:36px;
     watchNote(); var go = function () { try { if (window.LeerianaGuard443) LeerianaGuard443.thaw('ready'); } catch (x) {} var c = cur(); seen = c ? c.id + '\n' + c.title : ''; state('ready', { ok: ok }); watch(); };
     try { if (CFG.skipCover && window.StarSeekerCover && typeof window.StarSeekerCover.open === 'function') { var p = window.StarSeekerCover.open(), done = false, once = function () { if (!done) { done = true; try { var cv = $('wf-book'); if (cv && !cv.hidden && cv.classList.contains('wf-book-opening')) cv.hidden = true; } catch (x) {} /* Readfeed 230: a cover still half open when the page is ready is put away here, not left over the page */ go(); } }; if (p && p.then) p.then(once, once); setTimeout(once, 2500); return; } } catch (e) {}
     go(); }
-  window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, check: check, weaver: weaver, typeAt: typeAt, page: pageNow, caretTo: caretTo,
+  /* Readfeed 253 · ⌒ the Chop Shop from the tool bar: the whole notebook opens its own; the light page asks Readfeed to open this document in the Chop Shop's own page */
+  function chop() { try { if (window.LeerianaWeaveLayer && window.LeerianaWeaveLayer.open) { window.LeerianaWeaveLayer.open(); return true; } } catch (e) {}
+    var n = $('note-content'), c = cur(); try { if (typeof snapshotCurrentDoc === 'function') snapshotCurrentDoc(); if (typeof persistDocs === 'function') persistDocs(); } catch (e) {}
+    try { var a = document.activeElement; if (a && a.blur) a.blur(); } catch (e) {}
+    post({ type: 'chop', chop: { id: c ? c.id : '', title: c ? c.title : 'Untitled', html: n ? n.innerHTML : '', text: n ? (n.innerText || n.textContent || '') : '' } }); return true; }
+  window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, check: check, weaver: weaver, typeAt: typeAt, page: pageNow, caretTo: caretTo, chop: chop,
     get watch() { return (window.LeerianaGuard443 || {}).watch; }, get breath() { return (window.LeerianaGuard443 || {}).breath; }, thaw: function (why) { var G = window.LeerianaGuard443; return G && G.thaw ? G.thaw(why) : 0; },   /* the guard's own, under the names Readfeed 121 gave them */
     by: 'Readfeed 69 · Lil ol Ax · the page check: Readfeed 121 · the Weaver on the keys: Readfeed 122' };
   if (document.readyState === 'complete') setTimeout(ready, 60); else window.addEventListener('load', function () { setTimeout(ready, 60); });
@@ -126973,7 +127044,8 @@ body.lkx-a #lk-pop,body.lkx-b #lk-pop{min-width:56px;height:68px;font-size:36px;
 (function () {
   'use strict';
   var CFG = { ON: true, KEY: 'write-lite.toolbar.v1', HOLD_MS: 550, SLOP: 9, EDGE: 44, SCROLL: 9, BADGE: 20, NEVER_OFF: ['set', 'x:rdone', 'x:radd'], OWN_HOLD: ['x:cc', 'x:wf'],
-    EXTRA: [{ act: 'x:reader', label: '📖', aria: 'Reader: the mini reader, with your line', after: 'x:cc', off: false }, { act: 'x:weaver', label: '🧶', aria: 'Weaver: the rows from the books', after: 'x:reader', off: true }],
+    EXTRA: [{ act: 'x:reader', label: '📖', aria: 'Reader: the mini reader, with your line', after: 'x:cc', off: false }, { act: 'x:weaver', label: '🧶', aria: 'Weaver: the rows from the books', after: 'x:reader', off: true },
+      { act: 'x:chop', label: '⌒', aria: 'Chop Shop: this page in the glyph grammar', after: 'x:reader', off: false }],   /* Readfeed 253 */
     T: { done: '✓', add: '＋', back: 'Back as it was', none: 'Every tool is on the bar', tray: 'Tools off the bar', on: 'Arrange the tools: drag to move, ✕ to take off, ＋ to bring back, ✓ when done.' } };
   window.LeerianaToolbar = { cfg: CFG };
   if (!CFG.ON) return;
@@ -127070,7 +127142,8 @@ body.lkx-a #lk-pop,body.lkx-b #lk-pop{min-width:56px;height:68px;font-size:36px;
       '#lkt-tray .lkt-th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:8px}#lkt-tray .lkt-tb{display:flex;flex-wrap:wrap;gap:8px}' +
       '#lkt-tray .lkt-pill{padding:8px 12px;border-radius:999px;border:1px solid var(--lx-gold,#e6c66b);background:transparent;color:inherit;font:inherit}#lkt-tray .lkt-reset{margin-top:10px;opacity:.85}#lkt-tray .lkt-none{opacity:.7}';
     document.head.appendChild(s); }
-  function hook() { var K = window.__lkx; if (!K || K.__lkt) return !!(K && K.__lkt); var o = K.pin; K.pin = function (n, ch) { if (n === 'reader' || n === 'weaver') { hap(12); var R = window.LeerianaReadfeed; try { if (R && R.weaver) R.weaver(n === 'reader' ? { reader: true, mode: 'words' } : { mode: 'words' }); } catch (e) {} return; } return o ? o.apply(this, arguments) : undefined; }; K.__lkt = 1; return true; }
+  function hook() { var K = window.__lkx; if (!K || K.__lkt) return !!(K && K.__lkt); var o = K.pin; K.pin = function (n, ch) { if (n === 'reader' || n === 'weaver') { hap(12); var R = window.LeerianaReadfeed; try { if (R && R.weaver) R.weaver(n === 'reader' ? { reader: true, mode: 'words' } : { mode: 'words' }); } catch (e) {} return; }
+      if (n === 'chop') { hap(12); var R2 = window.LeerianaReadfeed; try { if (R2 && R2.chop) R2.chop(); } catch (e) {} return; }   /* Readfeed 253: ⌒ Chop Shop */ return o ? o.apply(this, arguments) : undefined; }; K.__lkt = 1; return true; }
   var n = 0, tm = setInterval(function () { row = row || document.getElementById('lk-moves'); if (row && !row.__lkt) { row.__lkt = 1; css(); wire(); }
     hook(); if ((row && row.__lkt && window.__lkx && window.__lkx.__lkt) || ++n > 240) clearInterval(tm); }, 250);
   window.LeerianaToolbar.state = function () { return { edit: edit, order: S.order.slice(), hidden: hidden().slice(), shown: row ? shown().map(function (c) { return c.dataset.act; }) : [], all: row ? tools().map(function (c) { return c.dataset.act; }) : [] }; };
@@ -131894,10 +131967,13 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
   function run(ops) { var added = 0, made = 0;
     (ops || []).forEach(function (o) { try {
       if (!o) return;
-      if (o.op === 'new') { if (added) { saved(); } createNewDocument(o.title ? { title: String(o.title) } : {}); made++; try { if (document.activeElement && document.activeElement.blur && !o.focus) document.activeElement.blur(); } catch (e) {} }
+      if (o.op === 'new') { if (added) { saved(); } var nw = {}; if (o.title) nw.title = String(o.title); if (o.html != null) nw.html = String(o.html); createNewDocument(nw); made++;   /* Readfeed 253: a page with its text (the Chop Shop's woven copy) */ try { if (document.activeElement && document.activeElement.blur && !o.focus) document.activeElement.blur(); } catch (e) {} }
       else if (o.op === 'open') { if (added) saved(); if (docs[o.id] && o.id !== currentDocId) loadDocument(o.id); }
       else if (o.op === 'add') added += add(o.item);
       else if (o.op === 'type') added += typeAt(o.item);      /* Readfeed 122: typed at the cursor (the Weaver on Leeriana's keys) */
+      else if (o.op === 'put' && o.id != null && o.html != null) { var pd = docs[o.id]; if (!pd) return;   /* Readfeed 253: a page the Chop Shop changed, written back whole */
+        if (o.id === currentDocId) { var pn = $('note-content'); if (pn) { pn.innerHTML = String(o.html); try { if (typeof editable === 'function') editable(pn); } catch (e) {} added++; } }
+        else { pd.html = String(o.html); pd.modified = Date.now(); try { persistDocs(); } catch (e) {} } }
     } catch (e) {} });
     if (added) saved(); return { added: added, made: made }; }
   /* ── Readfeed 121, 122 · this page's guard and the Weaver, as Readfeed meets them.
@@ -131987,7 +132063,12 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
     watchNote(); var go = function () { try { if (window.LeerianaGuard443) LeerianaGuard443.thaw('ready'); } catch (x) {} var c = cur(); seen = c ? c.id + '\n' + c.title : ''; state('ready', { ok: ok }); watch(); };
     try { if (CFG.skipCover && window.StarSeekerCover && typeof window.StarSeekerCover.open === 'function') { var p = window.StarSeekerCover.open(), done = false, once = function () { if (!done) { done = true; try { var cv = $('wf-book'); if (cv && !cv.hidden && cv.classList.contains('wf-book-opening')) cv.hidden = true; } catch (x) {} /* Readfeed 230: a cover still half open when the page is ready is put away here, not left over the page */ go(); } }; if (p && p.then) p.then(once, once); setTimeout(once, 2500); return; } } catch (e) {}
     go(); }
-  window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, check: check, weaver: weaver, typeAt: typeAt, page: pageNow, caretTo: caretTo,
+  /* Readfeed 253 · ⌒ the Chop Shop from the tool bar: the whole notebook opens its own; the light page asks Readfeed to open this document in the Chop Shop's own page */
+  function chop() { try { if (window.LeerianaWeaveLayer && window.LeerianaWeaveLayer.open) { window.LeerianaWeaveLayer.open(); return true; } } catch (e) {}
+    var n = $('note-content'), c = cur(); try { if (typeof snapshotCurrentDoc === 'function') snapshotCurrentDoc(); if (typeof persistDocs === 'function') persistDocs(); } catch (e) {}
+    try { var a = document.activeElement; if (a && a.blur) a.blur(); } catch (e) {}
+    post({ type: 'chop', chop: { id: c ? c.id : '', title: c ? c.title : 'Untitled', html: n ? n.innerHTML : '', text: n ? (n.innerText || n.textContent || '') : '' } }); return true; }
+  window.LeerianaReadfeed = { cfg: CFG, run: run, state: state, tidy: tidy, check: check, weaver: weaver, typeAt: typeAt, page: pageNow, caretTo: caretTo, chop: chop,
     get watch() { return (window.LeerianaGuard443 || {}).watch; }, get breath() { return (window.LeerianaGuard443 || {}).breath; }, thaw: function (why) { var G = window.LeerianaGuard443; return G && G.thaw ? G.thaw(why) : 0; },   /* the guard's own, under the names Readfeed 121 gave them */
     by: 'Readfeed 69 · Lil ol Ax · the page check: Readfeed 121 · the Weaver on the keys: Readfeed 122' };
   if (document.readyState === 'complete') setTimeout(ready, 60); else window.addEventListener('load', function () { setTimeout(ready, 60); });
@@ -132004,7 +132085,8 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
 (function () {
   'use strict';
   var CFG = { ON: true, KEY: 'leeriana.toolbar.v1', HOLD_MS: 550, SLOP: 9, EDGE: 44, SCROLL: 9, BADGE: 20, NEVER_OFF: ['set', 'x:rdone', 'x:radd'], OWN_HOLD: ['x:cc', 'x:wf'],
-    EXTRA: [{ act: 'x:reader', label: '📖', aria: 'Reader: the mini reader, with your line', after: 'x:cc', off: false }, { act: 'x:weaver', label: '🧶', aria: 'Weaver: the rows from the books', after: 'x:reader', off: true }],
+    EXTRA: [{ act: 'x:reader', label: '📖', aria: 'Reader: the mini reader, with your line', after: 'x:cc', off: false }, { act: 'x:weaver', label: '🧶', aria: 'Weaver: the rows from the books', after: 'x:reader', off: true },
+      { act: 'x:chop', label: '⌒', aria: 'Chop Shop: this page in the glyph grammar', after: 'x:reader', off: false }],   /* Readfeed 253 */
     T: { done: '✓', add: '＋', back: 'Back as it was', none: 'Every tool is on the bar', tray: 'Tools off the bar', on: 'Arrange the tools: drag to move, ✕ to take off, ＋ to bring back, ✓ when done.' } };
   window.LeerianaToolbar = { cfg: CFG };
   if (!CFG.ON) return;
@@ -132101,7 +132183,8 @@ window.LeerianaSymbi={open,close,form:takeForm,release,writer:WR,shapes:Symbi_LI
       '#lkt-tray .lkt-th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:8px}#lkt-tray .lkt-tb{display:flex;flex-wrap:wrap;gap:8px}' +
       '#lkt-tray .lkt-pill{padding:8px 12px;border-radius:999px;border:1px solid var(--lx-gold,#e6c66b);background:transparent;color:inherit;font:inherit}#lkt-tray .lkt-reset{margin-top:10px;opacity:.85}#lkt-tray .lkt-none{opacity:.7}';
     document.head.appendChild(s); }
-  function hook() { var K = window.__lkx; if (!K || K.__lkt) return !!(K && K.__lkt); var o = K.pin; K.pin = function (n, ch) { if (n === 'reader' || n === 'weaver') { hap(12); var R = window.LeerianaReadfeed; try { if (R && R.weaver) R.weaver(n === 'reader' ? { reader: true, mode: 'words' } : { mode: 'words' }); } catch (e) {} return; } return o ? o.apply(this, arguments) : undefined; }; K.__lkt = 1; return true; }
+  function hook() { var K = window.__lkx; if (!K || K.__lkt) return !!(K && K.__lkt); var o = K.pin; K.pin = function (n, ch) { if (n === 'reader' || n === 'weaver') { hap(12); var R = window.LeerianaReadfeed; try { if (R && R.weaver) R.weaver(n === 'reader' ? { reader: true, mode: 'words' } : { mode: 'words' }); } catch (e) {} return; }
+      if (n === 'chop') { hap(12); var R2 = window.LeerianaReadfeed; try { if (R2 && R2.chop) R2.chop(); } catch (e) {} return; }   /* Readfeed 253: ⌒ Chop Shop */ return o ? o.apply(this, arguments) : undefined; }; K.__lkt = 1; return true; }
   var n = 0, tm = setInterval(function () { row = row || document.getElementById('lk-moves'); if (row && !row.__lkt) { row.__lkt = 1; css(); wire(); }
     hook(); if ((row && row.__lkt && window.__lkx && window.__lkx.__lkt) || ++n > 240) clearInterval(tm); }, 250);
   window.LeerianaToolbar.state = function () { return { edit: edit, order: S.order.slice(), hidden: hidden().slice(), shown: row ? shown().map(function (c) { return c.dataset.act; }) : [], all: row ? tools().map(function (c) { return c.dataset.act; }) : [] }; };

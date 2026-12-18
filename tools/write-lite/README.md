@@ -33,3 +33,7 @@ On Jordan's tablet nothing reached the light page while it sat in an iframe, so 
 - ☰ → the full notebook still opens in a real frame (`wiFull`).
 
 `lite-test.js` check 2a confirms there is no frame, and 5a types with a finger on the keys.
+
+## Readfeed 253: ⌒ the Chop Shop on the tool bar
+
+The keys' tool bar has ⌒ Chop Shop beside 📖 Reader (`lr-readfeed-bridge`, `CFG.EXTRA` act `x:chop`; it can be moved or taken off like the others). The light page has no Chop Shop of its own, so a tap sends the document in hand to Readfeed (`{ type: 'chop', chop }`), and Readfeed opens it in the Chop Shop's own small page, a Read-in-style page built from the notebook's blocks `lr-weaver443-src`, `lr-v464` and `lr-v467` (`CHOPSTYLE` in index.html). What the Chop Shop writes there comes back when it is shut: a changed page as `{ op: 'put', id, html }`, a woven copy as `{ op: 'new', title, html }`. In the whole notebook the same tool opens the notebook's own Chop Shop.

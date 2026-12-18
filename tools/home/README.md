@@ -62,6 +62,7 @@ Readfeed 235, more (Jordan, 2026-12-11 evening):
 - Just ask (start screen): after each answer no lines are offered; the topics still open fill the screen as blobs, each holding the question it would put. Words typed into the Question narrow (Narrow to it, Enter) or lean (Lean to it); Broaden drops the newest step; Show lines when wanted.
 - The path: every step that weighs the lines is kept (`st.ops`) and shown as blob chips up top; a chip tapped can be deleted, changed (asked again in place) or branched off from; ⎇ walks the branches. The weights are worked out again from the start (`recompute`).
 - The Menu's top row has Chop Shop: it opens the whole notebook's Chop Shop (`chopGo` now asks for the whole notebook, since the light writing page has no Chop Shop; this also mends the Make rail's Chop Shop orb).
+  Readfeed 253: the whole notebook does not open on the phone, so `chopGo` now opens the writing page and its document in the Chop Shop's own small page (`CHOPGO.LIGHT`; false brings back the whole notebook's). The Chop Shop is also a reading style (◈ › Chop Shop) and ⌒ on the writing page's tool bar.
 finder-test: 37 checks.
 
 Readfeed 236, the finder's fuller asking (Jordan, 2026-12-12):
