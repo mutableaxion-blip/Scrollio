@@ -1,0 +1,18 @@
+genre | books | sentences | speech% | unsure% of speech | cast/book | sheets
+novel | 102 | 457290 | 50.9 | 0.37 | 49 | 319
+short story | 47 | 87689 | 51.6 | 0.15 | 51 | 76
+poem | 41 | 64332 | 25.3 | 0.72 | 39 | 72
+play | 27 | 85841 | 86.1 | 0.06 | 37 | 34
+memoir | 17 | 46344 | 11.4 | 2.31 | 50 | 46
+scripture | 16 | 98645 | 39.4 | 1.49 | 155 | 82
+maxim | 9 | 27967 | 9.4 | 1.74 | 67 | 20
+letter | 6 | 24676 | 8.2 | 3.36 | 57 | 22
+travel | 3 | 18547 | 13.0 | 1.53 | 95 | 17
+history | 3 | 13715 | 5.9 | 2.24 | 66 | 14
+treatise | 1 | 8768 | 70.6 | 0.53 | 36 | 8
+ALL {'books': 272, 'sent': 933814, 'speech': 426645, 'unsure': 1993, 'cast': 14752, 'runs': 178548, 'bases': 723, 'sheets': 710}
+speaker sorts [('character', 10526), ('person', 3463), ('other', 281), ('personified', 264), ('book', 146), ('saying', 46), ('body', 12), ('poem', 9), ('author', 2), ('narrator', 2), ('editor', 1)]
+how [('', 11243), ('told', 1911), ('quoted', 1598)]
+base sentences by sort [('narrator', 601960), ('author', 231633), ('editor', 44546), ('poem', 28995), ('book', 15015), ('saying', 11665)]
+hand name settlements 142 Counter({'books with notes': 98})
+books >2% unsure [(100.0, 'The Dhammapada', 'scripture'), (40.0, 'Shakespeare’s Sonnets', 'poem'), (29.2, 'Of the Nature of Things', 'poem'), (22.0, 'Ancient Nahuatl Poetry', 'poem'), (15.2, 'Confessions of an English Opium-Eater', 'memoir'), (11.7, 'Songs of Innocence and of Experience', 'poem'), (9.7, 'Walden', 'memoir'), (9.7, 'Ecce Homo', 'memoir'), (9.6, 'Leaves of Grass', 'poem'), (7.5, 'The Voyage of the Beagle', 'travel'), (6.2, 'De Profundis', 'letter'), (5.9, 'Meditations', 'maxim'), (5.6, 'The Rime of the Ancient Mariner', 'poem'), (5.4, 'The Love Letters of Mary Wollstonecraft ', 'letter'), (4.9, 'The Gospel of Buddha', 'scripture')]

@@ -1,0 +1,12 @@
+agents that ran the self-check 335 check runs 496 answers not in form at first check 18 agents with no flags 35
+places listed at first check by kind {'QUIET': 2495, 'TURN': 71, 'STOP': 201, 'NAMED': 1968, 'SHIFT': 140, 'TELLING': 224} total 5099
+places listed at last check (agents that re-ran) {'QUIET': 352, 'STOP': 33, 'SHIFT': 11, 'TURN': 8, 'TELLING': 29, 'NAMED': 73} total 506
+give commands 32 untell commands 42
+readers who re-ran the check 147
+QUIET first 1117 last 352 cleared 765
+TELLING first 186 last 29 cleared 157
+SHIFT first 62 last 11 cleared 51
+TURN first 34 last 8 cleared 26
+STOP first 81 last 33 cleared 48
+NAMED first 863 last 73 cleared 790
+ways they corrected {'Edit tool': 0, 'sed -i': 123, 'python rewrite': 51}
