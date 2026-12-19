@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.Manifest;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -89,6 +90,19 @@ public class MainActivity extends Activity {
             }
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) { if (pageAsk == request) pageAsk = null; }
+            /** Readfeed 258: a page's file box (your own books, the shelf's own picture) opens the phone's file picker; what is picked goes back to the page. */
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileBack != null) fileBack.onReceiveValue(null);
+                fileBack = callback;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");   // book files (EPUB, MOBI, FB2) have no type Android always knows, so every file is offered; the page reads what it can
+                if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(Intent.createChooser(pick, null), REQ_FILE); }
+                catch (Exception e) { fileBack = null; callback.onReceiveValue(null); return false; }
+                return true;
+            }
         });
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -305,8 +319,9 @@ public class MainActivity extends Activity {
         if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) return Manifest.permission.RECORD_AUDIO;
         return null;
     }
-    private static final int REQ_PAGE = 4108, REQ_VOICE = 4109;
+    private static final int REQ_PAGE = 4108, REQ_VOICE = 4109, REQ_FILE = 4110;
     private PermissionRequest pageAsk;
+    private ValueCallback<Uri[]> fileBack;   // Readfeed 258: the page waiting for a picked file
     @Override
     public void onRequestPermissionsResult(int request, String[] perms, int[] results) {
         super.onRequestPermissionsResult(request, perms, results);
@@ -407,6 +422,14 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == MindBridge.REQ_PICK && mind != null) mind.onPicked(result == RESULT_OK && data != null ? data.getData() : null);
+        if (request == REQ_FILE && fileBack != null) {   // Readfeed 258: the page's file box gets what was picked
+            Uri[] got = null;
+            if (result == RESULT_OK && data != null) {
+                if (data.getClipData() != null) { int n = data.getClipData().getItemCount(); got = new Uri[n]; for (int i = 0; i < n; i++) got[i] = data.getClipData().getItemAt(i).getUri(); }
+                else if (data.getData() != null) got = new Uri[] { data.getData() };
+            }
+            fileBack.onReceiveValue(got); fileBack = null;
+        }
     }
     @Override protected void onDestroy() { if (voice != null) voice.close(); if (mind != null) mind.close(); super.onDestroy(); }
 
