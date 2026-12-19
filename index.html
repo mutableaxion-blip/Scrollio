@@ -27418,6 +27418,62 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     Object.assign(window.__lexicon, { GLASS, glassDraw: draw, glassHide: hide, glass: () => ({ on: on(), shown: gl.shown, tint: GLASS.TINT, edges: GLASS.EDGES, box: gl.shown ? tintEl.getBBox && (() => { try { const b = tintEl.getBBox(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; } catch (e) { return null; } })() : null }) });
   })();
   // ================= end of Readfeed 254 =================
+  // ================= Readfeed 255 (Jordan, 2026-12-19, on a call) =================
+  // BARDASH (“Instead of like the silver B rail … a bottom menu that mimics the top menu … just like a dash mark, and then you press on it and it opens
+  // up, but it's collapsible back into like a dash mark … accessible while reading a whole book as well” · “a bottom scrollable horizontal menu that
+  // looks exactly like the top menu while you're going through the feeds”): the bar's silver tab at the side becomes a dash at the foot of the screen,
+  // in the middle, with a wide place to tap (one tap on the tablet). A tap opens the bar as a row of round buttons in the top menu's look (thin ring,
+  // the page's colour, dark symbol), sliding up from the foot; the row scrolls sideways when it is wider than the screen. A tap on the dash again (it
+  // waits just over the row) folds it back to the dash. The same in a whole book, a little higher, clear of the line that says where you are.
+  // Each button does what it did; nothing is added or doubled. While writing, the bar hangs from the top as before (BARTOP). Menu: The bar.
+  var BARDASH = { ON: true, KEY: "readfeed-bar-dash", DEFAULT: "dash",
+    TAP_W: 96, TAP_H: 34, DASH: [18, 2], UP: 2, READ_UP: 26,           // the place to tap (px), the dash (length, thickness), how far up from the foot (feed, a book)
+    ROW_H: 52, BTN: 36, STEP: 46, GAP: 4,                               // the open row: its height, the buttons' size and spacing; the dash waits GAP px over it
+    CHOICES: [["dash", "a dash at the foot, opening a row"], ["side", "the silver tab at the side, as before"]], LABEL: "The bar",
+    MSG: m => m === "dash" ? "the bar is a dash at the foot" : "the bar is a silver tab at the side" };
+  (function () {
+    if (!BARDASH.ON || !BAR.ON) return;
+    let mode = BARDASH.DEFAULT; try { const v = localStorage.getItem(BARDASH.KEY); if (v === "dash" || v === "side") mode = v; } catch (err) { /* nothing saved */ }
+    const on = () => mode === "dash";
+    const D = BARDASH, B = "body.bar-dash:not(.writing.bar-top-w)", bot = up => "calc(" + up + "px + env(safe-area-inset-bottom, 0px))";
+    const st = document.createElement("style"); st.textContent =
+      B + " #bar-tab { left: 50% !important; right: auto !important; top: auto !important; bottom: " + bot(D.UP) + " !important; width: " + D.TAP_W + "px !important; height: " + D.TAP_H + "px !important; margin-left: " + (-D.TAP_W / 2) + "px; opacity: 1 !important; pointer-events: auto !important; color: rgba(245,245,247,.6); -webkit-tap-highlight-color: transparent; transition: bottom .32s cubic-bezier(.3, .7, .3, 1); }" +
+      "body.bar-dash.strips:not(.writing.bar-top-w) #bar-tab, body.bar-dash.reading:not(.writing.bar-top-w) #bar-tab { color: var(--st-muted, rgba(42,26,18,.5)); }" +
+      B + " #bar-tab::before { left: calc(50% - " + D.DASH[0] / 2 + "px) !important; right: auto !important; top: calc(50% - " + D.DASH[1] / 2 + "px) !important; width: " + D.DASH[0] + "px !important; height: " + D.DASH[1] + "px !important; border-radius: " + D.DASH[1] + "px !important; background: currentColor !important; box-shadow: none !important; opacity: .75; }" +
+      B + ".reading #bar-tab { bottom: " + bot(D.UP + D.READ_UP) + " !important; }" +
+      B + " #bar-tab[aria-expanded=\"true\"] { bottom: " + bot(D.UP + D.ROW_H + D.GAP) + " !important; }" +
+      B + ".reading #bar-tab[aria-expanded=\"true\"] { bottom: " + bot(D.UP + D.READ_UP + D.ROW_H + D.GAP) + " !important; }" +
+      B + " #bar { top: auto; bottom: " + bot(D.UP) + "; height: " + D.ROW_H + "px; background: none; transform: translateY(calc(100% + 40px)); opacity: 0; transition: transform .32s cubic-bezier(.3, .7, .3, 1), opacity .25s ease; }" +
+      B + ".reading #bar { bottom: " + bot(D.UP + D.READ_UP) + "; }" +
+      B + " #bar[data-side=\"r\"] { transform: translateY(calc(100% + 40px)); } " + B + " #bar.on { transform: none; opacity: 1; }" +
+      B + " #bar::before, " + B + " #bar .b-rail { display: none; }" +
+      B + " #bar .b-scroll { inset: 0; } " + B + " #bar .b-in { align-items: center; justify-content: center; padding: 0 14px; --b-k: 1 !important; }" +   /* the row keeps its spacing and scrolls sideways, as the top menu would */
+      B + " #bar .b-it, " + B + " #bar .b-it.b-tool { width: calc(" + D.STEP + "px * var(--b-k, 1)); }" +
+      B + " #bar .b-orb { left: 50%; top: 50%; bottom: auto; width: " + D.BTN + "px; height: " + D.BTN + "px; margin: " + (-D.BTN / 2) + "px 0 0 " + (-D.BTN / 2) + "px; box-sizing: border-box; background: rgba(12,12,14,.4) !important; border: 1px solid rgba(245,245,247,.16); box-shadow: none; filter: none; color: rgba(245,245,247,.5); }" +
+      "body.bar-dash.strips:not(.writing.bar-top-w) #bar .b-orb, body.bar-dash.reading:not(.writing.bar-top-w) #bar .b-orb { background: color-mix(in srgb, var(--st-page, #f9dfc8) 70%, transparent) !important; border-color: color-mix(in srgb, var(--st-ink, #2a1a12) 40%, transparent); color: color-mix(in srgb, var(--st-ink, #2a1a12) 78%, transparent); }" +
+      B + " #bar .b-orb u { display: none; } " + B + " #bar .b-orb svg, " + B + " #bar .b-orb svg.b-sym { width: 16px; height: 16px; stroke: currentColor; color: currentColor; filter: none; }" +
+      B + " #bar .b-it.lit .b-orb, " + B + " #bar .b-it.cur .b-orb { filter: none; border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }";
+    document.head.appendChild(st);
+    const sync = () => { document.body.classList.toggle("bar-dash", on()); if (bar.tab && on()) { bar.tab.style.top = ""; bar.tab.style.bottom = ""; } try { edgeSoon(); } catch (err) { /* no edge */ } };
+    // the dash is not one of the tabs along the side: it leaves the edge's layout, and a slide on it is not a move
+    const items254 = edgeItems; edgeItems = function () { const L = items254.apply(this, arguments); return on() ? L.filter(x => x.id !== "bar") : L; };
+    requestAnimationFrame(function wait() {
+      if (!bar.tab || !bar.el) { if ((wait.n = (wait.n || 0) + 1) < 600) requestAnimationFrame(wait); return; }
+      bar.tab.addEventListener("click", e => { if (on() && bar.on && !document.body.matches(".writing.bar-top-w")) { e.stopImmediatePropagation(); barHide(); } }, true);   // the dash folds it back
+      bar.tab.setAttribute("aria-label", "Show or hide the bar: home, quotes, books, writing and the tools");
+      sync(); });
+    function setBarDash(m) { mode = m === "side" ? "side" : "dash"; try { localStorage.setItem(BARDASH.KEY, mode); } catch (err) { /* private mode */ } sync();
+      document.querySelectorAll("[data-bardash]").forEach(b => { const o = b.dataset.bardash === mode; b.setAttribute("aria-checked", o ? "true" : "false"); b.setAttribute("aria-pressed", o ? "true" : "false"); });
+      popup(BARDASH.MSG(mode), null); return mode; }
+    if (sheet) {
+      const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = BARDASH.LABEL;
+      const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", BARDASH.LABEL);
+      BARDASH.CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.bardash = k; b.textContent = t; const o = k === mode; b.setAttribute("aria-checked", o ? "true" : "false"); b.setAttribute("aria-pressed", o ? "true" : "false"); box.appendChild(b); });
+      box.addEventListener("click", e => { const b = e.target.closest("[data-bardash]"); if (b) setBarDash(b.dataset.bardash); });
+      sheet.appendChild(lab); sheet.appendChild(box); }
+    Object.assign(window.__lexicon, { BARDASH, setBarDash, barDash: () => ({ mode, open: !!bar.on, tab: bar.tab ? (r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)])(bar.tab.getBoundingClientRect()) : null }) });
+  })();
+  // ================= end of Readfeed 255 =================
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
   // wiktionary: CC BY-SA 4.0, Wiktionary contributors. dictionary: Webster 1913, public domain. wordnet: WordNet 3.0 licence.
