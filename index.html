@@ -11402,8 +11402,8 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       h += '<div class="sf-sec">' + ESC(bks.chip === "all" && !(bks.tab === "search" && bks.q.trim()) ? BOOKSHELF.T.books(L.length) : BOOKSHELF.T.found(L.length)) + "</div>";
       if (!L.length) h += '<p class="sf-none">' + ESC(BOOKSHELF.T.none) + "</p>";
       else if (bks.tab === "openings") h += '<div class="sf-list">' + L.map(b => '<button type="button" class="sf-row" data-k="' + ESC(b.k) + '"><i>' + (b.words ? "“" + ESC(b.words) + "”" : "") + "</i><b>" + ESC(b.title) + "</b><span>" + ESC(b.author) + "</span></button>").join("") + "</div>";
-      else h += '<div class="sf-grid' + (bksCarvedOn() ? " sf-grid-cv" : "") + '" style="grid-template-columns:repeat(' + BOOKSHELF.COLS + ',minmax(0,1fr))">' + L.map(b => '<button type="button" class="sf-door" data-k="' + ESC(b.k) + '" aria-label="' + ESC(b.title + (b.author ? ", " + b.author : "")) + '"></button>').join("") + (bks.tab === "home" && bks.chip === "all" ? '<button type="button" class="sf-door" data-remix="1" aria-label="' + ESC(BOOKSHELF.T.remix) + '"></button>' : "") + "</div>"; }
-    body.innerHTML = h; body.scrollTop = 0; if (bks.io) bks.io.disconnect();
+      else h += '<div class="sf-grid' + (SHELFSQ.ON ? " sf-shq" : bksCarvedOn() ? " sf-grid-cv" : "") + '"' + (SHELFSQ.ON ? "" : ' style="grid-template-columns:repeat(' + BOOKSHELF.COLS + ',minmax(0,1fr))"') /* Readfeed 257: the grid of squares */ + '>' + L.map(b => '<button type="button" class="sf-door" data-k="' + ESC(b.k) + '" aria-label="' + ESC(b.title + (b.author ? ", " + b.author : "")) + '"></button>').join("") + (bks.tab === "home" && bks.chip === "all" ? '<button type="button" class="sf-door" data-remix="1" aria-label="' + ESC(BOOKSHELF.T.remix) + '"></button>' : "") + "</div>"; }
+    body.innerHTML = h; body.scrollTop = 0; if (SHELFSQ.ON) shqLay(body);   /* Readfeed 257 */ if (bks.io) bks.io.disconnect();
     const fill = c => bksFill(c, B);   /* round 100: the carved door, or the drawn one */
     if ("IntersectionObserver" in window) { bks.io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { fill(x.target); bks.io.unobserve(x.target); } }), { root: body, rootMargin: BOOKSHELF.ROOT }); body.querySelectorAll(".sf-door").forEach(c => bks.io.observe(c)); } else body.querySelectorAll(".sf-door").forEach(fill);
   }
@@ -11413,10 +11413,12 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
     el.innerHTML = '<div class="sf-h"><h2>' + ESC(BOOKSHELF.T.head) + '</h2><button type="button" class="sf-style" aria-label="The shelf\'s reading style"></button><button type="button" class="sf-x" aria-label="Close the shelf">✕</button></div><div class="sf-find" hidden><input type="search" placeholder="' + ESC(BOOKSHELF.T.search) + '" aria-label="' + ESC(BOOKSHELF.T.search) + '"></div><div class="sf-chips"></div><div class="sf-body"></div>' +
       '<div class="sf-tabs">' + Object.keys(BOOKSHELF.T.tabs).map(t => '<button type="button" data-tab="' + t + '"><svg viewBox="0 0 20 20" aria-hidden="true">' + ti[t] + "</svg>" + ESC(BOOKSHELF.T.tabs[t]) + "</button>").join("") + "</div>";
     document.body.appendChild(el);
+    shqWire(el);   /* Readfeed 257: pinch and spread to resize the squares */
     el.querySelector(".sf-style").addEventListener("click", () => rsPick(null)); rsMake(); rsShelfSync();   // Readfeed 247: the shelf's reading style
     el.querySelector(".sf-x").addEventListener("click", () => { bksClose(); sortsShelfBack(); });   // Readfeed 228: a shelf opened by ⌂ Shelf closes back to the sorts
     el.querySelector(".sf-find input").addEventListener("input", e => { bks.q = e.target.value; bksRender(); });
-    el.addEventListener("click", e => { const c = e.target.closest("[data-chip]"), t = e.target.closest("[data-tab]"), d = e.target.closest("[data-k]"), x = e.target.closest("[data-remix]");
+    el.addEventListener("click", e => { if (shqHush()) return;   /* Readfeed 257: no tap at the end of a pinch */
+      const c = e.target.closest("[data-chip]"), t = e.target.closest("[data-tab]"), d = e.target.closest("[data-k]"), x = e.target.closest("[data-remix]");
       if (c) { bks.chip = c.dataset.chip; bksRender(); } else if (t) { bks.tab = t.dataset.tab; if (bks.tab === "yours" || /^[gk]-/.test(bks.chip || "")) bks.chip = "all"; bksRender(); if (bks.tab === "search") el.querySelector(".sf-find input").focus(); }
       else if (x) { bksClose(); wrOpen([{ op: "new", focus: true }]); } else if (d) bksGo(d.dataset.k); });
   }
@@ -11467,7 +11469,7 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       (DOORS.WORDS && b.words ? '<span class="sf-cw" lang="en" style="left:' + pc(B[0]) + ";top:" + pc(B[2]) + ";width:" + pc(B[1]) + ";height:" + pc(B[3] - B[2]) + ";font-size:" + fs.toFixed(2) + "px;padding:" + pad + "px " + pad + 'px 0">“' + ESC(b.words) + "”</span>" : "") + "</span>" +
       '<span class="sf-ct"><b>' + ESC(b.title) + "</b><i>" + ESC([b.author, b.n ? "❝ " + b.n : ""].filter(Boolean).join(" · ")) + "</i></span>"; }
   function bksFill(c, B) {                                  // a place on the shelf is filled as it comes near
-    if (c.firstChild) return; const b = c.dataset.remix ? null : B.find(b => b.k === c.dataset.k); bks.plain = bks.plain || {};
+    if (c.firstChild) return; const b = c.dataset.remix ? null : B.find(b => b.k === c.dataset.k); bks.plain = bks.plain || {}; if (SHELFSQ.ON && SHELFSQ.FACE === "title") { c.innerHTML = shqFace(b); shrRestore(c); return; }   /* Readfeed 257: the clean title tile */
     const cv = !!(b && bksCarvedOn() && DOORS.BOX[b.k] && !bks.plain[b.k]);
     c.innerHTML = !b ? bksDoor({ gold: 1, title: "remix", year: 1700 }) : cv ? bksCarved(b, c.clientWidth || 115) : bksDoor(b); c.classList.toggle("sf-carved", cv); if (!cv) return;
     const im = c.querySelector(".sf-ci"); im.addEventListener("load", () => { bks.hit = (bks.hit || 0) + 1; }, { once: true });
@@ -11487,6 +11489,262 @@ if (!HAPTICS.ON && navigator.vibrate) { try { Object.defineProperty(navigator, "
       "#bookshelf .sf-ct b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: " + DOORS.TITLE + "; color: " + DOORS.TITLE_INK + "; }" +
       "#bookshelf .sf-ct i { display: block; font: " + DOORS.AUTHOR + "; color: " + DOORS.AUTHOR_INK + "; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }";
     document.head.appendChild(st); })();
+
+  // ---------- Readfeed 257 (Jordan): the shelf as a grid of squares ----------
+  // Every book is a square tile with a slim frame. The squares resize the way Noetic Bodies do: spread two fingers on one book and that book grows in
+  // doubling steps (1, 2 × 2, 4 × 4 … the full row, then the whole page); pinch the fingers together and the book shrinks back. Two fingers that start on
+  // different books (or between books) resize every square at once: spread for fewer, bigger squares, pinch for more, smaller ones. Each step buzzes
+  // and a slim label names the size. A tap still opens the book; every shelf action (tabs, chips, search, keep reading, the remix tile) stays as it was.
+  // Ctrl and the mouse wheel do the same on a computer. Everything adjustable: SHELFSQ (and what was set is kept per book, and per narrow or wide screen).
+  var SHELFSQ = { ON: true, KEY: "readfeed-shelf-squares",
+    COLS: 0, CELL: 140, MIN_COLS: 1, MAX_COLS: 8, WIDE: 600,      // COLS 0: as many across as fit squares of about CELL px; else that many. Pinching keeps its own count per narrow and wide screen (WIDE px apart)
+    GAP: 10, PAD: 16, FRAME: 1, RADIUS: 12,                        // the space between squares, the shelf's side margin, the frame's width and its rounding: slim
+    FACE: "title",                                                 // "title": a clean title tile (kind, jewel, title, author, and the opening words once the square is big enough); "door": the book's door inside its square
+    WORDS_AT: 210, PAGE: true, PAGE_DOOR: true, STRIP: true, STRIP_LEAN: 2,   /* STRIP: a sideways spread widens a book end to end, keeping its height (the spread counts as sideways when it grows STRIP_LEAN times more across than down) */
+    TILE_PINCH: "same",                 // the square's width (px) from which its opening words show; PAGE: a book may grow to the whole page; TILE_PINCH "same": both fingers on one book, "mid": the book under their middle
+    BUZZ: 12, TELL_MS: 900, WHEEL: 80,                             // the buzz on each step (as Noetic Bodies), how long the size label stays, the wheel's travel per step
+    T: { across: n => n + (n === 1 ? " square across" : " across"), one: "1 square", span: n => n + " × " + n, row: "Full row", page: "Full page", wide: (c, r) => c + " wide × " + r + " tall", width: "End to end" } };
+  var shq = { g: null, hush: 0, tellT: 0, wheel: 0 };
+  function shqSt() { if (!shq.st) { try { shq.st = JSON.parse(localStorage.getItem(SHELFSQ.KEY) || "{}"); } catch (e) { shq.st = {}; } if (!shq.st.span) shq.st.span = {}; } return shq.st; }
+  function shqSave() { try { localStorage.setItem(SHELFSQ.KEY, JSON.stringify(shqSt())); } catch (e) {} }
+  function shqClampCols(n) { return Math.max(SHELFSQ.MIN_COLS, Math.min(SHELFSQ.MAX_COLS, Math.round(n) || 1)); }
+  function shqWideKey() { return "cols_" + (innerWidth >= SHELFSQ.WIDE ? "w" : "n"); }
+  function shqCols(grid) { const s = shqSt()[shqWideKey()]; if (s) return shqClampCols(s); if (SHELFSQ.COLS) return shqClampCols(SHELFSQ.COLS);
+    const W = (grid && grid.clientWidth || innerWidth) - 2 * SHELFSQ.PAD; return shqClampCols((W + SHELFSQ.GAP) / (SHELFSQ.CELL + SHELFSQ.GAP)); }
+  function shqSteps(n) { const a = []; for (let s = 1; s < n; s *= 2) a.push(s); a.push(n); if (SHELFSQ.PAGE) a.push("page"); return a.filter((v, i) => a.indexOf(v) === i); }
+  function shqSpan(k) { return shqSt().span[k] || 1; }
+  function shqWH(v, n) { if (typeof v === "string" && v.indexOf("x") > 0) { const a = v.split("x"); return [Math.min(+a[0] || 1, n), +a[1] || 1]; } return v === "page" ? [n, n] : [Math.min(v, n), Math.min(v, n)]; }   // a size as [across, down] cells
+  function shqName(v, n) { if (typeof v === "string" && v.indexOf("x") > 0) { const w = shqWH(v, n); return w[0] >= n ? SHELFSQ.T.width : SHELFSQ.T.wide(w[0], w[1]); } return v === "page" ? SHELFSQ.T.page : v >= n && n > 1 ? SHELFSQ.T.row : v === 1 ? SHELFSQ.T.one : SHELFSQ.T.span(v); }
+  function shqApply(t, grid) {                                   // a square's size on the grid: s × s cells, or the whole page
+    const k = t.dataset.k; if (!k) return; const n = +grid.dataset.cols || 1, cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, v = shqSpan(k);
+    t.classList.toggle("shq-page", v === "page");
+    if (v === "page" && SHELFSQ.PAGE_DOOR && !t.querySelector(".shq-door")) { const f = t.querySelector(".shq-w"), b = bksBooks().find(x => x.k === k);   // the whole page also shows the book's door
+      if (f && b) f.insertAdjacentHTML("afterend", '<span class="shq-door">' + bksDoor(b) + "</span>"); }
+    if (v === "page") { const body = grid.closest(".sf-body"), H = Math.max(cell, (body ? body.clientHeight : innerHeight) - 8), r = Math.max(1, Math.round((H + SHELFSQ.GAP) / (cell + SHELFSQ.GAP))); t.style.gridColumn = "span " + n; t.style.gridRow = "span " + r; }
+    else if (typeof v === "string") { const w = shqWH(v, n); t.style.gridColumn = "span " + w[0]; t.style.gridRow = "span " + w[1]; }
+    else if (v > 1) { const s = Math.min(v, n); t.style.gridColumn = t.style.gridRow = "span " + s; } else t.style.gridColumn = t.style.gridRow = "";
+    if (typeof shrReflow === "function") shrReflow(t); }
+  function shqLay(body) {                                        // the grid: its count across, the cell's size, every square's span
+    const grid = body && body.querySelector(".sf-shq"); if (!grid) return; const n = shqCols(grid), cs = getComputedStyle(grid), W = grid.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const cell = Math.max(24, (W - SHELFSQ.GAP * (n - 1)) / n); grid.dataset.cols = n; grid.style.setProperty("--shq-cols", n); grid.style.setProperty("--shq-cell", cell.toFixed(2) + "px");
+    grid.querySelectorAll(".sf-door").forEach(t => shqApply(t, grid)); spicLay(grid, body); }
+  function shqTell(text) { if (!bks.el) return; let p = bks.el.querySelector(".shq-tell"); if (!p) { p = document.createElement("div"); p.className = "shq-tell"; p.setAttribute("aria-live", "polite"); bks.el.appendChild(p); }
+    p.textContent = text; p.classList.add("on"); clearTimeout(shq.tellT); shq.tellT = setTimeout(() => p.classList.remove("on"), SHELFSQ.TELL_MS); }
+  function shqHush() { return SHELFSQ.ON && performance.now() < shq.hush; }
+  function shqFace(b) {                                          // the clean title tile, coloured by the book itself (its light, the metal of its age)
+    if (!b) return '<span class="shq shq-gold"><span class="shq-plus">+</span><b class="shq-t">' + ESC(BOOKSHELF.T.remix) + "</b></span>";
+    const M = BOOKSHELF.METALS.find(x => b.year < x[0]) || BOOKSHELF.METALS[BOOKSHELF.METALS.length - 1], kind = b.kind ? ((BOOKSHELF.KIND_NAMES && BOOKSHELF.KIND_NAMES[b.kind]) || b.kind) : "";
+    return '<span class="shq" lang="en" style="--g:' + ESC(b.glow) + ";--md:" + M[1] + ";--ml:" + M[2] + '"><span class="shq-top"><span class="shq-k">' + ESC(kind) + '</span><i class="shq-j"></i></span>' +
+      (b.words ? '<span class="shq-w">“' + ESC(b.words) + "”</span>" : '<span class="shq-w shq-w0"></span>') + '<b class="shq-t">' + ESC(b.title) + '</b><span class="shq-a">' + ESC([b.author, b.n ? "❝ " + b.n : ""].filter(Boolean).join(" · ")) + "</span></span>"; }
+  function shqIdx(S, cur, n) { if (typeof cur === "string" && cur !== "page") cur = shqWH(cur, n)[1]; if (cur === "page") return Math.max(0, S.indexOf("page")); const c = Math.min(cur, n); let i = S.indexOf(c); if (i < 0) i = S.findIndex(v => v !== "page" && v >= c); return Math.max(0, i); }
+  function shqTileAt(x, y) { const e = document.elementFromPoint(x, y); return e && e.closest && e.closest("#bookshelf .sf-shq .sf-door[data-k]"); }
+  function shqStepTile(t, grid, dir, abs) {                      // one book, a step bigger or smaller (or to step abs from where the gesture began)
+    const n = +grid.dataset.cols || 1, S = shqSteps(n), cur = shqSpan(t.dataset.k), i0 = shqIdx(S, cur, n);
+    const i = Math.max(0, Math.min(S.length - 1, abs != null ? abs : i0 + dir)), v = S[i]; if (v === cur) return false;
+    if (v === 1) delete shqSt().span[t.dataset.k]; else shqSt().span[t.dataset.k] = v; shqApply(t, grid); spicLay(grid, grid.closest(".sf-body")); buzz(SHELFSQ.BUZZ); shqTell(shqName(v, n)); return true; }
+  function shqWidenTile(t, grid, step, g) {                     // one book, wider or narrower only: its height stays (end to end at the full width)
+    const n = +grid.dataset.cols || 1, W = []; for (let c = 1; c < n; c *= 2) W.push(c); W.push(n);
+    let i0 = W.indexOf(g.wc); if (i0 < 0) i0 = Math.max(0, W.findIndex(c => c >= g.wc)); const c = W[Math.max(0, Math.min(W.length - 1, i0 + step))], r = Math.min(g.wr, 64), v = c === r ? c : c + "x" + r;
+    if (v === shqSpan(t.dataset.k)) return false; if (v === 1) delete shqSt().span[t.dataset.k]; else shqSt().span[t.dataset.k] = v; shqApply(t, grid); spicLay(grid, grid.closest(".sf-body")); buzz(SHELFSQ.BUZZ); shqTell(shqName(v, n)); return true; }
+  function shqSetCols(grid, n) { n = shqClampCols(n); if (n === (+grid.dataset.cols || 0)) return false; shqSt()[shqWideKey()] = n; shqLay(grid.closest(".sf-body")); buzz(SHELFSQ.BUZZ); shqTell(SHELFSQ.T.across(n)); return true; }
+  function shqWire(el) {                                         // the gestures, on the shelf's body (one finger still scrolls; two resize)
+    const body = el.querySelector(".sf-body"), D = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    body.addEventListener("touchstart", e => { if (!SHELFSQ.ON || e.touches.length !== 2) return; const grid = body.querySelector(".sf-shq"); if (!grid) return;
+      const a = e.touches[0], b = e.touches[1], ta = shqTileAt(a.clientX, a.clientY), tb = shqTileAt(b.clientX, b.clientY), tm = shqTileAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+      const t = SHELFSQ.TILE_PINCH === "mid" ? tm : (ta && ta === tb ? ta : null), n = +grid.dataset.cols || 1, S = shqSteps(n), cur = t ? shqSpan(t.dataset.k) : 1;
+      const wh = t && cur !== "page" ? shqWH(cur, n) : [1, 1];
+      shq.g = { grid, t, d: Math.max(12, D(a, b)), dx: Math.abs(a.clientX - b.clientX), dy: Math.abs(a.clientY - b.clientY), mode: null, wc: wh[0], wr: wh[1], cols: n, i: t ? shqIdx(S, cur, n) : 0 }; shrCancelAll(); if (t) t.classList.add("shq-held"); e.preventDefault(); }, { passive: false });
+    body.addEventListener("touchmove", e => { const g = shq.g; if (!g || e.touches.length < 2) return; e.preventDefault(); const ratio = D(e.touches[0], e.touches[1]) / g.d, step = Math.round(Math.log2(ratio));
+      if (g.t) { const a = e.touches[0], b = e.touches[1], gx = Math.abs(a.clientX - b.clientX) - g.dx, gy = Math.abs(a.clientY - b.clientY) - g.dy;
+        if (!g.mode && Math.max(Math.abs(gx), Math.abs(gy)) > 16) g.mode = SHELFSQ.STRIP && shqSpan(g.t.dataset.k) !== "page" && Math.abs(gx) > SHELFSQ.STRIP_LEAN * Math.abs(gy) ? "wide" : "square";
+        if (g.mode === "wide") shqWidenTile(g.t, g.grid, Math.round(Math.log2(Math.max(12, Math.abs(a.clientX - b.clientX)) / Math.max(12, g.dx))), g); else if (g.mode === "square") shqStepTile(g.t, g.grid, 0, g.i + step); } else shqSetCols(g.grid, g.cols / ratio);   /* all squares: one more or one fewer across as the fingers move */ }, { passive: false });
+    const end = e => { const g = shq.g; if (!g || e.touches.length >= 2) return; shq.g = null; shq.hush = performance.now() + 450; shqSave();
+      if (g.t) { g.t.classList.remove("shq-held"); if (g.t.classList.contains("shq-page") || shqSpan(g.t.dataset.k) !== 1) body.scrollTo({ top: Math.max(0, body.scrollTop + g.t.getBoundingClientRect().top - body.getBoundingClientRect().top - 6), behavior: "smooth" }); } };
+    body.addEventListener("touchend", end); body.addEventListener("touchcancel", end);
+    body.addEventListener("wheel", e => { if (!SHELFSQ.ON || !e.ctrlKey) return; const grid = body.querySelector(".sf-shq"); if (!grid) return; e.preventDefault(); shq.wheel += e.deltaY; if (Math.abs(shq.wheel) < SHELFSQ.WHEEL) return;
+      const dir = shq.wheel < 0 ? 1 : -1; shq.wheel = 0; const t = shqTileAt(e.clientX, e.clientY); if (t) shqStepTile(t, grid, dir); else shqSetCols(grid, (+grid.dataset.cols || 1) - dir); shqSave(); }, { passive: false });
+    addEventListener("resize", () => { if (bks.open) shqLay(body); }); shrWire(body); }
+  (function () {
+    const st = document.createElement("style"); st.id = "squares-css";
+    st.textContent = "#bookshelf .sf-shq { display: grid; grid-template-columns: repeat(var(--shq-cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--shq-cell, 120px); grid-auto-flow: row dense; gap: " + SHELFSQ.GAP + "px; padding: 4px " + SHELFSQ.PAD + "px; }" +
+      "#bookshelf .sf-shq .sf-door { aspect-ratio: auto; width: 100%; height: 100%; min-width: 0; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; transition: transform .12s ease; }" +
+      "#bookshelf .sf-shq .sf-door > svg, #bookshelf .sf-shq .sf-door > .sf-cv { height: 100%; width: auto; max-width: 100%; margin: 0; } #bookshelf .sf-shq .sf-door > .sf-ct { display: none; }" +
+      "#bookshelf .shq { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; padding: max(6px, 7cqmin); border-radius: " + SHELFSQ.RADIUS + "px; border: " + SHELFSQ.FRAME + "px solid color-mix(in srgb, var(--md) 62%, transparent);" +
+      " background: radial-gradient(130% 95% at 50% 28%, #fffaf0, color-mix(in srgb, var(--g) 17%, #f7ecd8) 58%, color-mix(in srgb, var(--g) 32%, #e6d0ae)); box-shadow: 0 1px 2px rgba(60, 30, 5, .14), inset 0 0 0 1px rgba(255, 250, 240, .45); color: #2a1a12; text-align: left; overflow: hidden; pointer-events: none; }" +
+      "#bookshelf .shq-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: none; }" +
+      "#bookshelf .shq-k { min-width: 0; font: 700 clamp(6px, 5.6cqmin, 12px)/1.1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }" +
+      "#bookshelf .shq-j { flex: none; width: clamp(6px, 6.4cqmin, 14px); height: clamp(6px, 6.4cqmin, 14px); border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fff 0 18%, var(--g) 24%); box-shadow: 0 0 0 1px var(--md), 0 0 7px color-mix(in srgb, var(--g) 65%, transparent); }" +
+      "#bookshelf .shq-w { display: none; flex: 1; min-height: 0; margin: 4cqmin 0 3cqmin; font: italic 400 clamp(11px, 4.4cqmin, 28px)/1.45 Georgia, serif; color: #2c2018; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }" +
+      "#bookshelf .shq-t { margin-top: auto; font: 600 clamp(9px, 9.4cqmin, 46px)/1.14 Georgia, serif; color: #3a1f10; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }" +
+      "#bookshelf .shq-a { margin-top: max(2px, 2.2cqmin); font: 500 clamp(7px, 6cqmin, 20px)/1.25 system-ui, sans-serif; color: #8a5a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }" +
+      "@container (min-width: " + SHELFSQ.WORDS_AT + "px) { #bookshelf .shq-w { display: block; } #bookshelf .shq-w0 { display: block; visibility: hidden; } #bookshelf .shq-t { margin-top: 0; -webkit-line-clamp: 2; } }" +
+      "#bookshelf .sf-door.shq-page .shq-t { font-size: clamp(22px, 7cqmin, 46px); } #bookshelf .sf-door.shq-page .shq-w { font-size: clamp(16px, 4.6cqmin, 30px); }" +
+      "#bookshelf .shq-door { display: none; } #bookshelf .sf-door.shq-page .shq-door { display: flex; flex: 1; min-height: 0; justify-content: center; align-items: center; padding: 2cqmin 0 4cqmin; } #bookshelf .shq-door svg { height: 100%; max-height: 62cqh; width: auto; display: block; filter: drop-shadow(0 2px 4px rgba(60, 30, 5, .22)); }" +
+      "#bookshelf .sf-door.shq-page .shq-w { flex: none; max-height: 30cqh; } #bookshelf .sf-door.shq-page:has(.shq-door) .shq-w { display: none; } #bookshelf .shq-gold { align-items: center; justify-content: center; text-align: center; border-color: #a8851c; background: radial-gradient(120% 90% at 50% 40%, #fffaf0, #f6dc8c 55%, #c9952a); }" +
+      "#bookshelf .shq-plus { font: 300 clamp(18px, 30cqmin, 96px)/1 system-ui, sans-serif; color: #3a1f10; } #bookshelf .shq-gold .shq-t { margin-top: 2cqmin; font: 700 clamp(8px, 8cqmin, 30px)/1.15 system-ui, sans-serif; }" +
+      "#bookshelf .sf-door.shq-held .shq { box-shadow: 0 0 0 1px var(--md), 0 4px 14px rgba(60, 30, 5, .25); }" +
+      "#bookshelf .shq-tell { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 6px 13px; border-radius: 999px; background: rgba(42, 26, 18, .84); color: #fdf1e4; font: 600 12.5px/1.2 system-ui, sans-serif; letter-spacing: .02em; pointer-events: none; opacity: 0; transition: opacity .18s ease; z-index: 2; } #bookshelf .shq-tell.on { opacity: 1; }";
+    document.head.appendChild(st); })();
+
+  // ---------- Readfeed 257 (Jordan): read a book right in its square ----------
+  // Swipe a square right to left and its cover swings open on its left edge, like a real book, onto the book's first page, inside the square, at any
+  // size (a small square, a 2 × 2, a strip end to end, the whole page). Keep swiping right to left to turn the pages; left to right turns back, and from
+  // the first page closes the cover. A tap still opens the whole reader as before. PEEL (off by default): the square also has a corner at its bottom right
+  // that peels up toward the top left to turn the page, like a real page. Everything adjustable: SHELFREAD.
+  var SHELFREAD = { ON: true, SWIPE: true, PEEL: false, CORNER: .3, SLOP: 10, LEAN: 1.15, COMMIT: .3, FLICK: .45, MS: 280, SPAN: .85,   // SWIPE: right to left opens and turns; PEEL: the bottom-right corner peels (CORNER: its share of the square); SLOP px before a swipe counts; it counts as sideways when LEAN times more across than down; it turns past COMMIT of the way, or quicker than FLICK px/ms; MS for the swing; a swipe of SPAN of the square's width is a whole turn
+    READ_AT: 0, FS_K: .064, FS_MIN: 7.5, FS_MAX: 19, LEAD: 1.42, PAD: .085, HEAD: true, NUM: true,   // READ_AT: squares narrower (px) open the whole reader instead (0: any size reads); the type's size from the square's width (FS_K), within FS_MIN..FS_MAX; the running head and page number
+    T: { wait: "Opening\u2026", none: "This book's text is not here yet", end: "The end" } };
+  var shr = { texts: new Map(), rd: new Map(), g: null };
+  function shrText(k) { let p = shr.texts.get(k); if (p) return p;
+    p = Promise.resolve(rdLoad(k)).then(t => String(t || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/([^\n])\n(?!\n)/g, "$1 ").replace(/\n{3,}/g, "\n\n").trim()).catch(() => "");
+    p.then(t => { p.text = t; }); shr.texts.set(k, p); return p; }
+  function shrSt(k) { let R = shr.rd.get(k); if (!R) shr.rd.set(k, R = { pos: -1, back: [] }); return R; }   // pos -1: the cover; back: where the pages before began
+  function shrSide(t) { return Math.min(t.clientWidth, t.clientHeight * 1.5); }   // a wide strip reads at the size its height allows
+  function shrFs(t) { return Math.max(SHELFREAD.FS_MIN, Math.min(SHELFREAD.FS_MAX, shrSide(t) * SHELFREAD.FS_K)); }
+  function shrPage(t, k, start) {                                   // a page of the book, laid into the square from start; its end is found by measuring
+    const R = shrSt(k), b = bksBooks().find(x => x.k === k) || {}, el = document.createElement("span"), fs = shrFs(t), pad = Math.max(6, Math.min(t.clientWidth, t.clientHeight) * SHELFREAD.PAD);
+    el.className = "shr-pg"; el.style.cssText = "--fs:" + fs.toFixed(2) + "px;padding:" + pad.toFixed(1) + "px " + pad.toFixed(1) + "px " + (pad * .7).toFixed(1) + "px";
+    el.innerHTML = (SHELFREAD.HEAD ? '<span class="shr-h">' + ESC(b.title || "") + "</span>" : "") + '<span class="shr-t" lang="en"></span>' + (SHELFREAD.NUM ? '<span class="shr-n">&nbsp;</span>' : "");
+    el.dataset.start = start; t.appendChild(el); shrFill(el, k, start, R); return el; }
+  function shrFill(el, k, start, R) {
+    const tx = el.querySelector(".shr-t"), n = el.querySelector(".shr-n"), P = shrText(k), T = P.text;
+    if (T === undefined) { tx.textContent = SHELFREAD.T.wait; P.then(() => { if (el.isConnected) shrFill(el, k, +el.dataset.start, R); }); return; }
+    if (!T) { tx.textContent = SHELFREAD.T.none; el.dataset.end = 0; return; }
+    while (start < T.length && /\s/.test(T[start])) start++;
+    if (start >= T.length) { tx.textContent = SHELFREAD.T.end; el.dataset.end = T.length; return; }
+    const fits = m => { tx.textContent = T.slice(start, start + m); return tx.scrollHeight <= tx.clientHeight + 1; };
+    let lo = 1, hi = Math.min(T.length - start, 400); while (hi < T.length - start && fits(hi)) { lo = hi; hi = Math.min(T.length - start, hi * 2); }
+    if (fits(hi)) lo = hi; else { while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; } }
+    let end = start + lo; if (end < T.length) { const cut = T.slice(start, end).search(/\s\S*$/); if (cut > lo * .6) end = start + cut; }
+    tx.textContent = T.slice(start, end); el.dataset.end = end; if (n) n.textContent = String(R.back.length + (+el.dataset.lift || 0)); }
+  function shrCover(t) { return t.querySelector(".shq"); }
+  function shrCur(t) { return t.querySelector(".shr-pg.shr-cur"); }
+  function shrReflow(t) { const k = t.dataset.k, R = k && shr.rd.get(k); if (!R || R.pos < 0 || !t.isConnected) return; const c = shrCur(t); if (c) c.remove(); const el = shrPage(t, k, R.pos); el.classList.add("shr-cur"); shrNum(el, R); }
+  function shrNum(el, R) { const n = el.querySelector(".shr-n"); if (n) n.textContent = String(R.back.length); }
+  function shrRestore(t) { const k = t.dataset.k, R = k && shr.rd.get(k); if (!R || R.pos < 0) return; shrCover(t) && shrCover(t).classList.add("shr-shut"); shrReflow(t); }
+  function shrBegin(t, dir) {                                       // a turn begins: the layer that moves (top) over the one it uncovers (under)
+    const k = t.dataset.k, R = shrSt(k), cover = shrCover(t), cur = shrCur(t); if (!cover) return null;
+    if (SHELFREAD.READ_AT && t.clientWidth < SHELFREAD.READ_AT) return null;
+    if (dir > 0) { const from = R.pos < 0 ? 0 : +(cur && cur.dataset.end || 0), T = shrText(k).text; if (R.pos >= 0 && T !== undefined && from >= T.length) return null;
+      const top = R.pos < 0 ? cover : cur, under = shrPage(t, k, from); under.classList.add("shr-under"); top.classList.add("shr-top"); if (R.pos < 0) cover.classList.remove("shr-shut");
+      under.querySelector(".shr-n") && (under.querySelector(".shr-n").textContent = String(R.back.length + 1)); return { t, k, R, dir, top, under, from }; }
+    if (R.pos < 0) return null; const prev = R.back[R.back.length - 1];
+    let top; if (prev < 0) { top = cover; cover.classList.remove("shr-shut"); } else { top = shrPage(t, k, prev); const n = top.querySelector(".shr-n"); if (n) n.textContent = String(R.back.length - 1); }
+    top.classList.add("shr-top", "shr-in"); cur.classList.add("shr-under"); return { t, k, R, dir, top, under: cur, prev }; }
+  function shrDraw(m, p, P) {                                       // p: 0..1 of the way; the swing on the left edge, or the corner's peel toward P
+    if (m.peel && P) return shrPeel(m, P); const a = m.dir > 0 ? -180 * p : -180 * (1 - p);
+    m.top.style.transform = "rotateY(" + a.toFixed(1) + "deg)"; m.under.style.setProperty("--shade", (m.dir > 0 ? (1 - p) : p).toFixed(3)); }
+  function shrPeel(m, P) {                                          // the fold is the line halfway between the corner and the finger, square to the line joining them
+    const w = m.t.clientWidth, h = m.t.clientHeight, C = [w, h], M = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2], nx = C[0] - P[0], ny = C[1] - P[1], L = Math.hypot(nx, ny) || 1, ux = nx / L, uy = ny / L;
+    const side = q => (q[0] - M[0]) * ux + (q[1] - M[1]) * uy, rect = [[0, 0], [w, 0], [w, h], [0, h]];
+    const cut = keep => { const o = []; for (let i = 0; i < 4; i++) { const a = rect[i], b = rect[(i + 1) % 4], sa = side(a), sb = side(b), ina = keep(sa), inb = keep(sb); if (ina) o.push(a); if (ina !== inb) { const f = sa / (sa - sb); o.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); } } return o; };
+    const poly = a => a.length ? "polygon(" + a.map(q => q[0].toFixed(1) + "px " + q[1].toFixed(1) + "px").join(",") + ")" : "polygon(0 0,0 0,0 0)";
+    const seen = cut(s => s <= 0), gone = cut(s => s > 0).map(q => { const d = side(q); return [q[0] - 2 * d * ux, q[1] - 2 * d * uy]; });
+    m.top.style.clipPath = poly(seen); let f = m.t.querySelector(".shr-flap"); if (!f) { f = document.createElement("span"); f.className = "shr-flap"; m.t.appendChild(f); }
+    f.style.clipPath = poly(gone); f.style.background = "linear-gradient(" + (Math.atan2(uy, ux) * 180 / Math.PI + 90).toFixed(1) + "deg, #f3e6cf, #fffaf0 60%, #e8d6b8)"; m.under.style.setProperty("--shade", Math.min(1, L / Math.hypot(w, h) / 1.4).toFixed(3) ); }
+  function shrEnd(m, go) {                                          // finish the turn (go) or let it fall back
+    const t = m.t, R = m.R, cover = shrCover(t), f = t.querySelector(".shr-flap"); if (f) f.remove();
+    [m.top, m.under].forEach(x => { x.classList.remove("shr-top", "shr-under", "shr-in"); x.style.transform = x.style.clipPath = ""; x.style.removeProperty("--shade"); });
+    if (m.dir > 0) { if (go) { R.back.push(R.pos); R.pos = m.from; if (m.top !== cover) m.top.remove(); else cover.classList.add("shr-shut"); m.under.classList.add("shr-cur"); shrNum(m.under, R); } else { m.under.remove(); if (R.pos < 0) cover.classList.remove("shr-shut"); else cover.classList.add("shr-shut"); } }
+    else if (go) { R.back.pop(); R.pos = m.prev; m.under.remove(); if (m.prev < 0) cover.classList.remove("shr-shut"); else { m.top.classList.add("shr-cur"); shrNum(m.top, R); } }
+    else { if (m.top === cover) cover.classList.add("shr-shut"); else m.top.remove(); }
+    if (go) buzz(SHELFSQ.BUZZ); }
+  function shrAnim(m, from, to, P0, P1, done) {                    // ease the rest of the way
+    const t0 = performance.now(), D = SHELFREAD.MS * Math.max(.25, Math.abs(to - from)), ease = x => 1 - Math.pow(1 - x, 3);
+    const step = now => { const x = Math.min(1, (now - t0) / D), e = ease(x), p = from + (to - from) * e; shrDraw(m, p, P0 && P1 ? [P0[0] + (P1[0] - P0[0]) * e, P0[1] + (P1[1] - P0[1]) * e] : null); if (x < 1) requestAnimationFrame(step); else done(); };
+    requestAnimationFrame(step); }
+  function shrCancelAll() { const g = shr.g; if (g && g.m) { shr.g = null; shrEnd(g.m, false); } else shr.g = null; }
+  function shrWire(body) {
+    const tileOf = e => e.target.closest && e.target.closest(".sf-shq .sf-door[data-k]");
+    body.addEventListener("pointerdown", e => { if (!SHELFREAD.ON || !e.isPrimary || e.button > 0 || shr.g && shr.g.m) return; const t = tileOf(e); if (!t) return; shrText(t.dataset.k);
+      const r = t.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, corner = SHELFREAD.PEEL && x > r.width * (1 - SHELFREAD.CORNER) && y > r.height * (1 - SHELFREAD.CORNER);
+      shr.g = { t, id: e.pointerId, x0: e.clientX, y0: e.clientY, r, corner, m: null, mode: null, hist: [[e.timeStamp, e.clientX, e.clientY]] }; });
+    body.addEventListener("pointermove", e => { const g = shr.g; if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x0, dy = e.clientY - g.y0; g.hist.push([e.timeStamp, e.clientX, e.clientY]); if (g.hist.length > 6) g.hist.shift();
+      if (!g.mode) { if (Math.hypot(dx, dy) < SHELFREAD.SLOP) return;
+        if (g.corner && dx < 0 && dy < 0) { g.mode = "peel"; g.m = shrBegin(g.t, 1); }
+        else if (SHELFREAD.SWIPE && Math.abs(dx) > SHELFREAD.LEAN * Math.abs(dy)) { g.mode = dx < 0 ? "fwd" : "back"; g.m = shrBegin(g.t, dx < 0 ? 1 : -1); }
+        else { g.mode = "none"; } if (g.m) { g.m.peel = g.mode === "peel"; try { body.setPointerCapture(g.id); } catch (err) {} shq.hush = performance.now() + 100000; } else if (g.mode !== "none") g.mode = "none"; }
+      if (!g.m) return; e.preventDefault();
+      if (g.m.peel) { const P = [e.clientX - g.r.left, e.clientY - g.r.top]; g.P = P; g.p = Math.min(1, Math.hypot(g.r.width - P[0], g.r.height - P[1]) / Math.hypot(g.r.width, g.r.height)); shrDraw(g.m, g.p, P); }
+      else { g.p = Math.max(0, Math.min(1, (g.m.dir > 0 ? -dx : dx) / (g.r.width * SHELFREAD.SPAN))); shrDraw(g.m, g.p); } });
+    const up = e => { const g = shr.g; if (!g || e.pointerId !== g.id) return; shr.g = null; if (!g.m) { if (g.mode && g.mode !== "none") shq.hush = performance.now() + 400; return; }
+      const h = g.hist, a = h[0], b = h[h.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0, flick = g.m.dir > 0 ? -v > SHELFREAD.FLICK : v > SHELFREAD.FLICK;
+      const go = e.type !== "pointercancel" && (g.p > SHELFREAD.COMMIT || flick), m = g.m; shq.hush = performance.now() + 450;
+      const P1 = m.peel ? (go ? [-g.r.width, -g.r.height * .6] : [g.r.width, g.r.height]) : null; shr.g = { m, busy: true };
+      shrAnim(m, g.p || 0, go ? 1 : 0, m.peel ? g.P : null, P1, () => { if (shr.g && shr.g.m === m) shr.g = null; shrEnd(m, go); }); };
+    body.addEventListener("pointerup", up); body.addEventListener("pointercancel", up); }
+  (function () {
+    const st = document.createElement("style"); st.id = "shelfread-css";
+    st.textContent = "#bookshelf .sf-shq .sf-door { position: relative; perspective: 1100px; touch-action: pan-y; }" +
+      "#bookshelf .sf-shq .sf-door > .shq { position: relative; z-index: 2; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; } #bookshelf .sf-shq .sf-door > .shq.shr-shut { visibility: hidden; }" +
+      "#bookshelf .shr-pg { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; box-sizing: border-box; border-radius: " + SHELFSQ.RADIUS + "px; border: " + SHELFSQ.FRAME + "px solid rgba(138, 90, 42, .32);" +
+      " background: linear-gradient(90deg, rgba(120, 80, 40, .10), rgba(120, 80, 40, 0) 7%), linear-gradient(180deg, #fffaf1, #fbf1e1); color: #2a1a12; text-align: left; overflow: hidden; pointer-events: none; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 1px 2px rgba(60, 30, 5, .14); }" +
+      "#bookshelf .shr-pg.shr-under { z-index: 1; } #bookshelf .shr-pg.shr-under::after { content: ''; position: absolute; inset: 0; background: rgba(60, 30, 5, .22); opacity: var(--shade, 0); pointer-events: none; }" +
+      "#bookshelf .sf-door > .shr-top { z-index: 3 !important; visibility: visible !important; box-shadow: 4px 0 14px rgba(60, 30, 5, .18); } #bookshelf .shr-pg.shr-in { transform: rotateY(-180deg); }" +
+      "#bookshelf .shr-h { flex: none; font: 600 calc(var(--fs) * .72)/1.2 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #8a5a2a; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: calc(var(--fs) * .55); }" +
+      "#bookshelf .shr-t { flex: 1; min-height: 0; overflow: hidden; white-space: pre-line; font: 400 var(--fs)/" + SHELFREAD.LEAD + " Georgia, serif; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }" +
+      "#bookshelf .shr-n { flex: none; text-align: center; font: 500 calc(var(--fs) * .7)/1 system-ui, sans-serif; color: #8a5a2a; opacity: .7; margin-top: calc(var(--fs) * .4); }" +
+      "#bookshelf .shr-flap { position: absolute; inset: 0; z-index: 4; border-radius: " + SHELFSQ.RADIUS + "px; pointer-events: none; filter: drop-shadow(-2px -2px 5px rgba(60, 30, 5, .28)); }" +
+      (SHELFREAD.PEEL ? "#bookshelf .sf-shq .sf-door::after { content: ''; position: absolute; right: 0; bottom: 0; width: 14%; height: 14%; z-index: 5; border-bottom-right-radius: " + SHELFSQ.RADIUS + "px; background: linear-gradient(135deg, transparent 50%, rgba(138, 90, 42, .18) 50%, #f3e6cf 64%); pointer-events: none; }" : "");
+    document.head.appendChild(st); })();
+
+  // ---------- Readfeed 257 (Jordan): the shelf as one picture ----------
+  // The squares' colours together make one picture: each book's square shows its own piece of it, so the whole shelf reads as the image, a screen
+  // of it at a time (it starts again below, a screen further down). The first picture is a tree, drawn here in the page; Menu, The shelf's picture,
+  // takes any picture from the device instead, or none. The words stay over a light wash with a soft halo. Everything adjustable: SHELFPIC.
+  var SHELFPIC = { ON: true, KEY: "readfeed-shelf-picture", SRC: "tree", STRENGTH: .66, MAX: 1400, Q: .86,   // SRC "tree", "own" or "off"; STRENGTH: how strongly the picture shows (the rest is the page's wash); a picture you choose is kept up to MAX px at JPEG quality Q
+    WASH: "255, 250, 240", HALO: true, LABEL: "The shelf's picture", CHOICES: [["tree", "a tree"], ["own", "a picture of yours\u2026"], ["off", "none: the books' own colours"]],
+    MSG: m => m === "off" ? "the shelf shows the books' own colours" : m === "own" ? "the shelf shows your picture" : "the shelf shows a tree" };
+  var spic = { trees: {}, own: null, src: null };
+  function spicSrc() { if (spic.src) return spic.src; let v = SHELFPIC.SRC; try { const s = localStorage.getItem(SHELFPIC.KEY); if (s === "tree" || s === "off") v = s; else if (s === "own") { v = localStorage.getItem(SHELFPIC.KEY + "-img") ? "own" : SHELFPIC.SRC; } } catch (e) {} return spic.src = v; }
+  function spicTree(w, h) {                                     // a tree, drawn: sky, a far hill, a trunk that splits into branches, a crown of leaves
+    const key = Math.round(w) + "x" + Math.round(h); if (spic.trees[key]) return spic.trees[key];
+    const cv = document.createElement("canvas"); cv.width = Math.round(w); cv.height = Math.round(h); const g = cv.getContext("2d"); let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#bcdcef"); gr.addColorStop(.55, "#e9eef0"); gr.addColorStop(1, "#fbe3cb"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    gr = g.createRadialGradient(w * .78, h * .16, 0, w * .78, h * .16, w * .45); gr.addColorStop(0, "rgba(255,244,214,.95)"); gr.addColorStop(1, "rgba(255,244,214,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#a9c79a"; g.beginPath(); g.moveTo(0, h * .8); g.bezierCurveTo(w * .3, h * .72, w * .62, h * .78, w, h * .74); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    gr = g.createLinearGradient(0, h * .8, 0, h); gr.addColorStop(0, "#6f9e5a"); gr.addColorStop(1, "#4d7a3e"); g.fillStyle = gr; g.beginPath(); g.moveTo(0, h * .88); g.bezierCurveTo(w * .35, h * .82, w * .7, h * .86, w, h * .84); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    const tips = [], S = Math.min(w, h * .8);
+    const branch = (x, y, a, len, wd, d) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; g.strokeStyle = d > 6 ? "#5a3b24" : "#6b4a2f"; g.lineWidth = wd; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo((x + x2) / 2 + (rnd() - .5) * len * .25, (y + y2) / 2, x2, y2); g.stroke(); if (d <= 0 || len < 4) { tips.push([x2, y2]); return; }
+      const n = d > 6 ? 2 : 2 + (rnd() < .35 ? 1 : 0); for (let i = 0; i < n; i++) branch(x2, y2, a + (i - (n - 1) / 2) * (.42 + rnd() * .3) + (rnd() - .5) * .2, len * (.7 + rnd() * .12), Math.max(1, wd * .68), d - 1); };
+    branch(w * .5, h * .9, -Math.PI / 2, S * .2, S * .055, 8);
+    const greens = ["#2f6b3a", "#3f8045", "#4f9150", "#5ea35a", "#79b765", "#94c873", "#3a7340"];
+    for (let pass = 0; pass < 3; pass++) tips.forEach(([x, y]) => { for (let i = 0; i < 3; i++) { const r = S * (.03 + rnd() * .045) * (1.15 - pass * .2); g.globalAlpha = .55 + rnd() * .35;
+      g.fillStyle = greens[(pass * 2 + Math.floor(rnd() * 4)) % greens.length]; g.beginPath(); g.arc(x + (rnd() - .5) * S * .09, y + (rnd() - .5) * S * .08 - pass * S * .01, r, 0, Math.PI * 2); g.fill(); } });
+    g.globalAlpha = 1; return spic.trees[key] = cv.toDataURL("image/jpeg", .9); }
+  function spicUrl(w, h) { const s = spicSrc(); if (s === "off" || !SHELFPIC.ON) return null; if (s === "own") { if (!spic.own) try { spic.own = localStorage.getItem(SHELFPIC.KEY + "-img"); } catch (e) {} if (spic.own) return spic.own; } return spicTree(w, h); }
+  function spicLay(grid, body) {                                // every square's piece of the picture: the picture covers one screen of the shelf, and starts again below
+    const W = grid.clientWidth - 2 * SHELFSQ.PAD, cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, rows = Math.max(1, Math.round(((body ? body.clientHeight : innerHeight) + SHELFSQ.GAP) / (cell + SHELFSQ.GAP))), H = rows * (cell + SHELFSQ.GAP);
+    const url = spicUrl(Math.min(900, W), Math.min(900, W) * H / W); grid.classList.toggle("shq-mosaic", !!url); if (!url) return;
+    grid.style.setProperty("--pic", 'url("' + url + '")'); grid.style.setProperty("--pic-w", W.toFixed(1) + "px"); grid.style.setProperty("--pic-h", H.toFixed(1) + "px"); grid.style.setProperty("--wash", "rgba(" + SHELFPIC.WASH + "," + (1 - SHELFPIC.STRENGTH).toFixed(3) + ")");
+    const T = Array.from(grid.querySelectorAll(".sf-door")), at = T.map(t => [t.offsetLeft - SHELFSQ.PAD, t.offsetTop - 4]);
+    T.forEach((t, i) => { t.style.setProperty("--px", (-at[i][0]).toFixed(1) + "px"); t.style.setProperty("--py", (-(at[i][1] % H)).toFixed(1) + "px"); }); }
+  function spicSet(m, file) {                                   // from the menu: a tree, a picture of yours, or none
+    const done = v => { spic.src = v; try { localStorage.setItem(SHELFPIC.KEY, v); } catch (e) {} document.querySelectorAll("[data-shelfpic]").forEach(b => { const o = b.dataset.shelfpic === v; b.setAttribute("aria-checked", o ? "true" : "false"); b.setAttribute("aria-pressed", o ? "true" : "false"); });
+      if (bks.el && bks.open) shqLay(bks.el.querySelector(".sf-body")); try { popup(SHELFPIC.MSG(v), null); } catch (e) {} return v; };
+    if (m !== "own") return done(m === "off" ? "off" : "tree");
+    if (!file) { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.addEventListener("change", () => { if (inp.files && inp.files[0]) spicSet("own", inp.files[0]); }); inp.click(); return null; }
+    const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, SHELFPIC.MAX / Math.max(img.width, img.height)), cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); spic.own = cv.toDataURL("image/jpeg", SHELFPIC.Q); try { localStorage.setItem(SHELFPIC.KEY + "-img", spic.own); } catch (e) { /* too large to keep: shown until the app closes */ } done("own"); };
+    img.onerror = () => URL.revokeObjectURL(u); img.src = u; return null; }
+  (function () {
+    const st = document.createElement("style"); st.id = "shelfpic-css";
+    st.textContent = "#bookshelf .shq-mosaic .shq:not(.shq-gold) { background: linear-gradient(var(--wash), var(--wash)), var(--pic); background-size: auto, var(--pic-w) var(--pic-h); background-position: 0 0, var(--px, 0) var(--py, 0); background-repeat: no-repeat, repeat; }" +
+      (SHELFPIC.HALO ? "#bookshelf .shq-mosaic .shq:not(.shq-gold) .shq-t, #bookshelf .shq-mosaic .shq:not(.shq-gold) .shq-w, #bookshelf .shq-mosaic .shq:not(.shq-gold) .shq-k, #bookshelf .shq-mosaic .shq:not(.shq-gold) .shq-a { text-shadow: 0 0 2px rgba(" + SHELFPIC.WASH + ", .95), 0 0 6px rgba(" + SHELFPIC.WASH + ", .85), 0 0 12px rgba(" + SHELFPIC.WASH + ", .6); }" : "");
+    document.head.appendChild(st);
+    const sh = document.getElementById("sheet"); if (!sh || !SHELFPIC.ON) return; const cur = spicSrc();
+    const lab = document.createElement("p"); lab.className = "sheet-label"; lab.textContent = SHELFPIC.LABEL;
+    const box = document.createElement("div"); box.className = "looks"; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", SHELFPIC.LABEL);
+    SHELFPIC.CHOICES.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.shelfpic = k; b.textContent = t; const o = k === cur; b.setAttribute("aria-checked", o ? "true" : "false"); b.setAttribute("aria-pressed", o ? "true" : "false"); box.appendChild(b); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-shelfpic]"); if (b) spicSet(b.dataset.shelfpic); }); sh.appendChild(lab); sh.appendChild(box); })();
+  window.ReadfeedShelfSquares = { settings: SHELFSQ, steps: shqSteps, cols: () => { const g = bks.el && bks.el.querySelector(".sf-shq"); return g ? +g.dataset.cols : null; },
+    setCols: n => { const g = bks.el && bks.el.querySelector(".sf-shq"); return g ? shqSetCols(g, n) : false; },
+    size: (k, v) => { if (v !== undefined) { if (v === 1) delete shqSt().span[k]; else shqSt().span[k] = v; shqSave(); if (bks.el) shqLay(bks.el.querySelector(".sf-body")); } return shqSpan(k); },
+    read: k => { const R = shr.rd.get(k); return R ? { pos: R.pos, pages: R.back.length } : null; }, reading: SHELFREAD, picture: SHELFPIC, setPicture: spicSet,
+    reset: () => { shq.st = { span: {} }; shqSave(); if (bks.el) shqLay(bks.el.querySelector(".sf-body")); }, layout: () => bks.el && shqLay(bks.el.querySelector(".sf-body")) };
+
 
   // ---------- round 101: the next most-read books of Project Gutenberg, whole, with no quotes yet ----------
   // round 109 (Jordan): 100 more, chosen to suit the library (faith and devotion, wisdom, the great novels, poems, plays, myths and lives),
