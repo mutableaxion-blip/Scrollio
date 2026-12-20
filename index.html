@@ -14390,6 +14390,17 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     document.head.appendChild(st); }
   window.ReadfeedGridNest = { settings: { SHELFNEST }, list: () => JSON.parse(JSON.stringify(snSt())) };
 
+
+  /* ==== Readfeed 278 (Jordan, 2026-12-20, on the one-sentence view of a whole book): the line at the bottom counts what is shown, a
+     sentence: "sentence 2 of 3 · ¶ 14 · word 5" (the word counted in the sentence). Below the sentence, the Next place and the room under
+     it go to the next sentence, rolling or not; a tap above it, rolling, rolls on by the roll's own step (a word, two, a phrase, as set),
+     and at the far left back, as before. The bar's dash keeps its own tap. ONE.CAP_UNIT "paragraph" and ONE.ZONE_TAP "roll" bring the old
+     ways back; ONE.CAP_S words the line. ==== */
+  function oneCapS(p, w) { if (typeof rrPara !== "function") return null; const pEl = rrPara(p); if (!pEl) return null; const ws = rrWords(pEl); if (!ws.length) return null;
+    const ss = rrSentences(ws); let i = ss.findIndex(x => w >= x[0] && w < x[1]); if (i < 0) i = 0; return ONE.CAP_S(i, ss.length, p, w >= 0 ? w - ss[i][0] : -1); }
+  function oneLow(ev) { if (ONE.ZONE_TAP !== "sentence" || !one.next || !oneOn()) return false; if (typeof bm !== "undefined" && bm.held && performance.now() - bm.held < 900) return false;   // a hold on the count kept a bookmark: no tap after it
+    const r = one.next.getBoundingClientRect(); return r.height > 0 && ev.clientY >= r.top; }
+
   // ---------- round 101: the next most-read books of Project Gutenberg, whole, with no quotes yet ----------
   // round 109 (Jordan): 100 more, chosen to suit the library (faith and devotion, wisdom, the great novels, poems, plays, myths and lives),
   // English texts from Project Gutenberg checked by title, author and language, each with its door carved from its own text
@@ -15837,9 +15848,11 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     rp.addEventListener("click", e => { if (e.target.closest("[data-dna]")) { setDna(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } return; }
       if (e.target.closest("[data-rmark]")) { if (held) { held = false; return; } setRmark(); try { buzz(ROLL.HAPTIC_ON); } catch (err) { /* no buzz */ } } });
   });
-  var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260, NEXT: "zone", ZONE_H: 72, ZONE_LABEL: "Next",   // NEXT: "zone" = what comes next is never shown, only a place to tap; "ghost" = shown faint, as before
+  var ONE = { ON: true, KEY: "lexicon-feed-one", DEFAULT: true, TOP: "paragraph", SWIPE_PX: 40, FONT_PX: 22, GHOST: 0.26, GHOST_LINES: 3, RISE_MS: 260, NEXT: "zone", ZONE_H: 72, ZONE_LABEL: "Next", ZONE_TAP: "sentence", CAP_UNIT: "sentence",   /* Readfeed 278: ZONE_TAP "sentence" (the Next place and under it: the next sentence, rolling too) or "roll"; CAP_UNIT "sentence" or "paragraph" */
+      // NEXT: "zone" = what comes next is never shown, only a place to tap; "ghost" = shown faint, as before
    
-    CAP: (p, n, w) => "paragraph " + (p + 1) + " of " + n + (w >= 0 ? " \u00b7 word " + (w + 1) : ""), SHOW_CAP: true,   /* round 124 (Jordan): the word number in the paragraph too */
+    CAP: (p, n, w) => { if (ONE.CAP_UNIT === "sentence" && typeof oneCapS === "function") { const c = oneCapS(p, w); if (c) return c; } return "paragraph " + (p + 1) + " of " + n + (w >= 0 ? " \u00b7 word " + (w + 1) : ""); }, SHOW_CAP: true,
+    CAP_S: (s, n, p, w) => "sentence " + (s + 1) + " of " + n + " \u00b7 \u00b6 " + (p + 1) + (w >= 0 ? " \u00b7 word " + (w + 1) : ""),   /* round 124 (Jordan): the word number in the paragraph too */
     LABEL: on => on ? "one sentence" : "full page", ARIA: on => "The whole work: " + (on ? "one sentence at a time" : "the full page") + ". Tap to change.",   // round 90; round 91: its own button
     ROLL_GAP: ".32em", ROLL_LH: 1.72,           // round 93: while rolling here, the room between words and between lines (for the corners)
     BTN: true, BTN_PLACE: 1, CAP_LEFT: "34%",       // the button sits in the bottom row's second place, beside the roll button; the paragraph count keeps to its right
@@ -15877,8 +15890,8 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     el.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
     el.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) >= ONE.SWIPE_PX) { rrSentence(dy < 0 ? 1 : -1); if (dy < 0) rainThunder(); } }, { passive: true });   /* round 94: thunder on the swipe up, if switched on */
     el.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > 20) { e.preventDefault(); rrSentence(e.deltaY > 0 ? 1 : -1); } }, { passive: false });
-    one.next.addEventListener("click", () => { if (roll.on) rrStep(1); else rrSentence(1); }); one.prev.addEventListener("click", () => { if (roll.on) rrStep(-1); else rrSentence(-1); });   /* round 222: rolling, a tap lights the next run (a word to a sentence, as the roll is set), it does not leap to the next sentence */
-    el.addEventListener("click", ev => { if (ev.target.closest(".o-prev, .o-next")) return; if (roll.on) rrStep(tapDir(ev.clientX)); });   // round 93: rolling here too: a tap rolls on (or, at the left, back), as on the page
+    one.next.addEventListener("click", () => { if (roll.on && ONE.ZONE_TAP !== "sentence") rrStep(1); else rrSentence(1); }); one.prev.addEventListener("click", () => { if (roll.on) rrStep(-1); else rrSentence(-1); });   /* round 222: rolling, a tap lights the next run (a word to a sentence, as the roll is set), it does not leap to the next sentence */
+    el.addEventListener("click", ev => { if (ev.target.closest(".o-prev, .o-next")) return; if (typeof oneLow === "function" && oneLow(ev)) { rrSentence(1); return; } if (roll.on) rrStep(tapDir(ev.clientX)); });   // round 93: rolling here too: a tap rolls on (or, at the left, back), as on the page
     rd.el.querySelector(".rd-t").addEventListener("click", () => setOne());
   }
   function oneOn() { return ONE.ON && one.on && !rd.el.hidden && !!rd.paras; }
@@ -24802,7 +24815,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       one.cap.addEventListener("pointermove", e => { if (bm.hold && e.pointerId === bm.hold.id && Math.hypot(e.clientX - bm.hold.x, e.clientY - bm.hold.y) > BMARK.MOVE) stop(); });
       ["pointerup", "pointercancel", "pointerleave"].forEach(t => one.cap.addEventListener(t, stop));
       ["touchstart", "touchend", "click"].forEach(t => one.cap.addEventListener(t, e => e.stopPropagation()));
-      one.cap.addEventListener("contextmenu", e => e.preventDefault());
+      one.cap.addEventListener("contextmenu", e => e.preventDefault()); one.cap.addEventListener("click", e => { if (typeof oneLow === "function" && oneLow(e)) rrSentence(1); });   /* Readfeed 278: a tap on the count goes on a sentence; a hold still keeps a bookmark */
     }
     if (scrub.el) {                                          // the gems on the gold line: a tap goes to the bookmark (the line's own drawing is not started)
       scrub.el.addEventListener("pointerdown", e => { if (e.target.closest(".s-gem")) e.stopPropagation(); }, true);
