@@ -11485,7 +11485,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     el.innerHTML = '<div class="sf-h"><h2>' + ESC(BOOKSHELF.T.head) + '</h2>' + shsHeadHtml() /* Readfeed 258: roll reading, Select, a new notes square */ + '<button type="button" class="sf-style" aria-label="The grid\'s reading style"></button><button type="button" class="sf-x" aria-label="Close the grid">✕</button></div><div class="sf-find" hidden><input type="search" placeholder="' + ESC(BOOKSHELF.T.search) + '" aria-label="' + ESC(BOOKSHELF.T.search) + '"></div><div class="sf-chips"></div><div class="sf-body"></div>' +
       '<div class="sf-tabs">' + Object.keys(BOOKSHELF.T.tabs).map(t => '<button type="button" data-tab="' + t + '"><svg viewBox="0 0 20 20" aria-hidden="true">' + ti[t] + "</svg>" + ESC(BOOKSHELF.T.tabs[t]) + "</button>").join("") + "</div>";
     document.body.appendChild(el);
-    shqWire(el);   /* Readfeed 257: pinch and spread to resize the squares */ shsWire(el);   /* Readfeed 258: roll, place, flick, choose, notes */ sgWire(el); sgVoiceWire(el); sfWire(el); smWire(el); shWire(el); sbarWire(el); slWire(el); suWire(el); swWire(el); wvWire2(el); grWire(el); swbWire(el);   /* Readfeed 263: the header of squares, thin lines; 260: the grids, the voice button; 261: the frame */
+    shqWire(el);   /* Readfeed 257: pinch and spread to resize the squares */ shsWire(el);   /* Readfeed 258: roll, place, flick, choose, notes */ sgWire(el); sgVoiceWire(el); sfWire(el); smWire(el); shWire(el); sbarWire(el); slWire(el); suWire(el); swWire(el); wvWire2(el); grWire(el); swbWire(el); ghWire(el); if (typeof ccWire === "function") ccWire(el); if (typeof aqWire === "function") aqWire(el); if (typeof snWire === "function") snWire(el); if (typeof fdWire === "function") fdWire(el); if (typeof dpWire === "function") dpWire(el); ssPaint(el.querySelector(":scope > .sf-h.sbar"));   /* Readfeed 263: the header of squares, thin lines; 260: the grids, the voice button; 261: the frame */
     el.querySelector(".sf-style").addEventListener("click", () => rsPick(null)); rsMake(); rsShelfSync();   // Readfeed 247: the shelf's reading style
     el.querySelector(".sf-x").addEventListener("click", () => { bksClose(); sortsShelfBack(); });   // Readfeed 228: a shelf opened by ⌂ Shelf closes back to the sorts
     el.querySelector(".sf-find input").addEventListener("input", e => { bks.q = e.target.value; bksRender(); });
@@ -11595,7 +11595,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (v === "page") { const body = grid.closest(".sf-body"), H = Math.max(cell, (body ? body.clientHeight : innerHeight) - 8), r = Math.max(1, Math.round((H + SHELFSQ.GAP) / (cell + SHELFSQ.GAP))); t.style.gridColumn = "span " + n; t.style.gridRow = "span " + slR(r, grid); }
     else if (typeof v === "string") { const w = shqWH(v, n); t.style.gridColumn = "span " + w[0]; t.style.gridRow = "span " + slR(w[1], grid); }
     else if (v > 1) { const s = Math.min(v, n); t.style.gridColumn = "span " + s; t.style.gridRow = "span " + slR(s, grid); } else { t.style.gridColumn = ""; t.style.gridRow = slR(1, grid) > 1 ? "span " + slR(1, grid) : ""; }
-    slApply(t, grid); spApply(t, grid); if (typeof shrReflow === "function") shrReflow(t); }   /* Readfeed 263: a thin line */
+    slApply(t, grid); tyApply(t, grid); spApply(t, grid); if (typeof cbKeep === "function") cbKeep(t); if (typeof shrReflow === "function") shrReflow(t); }   /* Readfeed 263: a thin line */
   function shqLay(body) {                                        // the grid: its count across, the cell's size, every square's span
     const grid = body && body.querySelector(".sf-shq"); if (!grid) return; if (suOn() && suLay(grid, body)) return;   /* Readfeed 264: one unit for the whole screen */
     const n = shqCols(grid), cs = getComputedStyle(grid), W = grid.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -11613,11 +11613,11 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   function shqTileAt(x, y) { const e = document.elementFromPoint(x, y); return e && e.closest && e.closest("#bookshelf .sf-shq .sf-door[data-k]"); }
   function shqStepTile(t, grid, dir, abs) {                      // one book, a step bigger or smaller (or to step abs from where the gesture began)
     const n = +grid.dataset.cols || 1, S = shqSteps(n), cur = shqSpan(t.dataset.k), i0 = shqIdx(S, cur, n);
-    if (slPinch(t, grid, abs != null ? abs : i0 + dir, i0)) return true;   /* Readfeed 263: smaller than one square, a thin line */
+    if (slPinch(t, grid, abs != null ? abs : i0 + dir, i0)) return true; if (abs != null && shq.g && t._pk === shq.g && t._s0 < 0) abs += t._s0;   /* Readfeed 269: the steps spent growing out of a line or a tiny square */   /* Readfeed 263: smaller than one square, a thin line */
     const i = Math.max(0, Math.min(S.length - 1, abs != null ? abs : i0 + dir)), v = S[i]; if (v === cur) return false;
     if (v === 1) delete shqSt().span[t.dataset.k]; else shqSt().span[t.dataset.k] = v; shqApply(t, grid); spicLay(grid, grid.closest(".sf-body")); sbDraw(grid); buzz(SHELFSQ.BUZZ); shqTell(shqName(v, n)); return true; }
   function shqWidenTile(t, grid, step, g) {                     // one book, wider or narrower only: its height stays (end to end at the full width)
-    if (step < 0 && g.wc <= 1 && g.wr <= 1 && slPinch(t, grid, -1, 0)) return true; if (step > 0 && slIs(t.dataset.k) && slPinch(t, grid, 1, 0)) return true;   /* Readfeed 263: a sideways pinch makes or opens a thin line too */
+    if (step < 0 && g.wc <= 1 && g.wr <= 1 && slPinch(t, grid, step, 0)) return true; if (step > 0 && (slIs(t.dataset.k) || tyIs(t.dataset.k)) && slPinch(t, grid, step, 0)) return true;   /* Readfeed 263: a sideways pinch makes or opens a thin line too */
     const n = +grid.dataset.cols || 1, W = []; for (let c = 1; c < n; c *= 2) W.push(c); W.push(n);
     let i0 = W.indexOf(g.wc); if (i0 < 0) i0 = Math.max(0, W.findIndex(c => c >= g.wc)); const c = W[Math.max(0, Math.min(W.length - 1, i0 + step))], r = Math.min(g.wr, 64), v = c === r ? c : c + "x" + r;
     if (v === shqSpan(t.dataset.k)) return false; if (v === 1) delete shqSt().span[t.dataset.k]; else shqSt().span[t.dataset.k] = v; shqApply(t, grid); spicLay(grid, grid.closest(".sf-body")); sbDraw(grid); buzz(SHELFSQ.BUZZ); shqTell(shqName(v, n)); return true; }
@@ -11626,7 +11626,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     const body = el.querySelector(".sf-body"), D = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     body.addEventListener("touchstart", e => { if (!SHELFSQ.ON || e.touches.length !== 2) return; const grid = body.querySelector(".sf-shq"); if (!grid) return;
       const a = e.touches[0], b = e.touches[1], ta = shqTileAt(a.clientX, a.clientY), tb = shqTileAt(b.clientX, b.clientY), tm = shqTileAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
-      const t = SHELFSQ.TILE_PINCH === "mid" ? tm : (ta && ta === tb ? ta : null), n = +grid.dataset.cols || 1, S = shqSteps(n), cur = t ? shqSpan(t.dataset.k) : 1;
+      const t = SHELFSQ.TILE_PINCH === "mid" ? tm : (ta && ta === tb ? ta : (typeof slNear === "function" ? slNear((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, a, b) : null)), n = +grid.dataset.cols || 1, S = shqSteps(n), cur = t ? shqSpan(t.dataset.k) : 1;
       const wh = t && cur !== "page" ? shqWH(cur, n) : [1, 1];
       shq.g = { grid, t, d: Math.max(12, D(a, b)), dx: Math.abs(a.clientX - b.clientX), dy: Math.abs(a.clientY - b.clientY), mode: null, wc: wh[0], wr: wh[1], cols: n, i: t ? shqIdx(S, cur, n) : 0 }; shrCancelAll(); if (t) t.classList.add("shq-held"); e.preventDefault(); }, { passive: false });
     body.addEventListener("touchmove", e => { const g = shq.g; if (!g || e.touches.length < 2) return; e.preventDefault(); const ratio = D(e.touches[0], e.touches[1]) / g.d, step = Math.round(Math.log2(ratio));
@@ -11916,7 +11916,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (shr.g && shr.g.m) return false; const m = shrBegin(t, dir); if (!m) return false; m.R.wNext = then; shr.g = { m, busy: true };
     shrAnim(m, 0, 1, null, null, () => { if (shr.g && shr.g.m === m) shr.g = null; shrEnd(m, true); }); return true; }
   function shlStep(t, dir) {                                     // a tap: the corners move on a run of words (or back), across the page's end
-    const k = t.dataset.k, R = shrSt(k), c = shrCur(t); if (R.pos < 0 || !c) return SHELFROLL.TAP_OPENS ? (shlTurn(t, 1, 0), true) : false;
+    shs.rollT = t; const k = t.dataset.k, R = shrSt(k), c = shrCur(t); if (R.pos < 0 || !c) return SHELFROLL.TAP_OPENS ? (shlTurn(t, 1, 0), true) : false;
     if (!c.querySelector(".rw")) shlWrap(c); const ws = c.querySelectorAll(".rw"), n = Math.max(1, shs.run), next = (R.w || 0) + dir * n;
     if (next >= ws.length) { if (!(SHELFROLL.TURN && shlTurn(t, 1, 0))) buzz(SHELFROLL.HAPTIC_EDGE); return true; }
     if (next < 0) { if ((R.w || 0) > 0) { R.w = 0; shlMark(t); buzz(SHELFROLL.HAPTIC); shsSave(k); return true; } if (!(SHELFROLL.TURN && R.back.length && R.back[R.back.length - 1] >= 0 && shlTurn(t, -1, -1))) buzz(SHELFROLL.HAPTIC_EDGE); return true; }
@@ -12059,14 +12059,14 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     body.addEventListener("touchstart", e => { if (e.touches.length > 1) { clearTimeout(shs.lp); const g = shs.fl; if (g && g.lifted) shsSettle(g); shs.fl = null; } }, { passive: true });
     body.addEventListener("touchmove", e => { const g = shs.fl; if (g && g.lifted && e.cancelable) e.preventDefault(); }, { passive: false });   // a lifted square: no scrolling under it
     body.addEventListener("pointermove", e => { const g = shs.fl; if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
-      if (!g.lifted) { if (Math.hypot(dx, dy) > SHELFHIDE.MOVE) { clearTimeout(shs.lp); shs.fl = null; } return; }
+      if (!g.lifted) { if (Math.hypot(dx, dy) > SHELFHIDE.MOVE) { clearTimeout(shs.lp); shs.fl = null; } return; } if (typeof lk !== "undefined" && lk.on) return;   /* Readfeed 277: locked, a lifted square stays put */
       e.preventDefault(); g.hist.push([performance.now(), e.clientX, e.clientY]); if (g.hist.length > 6) g.hist.shift();
-      g.t.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) rotate(" + (dx * SHELFHIDE.TILT).toFixed(2) + "deg) scale(" + SHELFHIDE.LIFT + ")"; sgOver(g, e); sfAim(g, dx, dy); });
+      if (typeof daMove === "function") daMove(g, e, dx, dy); else g.t.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) rotate(" + (dx * SHELFHIDE.TILT).toFixed(2) + "deg) scale(" + SHELFHIDE.LIFT + ")"; sgOver(g, e); sfAim(g, dx, dy); });   /* Readfeed 276: the Grid scrolls under a square held at an edge */
     const up = e => { clearTimeout(shs.lp); const g = shs.fl; if (!g || e.pointerId !== g.id) return; shs.fl = null; if (!g.lifted) return;
-      const dx = e.clientX - g.x0, dy = e.clientY - g.y0, d = Math.hypot(dx, dy), h = g.hist, a = h[0], b = h[h.length - 1], v = b && a && b[0] > a[0] ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) : 0;
+      const dO = typeof daOff === "function" && g.sl0 != null ? daOff(g) : [0, 0], dx = e.clientX - g.x0 + dO[0], dy = e.clientY - g.y0 + dO[1], d = Math.hypot(dx, dy), h = g.hist,   /* Readfeed 276: how far the square went, with the scroll of the Grid */ a = h[0], b = h[h.length - 1], v = b && a && b[0] > a[0] ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) : 0;
       shq.hush = performance.now() + 450; g.lifted = false; g.t.classList.remove("shq-lift"); sfDone();
-      if (e.type !== "pointercancel" && sgDrop(g, e, v)) return; sgOverEnd(g); if (spDrop(g, e, d)) return;   /* Readfeed 265: rested over open space: it stays there */   /* Readfeed 260: let go over another square */
-      if (e.type !== "pointercancel" && d > SHELFHIDE.FLICK_PX && (v > SHELFHIDE.FLICK_SPEED || d > Math.min(g.t.clientWidth, g.t.clientHeight) * SHELFHIDE.FAR)) (SHELFFRAME.ON && !g.t.closest(".shq-desk") ? sfFling(g, dx, dy) : shsThrow(g.t, dx, dy)); else { shsSettle(g); if (SHELFHOLD.ON && e.type !== "pointercancel" && d < SHELFHIDE.FLICK_PX && !g.t.closest(".shq-desk")) shmOpen(g); }   /* Readfeed 262: held and let go still: the hold menu */   /* Readfeed 261: the rails decide */ };
+      if (typeof lk !== "undefined" && lk.on) { shsSettle(g); if (SHELFHOLD.ON && e.type !== "pointercancel") shmOpen(g); return; } if (e.type !== "pointercancel" && sgDrop(g, e, v)) return; sgOverEnd(g); if (spDrop(g, e, d)) return;   /* Readfeed 265: rested over open space: it stays there */   /* Readfeed 260: let go over another square */
+      if (e.type !== "pointercancel" && d > SHELFHIDE.FLICK_PX && (typeof sfFlingOk === "function" ? sfFlingOk(g, v) : (v > SHELFHIDE.FLICK_SPEED || d > Math.min(g.t.clientWidth, g.t.clientHeight) * SHELFHIDE.FAR))) (SHELFFRAME.ON && !g.t.closest(".shq-desk") ? sfFling(g, dx, dy) : shsThrow(g.t, dx, dy)); else { shsSettle(g); if (SHELFHOLD.ON && e.type !== "pointercancel" && d < SHELFHIDE.FLICK_PX && !g.t.closest(".shq-desk")) shmOpen(g); }   /* Readfeed 262: held and let go still: the hold menu */   /* Readfeed 261: the rails decide */ };
     body.addEventListener("pointerup", up); body.addEventListener("pointercancel", up);
     body.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("shn-t")) shnInput(e.target); });
     body.addEventListener("contextmenu", e => { if (tileOf(e) && !e.target.closest(".shv-ctx") && !(e.target.closest(".shn-t, .shv-t") && document.activeElement === e.target.closest(".shn-t, .shv-t"))) e.preventDefault(); }); }
@@ -12562,7 +12562,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
 
   // -- what a fling does --------------------------------------------------------------------------------------------------
   function sfDo(a, k, gid, t) {                                  // the action, on the grid the square was lifted from; true when the square leaves the grid
-    const T = SHELFFRAME.T; if (a === "flow") { spFree(k); return false; } if (typeof sbDo === "function") { const r = sbDo(a, k, gid, t); if (r != null) return r; }   /* Readfeed 263 */
+    const T = SHELFFRAME.T; if (a === "flow") { spFree(k); return false; } if (a === "follow") { fwStart(t); return false; } if (a === "unfollow") { fwDrop(true); return false; } if (typeof sbDo === "function") { const r = sbDo(a, k, gid, t); if (r != null) return r; }   /* Readfeed 263 */
     if (a === "hide") { sfHid(gid, H => H.add(k)); suPush(T.hidden, () => { sfHid(gid, H => H.delete(k)); sfRefresh(gid); }); return true; }
     if (a === "remove" || (a === "trash" && !sgIsItem(k))) {
       if (sgIsItem(k) && sfGridsWith(k).length <= 1) { const e = stTrash(k); if (e) { suPush(T.last, () => stRestore(k)); return true; } return false; }
@@ -12647,9 +12647,9 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
         '<div class="sg-rows">' + (L.length ? L.map(e => '<div class="sg-row sg-trow"><b>' + ESC(stTitle(e)) + "</b>" + B(R.restore, "tr-back:" + e.k) + B(R.del, "tr-del:" + e.k, "warn") + "</div>").join("") : '<p class="sg-none">' + ESC(R.none) + "</p>") + "</div>" +
         '<div class="sg-acts">' + B("\u2190 " + T.list, "back") + (L.length ? B(sg.sure ? R.sure : R.empty, "tr-empty", "warn") : "") + "</div>"; return; }
     const u = sf.undo[sf.undo.length - 1], tn = stPurge().length;
-    p.innerHTML = '<div class="sg-rows">' + S.list.map(g => '<button type="button" class="sg-row' + (g.id === S.cur ? " on" : "") + '" data-sg="' + ESC(g.id) + '" role="menuitemradio" aria-checked="' + (g.id === S.cur) + '"><b>' + ESC(g.name) + "</b><i>" + ESC(T.books(sgCount(g.id)) + (sgItems(g.id) ? T.more(sgItems(g.id)) : "")) + "</i></button>").join("") + "</div>" +
+    p.innerHTML = (typeof gtTiles === "function" && SHELFGTILE.ON ? gtTiles(S) : '<div class="sg-rows">' + S.list.map(g => '<button type="button" class="sg-row' + (g.id === S.cur ? " on" : "") + '" data-sg="' + ESC(g.id) + '" role="menuitemradio" aria-checked="' + (g.id === S.cur) + '"><b>' + ESC(g.name) + "</b><i>" + ESC(T.books(sgCount(g.id)) + (sgItems(g.id) ? T.more(sgItems(g.id)) : "")) + "</i></button>").join("") + "</div>") +
       '<div class="sg-acts">' + B(T.add, "new") + B(T.rename, "name") + (S.list.length > 1 ? B(sg.sure ? T.sure(sgCur().name) : T.remove, "del", "warn") : "") + "</div>" +
-      '<div class="sg-acts">' + (u ? B(SHELFUNDO.T.undo + ": " + u.label, "undo", "pri") : "") + B(F.frame, "frame") + B(SHELFTRASH.T.head + (tn ? " \u00b7 " + tn : ""), "trash") + "</div>"; }
+      '<div class="sg-acts">' + (u ? B(SHELFUNDO.T.undo + ": " + u.label, "undo", "pri") : "") + B(F.frame, "frame") + B(SHELFTRASH.T.head + (tn ? " \u00b7 " + tn : ""), "trash") + "</div>"; if (typeof gtWire === "function") gtWire(p); }
   function sgOpen(mode) { if (!bks.el) return; if (sg.pop && !mode) { sgClose(); return; } if (sg.pop) sgClose(); sg.mode = mode || "list"; const h = bks.el.querySelector(":scope > .sf-h h2"); const p = sg.pop = document.createElement("div"); p.className = "sg-pop"; p.setAttribute("role", "menu"); p.setAttribute("aria-label", SHELFGRID.T.list);
     bks.el.querySelector(":scope > .sf-h").after(p); if (h) h.setAttribute("aria-expanded", "true"); sgPaint(); buzz(SHELFGRID.HAPTIC);
     p.addEventListener("click", e => { e.stopPropagation(); const r = e.target.closest("[data-sg]"), b = e.target.closest("[data-sga]"); if (r) { if (r.dataset.sg !== sgSt().cur) sgGo(r.dataset.sg); sgClose(); return; } if (!b) return;
@@ -12843,20 +12843,20 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     document.head.appendChild(st); }
 
   // -- the hold menu ------------------------------------------------------------------------------------------------------
-  function shmClose() { if (shh.menu) { shh.menu.remove(); shh.menu = null; document.querySelectorAll("#bookshelf .sl-grow").forEach(x => x.classList.remove("sl-grow")); } }
+  function shmClose() { if (shh.menu) { if (shh.menu._hgOff) shh.menu._hgOff(); if (typeof hg !== "undefined") { hg.lift = null; hg.pinch = null; } shh.menu.remove(); shh.menu = null; document.querySelectorAll("#bookshelf .sl-grow").forEach(x => x.classList.remove("sl-grow")); } }
   function shmOpen(g) {                                          // over the held square (or as wide as it needs, kept on the glass)
     if (!SHELFHOLD.ON || !bks.el || !g || !g.t || !g.t.isConnected) return; shmClose(); const t = g.t, k = t.dataset.k, gid = g.gid || sgSt().cur;
     let A = sfActions().filter(a => a !== "none"); if (Array.isArray(SHELFHOLD.ACTIONS)) A = A.filter(a => SHELFHOLD.ACTIONS.indexOf(a) >= 0 || (a.startsWith("send:") && SHELFHOLD.ACTIONS.indexOf("send") >= 0));
     if (SHELFHOLD.SKIP_FLUNG) { const used = sfSt().mode === "off" ? [SHELFFRAME.OFF_ACTION] : ["top", "right", "bottom", "left"].map(sfEdgeAction); A = A.filter(a => used.indexOf(a) < 0); }   // what a fling already does stays off the menu: every action lives on an edge or here, not both
-    if (spIs(k)) A.unshift("flow");   /* Readfeed 265: back in line */ if (k.startsWith("media:")) A = A.filter(a => a !== "aloud" && a !== "copy"); else if (sgIsItem(k)) A = A.filter(a => a !== "copy");
-    const m = shh.menu = document.createElement("div"); m.className = "shm"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", SHELFHOLD.T.head);
+    if (spIs(k)) A.unshift("flow"); if (typeof SHELFFOLLOW !== "undefined" && SHELFFOLLOW.ON) A.unshift(fwIs(t) ? "unfollow" : "follow");   /* Readfeed 265: back in line */ if (k.startsWith("media:")) A = A.filter(a => a !== "aloud" && a !== "copy"); else if (sgIsItem(k)) A = A.filter(a => a !== "copy");
+    if (typeof hgArrange === "function") A = hgArrange(A, k); const m = shh.menu = document.createElement("div"); m.className = "shm" + (typeof SHELFHOLDGRID !== "undefined" && SHELFHOLDGRID.ON ? " hg" : "");   /* Readfeed 273: a grid of buttons */ m.setAttribute("role", "menu"); m.setAttribute("aria-label", SHELFHOLD.T.head);
     m.innerHTML = A.map(a => '<button type="button" role="menuitem" data-shm="' + ESC(a) + '"' + (a === "trash" || a === "remove" ? ' class="shm-warn"' : "") + ">" + ESC(a === "line" && slIs(k) ? SHELFFRAME.T.unline : sfLabel(a)) + "</button>").join("") + '<button type="button" class="shm-x" data-shm="x">' + ESC(SHELFHOLD.T.close) + "</button>";
-    bks.el.appendChild(m); t.style.transition = "none"; t.style.transform = ""; const r = t.getBoundingClientRect(), body = bks.el.querySelector(":scope > .sf-body"), b = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+    bks.el.appendChild(m); if (t.classList.contains("shq-line") || t.classList.contains("shq-tiny")) t.classList.add("sl-grow"); t.style.transition = "none"; t.style.transform = ""; const r = t.getBoundingClientRect(), body = bks.el.querySelector(":scope > .sf-body"), b = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
     const top = Math.max(r.top, b.top), bot = Math.min(r.bottom, b.bottom), left = Math.max(r.left, b.left), right = Math.min(r.right, b.right);   // the square's own shape (the part of it on the glass)
     m.style.left = left + "px"; m.style.top = top + "px"; m.style.width = Math.max(0, right - left) + "px"; m.style.height = Math.max(0, bot - top) + "px"; const rad = [t, t.firstElementChild].map(x => x && parseFloat(getComputedStyle(x).borderTopLeftRadius)).find(v => v > 0); m.style.borderRadius = (rad || SHELFSQ.RADIUS) + "px";
-    const side = Math.min(right - left, bot - top); m.style.setProperty("--shm-fs", Math.max(SHELFHOLD.FS_MIN, Math.min(SHELFHOLD.FS_MAX, side * SHELFHOLD.FS_K)).toFixed(1) + "px"); shh.at = performance.now(); sfBuzz("tick");
+    const side = Math.min(right - left, bot - top); m.style.setProperty("--shm-fs", Math.max(SHELFHOLD.FS_MIN, Math.min(SHELFHOLD.FS_MAX, side * SHELFHOLD.FS_K)).toFixed(1) + "px"); shh.at = performance.now(); sfBuzz("tick"); if (m.classList.contains("hg")) hgOpen(m, A, k, t, gid);
     m.addEventListener("click", e => { e.stopPropagation(); if (performance.now() - shh.at < SHELFHOLD.GUARD_MS) return;   // the lift's own tap lands here first: it is not a choice
-      const b = e.target.closest("[data-shm]"); if (!b) return; const a = b.dataset.shm; shmClose(); if (a === "x") return;
+      const b = e.target.closest("[data-shm]"); if (!b) return; const a = b.dataset.shm; if (typeof hgClick === "function" && hgClick(m, a, k, t, gid)) return; shmClose(); if (a === "x") return;
       sfBuzz(); shsPickDrop(k); const leaves = sfDo(a, k, gid, t); if (leaves && t.isConnected && gid === sgSt().cur) { if (a === "hide") { shs.lastHid++; if (shs.showHid) { t.classList.add("shq-gone"); return; } } sfGone(t); } }); }
   document.addEventListener("pointerdown", e => { if (shh.menu && !e.target.closest(".shm")) shmClose(); }, true);
   addEventListener("resize", shmClose);
@@ -12909,12 +12909,12 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   function slLay() { const body = bks.el && bks.el.querySelector(":scope > .sf-body"); if (body) shqLay(body); }
   function slSet(k, on, quiet) { const st = shqSt(); if (!st.line) st.line = {}; if (on) st.line[k] = 1; else delete st.line[k]; shqSave(); slLay();
     if (!quiet) { suPush(on ? SHELFFRAME.T.line : SHELFFRAME.T.unline, () => slSet(k, !on, true)); sfBuzz("tick"); } }
-  function slPinch(t, grid, want, i0) { if (!SHELFLINE.ON || slK(grid) < 2) return false; const k = t.dataset.k, on = slIs(k);   // a pinch smaller than one square makes a thin line; a pinch out brings it back
+  function slPinch(t, grid, want, i0) { if (typeof slPinchTiny === "function") return slPinchTiny(t, grid, want); if (!SHELFLINE.ON || slK(grid) < 2) return false; const k = t.dataset.k, on = slIs(k);   // a pinch smaller than one square makes a thin line; a pinch out brings it back
     if (!on && want < 0 && i0 === 0) { slSet(k, true, true); buzz(SHELFSQ.BUZZ); shqTell(SHELFFRAME.T.line); return true; }
     if (on) { if (want > i0) { slSet(k, false, true); buzz(SHELFSQ.BUZZ); shqTell(SHELFFRAME.T.unline); } return true; } return false; }
   function slLet() { clearTimeout(sl.tm); const t = sl.t; sl.t = null; if (!t) return; setTimeout(() => { if (shh.menu) return; t.classList.remove("sl-grow"); }, 0); }
   function slWire(el) { const body = el.querySelector(":scope > .sf-body"); if (!body || body._slw) return; body._slw = 1;
-    body.addEventListener("pointerdown", e => { const t = SHELFLINE.ON && e.target.closest && e.target.closest(".sf-shq > .sf-door.shq-line"); if (!t || !e.isPrimary) return; clearTimeout(sl.tm); sl.t = t; sl.x = e.clientX; sl.y = e.clientY;
+    body.addEventListener("pointerdown", e => { const t = SHELFLINE.ON && SHELFLINE.HOLD_GROW && e.target.closest && e.target.closest(".sf-shq > .sf-door.shq-line, .sf-shq > .sf-door.shq-tiny"); if (!t || !e.isPrimary) return; clearTimeout(sl.tm); sl.t = t; sl.x = e.clientX; sl.y = e.clientY;
       sl.tm = setTimeout(() => { if (sl.t !== t) return; t.classList.add("sl-grow"); sfBuzz("tick"); }, SHELFLINE.GROW_MS); });   // held: the line grows back to its full size while the finger stays
     body.addEventListener("pointermove", e => { if (sl.t && !sl.t.classList.contains("sl-grow") && Math.hypot(e.clientX - sl.x, e.clientY - sl.y) > 10) { clearTimeout(sl.tm); sl.t = null; } });
     if (!slWire.once) { slWire.once = 1; addEventListener("pointerup", slLet); addEventListener("pointercancel", slLet); } }
@@ -13019,7 +13019,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     sbar.st = { size: Math.max(SHELFBAR.MIN, Math.min(SHELFBAR.MAX, +o.size || SHELFBAR.SIZE)), order: Array.isArray(o.order) ? o.order : [], off: Array.isArray(o.off) ? o.off : [], add: Array.isArray(o.add) ? o.add.filter(a => a && a.id && a.label) : [] }; } return sbar.st; }
   function sbarSave() { try { localStorage.setItem(SHELFBAR.KEY, JSON.stringify(sbarSt())); } catch (e) {} }
   function sbarLabel(b) { return (b.getAttribute("aria-label") || b.getAttribute("title") || b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48); }
-  function sbarName(id) { const T = SHELFBAR.T, N = { grids: T.grids, upload: SHELFMEDIA.T.btn, voice: SHELFVOICE.T.btn, roll: SHELFROLL.T.label, pick: SHELFPICK.T.label, note: SHELFNOTE.T.btn, web: (typeof SHELFWEBBTN !== "undefined" ? SHELFWEBBTN.T.btn : "Web"), water: (typeof SHELFWATER !== "undefined" ? SHELFWATER.T.btn : "Water"), style: T.style, close: T.close }; if (N[id]) return N[id]; if (id.indexOf("tab-") === 0 && BOOKSHELF.T.tabs && BOOKSHELF.T.tabs[id.slice(4)]) return BOOKSHELF.T.tabs[id.slice(4)]; const a = sbarSt().add.find(x => x.id === id); return a ? a.label : id; }
+  function sbarName(id) { const T = SHELFBAR.T, N = { grids: T.grids, upload: SHELFMEDIA.T.btn, voice: SHELFVOICE.T.btn, roll: SHELFROLL.T.label, pick: SHELFPICK.T.label, note: SHELFNOTE.T.btn, undo: (typeof SHELFHIST !== "undefined" ? SHELFHIST.T.undo : "Undo"), circuits: (typeof SHELFCIRCUIT !== "undefined" && SHELFCIRCUIT.T ? SHELFCIRCUIT.T.btn : "Circuits"), "site-new": (typeof SHELFSITES !== "undefined" ? SHELFSITES.T.blank : "Site slot"), redo: (typeof SHELFHIST !== "undefined" ? SHELFHIST.T.redo : "Redo"), web: (typeof SHELFWEBBTN !== "undefined" ? SHELFWEBBTN.T.btn : "Web"), water: (typeof SHELFWATER !== "undefined" ? SHELFWATER.T.btn : "Water"), style: T.style, close: T.close }; if (N[id]) return N[id]; if (id.indexOf("site-") === 0 && typeof ssList === "function") { const x = ssList().find(y => "site-" + y.id === id); return x ? (x.label || swHost(x.url)) : SHELFSITES.T.blank; } if (id.indexOf("tab-") === 0 && BOOKSHELF.T.tabs && BOOKSHELF.T.tabs[id.slice(4)]) return BOOKSHELF.T.tabs[id.slice(4)]; const a = sbarSt().add.find(x => x.id === id); return a ? a.label : id; }
   function sbarAbbr(s) { const w = s.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2)).toUpperCase(); }
   function sbarIcon(b) { const s = b.querySelector("svg"); if (!s) return ""; const h = s.outerHTML; return h.length < 4000 && !/<script|\son\w+\s*=|javascript:/i.test(h) ? h : ""; }
   function sbarSel(b) { if (b.id) return "#" + CSS.escape(b.id); const parts = []; let el = b;
@@ -13162,7 +13162,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     let m = SHELFUNIT.LINE_SPLIT || Math.max(1, Math.round((L.u + L.g) / (SHELFLINE.PX + L.g))); while (m > 1 && (L.u - (m - 1) * L.g) / m < 4) m--;   // a unit is m thin rows, so a thin line is one of them
     if (SHELFLINE.ON && L.k * m > 1) { grid.dataset.rk = L.k * m; grid.style.setProperty("--shq-u", ((L.u - (m - 1) * L.g) / m) + "px"); grid.classList.add("sl-units"); }
     else { delete grid.dataset.rk; grid.classList.remove("sl-units"); }
-    grid.querySelectorAll(".sf-door").forEach(t => shqApply(t, grid)); spicLay(grid, body); sbDraw(grid); sdFind(grid); suChrome(grid); return true; }
+    if (typeof fdWide === "function") fdWide(grid, body, L, W); grid.querySelectorAll(".sf-door").forEach(t => shqApply(t, grid)); if (typeof fdRows === "function") fdRows(grid, L); spicLay(grid, body); sbDraw(grid); sdFind(grid); suChrome(grid); if (typeof lkPlace === "function") lkPlace(); return true; }   /* Readfeed 274: the wider field */
   function suSnap(w, L) { const j = Math.max(1, Math.ceil((w + L.g) / (L.u + L.g) - .001)); return j * L.u + (j - 1) * L.g; }   // a width, up to the next whole number of units
   function suChrome(grid) { const el = bks.el, L = su.L1; if (!el || !L) return; el.classList.add("su-on"); const s = el.style;
     s.setProperty("--su-u", L.u + "px"); s.setProperty("--su-g", L.g + "px"); s.setProperty("--su-p", L.P + "px"); s.setProperty("--hb", L.u + "px");
@@ -13321,7 +13321,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   function spAt() { const st = shqSt(); if (!st.at || typeof st.at !== "object") st.at = {}; return st.at; }
   function spIs(k) { return !!spAt()[k]; }
   function spApply(t, grid) { const p = SHELFPLACE.ON && spAt()[t.dataset.k]; t.classList.toggle("sp-at", !!p); if (!p) return;   // its own column and row; the span it already had stays
-    const n = +grid.dataset.cols || 1, K = slK(grid), mc = /span (\d+)/.exec(t.style.gridColumn || ""), mr = /span (\d+)/.exec(t.style.gridRow || ""), w = mc ? +mc[1] : 1, h = mr ? +mr[1] : 1;
+    const n = +grid.dataset.fcols || +grid.dataset.cols || 1, K = slK(grid), mc = /span (\d+)/.exec(t.style.gridColumn || ""), mr = /span (\d+)/.exec(t.style.gridRow || ""), w = mc ? +mc[1] : 1, h = mr ? +mr[1] : 1;
     t.style.gridColumn = Math.max(1, Math.min(n - w + 1, (p.c | 0) + 1)) + " / span " + w; t.style.gridRow = Math.max(1, Math.round(p.r * K) + 1) + " / span " + h; }
   function spDrop(g, e, d) { if (!SHELFPLACE.ON || !g.hist || !g.hist.length || e.type === "pointercancel" || !(d > SHELFPLACE.MOVE_PX)) return false; if (performance.now() - g.hist[g.hist.length - 1][0] < SHELFPLACE.REST_MS) return false;   // rested over open space: the square stays there
     const grid = g.t.closest(".sf-shq"); if (!grid || g.t.closest(".shq-desk")) return false; const under = document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== g.t && !g.t.contains(x));
@@ -13479,7 +13479,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   // (or the water view) in and out, up for in and down for out; double tap again to scroll. The dot shows the zoom, the bar shows the place.
   var gr = { el: null, th: null, drag: null, tap: 0, tapY: 0, ro: null };
   function grZoom() { const st = shqSt(); return !!st.railZoom; }
-  function grBody() { return bks.el && bks.el.querySelector(":scope > .sf-body"); }
+  function grBody() { return bks.el && (bks.el.querySelector(":scope > .dp-body:not([hidden])") || bks.el.querySelector(":scope > .sf-body")); }
   function grRange() { return wv.on ? [SHELFWATER.ZMIN, SHELFWATER.ZMAX, wv.cam.z] : [SHELFZOOM.MIN, SHELFZOOM.MAX, szGet()]; }
   const grP = (z, a, b) => 1 - Math.log(z / a) / Math.log(b / a), grZ = (p, a, b) => a * Math.pow(b / a, 1 - Math.max(0, Math.min(1, p)));   // top is the closest zoom
   function grBounds() { let a = 1e9, b = -1e9; wv.N.forEach(q => { const h = wvSz(q) / 2; a = Math.min(a, q.ty - h); b = Math.max(b, q.ty + h); }); return a > b ? [0, 1] : [a, b]; }
@@ -13577,6 +13577,681 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     b.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 2.2 12 0 14M10 3c-2.2 2-2.2 12 0 14"/></svg>';
     hd.appendChild(b); b.addEventListener("click", e => { e.stopPropagation(); if (!sbar.edit) swAsk(); }); sbarOrder(hd); }
 
+  /* ==== Readfeed 269: the tiny square. The same one-square pinch goes on past the thin line: pinch a square in and it becomes a thin
+     line; keep pinching (the fingers about a third as far apart as they began) and it becomes a tiny square, one unit of the Grid, its
+     colour and first letter. Pinch out to grow it back, a tiny square to a thin line or straight to full size. No hold is needed to
+     regrow any more (SHELFLINE.HOLD_GROW, off); a hold still opens the hold menu, in the square's full shape. A pinch catches a thin
+     line or a tiny square when the fingers land on it or near it (SHELFLINE.SLOP px). ==== */
+  var SHELFTINY = { ON: true, UNITS: 1, T: { tiny: "Tiny square", line: "Thin line", full: "Full size" } };   // UNITS: the tiny square's side, in units of the Grid
+  if (!("HOLD_GROW" in SHELFLINE)) SHELFLINE.HOLD_GROW = false;
+  if (!("SLOP" in SHELFLINE)) SHELFLINE.SLOP = 28;
+  function tyIs(k) { const T = shqSt().tiny; return !!(T && T[k]); }
+  function slLevel(k, lv) { const st = shqSt(); if (!st.line) st.line = {}; if (!st.tiny) st.tiny = {}; delete st.line[k]; delete st.tiny[k]; if (lv === -1) st.line[k] = 1; else if (lv === -2) st.tiny[k] = 1; shqSave(); slLay(); }
+  function slPinchTiny(t, grid, want) { if (!SHELFLINE.ON || slK(grid) < 2) return false; const k = t.dataset.k, cur = tyIs(k) ? -2 : slIs(k) ? -1 : 0, key = shq.g || null;
+    if (key === null || t._pk !== key) { t._pk = key; t._s0 = cur; }   // where this pinch began: full, a thin line or a tiny square
+    let lv = Math.max(SHELFTINY.ON ? -2 : -1, t._s0 + want); if (cur === 0 && lv >= 0) return false; if (lv > 0) lv = 0; if (lv === cur) return true;
+    const T = SHELFTINY.T, from = cur; slLevel(k, lv); buzz(SHELFSQ.BUZZ); shqTell(lv === -2 ? T.tiny : lv === -1 ? T.line : T.full);
+    if (key === null) suPush(lv === -2 ? T.tiny : lv === -1 ? T.line : T.full, () => slLevel(k, from)); return true; }
+  function tyApply(t, grid) { const on = SHELFTINY.ON && slK(grid) > 1 && tyIs(t.dataset.k); t.classList.toggle("shq-tiny", on); if (!on) return; t.classList.remove("shq-line");
+    const m = /span (\d+)/.exec(t.style.gridRow || ""), rows0 = m ? +m[1] : slK(grid), u = parseFloat(grid.style.getPropertyValue("--shq-u")) || 8, G = parseFloat(grid.style.rowGap) || SHELFSQ.GAP;
+    const cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, U = (bks.el && parseFloat(getComputedStyle(bks.el).getPropertyValue("--su-u"))) || (cell - 2 * G) / 3, n = Math.max(1, SHELFTINY.UNITS | 0);
+    const side = Math.min(cell, n * U + (n - 1) * G), rows = Math.max(1, Math.round((side + G) / (u + G))), mc = /span (\d+)/.exec(t.style.gridColumn || ""), cols = mc ? +mc[1] : 1;
+    t.style.setProperty("--ty-w", (cols * cell + (cols - 1) * (parseFloat(grid.style.columnGap) || G)).toFixed(1) + "px"); t.style.setProperty("--ty-h", (rows0 * u + (rows0 - 1) * G).toFixed(1) + "px"); t.style.setProperty("--ty", side.toFixed(1) + "px");
+    t.style.gridColumn = "span 1"; t.style.gridRow = "span " + rows; t.dataset.ty = (slName(t).replace(/^(the|a|an)\s+/i, "")[0] || "").toUpperCase();
+    const f = t.querySelector(".shq"), g = f && f.style.getPropertyValue("--g"); if (g) t.style.setProperty("--slc", g); }
+  function slNear(x, y, a, b) { const S = SHELFLINE.SLOP, L = Array.from(bks.el.querySelectorAll("#bookshelf .sf-shq > .sf-door.shq-line, #bookshelf .sf-shq > .sf-door.shq-tiny")); let best = null, bd = Infinity;   // a thin line or a tiny square near the fingers
+    for (const t of L) { const r = t.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy);
+      const hit = [a, b].some(p => p.clientX >= r.left - S && p.clientX <= r.right + S && p.clientY >= r.top - S && p.clientY <= r.bottom + S); if ((d <= S || hit) && d < bd) { bd = d; best = t; } } return best; }
+  (function () { const st = document.createElement("style"); st.id = "grid-tiny-css";
+    st.textContent = "#bookshelf .sf-shq > .sf-door.shq-tiny { width: var(--ty) !important; height: var(--ty) !important; justify-self: start; align-self: start; overflow: visible; z-index: 1; }" +
+      "#bookshelf .sf-shq > .sf-door.shq-tiny:not(.sl-grow) > * { display: none !important; }" +
+      "#bookshelf .sf-shq > .sf-door.shq-tiny:not(.sl-grow)::before { content: attr(data-ty); position: absolute; inset: 0; display: grid; place-items: center; box-sizing: border-box; border-radius: min(7px, 22%);" +
+      " border: 1px solid color-mix(in srgb, var(--slc, #b08a1e) 60%, transparent); background: color-mix(in srgb, var(--slc, #e9d88a) 32%, #fffaf0); color: #3a2410; font: 600 calc(var(--ty) * .42)/1 Georgia, serif; }" +
+      "#bookshelf .sf-shq > .sf-door.shq-tiny.sl-grow { width: var(--ty-w) !important; height: var(--ty-h) !important; z-index: 6; }" +
+      "#bookshelf .sf-shq > .sf-door.shq-tiny.sl-grow > :first-child { box-shadow: 0 10px 26px rgba(58,31,16,.28); }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 269 (also): the Grid's X (close) sits in the top right corner of the screen, level with the top menu, even where the
+     menu's squares end sooner; while the menu scrolls it stays there. While arranging the menu it takes its place in the row again. ==== */
+  if (!("CLOSE_CORNER" in SHELFBAR)) SHELFBAR.CLOSE_CORNER = true;
+  (function () { if (!SHELFBAR.CLOSE_CORNER) return; const st = document.createElement("style"); st.id = "grid-close-corner-css";
+    st.textContent = "#bookshelf.su-on .sf-h.sbar:not(.sbar-editing) > [data-hb=\"close\"]:not(.sbar-off) { order: 9999; margin-left: auto !important; position: sticky; right: 0; z-index: 2; flex: none; box-shadow: -8px 0 8px -4px rgba(251,230,210,.95); }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 269 (also): Undo and Redo on the Grid. Two header squares step back and forward through the Grid's changes: moving,
+     sizing (thin lines and tiny squares too), placing apart, frames, the header's own arranging, adding, hiding, removing and trashing
+     squares, and the grids themselves. Changes close together (one pinch, one drag) are one step. Zoom, the scrub bar's mode and the
+     water view's camera are not steps. SHELFHIST: DEPTH (steps kept), MERGE_MS. ==== */
+  var SHELFHIST = { ON: true, DEPTH: 60, MERGE_MS: 450, T: { undo: "Undo", redo: "Redo", undone: "Undone", redone: "Redone", none: "Nothing to undo", noredo: "Nothing to redo" } };
+  var gh = { undo: [], redo: [], cur: null, busy: false, tm: 0, down: 0 };
+  ["touchstart", "touchend", "touchcancel"].forEach(ev => document.addEventListener(ev, e => { gh.down = e.touches ? e.touches.length : 0; gh.downT = performance.now(); }, { capture: true, passive: true }));
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, e => { if (e.pointerType !== "touch") gh.down = 0; }, { capture: true, passive: true }));
+  function ghBases() { return [SHELFSQ.KEY, SHELFGRID.KEY, SHELFBAR.KEY, SHELFHIDE.KEY, SHELFNOTE.KEY, SHELFVOICE.KEY, SHELFMEDIA.KEY, SHELFTRASH.KEY]; }
+  function ghTracked(k) { return typeof k === "string" && ghBases().indexOf(k.split("@")[0]) >= 0; }
+  const GH_VIEW = ["zoom", "railZoom"];   // how the Grid is looked at, not what is in it
+  function ghNorm(k, v) { if (v == null || k.split("@")[0] !== SHELFSQ.KEY) return v; try { const o = JSON.parse(v); GH_VIEW.forEach(f => delete o[f]); if (o.water && typeof o.water === "object") { delete o.water.cam; delete o.water.on; } return JSON.stringify(o); } catch (e) { return v; } }
+  function ghSnap() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ghTracked(k)) o[k] = ghNorm(k, localStorage.getItem(k)); } return o; }
+  const ghSame = (a, b) => { const ka = Object.keys(a), kb = Object.keys(b); if (ka.length !== kb.length) return false; return ka.every(k => a[k] === b[k]); };
+  function ghCheck() { clearTimeout(gh.tm); gh.tm = 0; if (!SHELFHIST.ON || gh.busy) return; if (gh.down > 0 && performance.now() - (gh.downT || 0) < 6000) { gh.tm = setTimeout(ghCheck, SHELFHIST.MERGE_MS); return; }   /* one gesture, one step */ const s = ghSnap(); if (!gh.cur) { gh.cur = s; return; } if (ghSame(s, gh.cur)) return;
+    gh.undo.push(gh.cur); if (gh.undo.length > SHELFHIST.DEPTH) gh.undo.shift(); gh.redo = []; gh.cur = s; ghPaint(); }
+  function ghLater() { if (gh.busy || !SHELFHIST.ON) return; clearTimeout(gh.tm); gh.tm = setTimeout(ghCheck, SHELFHIST.MERGE_MS); }
+  function ghApply(s) { gh.busy = true;
+    try { const view = {}; try { const o = JSON.parse(localStorage.getItem(SHELFSQ.KEY) || "{}"); GH_VIEW.forEach(f => { if (f in o) view[f] = o[f]; }); if (o.water) view.water = { cam: o.water.cam, on: o.water.on }; } catch (e) {}
+      for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (ghTracked(k) && !(k in s)) localStorage.removeItem(k); }
+      Object.keys(s).forEach(k => { let v = s[k]; if (k === SHELFSQ.KEY && v != null) { try { const o = JSON.parse(v); Object.assign(o, { ...view, water: Object.assign({}, o.water || {}, view.water || {}) }); if (!o.water || !Object.keys(o.water).length) delete o.water; v = JSON.stringify(o); } catch (e) {} } localStorage.setItem(k, v); });
+      shq.st = null; sg.st = null; sbar.st = null; shs.hid = null; sm.list = null; shs.notes = null; shv.list = null;   // the stores are read again from what was kept
+      sfRefresh(sgSt().cur); const hd = typeof sbarHead === "function" && sbarHead(); if (hd) { if (typeof ssPaint === "function") ssPaint(hd); sbarOrder(hd); sbarSize(); } if (wv.on) wvSet(true); grSync();
+    } finally { gh.busy = false; } ghPaint(); }
+  function ghUndo() { gh.down = 0; ghCheck(); const p = gh.undo.pop(); if (!p) { shqTell(SHELFHIST.T.none); return; } gh.redo.push(gh.cur); gh.cur = p; ghApply(p); sfBuzz("tick"); shqTell(SHELFHIST.T.undone); }
+  function ghRedo() { gh.down = 0; ghCheck(); const n = gh.redo.pop(); if (!n) { shqTell(SHELFHIST.T.noredo); return; } gh.undo.push(gh.cur); gh.cur = n; ghApply(n); sfBuzz("tick"); shqTell(SHELFHIST.T.redone); }
+  function ghPaint() { if (!bks.el) return; const u = bks.el.querySelector('.sf-h [data-hb="undo"]'), r = bks.el.querySelector('.sf-h [data-hb="redo"]'); if (u) u.classList.toggle("gh-empty", !gh.undo.length && !gh.tm); if (r) r.classList.toggle("gh-empty", !gh.redo.length); }
+  (function () { if (!SHELFHIST.ON) return; const P = Storage.prototype, set = P.setItem, rem = P.removeItem;   // every save of the Grid's stores is noted; the steps form after a pause
+    P.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && ghTracked(k)) ghLater(); };
+    P.removeItem = function (k) { rem.call(this, k); if (this === localStorage && ghTracked(k)) ghLater(); }; })();
+  window.ReadfeedGridHistory = { settings: SHELFHIST, undo: () => ghUndo(), redo: () => ghRedo(), diff: () => { const a = gh.undo[gh.undo.length - 1] || {}, b = gh.cur || {}, out = {}; new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => { if (a[k] === b[k]) return; let A = {}, B = {}; try { A = JSON.parse(a[k] || '{}'); B = JSON.parse(b[k] || '{}'); } catch (e) {} const f = []; if (A && B && typeof A === 'object') new Set(Object.keys(A).concat(Object.keys(B))).forEach(x => { if (JSON.stringify(A[x]) !== JSON.stringify(B[x])) f.push(x); }); out[k] = f; }); return out; }, state: () => ({ undo: gh.undo.length, redo: gh.redo.length, pending: !!gh.tm, down: gh.down, has: !!gh.cur }) };
+  SHELFBAR.ORDER.splice(Math.max(0, SHELFBAR.ORDER.indexOf("grids") + 1), 0, "undo", "redo");
+  function ghWire(el) { if (!SHELFHIST.ON) return; const hd = el.querySelector(":scope > .sf-h.sbar"); if (!hd || hd.querySelector('[data-hb="undo"]')) return; if (!gh.cur) gh.cur = ghSnap();
+    [["undo", SHELFHIST.T.undo, '<path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4.5 9H12a4 4 0 0 1 0 8H9"/>', ghUndo], ["redo", SHELFHIST.T.redo, '<path d="M12.5 5.5 16 9l-3.5 3.5"/><path d="M15.5 9H8a4 4 0 0 0 0 8h3"/>', ghRedo]].forEach(([id, label, path, fn]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "gh-btn"; b.dataset.hb = id; b.setAttribute("aria-label", label); b.title = label;
+      b.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + "</svg>"; hd.appendChild(b);
+      b.addEventListener("click", e => { e.stopPropagation(); if (!sbar.edit) fn(); }); });
+    sbarOrder(hd); ghPaint(); }
+  (function () { const st = document.createElement("style"); st.id = "grid-history-css"; st.textContent = "#bookshelf .sf-h.sbar > .gh-btn.gh-empty:not(.sbar-off) > svg { opacity: .32; }"; document.head.appendChild(st); })();
+
+  /* ==== Readfeed 269 (also): the dash that folds the top menu keeps its corner. It sits in the top left corner at the size it has with
+     the menu open, stays there while the menu scrolls, and stays there, same place and size, when the menu is folded away. ==== */
+  if (!("DASH_CORNER" in SHELFBAR)) SHELFBAR.DASH_CORNER = true;
+  (function () { if (!SHELFBAR.DASH_CORNER) return; const st = document.createElement("style"); st.id = "grid-dash-corner-css";
+    st.textContent = "#bookshelf.su-on .sf-h.sbar:not(.sbar-editing) > .sh-dash { position: sticky; left: 0; z-index: 2; flex: none; }" +
+      "#bookshelf.su-on.sh-folded .sf-h.sbar { padding: var(--su-g) var(--su-p) 0 !important; justify-content: flex-start !important; } #bookshelf.su-on.sh-folded .sf-h.sbar > .sh-dash { width: var(--su-u) !important; height: var(--su-u) !important; margin: 0 !important; }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 269 (also): Follow. A square's hold menu has Follow: the square then stays where it is on the screen while the Grid
+     scrolls under it, so it travels with you. Tap it to set it down where it now sits (it stays in that place, as squares left apart do;
+     its hold menu's Back in line returns it to the flow). One square follows at a time. ==== */
+  var SHELFFOLLOW = { ON: true, T: { follow: "Follow", unfollow: "Set down", on: "Following: scroll, then tap the square to set it down", set: "Set down here" } };
+  Object.assign(SHELFFRAME.T, { follow: SHELFFOLLOW.T.follow, unfollow: SHELFFOLLOW.T.unfollow });
+  var fw = { t: null };
+  function fwIs(t) { return !!(fw.t && fw.t === t); }
+  function fwStart(t) { if (!SHELFFOLLOW.ON || !t || !t.isConnected) return; if (fw.t) fwDrop(false); const r = t.getBoundingClientRect(), body = bks.el.querySelector(":scope > .sf-body"), b = body.getBoundingClientRect();
+    fw.t = t; t.classList.add("sf-follow"); Object.assign(t.style, { position: "fixed", left: r.left + "px", top: Math.max(b.top, Math.min(b.bottom - r.height, r.top)) + "px", width: r.width + "px", height: r.height + "px", zIndex: 7, transform: "", transition: "none" });
+    sfBuzz("tick"); shqTell(SHELFFOLLOW.T.on); }
+  function fwDrop(place) { const t = fw.t; fw.t = null; if (!t) return; const r = t.getBoundingClientRect(); t.classList.remove("sf-follow"); ["position", "left", "top", "width", "height", "zIndex", "transition"].forEach(p => t.style[p] = "");
+    if (place && t.isConnected) { const grid = t.closest(".sf-shq"); if (grid) { const g = grid.getBoundingClientRect(), cs = getComputedStyle(grid), G = parseFloat(cs.columnGap) || SHELFSQ.GAP, cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, K = slK(grid), u = K > 1 ? parseFloat(grid.style.getPropertyValue("--shq-u")) || cell : cell;
+      const c = Math.max(0, Math.round((r.left - g.left - parseFloat(cs.paddingLeft)) / (cell + G))), rr = Math.max(0, Math.round((r.top - g.top - parseFloat(cs.paddingTop)) / (u + G)));
+      spAt()[t.dataset.k] = { c, r: rr / K }; shqSave(); sfBuzz(); shqTell(SHELFFOLLOW.T.set); } } slLay(); }
+  document.addEventListener("click", e => { if (fw.t && e.target && fw.t.contains(e.target) && !e.target.closest(".shm")) { e.stopPropagation(); e.preventDefault(); fwDrop(true); } }, true);
+  (function () { const st = document.createElement("style"); st.id = "grid-follow-css"; st.textContent = "#bookshelf .sf-shq > .sf-door.sf-follow { box-shadow: 0 12px 28px rgba(58,31,16,.32); outline: 1.5px dashed rgba(176,138,30,.85); outline-offset: 3px; }"; document.head.appendChild(st); })();
+
+  /* ==== Readfeed 269 (also): site slots on the top menu. A blank slot (a dashed square with +) waits at the end of the menu: tap or hold
+     it, type a web address (and a short label if you like) and it becomes that site's square, with a fresh blank slot after it. A tap on
+     a site's square opens the site at once in a new web square; holding it changes or removes the address. They move, size and come off
+     the menu like any header square. None are filled to begin with. ==== */
+  var SHELFSITES = { ON: true, HOLD_MS: 450, BLANK: true, T: { blank: "Site slot: type an address", ask: "Site address", label: "Label (optional)", save: "Save", cancel: "Cancel", remove: "Remove", open: h => "Open " + h } };
+  function ssList() { const S = sbarSt(); if (!Array.isArray(S.sites)) S.sites = []; return S.sites; }
+  function ssPaint(hd) { hd = hd || (bks.el && bks.el.querySelector(":scope > .sf-h.sbar")); if (!hd || !SHELFSITES.ON) return; hd.querySelectorAll(":scope > .ss-btn").forEach(x => x.remove());
+    const L = ssList().slice(); if (SHELFSITES.BLANK) L.push({ id: "new", url: "" });
+    L.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.className = "ss-btn" + (s.url ? "" : " ss-blank"); b.dataset.hb = "site-" + s.id;
+      const host = s.url ? swHost(s.url) : "", lab = s.label || (host ? host.replace(/^www\./, "") : ""); b.setAttribute("aria-label", s.url ? SHELFSITES.T.open(lab) : SHELFSITES.T.blank); b.title = b.getAttribute("aria-label");
+      b.innerHTML = s.url ? '<b class="ss-ab">' + ESC(s.label ? s.label.slice(0, 3) : (lab[0] || "?").toUpperCase()) + "</b>" : '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M10 6v8M6 10h8"/></svg>';
+      hd.appendChild(b); shsHold(b, SHELFSITES.HOLD_MS, () => ssAsk(s)); b.addEventListener("click", e => { e.stopPropagation(); if (sbar.edit) return; if (s.url) swAdd(s.url); else ssAsk(s); }); });
+    sbarOrder(hd); }
+  function ssAsk(s) { swClose(); if (!bks.el) return; const T = SHELFSITES.T, p = sw.pop = document.createElement("div"); p.className = "sb-pop sw-pop ss-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", T.ask);
+    p.innerHTML = '<div class="sb-ph"><b>' + ESC(T.ask) + '</b></div><input type="text" class="sb-in ss-u" inputmode="url" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="sciencedirect.com" aria-label="' + ESC(T.ask) + '" value="' + ESC(s.url || "") + '">' +
+      '<input type="text" class="sb-in ss-l" enterkeyhint="done" autocomplete="off" maxlength="12" placeholder="' + ESC(T.label) + '" aria-label="' + ESC(T.label) + '" value="' + ESC(s.label || "") + '" style="margin-top:8px">' +
+      '<div class="sb-acts" style="margin-top:10px">' + (s.url ? '<button type="button" data-ss="rm">' + ESC(T.remove) + "</button>" : "") + '<button type="button" data-ss="x">' + ESC(T.cancel) + '</button><button type="button" data-ss="ok" class="sb-pri">' + ESC(T.save) + "</button></div>";
+    bks.el.appendChild(p); const W = Math.min(330, innerWidth - 24), hd = bks.el.querySelector(":scope > .sf-h"), r = hd ? hd.getBoundingClientRect() : { bottom: 60 }; p.style.width = W + "px"; p.style.left = Math.round((innerWidth - W) / 2) + "px"; p.style.top = Math.round(r.bottom + 8) + "px";
+    const u = p.querySelector(".ss-u"), l = p.querySelector(".ss-l"), L = ssList();
+    const ok = () => { const url = swUrl(u.value); if (!url) { u.focus(); sfBuzz("tick"); return; } const lab = l.value.trim(); if (s.id === "new") L.push({ id: Date.now().toString(36), url, label: lab }); else { const x = L.find(y => y.id === s.id); if (x) { x.url = url; x.label = lab; } }
+      sbarSave(); swClose(); ssPaint(); sfBuzz("tick"); };
+    setTimeout(() => u.focus(), 30); u.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); l.focus(); } }); l.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
+    p.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("[data-ss]"); if (!b) return; const a = b.dataset.ss;
+      if (a === "ok") ok(); else if (a === "rm") { const i = L.findIndex(y => y.id === s.id); if (i >= 0) L.splice(i, 1); sbarSave(); swClose(); ssPaint(); } else swClose(); }); }
+  (function () { const st = document.createElement("style"); st.id = "grid-sites-css";
+    st.textContent = "#bookshelf .sf-h.sbar > .ss-btn .ss-ab { font: 600 13px/1 Georgia, serif; letter-spacing: .02em; } #bookshelf .sf-h.sbar > .ss-btn.ss-blank:not(.sbar-off) { border-style: dashed !important; opacity: .7; }";
+    document.head.appendChild(st); })();
+
+
+  /* ==== Readfeed 270: circuits on the Grid. Slim traces run down the middle of the gaps between the squares, straight, turning only at
+     the corners, with small solder dots where traces meet. Soft pulses travel the traces and turn at the dots; a dot glows as a pulse
+     crosses it. The traces never cross a square, and they sit on the Grid's own background, behind the squares. Only the part of the
+     Grid on screen is drawn. Every part is a setting in SHELFCIRCUIT: ON (off: no circuits), STRENGTH 1 to 3 (1 is subtle), PULSES,
+     PULSE_SPEED (px a second), COLOR (trace, dot, pulse, glow), and the three strengths' sizes in LEVELS. Saved settings in localStorage
+     "readfeed-circuits" (JSON, e.g. {"ON":false} or {"STRENGTH":2}) win over these; window.ReadfeedCircuits.set({...}) saves and redraws.
+     Pulses rest when the device asks for reduced motion. The Water view is unchanged. ==== */
+  var SHELFCIRCUIT = { ON: true, STRENGTH: 1, PULSES: true, PULSE_SPEED: 34, FPS: 30, MARGIN: 320, MIN_GAP: 3, FIT: .42, PLAY: true, BUSY: 2, MAX_PULSES: 90, THICK: 3, KEY:   /* Readfeed 272: THICK, how many times the strength's own trace width (dots and pulses grow with it) */ "readfeed-circuits",   /* Readfeed 271: the traces take whatever gap the squares leave (MIN_GAP: no trace in a narrower gap; FIT: the widest share of a gap a trace or dot takes) */
+    COLOR: { trace: "#b08a1e", dot: "#a07818", pulse: "#e0962a", glow: "#ffdc9a" },
+    LEVELS: { 1: { alpha: .34, width: .8, dot: 1.5, every: 460, tail: 18 }, 2: { alpha: .5, width: 1, dot: 1.8, every: 300, tail: 22 }, 3: { alpha: .68, width: 1.2, dot: 2.1, every: 190, tail: 26 } } };
+  (function () { try { const o = JSON.parse(localStorage.getItem(SHELFCIRCUIT.KEY) || "null"); if (o && typeof o === "object") Object.keys(o).forEach(k => { if (k === "COLOR" && o.COLOR && typeof o.COLOR === "object") Object.assign(SHELFCIRCUIT.COLOR, o.COLOR); else if (k in SHELFCIRCUIT && k !== "KEY" && k !== "LEVELS") SHELFCIRCUIT[k] = o[k]; }); } catch (e) {} })();
+  var cc = { cv: null, ctx: null, st: null, grid: null, sig: "", v0: 0, v1: 0, dpr: 1, E: [], N: [], P: [], raf: 0, last: 0, dirty: true, seed: 1 };
+  function ccLv() { const L = SHELFCIRCUIT.LEVELS || {}, b = L[Math.max(1, Math.min(3, Math.round(+SHELFCIRCUIT.STRENGTH || 1)))] || L[1], g = cc.gap, f = +SHELFCIRCUIT.FIT || .3; const k = Math.max(.25, +SHELFCIRCUIT.THICK || 1), w = b.width * k, d = b.dot * (1 + (k - 1) * .55); if (!(g < 1e9)) return Object.assign({}, b, { width: w, dot: d });
+    return Object.assign({}, b, { width: Math.max(.35, Math.min(w, g * f)), dot: Math.max(.6, Math.min(d, g * f * 1.15, g / 2 - .75)) }); }
+  function ccRand() { cc.seed = (cc.seed * 16807) % 2147483647; return (cc.seed - 1) / 2147483646; }
+  function ccMotion() { return SHELFCIRCUIT.PULSES && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  function ccGrid() { if (!bks.open || !bks.el || !bks.el.isConnected) return null; return bks.el.querySelector(":scope > .dp-body:not([hidden]) > .dp-grid") || bks.el.querySelector(":scope > .sf-body .sf-shq"); }   /* Readfeed 275: the level shown */
+  function ccLive() { return SHELFCIRCUIT.ON && !(typeof wv !== "undefined" && wv.on) && !document.hidden && ccGrid(); }
+  function ccTiles(grid) { const out = []; grid.querySelectorAll(":scope > .sf-door[data-k], :scope > .dp-sq[data-dk]").forEach(t => { if (t.offsetParent !== grid || t.offsetWidth < 3 || t.offsetHeight < 3) return; out.push({ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight, edge: !t.classList.contains("shq-tiny") && !t.classList.contains("shq-line") }); }); return out; }
+  function ccWin(grid) { const body = grid.closest(".sf-body, .dp-body"); if (!body) return [0, 0]; const top = body.getBoundingClientRect().top - grid.getBoundingClientRect().top, M = SHELFCIRCUIT.MARGIN;
+    return [Math.max(0, Math.floor(top - M)), Math.min(grid.scrollHeight, Math.ceil(top + body.clientHeight + M))]; }
+  // the traces: one straight lane down the middle of each gap, cut wherever a square stands
+  function ccBuild(grid, T, v0, v1) { const cs = getComputedStyle(grid), gx0 = parseFloat(cs.columnGap), gy0 = parseFloat(cs.rowGap), GX = isNaN(gx0) ? 0 : gx0, GY = isNaN(gy0) ? GX : gy0, MG = Math.max(0, +SHELFCIRCUIT.MIN_GAP || 0), PX = Math.max(.75, GX / 2 - 1), PY = Math.max(.75, GY / 2 - 1), F = T.filter(r => r.edge), R = T.filter(r => r.y + r.h > v0 - 60 && r.y < v1 + 60);
+    cc.E = []; cc.N = []; cc.gap = Math.min(GX >= MG ? GX : 1e9, GY >= MG ? GY : 1e9); if (!F.length) return;
+    const minX = Math.min(...F.map(r => r.x)) - GX / 2, maxX = Math.max(...F.map(r => r.x + r.w)) + GX / 2, h2 = v => Math.round(v * 2) / 2;
+    const free = (a, b, cover) => { const I = cover.map(c => [Math.max(a, c[0]), Math.min(b, c[1])]).filter(c => c[1] > c[0]).sort((p, q) => p[0] - q[0]); const out = []; let s = a; I.forEach(c => { if (c[0] > s) out.push([s, c[0]]); s = Math.max(s, c[1]); }); if (s < b) out.push([s, b]); return out; };
+    const xs = new Set(), ys = new Set(), V = [], H = [];
+    F.forEach(r => { xs.add(h2(r.x + r.w + GX / 2)); ys.add(h2(r.y + r.h + GY / 2)); ys.add(h2(r.y - GY / 2)); });
+    [...xs].filter(x => GX >= MG && x < maxX - 1).forEach(x => ccHug(free(v0, v1, R.filter(r => r.x - PX < x && r.x + r.w + PX > x).map(r => [r.y - PY, r.y + r.h + PY])), R.filter(r => Math.abs(r.x + r.w + GX / 2 - x) < 1.5 || Math.abs(r.x - GX / 2 - x) < 1.5).map(r => [r.y - GY / 2, r.y + r.h + GY / 2])).forEach(s => { if (s[1] - s[0] > Math.max(GY, 4)) V.push({ c: x, a: s[0], b: s[1] }); }));
+    [...ys].filter(y => GY >= MG && y > v0 - 1 && y < v1 + 1).forEach(y => ccHug(free(minX + GX / 2, maxX - GX / 2, R.filter(r => r.y - PY < y && r.y + r.h + PY > y).map(r => [r.x - PX, r.x + r.w + PX])), R.filter(r => Math.abs(r.y + r.h + GY / 2 - y) < 1.5 || Math.abs(r.y - GY / 2 - y) < 1.5).map(r => [r.x - GX / 2, r.x + r.w + GX / 2])).forEach(s => { if (s[1] - s[0] > Math.max(GX, 4)) H.push({ c: y, a: s[0], b: s[1] }); }));
+    // where traces meet: the solder dots, and the points the pulses turn at
+    const nodes = new Map(), node = (x, y, j) => { const k = x + "," + y; let n = nodes.get(k); if (!n) { n = { x, y, j: false, adj: [], glow: 0 }; nodes.set(k, n); cc.N.push(n); } if (j) n.j = true; return n; };
+    const pts = (s, v) => { const P = [s.a, s.b]; (v ? H : V).forEach(o => { if (o.c > s.a + .5 && o.c < s.b - .5 && s.c >= o.a - .5 && s.c <= o.b + .5) P.push(o.c); }); return [...new Set(P)].sort((p, q) => p - q); };
+    const add = (s, v) => { const P = pts(s, v); for (let i = 0; i < P.length - 1; i++) { const a = v ? node(s.c, P[i], i > 0) : node(P[i], s.c, i > 0), b = v ? node(s.c, P[i + 1], i + 1 < P.length - 1) : node(P[i + 1], s.c, i + 1 < P.length - 1);
+      const e = { a, b, v, len: P[i + 1] - P[i] }; cc.E.push(e); a.adj.push(e); b.adj.push(e); } };
+    V.forEach(s => add(s, true)); H.forEach(s => add(s, false));
+    cc.N.forEach(n => { if (n.adj.length > 1 && !n.j) { const vv = n.adj.some(e => e.v), hh = n.adj.some(e => !e.v); if (vv && hh) n.j = true; } }); }
+  function ccSize(grid) { const W = grid.clientWidth, H = Math.max(1, cc.v1 - cc.v0), dpr = cc.dpr = Math.min(2, devicePixelRatio || 1);
+    [cc.cv, cc.st].forEach(c => { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }); cc.cv.style.width = W + "px"; cc.cv.style.height = H + "px"; cc.cv.style.top = cc.v0 + "px"; }
+  function ccStatic() { const c = cc.st.getContext("2d"), L = ccLv(), C = SHELFCIRCUIT.COLOR; c.setTransform(cc.dpr, 0, 0, cc.dpr, 0, -cc.v0 * cc.dpr); c.clearRect(0, cc.v0, cc.st.width, cc.v1 - cc.v0);
+    c.lineCap = "round"; c.lineWidth = L.width; c.strokeStyle = C.trace; c.globalAlpha = L.alpha; c.beginPath(); cc.E.forEach(e => { c.moveTo(e.a.x, e.a.y); c.lineTo(e.b.x, e.b.y); }); c.stroke();
+    c.globalAlpha = Math.min(1, L.alpha + .18); c.fillStyle = C.dot; c.beginPath(); cc.N.forEach(n => { if (!n.j) return; c.moveTo(n.x + L.dot, n.y); c.arc(n.x, n.y, L.dot, 0, Math.PI * 2); }); c.fill(); c.globalAlpha = 1; }
+  // the pulses: each rides a trace, and at a dot goes straight on or turns, never back the way it came
+  function ccSeat(p) { if (!cc.E.length) return null; const e = cc.E[Math.floor(ccRand() * cc.E.length)]; p.e = e; p.f = ccRand() < .5; p.u = ccRand() * e.len; p.pe = null; p.pf = false; p.a = SHELFCIRCUIT.PLAY === false ? 1 : 0; return p; }
+  function ccPulses() { const L = ccLv(), tot = cc.E.reduce((s, e) => s + e.len, 0), n = Math.min(+SHELFCIRCUIT.MAX_PULSES || 90, Math.round(tot * Math.max(0, +SHELFCIRCUIT.BUSY || 1) / L.every)); cc.P = []; for (let i = 0; i < n; i++) { const p = ccSeat({ s: .8 + ccRand() * .45 }); if (p) cc.P.push(p); } }
+  function ccStep(p, d) { p.u += d; p.a = Math.min(1, p.a + d / 40); let k = 0;
+    while (p.u >= p.e.len && k++ < 6) { const over = p.u - p.e.len, at = p.f ? p.e.a : p.e.b; at.glow = 1; const opts = at.adj.filter(x => x !== p.e); if (!opts.length) { ccSeat(p); return; }
+      const st = opts.filter(x => x.v === p.e.v), nx = st.length && ccRand() < .55 ? st[0] : opts[Math.floor(ccRand() * opts.length)]; p.pe = p.e; p.pf = p.f; p.e = nx; p.f = nx.b === at; p.u = over; } }
+  function ccAt(e, f, u) { const s = f ? e.b : e.a, t = f ? e.a : e.b, k = e.len ? u / e.len : 0; return [s.x + (t.x - s.x) * k, s.y + (t.y - s.y) * k]; }
+  function ccDraw(dt) { const c = cc.ctx, L = ccLv(), C = SHELFCIRCUIT.COLOR; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cc.cv.width, cc.cv.height); c.drawImage(cc.st, 0, 0); c.setTransform(cc.dpr, 0, 0, cc.dpr, 0, -cc.v0 * cc.dpr);
+    if (!ccMotion() || !cc.P.length) return; const sp = SHELFCIRCUIT.PLAY === false ? 0 : (+SHELFCIRCUIT.PULSE_SPEED || 34) * dt;
+    cc.N.forEach(n => { if (n.glow <= 0) return; n.glow = Math.max(0, n.glow - dt * 1.6); c.globalAlpha = n.glow * .55; c.fillStyle = C.glow; c.beginPath(); c.arc(n.x, n.y, Math.min(L.dot * 2.1, (cc.gap < 1e9 ? cc.gap : 99) * .68), 0, Math.PI * 2); c.fill(); });
+    c.lineCap = "round";
+    cc.P.forEach(p => { ccStep(p, sp * p.s); const h = ccAt(p.e, p.f, p.u), back = Math.min(p.u, L.tail), t1 = ccAt(p.e, p.f, p.u - back), rest = L.tail - back, path = [h, t1];
+      if (rest > 1 && p.pe) path.push(ccAt(p.pe, p.pf, Math.max(0, p.pe.len - rest)));
+      const line = w => { c.lineWidth = w; c.beginPath(); c.moveTo(path[0][0], path[0][1]); for (let i = 1; i < path.length; i++) c.lineTo(path[i][0], path[i][1]); c.stroke(); };
+      c.globalAlpha = .28 * p.a; c.strokeStyle = C.glow; line(Math.min(L.width * 3.2, (cc.gap < 1e9 ? cc.gap : 99) * .85)); c.globalAlpha = .85 * p.a; c.strokeStyle = C.pulse; line(L.width * 1.1);
+      c.globalAlpha = p.a; c.fillStyle = C.pulse; c.beginPath(); c.arc(h[0], h[1], L.width * 1.25, 0, Math.PI * 2); c.fill(); });
+    c.globalAlpha = 1; }
+  function ccSig(grid, T) { let s = grid.clientWidth + "|" + T.length + "|" + SHELFCIRCUIT.STRENGTH; for (let i = 0; i < T.length; i++) { const r = T[i]; s += "|" + r.x + "," + r.y + "," + r.w + "," + r.h; } return s; }
+  function ccSync() { const grid = ccLive(); if (!grid) { if (cc.cv) cc.cv.hidden = true; ccStop(); return; }
+    if (!cc.cv || !cc.cv.isConnected || cc.grid !== grid) { cc.cv = document.createElement("canvas"); cc.cv.className = "cc-cv"; cc.cv.setAttribute("aria-hidden", "true"); grid.prepend(cc.cv); cc.ctx = cc.cv.getContext("2d"); cc.st = cc.st || document.createElement("canvas"); cc.grid = grid; cc.sig = ""; }
+    cc.cv.hidden = false; const T = ccTiles(grid), [v0, v1] = ccWin(grid), sig = ccSig(grid, T) + "|" + getComputedStyle(grid).columnGap + "|" + getComputedStyle(grid).rowGap, M = SHELFCIRCUIT.MARGIN * .45;
+    const moved = v0 > cc.v0 + M || v1 < cc.v1 - M || (v0 < cc.v0 - 2 && cc.v0 > 0) || (v1 > cc.v1 + 2 && cc.v1 < grid.scrollHeight);
+    if (sig !== cc.sig || moved || cc.dirty) { cc.sig = sig; cc.dirty = false; cc.v0 = v0; cc.v1 = v1; cc.seed = 7 + T.length; ccBuild(grid, T, v0, v1); ccSize(grid); ccStatic(); ccPulses(); ccDraw(0); }
+    if (ccMotion() && cc.P.length && SHELFCIRCUIT.PLAY !== false) { if (!cc.raf) { cc.last = performance.now(); cc.raf = requestAnimationFrame(ccFrame); } } else ccStop(); }
+  function ccStop() { if (cc.raf) cancelAnimationFrame(cc.raf); cc.raf = 0; }
+  function ccFrame(now) { cc.raf = 0; if (!ccLive() || !cc.cv || !cc.cv.isConnected) { ccSync(); return; } const step = 1000 / Math.max(10, +SHELFCIRCUIT.FPS || 30);
+    if (now - cc.last >= step - 2) { ccDraw(Math.min(.1, (now - cc.last) / 1000)); cc.last = now; } cc.raf = requestAnimationFrame(ccFrame); }
+  (function () { const st = document.createElement("style"); st.id = "grid-circuits-css"; st.textContent = "#bookshelf .sf-shq > canvas.cc-cv { position: absolute; left: 0; pointer-events: none; }"; document.head.appendChild(st);
+    let tm = 0; const soon = () => { if (tm) return; tm = setTimeout(() => { tm = 0; ccSync(); }, 60); };
+    document.addEventListener("scroll", e => { if (cc.cv && e.target && e.target.classList && (e.target.classList.contains("sf-body") || e.target.classList.contains("dp-body"))) soon(); }, { capture: true, passive: true });
+    addEventListener("resize", () => { cc.dirty = true; soon(); }); document.addEventListener("visibilitychange", soon);
+    setInterval(() => { if (bks.open || cc.raf) ccSync(); }, 450); })();
+  window.ReadfeedCircuits = { settings: SHELFCIRCUIT, set: o => { try { const k = SHELFCIRCUIT.KEY, cur = JSON.parse(localStorage.getItem(k) || "{}"); Object.assign(cur, o || {}); localStorage.setItem(k, JSON.stringify(cur)); } catch (e) {}
+      Object.keys(o || {}).forEach(k => { if (k === "COLOR") Object.assign(SHELFCIRCUIT.COLOR, o.COLOR); else if (k in SHELFCIRCUIT) SHELFCIRCUIT[k] = o[k]; }); const ks = Object.keys(o || {}); if (ks.some(k => k !== "PLAY" && k !== "PULSE_SPEED" && k !== "THICK")) cc.dirty = true; else if (cc.cv && cc.st && !cc.cv.hidden) { if (ks.indexOf("THICK") >= 0) ccStatic(); ccDraw(0); } ccSync(); },
+    redraw: () => { cc.dirty = true; ccSync(); }, state: () => ({ on: !!(cc.cv && !cc.cv.hidden), traces: cc.E.length, dots: cc.N.filter(n => n.j).length, pulses: cc.P.length, running: !!cc.raf, win: [cc.v0, cc.v1] }) };
+
+
+  /* ==== Readfeed 271: the circuits' own square in the Grid's top menu, beside the Water square. A tap turns the circuits on or off
+     (pressed means on). A hold opens the circuits' dials: Play or Pause for the pulses, Pulses (how many run, BUSY) and Speed
+     (PULSE_SPEED). Every choice is kept in "readfeed-circuits". The square can be moved or hidden with the other header squares.
+     SHELFCIRCUIT.BUTTON false leaves the square out; DIAL holds each dial's range. ==== */
+  SHELFCIRCUIT.BUTTON = true; SHELFCIRCUIT.DIAL = { busy: [.5, 6, .5], speed: [10, 90, 4], thick: [1, 5, .5] };
+  SHELFCIRCUIT.T = { btn: "Circuits", on: "Circuits on", off: "Circuits off", play: "Play", pause: "Pause", pulses: "Pulses", speed: "Speed", thick: "Thickness", done: "Done", hold: "hold: pulses, speed and thickness" };
+  if (SHELFCIRCUIT.BUTTON) SHELFBAR.ORDER.splice(SHELFBAR.ORDER.indexOf("water") >= 0 ? SHELFBAR.ORDER.indexOf("water") + 1 : SHELFBAR.ORDER.length, 0, "circuits");
+  function ccPaintBtn() { if (!bks.el) return; const b = bks.el.querySelector(':scope > .sf-h [data-hb="circuits"]'); if (b) b.setAttribute("aria-pressed", SHELFCIRCUIT.ON ? "true" : "false"); }
+  function ccWire(el) { if (!SHELFCIRCUIT.BUTTON) return; const hd = el.querySelector(":scope > .sf-h.sbar"); if (!hd || hd.querySelector('[data-hb="circuits"]')) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "cc-btn"; b.dataset.hb = "circuits"; b.setAttribute("aria-label", SHELFCIRCUIT.T.btn); b.title = SHELFCIRCUIT.T.btn + " (" + SHELFCIRCUIT.T.hold + ")";
+    b.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h5.5V3M8.5 6.5v5h8M8.5 11.5V17M12.5 11.5V6.5H17"/><circle cx="8.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg>';
+    hd.appendChild(b); b.addEventListener("pointerdown", () => { b._ccHeld = false; }, true); if (typeof shsHold === "function") shsHold(b, SHELFWEB.HOLD_MS, () => { b._ccHeld = true; ccDial(); }); b.addEventListener("click", e => { e.stopPropagation(); if (b._ccHeld) { b._ccHeld = false; return; } if (sbar.edit) return;   /* a hold that opened the dials, however long, is not a tap */ const on = !SHELFCIRCUIT.ON; window.ReadfeedCircuits.set({ ON: on }); ccPaintBtn(); sfBuzz("tick"); shqTell(on ? SHELFCIRCUIT.T.on : SHELFCIRCUIT.T.off); });
+    sbarOrder(hd); ccPaintBtn(); }
+  // the dials: Play or Pause, how many pulses run, how fast they go
+  function ccDial() { if (sbar.edit || !bks.el) return; swClose(); const T = SHELFCIRCUIT.T, D = SHELFCIRCUIT.DIAL, p = sw.pop = document.createElement("div"); p.className = "sb-pop sw-pop cc-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", T.btn);
+    const rng = (k, lab, r, v) => '<label class="cc-row"><span>' + ESC(lab) + '</span><input type="range" data-cc="' + k + '" min="' + r[0] + '" max="' + r[1] + '" step="' + r[2] + '" value="' + v + '" aria-label="' + ESC(lab) + '"></label>';
+    p.innerHTML = '<div class="sb-ph"><b>' + ESC(T.btn) + '</b></div><div class="sb-acts cc-acts"><button type="button" data-cc="on"></button><button type="button" data-cc="play"></button></div>' +
+      rng("busy", T.pulses, D.busy, +SHELFCIRCUIT.BUSY || 1) + rng("speed", T.speed, D.speed, +SHELFCIRCUIT.PULSE_SPEED || 34) + rng("thick", T.thick, D.thick, +SHELFCIRCUIT.THICK || 1) + '<div class="sb-acts" style="margin-top:10px; display: flex; justify-content: flex-end"><button type="button" data-cc="x" class="sb-pri">' + ESC(T.done) + '</button></div>';
+    bks.el.appendChild(p); const W = Math.min(300, innerWidth - 24), hd = bks.el.querySelector(":scope > .sf-h"), r = hd ? hd.getBoundingClientRect() : { bottom: 60 }; p.style.width = W + "px"; p.style.left = Math.round((innerWidth - W) / 2) + "px"; p.style.top = Math.round(r.bottom + 8) + "px";
+    const paint = () => { const on = p.querySelector('[data-cc="on"]'), pl = p.querySelector('[data-cc="play"]'); on.textContent = SHELFCIRCUIT.ON ? T.on : T.off; on.setAttribute("aria-pressed", SHELFCIRCUIT.ON ? "true" : "false");
+      pl.textContent = SHELFCIRCUIT.PLAY === false ? T.play : T.pause; pl.disabled = !SHELFCIRCUIT.ON; p.querySelectorAll("input[type=range]").forEach(x => { x.disabled = !SHELFCIRCUIT.ON; }); ccPaintBtn(); };
+    p.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-cc]"); if (!b) return; const a = b.dataset.cc;
+      if (a === "on") window.ReadfeedCircuits.set({ ON: !SHELFCIRCUIT.ON }); else if (a === "play") window.ReadfeedCircuits.set({ PLAY: SHELFCIRCUIT.PLAY === false }); else { swClose(); return; } sfBuzz("tick"); paint(); });
+    p.addEventListener("input", e => { const x = e.target.closest("input[data-cc]"); if (!x) return; const v = +x.value; if (x.dataset.cc === "busy") window.ReadfeedCircuits.set({ BUSY: v }); else if (x.dataset.cc === "thick") window.ReadfeedCircuits.set({ THICK: v }); else window.ReadfeedCircuits.set({ PULSE_SPEED: v }); });
+    paint(); }
+  (function () { const st = document.createElement("style"); st.id = "grid-circuits-btn-css"; st.textContent = '#bookshelf .sf-h.sbar > .cc-btn[aria-pressed="false"]:not(.sbar-off) > svg { opacity: .4; }' +
+    " #bookshelf .cc-pop .cc-acts { display: flex; gap: 8px; margin-top: 8px; } #bookshelf .cc-pop .cc-acts > button { flex: 1; } #bookshelf .cc-pop .cc-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }" +
+    " #bookshelf .cc-pop .cc-row > span { width: 74px; flex: none; } #bookshelf .cc-pop .cc-row > input { flex: 1; min-width: 0; accent-color: #b08a1e; height: 18px; } #bookshelf .cc-pop input:disabled { opacity: .4; }"; document.head.appendChild(st); })();
+
+
+  /* ==== Readfeed 273: the hold menu is a grid of its own. Its buttons stand in a small grid over the held square (the menu grows
+     past the square when its buttons need the room, kept on the glass). Every button can be:
+       resized: pinch it smaller or spread it larger (1 to SHELFHOLDGRID.MAX: one cell, two by two, three by three)
+       moved: hold it until it lifts, then drag it onto another button's place
+       removed: drag it onto the Close cell, which reads Remove while a button is lifted
+       put back: "+ Put back" lists the removed buttons; a tap returns one
+     Reading style is the first button on a book's square: it opens every reader Readfeed has (its own two views and Leeriana's
+     readers) as a grid in the same style; a tap opens the square's work in that reader. Those buttons resize, move and remove too.
+     Readfeed keeps the sizes, the order and the removed buttons (SHELFHOLDGRID.KEY). Settings: ON, CELL (px a column wants), MAX_COLS,
+     MAX (largest size), LIFT_MS (hold to lift), STEP (how far a pinch goes for one size). ==== */
+  var SHELFHOLDGRID = { ON: true, KEY: "readfeed-hold-grid", CELL: 60, MIN_COLS: 2, MAX_COLS: 4, MAX: 3, LIFT_MS: 420, STEP: 1.3, ROW_K: 2.7, ROW_MIN: 34, GAP: 4,
+    T: { read: "Reading style", back: "\u2039 Back", put: "+ Put back", remove: "Remove", none: "Nothing removed" } };
+  SHELFFRAME.T.read = SHELFHOLDGRID.T.read;
+  var hg = { st: null, full: [], lift: null, pinch: null };
+  function hgSt() { if (hg.st) return hg.st; let o = null; try { o = JSON.parse(localStorage.getItem(SHELFHOLDGRID.KEY) || "null"); } catch (e) {} o = o && typeof o === "object" ? o : {}; o.size = o.size || {}; o.order = Array.isArray(o.order) ? o.order : []; o.off = Array.isArray(o.off) ? o.off : []; return (hg.st = o); }
+  function hgSave() { try { localStorage.setItem(SHELFHOLDGRID.KEY, JSON.stringify(hgSt())); } catch (e) {} }
+  function hgWork(k) { try { const b = typeof shiB === "function" ? shiB(k) : k; return typeof SCROLIO !== "undefined" && SCROLIO.works && SCROLIO.works[b] ? b : ""; } catch (e) { return ""; } }
+  function hgReaders() { return typeof RSTYLE !== "undefined" && RSTYLE.ON ? RSTYLE.STYLES.filter(s => !s.play) : []; }
+  function hgSort(ids) { const S = hgSt(), at = id => { const i = S.order.indexOf(id); return i < 0 ? 1e6 : i; }; return ids.map((id, i) => [id, i]).sort((a, b) => (at(a[0]) - at(b[0])) || (a[1] - b[1])).map(x => x[0]); }
+  function hgArrange(A, k) { if (!SHELFHOLDGRID.ON) return A; const full = A.slice(); if (hgWork(k) && hgReaders().length) full.unshift("read"); hg.full = full; const off = hgSt().off; return hgSort(full.filter(a => off.indexOf(a) < 0)); }
+  const hgReal = id => !!id && ["x", "hgput", "rsback"].indexOf(id) < 0 && id.indexOf("hgput:") !== 0;
+  function hgLabel(id, k) { const T = SHELFHOLDGRID.T; if (id === "x") return SHELFHOLD.T.close; if (id === "rsback") return T.back; if (id === "hgput") return T.put;
+    if (id.indexOf("hgput:") === 0) return "+ " + hgLabel(id.slice(6), k);
+    if (id.indexOf("rs:") === 0) { const s = hgReaders().find(x => x.id === id.slice(3)); return s ? s.glyph + " " + s.name : id.slice(3); }
+    return id === "line" && typeof slIs === "function" && slIs(k) ? SHELFFRAME.T.unline : sfLabel(id); }
+  function hgOpen(m, A, k, t, gid) { const r = m.getBoundingClientRect(); m._hg = { A, k, t, gid, view: "home", base: { left: r.left, top: r.top, w: r.width, h: r.height } }; hgDraw(m); hgWire(m); }
+  function hgIds(m) { const H = m._hg, off = hgSt().off; if (H.view === "read") return hgSort(hgReaders().map(s => "rs:" + s.id).filter(id => off.indexOf(id) < 0)).concat(["rsback", "x"]);
+    if (H.view === "put") { const gone = off.filter(id => hg.full.indexOf(id) >= 0 || (id.indexOf("rs:") === 0 && hgWork(H.k))); return gone.map(id => "hgput:" + id).concat(["rsback", "x"]); }
+    const home = H.A.filter(a => off.indexOf(a) < 0), gone = off.some(id => hg.full.indexOf(id) >= 0 || (id.indexOf("rs:") === 0 && hgWork(H.k))); return hgSort(home).concat(gone ? ["hgput"] : [], ["x"]); }
+  function hgDraw(m) { const H = m._hg, ids = hgIds(m); H.A = H.view === "home" ? ids.filter(hgReal) : H.A;
+    m.innerHTML = ids.map(id => '<button type="button" role="menuitem" data-shm="' + ESC(id) + '" class="' + [id === "x" ? "shm-x" : "", id === "trash" || id === "remove" ? "shm-warn" : "", hgReal(id) ? "hg-b" : "hg-u", id === "read" ? "hg-read" : ""].filter(Boolean).join(" ") + '">' + ESC(hgLabel(id, H.k)) + "</button>").join("");
+    hgLay(m); }
+  function hgLay(m) { const H = m._hg, G = SHELFHOLDGRID, body = bks.el && bks.el.querySelector(":scope > .sf-body"), B = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+    let w = Math.max(H.base.w, Math.min(G.CELL * G.MIN_COLS + 14, B.right - B.left - 12)), left = Math.min(Math.max(B.left + 6, H.base.left + (H.base.w - w) / 2), B.right - 6 - w);
+    const cols = Math.max(G.MIN_COLS, Math.min(G.MAX_COLS, Math.round((w - 10) / G.CELL))), fs = parseFloat(m.style.getPropertyValue("--shm-fs")) || 13, row = Math.max(G.ROW_MIN, Math.round(fs * G.ROW_K));
+    m.style.left = left + "px"; m.style.width = w + "px"; m.style.setProperty("--hg-cols", cols); m.style.setProperty("--hg-row", row + "px"); m.style.setProperty("--hg-gap", G.GAP + "px");
+    const S = hgSt().size; m.querySelectorAll("button[data-shm]").forEach(b => { const n = Math.max(1, Math.min(G.MAX, +S[b.dataset.shm] || 1)); b.style.gridColumn = "span " + Math.min(n, cols); b.style.gridRow = "span " + n; b.style.setProperty("--hg-n", n); });
+    m.style.height = H.base.h + "px"; const need = m.scrollHeight + 2, h = Math.min(Math.max(H.base.h, need), B.bottom - B.top - 12), top = Math.min(Math.max(B.top + 6, H.base.top), B.bottom - 6 - h);
+    m.style.height = h + "px"; m.style.top = top + "px"; }
+  function hgClick(m, a, k, t, gid) { const H = m._hg; if (!H) return false;
+    if (a === "read") { H.view = "read"; sfBuzz("tick"); hgDraw(m); return true; }
+    if (a === "hgput") { H.view = "put"; sfBuzz("tick"); hgDraw(m); return true; }
+    if (a === "rsback") { H.view = "home"; hgDraw(m); return true; }
+    if (a.indexOf("hgput:") === 0) { const S = hgSt(), id = a.slice(6); S.off = S.off.filter(x => x !== id); hgSave(); sfBuzz("tick"); if (id.indexOf("rs:") !== 0) H.A = hgSort(H.A.concat([id])); if (!hgIds(m).some(x => x.indexOf("hgput:") === 0)) H.view = id.indexOf("rs:") === 0 ? "read" : "home"; hgDraw(m); return true; }
+    if (a.indexOf("rs:") === 0) { shmClose(); hgRead(a.slice(3), k); return true; }
+    return false; }
+  function hgRead(id, k) { const key = hgWork(k); if (!key) return; try { if (id === "whole" || id === "one") { buzz(READ.HAPTIC); const p = bar.places[key] ? placeGo(key) : openWork(key); if (id === "one") Promise.resolve(p).then(() => { if (!rd.el.hidden && !one.on) setOne(true); }); }
+    else rsOpen(id, key); } catch (e) { if (typeof rsOpen === "function") rsOpen(id, key); } }
+  function hgResize(m, id, d) { const G = SHELFHOLDGRID, S = hgSt(), n = Math.max(1, Math.min(G.MAX, (+S.size[id] || 1) + d)); if (n === (+S.size[id] || 1)) return; if (n === 1) delete S.size[id]; else S.size[id] = n; hgSave(); sfBuzz("tick"); hgLay(m); }
+  function hgMove(m, id, before) { const S = hgSt(), vis = [...m.querySelectorAll("button.hg-b[data-shm]")].map(b => b.dataset.shm), from = vis.indexOf(id); if (from < 0 || id === before) return; vis.splice(from, 1); const to = before ? vis.indexOf(before) : vis.length; vis.splice(to < 0 ? vis.length : to, 0, id);
+    S.order = vis.concat(S.order.filter(x => vis.indexOf(x) < 0)); hgSave(); const H = m._hg; if (H.view === "home") H.A = vis.slice(); hgDraw(m); }
+  function hgRemove(m, id) { const S = hgSt(); if (S.off.indexOf(id) < 0) S.off.push(id); hgSave(); const H = m._hg; H.A = H.A.filter(x => x !== id); hgDraw(m); shqTell(SHELFHOLDGRID.T.remove + ": " + hgLabel(id, H.k)); }
+  // lifting, dragging, pinching
+  function hgAt(m, x, y, skip) { if (skip) skip.style.pointerEvents = "none"; const e = document.elementFromPoint(x, y); if (skip) skip.style.pointerEvents = ""; const b = e && e.closest && e.closest(".shm button[data-shm]"); return b && m.contains(b) ? b : null; }
+  function hgLiftStart(m, b, x, y) { const r = b.getBoundingClientRect(); hg.lift = { m, b, id: b.dataset.shm, x0: x, y0: y, over: null, on: false, tm: setTimeout(() => { if (!hg.lift || hg.lift.b !== b) return; hg.lift.on = true; b.classList.add("hg-lift"); m.classList.add("hg-moving"); const xb = m.querySelector(".shm-x"); if (xb) xb.textContent = SHELFHOLDGRID.T.remove; sfBuzz("tick"); }, SHELFHOLDGRID.LIFT_MS) }; }
+  function hgLiftMove(x, y) { const L = hg.lift; if (!L) return false; if (!L.on) { if (Math.hypot(x - L.x0, y - L.y0) > 9) { clearTimeout(L.tm); hg.lift = null; } return false; }
+    L.b.style.transform = "translate(" + (x - L.x0) + "px," + (y - L.y0) + "px) scale(1.04)"; const o = hgAt(L.m, x, y, L.b); if (L.over && L.over !== o) L.over.classList.remove("hg-over"); L.over = o && o !== L.b && (o.classList.contains("hg-b") || o.classList.contains("shm-x")) ? o : null; if (L.over) L.over.classList.add("hg-over"); return true; }
+  function hgLiftEnd() { const L = hg.lift; if (!L) return; clearTimeout(L.tm); hg.lift = null; if (!L.on) return; shh.at = performance.now(); L.m.classList.remove("hg-moving"); L.b.classList.remove("hg-lift"); L.b.style.transform = "";
+    const o = L.over; if (o) o.classList.remove("hg-over"); if (o && o.classList.contains("shm-x")) hgRemove(L.m, L.id); else if (o) hgMove(L.m, L.id, o.dataset.shm); else hgDraw(L.m); }
+  function hgWire(m) { if (m._hgw) return; m._hgw = true;
+    m.addEventListener("touchstart", e => { if (e.touches.length === 2) { if (hg.lift) { clearTimeout(hg.lift.tm); if (hg.lift.on) hgLiftEnd(); hg.lift = null; } const a = e.touches[0], b = e.touches[1], t = hgAt(m, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2) || hgAt(m, a.clientX, a.clientY);
+        if (t && t.classList.contains("hg-b")) { hg.pinch = { m, id: t.dataset.shm, d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 }; e.preventDefault(); } return; }
+      if (e.touches.length === 1) { const b = e.target.closest && e.target.closest("button.hg-b[data-shm]"); if (b && m.contains(b)) hgLiftStart(m, b, e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    m.addEventListener("touchmove", e => { if (hg.pinch && e.touches.length >= 2) { e.preventDefault(); const a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), P = hg.pinch, r = d / P.d0;
+        if (r > SHELFHOLDGRID.STEP) { hgResize(m, P.id, 1); P.d0 = d; } else if (r < 1 / SHELFHOLDGRID.STEP) { hgResize(m, P.id, -1); P.d0 = d; } return; }
+      if (hg.lift && e.touches.length === 1 && hgLiftMove(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+    const end = e => { if (hg.pinch && (!e.touches || e.touches.length < 2)) { hg.pinch = null; shh.at = performance.now(); } if (!e.touches || !e.touches.length) hgLiftEnd(); };
+    m.addEventListener("touchend", end); m.addEventListener("touchcancel", end);
+    m.addEventListener("mousedown", e => { if (e.button) return; const b = e.target.closest && e.target.closest("button.hg-b[data-shm]"); if (b) hgLiftStart(m, b, e.clientX, e.clientY); });
+    const mm = e => { if (hg.lift && hg.lift.m === m) hgLiftMove(e.clientX, e.clientY); }, mu = () => { if (hg.lift && hg.lift.m === m) hgLiftEnd(); };
+    document.addEventListener("mousemove", mm); document.addEventListener("mouseup", mu); m._hgOff = () => { document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); };
+    m.addEventListener("wheel", e => { if (!e.ctrlKey) return; const b = e.target.closest && e.target.closest("button.hg-b[data-shm]"); if (!b) return; e.preventDefault(); hgResize(m, b.dataset.shm, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    m.addEventListener("contextmenu", e => e.preventDefault()); }
+  (function () { const st = document.createElement("style"); st.id = "grid-hold-grid-css";
+    st.textContent = "#bookshelf .shm.hg { display: grid; grid-template-columns: repeat(var(--hg-cols, 2), minmax(0, 1fr)); grid-auto-rows: var(--hg-row, 36px); grid-auto-flow: row dense; gap: var(--hg-gap, 4px); padding: 5px; align-content: start; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }" +
+      " #bookshelf .shm.hg button { display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; min-height: 0; margin: 0; padding: .25em .35em; border: 1px solid rgba(176,138,30,.42); border-radius: 9px; background: rgba(255,250,242,.72); text-align: center; white-space: normal; line-height: 1.15; overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; font-size: calc(var(--shm-fs, 13px) * (1 + (var(--hg-n, 1) - 1) * .22)); transition: transform .12s ease, box-shadow .12s ease, background .12s; }" +
+      " #bookshelf .shm.hg .shm-x { border-top: 1px solid rgba(176,138,30,.42); border-radius: 9px; margin-top: 0; color: #8a6a50; background: transparent; border-style: dashed; }" +
+      " #bookshelf .shm.hg .hg-u:not(.shm-x) { border-style: dashed; color: #6a4a30; background: transparent; } #bookshelf .shm.hg .hg-read { color: #6a4a12; font-weight: 600; }" +
+      " #bookshelf .shm.hg .hg-lift { position: relative; z-index: 2; box-shadow: 0 6px 16px rgba(58,31,16,.22); background: #fffaf2; transition: none; } #bookshelf .shm.hg .hg-over { background: rgba(176,138,30,.18); border-color: #b08a1e; }" +
+      " #bookshelf .shm.hg.hg-moving .shm-x { color: #8a2a1a; border-color: #c06a4a; } #bookshelf .shm.hg.hg-moving .shm-x.hg-over { background: rgba(192,106,74,.16); }";
+    document.head.appendChild(st); })();
+
+
+  /* ==== Readfeed 273 (also): a fling takes a square off the Grid only when most of the square has gone past the edge of the Grid's
+     glass (SHELFHIDE.OFF_FRAC of its area) and it is still moving when let go (SHELFHIDE.OFF_SPEED px/ms). A square dragged to the
+     side, slowly or partly over the edge, is only moved: it rests where it is let go, or settles back. ==== */
+  SHELFHIDE.OFF_FRAC = .6; SHELFHIDE.OFF_SPEED = .2;
+  function sfOffFrac(t) { const r = t.getBoundingClientRect(), body = t.closest(".sf-body"), B = body ? body.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    const L = Math.max(B.left, 0), R = Math.min(B.right, innerWidth), T = Math.max(B.top, 0), D = Math.min(B.bottom, innerHeight), a = r.width * r.height; if (a <= 0) return 0;
+    const vis = Math.max(0, Math.min(r.right, R) - Math.max(r.left, L)) * Math.max(0, Math.min(r.bottom, D) - Math.max(r.top, T)); return 1 - vis / a; }
+  function sfFlingOk(g, v) { return sfOffFrac(g.t) >= SHELFHIDE.OFF_FRAC && v >= SHELFHIDE.OFF_SPEED; }
+
+
+  /* ==== Readfeed 273 (also): roll reading by tapping empty space. While roll reading is on, a tap on the Grid where no square
+     stands rolls the square being read: the right part of the screen moves forward, the left part moves back. The square being read
+     is the last one rolled, while it is on the glass, else the open square nearest the tap. Settings in SHELFROLL.EMPTY: ON, SPLIT
+     (the share of the screen's width that rolls back, from the left), SWAP (true: left goes forward, right goes back). Saved choices in
+     localStorage "readfeed-roll-empty" (JSON, e.g. {"SWAP":true} or {"SPLIT":.4}) win; window.ReadfeedRollTap.set({...}). ==== */
+  SHELFROLL.EMPTY = { ON: true, SPLIT: .5, SWAP: false, KEY: "readfeed-roll-empty", SKIP: "button, a, input, textarea, select, label, [contenteditable], [data-chip], [data-tab], .sf-sec, .sd-only, .sf-door, .sd-dot, .shm, .sb-pop, .sf-find" };
+  (function () { try { const o = JSON.parse(localStorage.getItem(SHELFROLL.EMPTY.KEY) || "null"); if (o && typeof o === "object") ["ON", "SPLIT", "SWAP"].forEach(k => { if (k in o) SHELFROLL.EMPTY[k] = o[k]; }); } catch (e) {} })();
+  function rtOnGlass(t, B) { if (!t || !t.isConnected) return false; const r = t.getBoundingClientRect(); return r.bottom > B.top + 4 && r.top < B.bottom - 4 && r.right > B.left && r.left < B.right; }
+  function rtTarget(x, y, body) { const B = body.getBoundingClientRect(); if (shs.rollT && rtOnGlass(shs.rollT, B) && shs.rollT.closest(".sf-shq")) return shs.rollT;
+    let best = null, bd = 1e9; shlTiles().forEach(t => { if (!rtOnGlass(t, B) || shrSt(t.dataset.k).pos < 0) return; const r = t.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (d < bd) { bd = d; best = t; } }); return best; }
+  // the tap is read from the finger itself: a phone moves a tap that lands near a square onto that square, so the click cannot say
+  var rt = { down: null, swallow: 0 };
+  function rtFree(x, y) { const e = document.elementFromPoint(x, y); if (!e || !e.closest) return null; const body = e.closest("#bookshelf .sf-body"); return body && !e.closest(SHELFROLL.EMPTY.SKIP) ? body : null; }
+  document.addEventListener("pointerdown", e => { rt.down = null; const E = SHELFROLL.EMPTY; if (!E.ON || !e.isPrimary || e.button > 0 || !shlOn() || !bks.open) return; if (rtFree(e.clientX, e.clientY)) rt.down = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  document.addEventListener("pointerup", e => { const d = rt.down; rt.down = null; const E = SHELFROLL.EMPTY; if (!d || !e.isPrimary || !E.ON || !shlOn() || !bks.open) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || performance.now() - d.t > 450) return; const body = rtFree(e.clientX, e.clientY); if (!body) return;
+    if (shqHush() || shs.picking || shs.linking || (typeof shh !== "undefined" && shh.menu) || (typeof wv !== "undefined" && wv.on)) return;
+    rt.swallow = performance.now(); const t = rtTarget(e.clientX, e.clientY, body); if (!t) { shqTell(SHELFROLL.T.pick || "tap a square to start rolling it"); return; }
+    const back = e.clientX < innerWidth * Math.max(0, Math.min(1, +E.SPLIT || .5)); shlStep(t, (back !== !!E.SWAP) ? -1 : 1); }, true);
+  document.addEventListener("click", e => { if (rt.swallow && performance.now() - rt.swallow < 500) { rt.swallow = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the square the phone moved the tap onto does not take it too
+  window.ReadfeedRollTap = { settings: SHELFROLL.EMPTY, set: o => { try { const cur = JSON.parse(localStorage.getItem(SHELFROLL.EMPTY.KEY) || "{}"); Object.assign(cur, o || {}); localStorage.setItem(SHELFROLL.EMPTY.KEY, JSON.stringify(cur)); } catch (e) {} Object.assign(SHELFROLL.EMPTY, o || {}); },
+    target: () => shs.rollT ? shs.rollT.dataset.k : null };
+
+
+  /* ==== Readfeed 274: a wider Grid field and a bottom scrub bar. The Grid's field runs past the right edge of the screen, so squares can
+     be left apart out there; the squares in line stay in the screen's own columns, just as before, and the field opens at its left edge.
+     SHELFFIELD: ON; WIDE (the field is WIDE times the screen's columns, at least); GROW (open columns kept to the right of the farthest
+     square left out there, so the field grows as squares go further out); BAR (the bottom scrub bar). The bottom bar looks and moves like
+     the right one: drag it to move the Grid left and right. Saved choices in localStorage "readfeed-grid-field" (JSON, e.g. {"WIDE":3}
+     or {"BAR":false}); window.ReadfeedGridField.set({...}). ==== */
+  var SHELFFIELD = { ON: true, WIDE: 2, GROW: 2, BAR: true, KEY: "readfeed-grid-field", T: { label: "Bottom scrub bar: move the Grid left and right" } };
+  (function () { try { const o = JSON.parse(localStorage.getItem(SHELFFIELD.KEY) || "null"); if (o && typeof o === "object") ["ON", "WIDE", "GROW", "BAR"].forEach(k => { if (k in o) SHELFFIELD[k] = o[k]; }); } catch (e) {} })();
+  var fd = { el: null, th: null, drag: null };
+  function fdExtra(n) { if (!SHELFFIELD.ON) return 0; let far = 0; try { const P = spAt(); Object.keys(P).forEach(k => { const c = (P[k] && P[k].c) | 0; if (c + 1 > far) far = c + 1; }); } catch (e) {}
+    return Math.max(0, Math.round(n * (Math.max(1, +SHELFFIELD.WIDE || 1) - 1)), far + Math.max(0, SHELFFIELD.GROW | 0) - n); }
+  function fdWide(grid, body, L, W) { const X = fdExtra(L.n); grid.classList.toggle("fd-wide", X > 0); body.classList.toggle("fd-body", X > 0);
+    if (!X) { delete grid.dataset.fcols; grid.style.width = ""; return; }
+    grid.style.gridTemplateColumns = "repeat(" + (L.n + X) + ", " + L.c + "px)"; grid.dataset.fcols = L.n + X; grid.style.width = (W + X * (L.c + L.g)) + "px";
+    grid.style.setProperty("--fd-c", L.n + 1); grid.style.setProperty("--fd-x", X); if (!grid.style.getPropertyValue("--fd-r")) grid.style.setProperty("--fd-r", 400); }
+  function fdRows(grid, L) { if (!grid.classList.contains("fd-wide")) return; const u = grid.classList.contains("sl-units") ? parseFloat(grid.style.getPropertyValue("--shq-u")) || L.u : L.c, step = u + L.g;   // the squares in line keep to the screen's columns
+    let r = Math.max(400, (+grid.style.getPropertyValue("--fd-r") || 0) * 2); for (let i = 0; i < 5; i++) { grid.style.setProperty("--fd-r", r); let b = 0; grid.querySelectorAll(":scope > .sf-door:not(.sp-at)").forEach(t => { const y = t.offsetTop + t.offsetHeight; if (y > b) b = y; });
+      const need = Math.ceil((b + L.g) / step) + 2; if (need < r) { grid.style.setProperty("--fd-r", need); return; } r *= 2; } }   // measured with the field's right part held open well past the last square
+  // the bottom scrub bar
+  function fdPlace() { if (!fd.el) return; const body = grBody(), on = SHELFFIELD.ON && SHELFFIELD.BAR && bks.open && body && !(typeof wv !== "undefined" && wv.on) && body.scrollWidth > body.clientWidth + 2 && !body.querySelector(".shq-desk"); fd.el.hidden = !on; if (!on) return;
+    const r = body.getBoundingClientRect(), P = SHELFRAIL.PAD, H = SHELFRAIL.HIT; Object.assign(fd.el.style, { left: (r.left + P) + "px", top: (r.bottom - H) + "px", width: Math.max(0, r.width - 2 * P - H) + "px", height: H + "px" }); fdSync(); }
+  function fdSync() { if (!fd.el || fd.el.hidden) return; const body = grBody(); if (!body) return; const Wd = fd.el.clientWidth, m = body.scrollWidth - body.clientWidth, v = body.clientWidth / Math.max(1, body.scrollWidth), f = m > 0 ? body.scrollLeft / m : 0;
+    const th = Math.max(SHELFRAIL.THUMB_MIN, Wd * v); fd.th.style.width = th.toFixed(1) + "px"; fd.th.style.left = (f * (Wd - th)).toFixed(1) + "px"; fd.el.setAttribute("aria-valuetext", Math.round(f * 100) + "%"); }
+  function fdWire(el) { if (!SHELFFIELD.ON || fd.el && fd.el.isConnected) return; const r = fd.el = document.createElement("div"); r.className = "fd-rail"; r.setAttribute("role", "slider"); r.setAttribute("aria-label", SHELFFIELD.T.label); r.tabIndex = -1;
+    r.innerHTML = '<i class="fd-line"></i><i class="fd-th"></i>'; fd.th = r.querySelector(".fd-th"); el.appendChild(r);
+    r.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); try { r.setPointerCapture(e.pointerId); } catch (err) {} const body = grBody(); fd.drag = { id: e.pointerId, x0: e.clientX, s0: body ? body.scrollLeft : 0, th: fd.th.offsetWidth, moved: false };
+      if (body && !e.target.closest(".fd-th")) { const R = r.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - R.left - fd.drag.th / 2) / Math.max(1, R.width - fd.drag.th))); body.scrollLeft = f * (body.scrollWidth - body.clientWidth); fd.drag.s0 = body.scrollLeft; fdSync(); } });   // a tap on the line jumps there
+    r.addEventListener("pointermove", e => { const D = fd.drag; if (!D || e.pointerId !== D.id) return; const dx = e.clientX - D.x0; if (!D.moved && Math.abs(dx) < SHELFRAIL.MOVE_PX) return; D.moved = true; e.stopPropagation();
+      const body = grBody(); if (body) body.scrollLeft = D.s0 + dx * (body.scrollWidth - body.clientWidth) / Math.max(1, r.clientWidth - D.th); fdSync(); });
+    const end = e => { const D = fd.drag; if (!D || e.pointerId !== D.id) return; fd.drag = null; fdSync(); }; r.addEventListener("pointerup", end); r.addEventListener("pointercancel", end);
+    const body = grBody(); if (body) { body.addEventListener("scroll", fdSync, { passive: true }); if (window.ResizeObserver) new ResizeObserver(fdPlace).observe(body); }
+    addEventListener("resize", fdPlace); requestAnimationFrame(fdPlace); setTimeout(fdPlace, 400); setInterval(() => { if (bks.open) fdPlace(); }, 1200); }
+  window.ReadfeedGridField = { settings: SHELFFIELD, set: o => { try { const cur = JSON.parse(localStorage.getItem(SHELFFIELD.KEY) || "{}"); Object.assign(cur, o || {}); localStorage.setItem(SHELFFIELD.KEY, JSON.stringify(cur)); } catch (e) {} Object.assign(SHELFFIELD, o || {}); if (bks.open) slLay(); fdPlace(); },
+    state: () => { const g = bks.el && bks.el.querySelector(".sf-shq"), b = grBody(); return { cols: g ? +g.dataset.cols : 0, field: g ? +(g.dataset.fcols || g.dataset.cols) : 0, rows: g ? +g.style.getPropertyValue("--fd-r") : 0, scrollW: b ? b.scrollWidth : 0, w: b ? b.clientWidth : 0, left: b ? b.scrollLeft : 0, bar: !!(fd.el && !fd.el.hidden) }; } };
+  (function () { const st = document.createElement("style"); st.id = "grid-field-css";
+    st.textContent = "#bookshelf .sf-body.fd-body { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } #bookshelf .sf-body.fd-body::-webkit-scrollbar { height: 0; }" +
+      " #bookshelf .sf-shq.fd-wide { max-width: none; box-sizing: border-box; } #bookshelf .sf-shq.fd-wide::after { content: \"\"; grid-column: var(--fd-c) / span var(--fd-x); grid-row: 1 / span var(--fd-r); visibility: hidden; pointer-events: none; }" +
+      " #bookshelf .fd-rail { position: fixed; z-index: 6; touch-action: none; cursor: ew-resize; -webkit-tap-highlight-color: transparent; } #bookshelf .fd-rail[hidden] { display: none; }" +
+      " #bookshelf .fd-rail .fd-line { position: absolute; left: 0; right: 0; bottom: 3px; height: " + SHELFRAIL.LINE + "px; border-radius: 1px; background: rgba(120,100,60,.16); }" +
+      " #bookshelf .fd-rail .fd-th { position: absolute; bottom: 2px; height: " + (SHELFRAIL.LINE + 2) + "px; border-radius: 3px; background: rgba(176,138,30,.55); transition: height .15s, bottom .15s, background .15s; }" +
+      " #bookshelf .fd-rail:active .fd-th { height: " + (SHELFRAIL.LINE + 4) + "px; bottom: 1px; background: rgba(176,138,30,.85); }";
+    document.head.appendChild(st); })();
+  // Readfeed 274 (also): the circuits keep close to the squares: a trace runs only beside a square, never across the open field
+  function ccHug(segs, ivs) { const out = []; segs.forEach(s => ivs.forEach(v => { const a = Math.max(s[0], v[0]), b = Math.min(s[1], v[1]); if (b > a) out.push([a, b]); })); out.sort((p, q) => p[0] - q[0]); const m = []; out.forEach(s => { const L = m[m.length - 1]; if (L && s[0] <= L[1] + .5) L[1] = Math.max(L[1], s[1]); else m.push(s.slice()); }); return m; }
+
+
+  /* ==== Readfeed 275: the Depth dial. A scrub bar on the Grid's left edge, the mirror of the right one, slides the Grid through
+     levels: Books (the Grid as it is) and Chapters (each textbook opens into a square for every chapter). A tap on a chapter square
+     opens the book at that chapter; the scrub bars and the circuits work on every level. Levels are a list (SHELFDEPTH.LEVELS):
+     Concepts (each chapter opens into a square for every concept in it) is built and waits switched off (on: false) for its own
+     step, with the shared concepts between books. SPLIT: "textbooks" (the OpenStax textbooks, keys matching TEXTBOOK) or "all"
+     (every book); the books not split stay on the Books level.
+     How the parts are found, in order: the book's own contents (the same finder the reader's contents use); else its chapter
+     headings (CHAPTER, BOOK, PART, ACT, LETTER, LECTURE ...); else it is cut into PARTS equal parts, named Part 1, Part 2.
+     A concept is a sub-heading inside a chapter (a short line standing alone between blank lines); a chapter with fewer than two
+     sub-headings is cut into runs of about CONCEPT_WORDS words, ending at paragraph ends, each named by its first words.
+     Settings: ON, LEVELS, PARTS, CONCEPT_WORDS, MAX_CONCEPTS, BATCH (books laid out at a time), KEY (the level kept). ==== */
+  var SHELFDEPTH = { ON: true, KEY: "readfeed-grid-depth", SPLIT: "textbooks", TEXTBOOK: /^os-/, PARTS: 8, CONCEPT_WORDS: 450, MAX_CONCEPTS: 30, MAX_PARTS: 80, BATCH: 24,
+    LEVELS: [{ id: "books", name: "Books" }, { id: "chapters", name: "Chapters" }, { id: "concepts", name: "Concepts", on: false }],
+    HEAD: /^[ \t_]*(?:THE [A-Z]+ )?(?:CHAPTER|BOOK|PART|ACT|SCENE|PSALM|CANTO|LETTER|SECTION|STAVE|VOLUME|ESSAY|LECTURE|EPISTLE)\b[^\n]{0,60}$|^[ \t_]*(?:Chapter|Book|Part|Act|Scene|Psalm|Canto|Letter|Section|Stave|Volume|Essay|Lecture|Epistle)\.?\s+(?:[IVXLCDM]+|\d+)\b[^\n]{0,50}$/gm,
+    T: { label: "Depth dial: books, chapters, concepts", wait: "\u2026", none: "This book's text is not on this device.", part: n => "Part " + n, chapter: "Chapter", concept: "Concept" } };
+  var dp = { lv: 0, el: null, grid: null, rail: null, th: null, drag: null, cache: new Map(), q: [], busy: false, io: null, list: [], shown: 0, gen: 0 };
+  function dpLevels() { return SHELFDEPTH.LEVELS.filter(l => l.on !== false); }
+  try { const v = +localStorage.getItem(SHELFDEPTH.KEY); if (v > 0) dp.lv = v; } catch (e) {}
+  function dpLv() { return SHELFDEPTH.ON ? Math.max(0, Math.min(dpLevels().length - 1, dp.lv | 0)) : 0; }
+  function dpId() { return dpLevels()[dpLv()].id; }
+  function dpSplits(key) { return SHELFDEPTH.SPLIT === "all" || (SHELFDEPTH.TEXTBOOK && SHELFDEPTH.TEXTBOOK.test(key)); }
+  // the parts of a book
+  async function dpText(key) { try { return await rdLoad(key); } catch (e) { return ""; } }
+  async function dpParts(key) { if (dp.cache.has(key)) return dp.cache.get(key); const S = SHELFDEPTH; let out = null; const t = await dpText(key); if (!t) { dp.cache.set(key, null); return null; } const len = t.length;
+    try { const r = window.ReadfeedWeaverToc ? await window.ReadfeedWeaverToc({ key }) : null; if (r && !r.error && Array.isArray(r.toc) && r.from !== "tenths") { const ch = r.toc.filter(x => !x.front && !(x.depth > 0) && x.label).map(x => ({ a: x.a, label: String(x.label) })); if (ch.length >= 2) out = { via: "contents", ch }; } } catch (e) {}
+    if (!out) { const h = []; let m; S.HEAD.lastIndex = 0; while ((m = S.HEAD.exec(t)) && h.length < S.MAX_PARTS) h.push({ a: m.index, label: m[0].replace(/[_\s]+/g, " ").trim() }); if (h.length >= 2) out = { via: "headings", ch: h }; }
+    if (!out) { const ch = []; for (let i = 0; i < S.PARTS; i++) { let a = Math.floor(len * i / S.PARTS); if (i) { const p = t.indexOf("\n\n", a); if (p > 0 && p < len) a = p + 2; } ch.push({ a, label: S.T.part(i + 1) }); } out = { via: "parts", ch }; }
+    out.ch.sort((x, y) => x.a - y.a); out.ch.forEach((c, i) => { c.e = i + 1 < out.ch.length ? out.ch[i + 1].a : len; }); out.ch = out.ch.filter(c => c.e - c.a > 40); out.len = len; dp.cache.set(key, out); return out; }
+  function dpConcepts(t, c) { const S = SHELFDEPTH, body = t.slice(c.a, c.e), first = body.indexOf("\n"), out = [], SUB = /(?:^|\n)[ \t]*\n[ \t]*([A-Z][^\n.!?;:]{2,64})[ \t]*\n[ \t]*\n/g; let m;
+    while ((m = SUB.exec(body)) && out.length < S.MAX_CONCEPTS) { const at = m.index + m[0].indexOf(m[1]); if (at <= first + 1) continue; const w = m[1].trim(); if (w.split(/\s+/).length > 10) continue; out.push({ a: c.a + at, label: w }); SUB.lastIndex = m.index + m[0].length - 1; }
+    if (out.length >= 2) { out.forEach((x, i) => { x.e = i + 1 < out.length ? out[i + 1].a : c.e; }); return { via: "sub-headings", list: out }; }
+    const paras = []; const re = /\S[\s\S]*?(?:\n[ \t]*\n|$)/g; let p; while ((p = re.exec(body))) { paras.push([c.a + p.index, c.a + p.index + p[0].length]); if (p[0].length === 0) break; }
+    const list = []; let st = null, words = 0; paras.forEach(([a, e], i) => { if (st == null) { st = a; words = 0; } words += (t.slice(a, e).match(/\S+/g) || []).length; if (words >= S.CONCEPT_WORDS || i === paras.length - 1) { list.push({ a: st, e }); st = null; } });
+    list.length = Math.min(list.length, S.MAX_CONCEPTS); list.forEach(x => { const w = (t.slice(x.a, Math.min(x.e, x.a + 240)).replace(/\s+/g, " ").trim().match(/\S+/g) || []).slice(0, 7).join(" "); x.label = w + "\u2026"; }); return { via: "runs", list }; }
+  // the layer the levels below Books are laid out in
+  function dpBooks() { const g = bks.el && bks.el.querySelector(":scope > .sf-body .sf-shq"); if (!g) return []; const seen = new Set(), out = []; g.querySelectorAll(":scope > .sf-door[data-k]").forEach(t => { const k = hgWork(t.dataset.k); if (k && !seen.has(k) && dpSplits(k)) { seen.add(k); out.push(k); } }); return out; }
+  function dpTitle(key) { try { const W = SCROLIO.works[key]; return W && W[1] ? String(W[1]) : key; } catch (e) { return key; } }
+  function dpMake() { if (dp.el && dp.el.isConnected) return; const L = dp.el = document.createElement("div"); L.className = "dp-body"; L.hidden = true; L.innerHTML = '<div class="dp-grid"></div>'; dp.grid = L.firstChild; bks.el.appendChild(L);
+    L.addEventListener("click", e => { const s = e.target.closest(".dp-sq[data-dk]"); if (!s) return; e.stopPropagation(); sfBuzz("tick"); dpOpen(s.dataset.dk, +s.dataset.a || 0); });
+    L.addEventListener("scroll", () => { if (typeof grSync === "function") grSync(); if (typeof fdSync === "function") fdSync(); if (L.scrollTop + L.clientHeight > L.scrollHeight - 600) dpMore(); }, { passive: true }); }
+  function dpPlace() { if (!dp.el || dp.el.hidden) return; const body = bks.el.querySelector(":scope > .sf-body"); if (!body) return; const r = body.getBoundingClientRect(), R = bks.el.getBoundingClientRect(); Object.assign(dp.el.style, { left: (r.left - R.left) + "px", top: (r.top - R.top) + "px", width: r.width + "px", height: r.height + "px" }); }
+  function dpOpen(key, a) { openWork(key).then(ok => { if (!ok) return; let n = 0; const go = () => { if (rd.key === key && rd.paras) { glGoPara(rdFind(a)); return; } if (++n < 40) setTimeout(go, 150); }; go(); }); }
+  function dpLay() { const L = su.L || su.L1; if (!L || !dp.grid) return; Object.assign(dp.grid.style, { paddingLeft: L.P + "px", paddingRight: L.P + "px", columnGap: L.g + "px", rowGap: L.g + "px", gridTemplateColumns: "repeat(" + L.n + ", " + L.c + "px)", gridAutoRows: "auto" }); dp.grid.style.setProperty("--dp-c", L.c + "px"); }
+  function dpRender() { dpMake(); dpLay(); dp.gen++; dp.q = []; if (dp.io) dp.io.disconnect(); dp.grid.innerHTML = ""; dp.el.scrollTop = 0; dp.list = dpBooks(); dp.shown = 0;
+    dp.io = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { dp.io.unobserve(x.target); dpLoad(x.target); } }), { root: dp.el, rootMargin: "500px 0px" }) : null; dpMore(); }
+  function dpMore() { if (!dp.grid || dp.shown >= dp.list.length) return; const end = Math.min(dp.list.length, dp.shown + SHELFDEPTH.BATCH), f = document.createDocumentFragment();
+    for (let i = dp.shown; i < end; i++) { const key = dp.list[i], h = document.createElement("div"); h.className = "dp-h"; h.dataset.book = key; h.innerHTML = "<b>" + ESC(dpTitle(key)) + "</b>"; f.appendChild(h); const w = document.createElement("div"); w.className = "dp-sq dp-wait"; w.textContent = SHELFDEPTH.T.wait; f.appendChild(w); }
+    dp.shown = end; dp.grid.appendChild(f); dp.grid.querySelectorAll(".dp-h:not([data-seen])").forEach(h => { h.dataset.seen = 1; if (dp.io) dp.io.observe(h); else dpLoad(h); }); }
+  function dpLoad(h) { dp.q.push([h, dp.gen]); dpPump(); }
+  async function dpPump() { if (dp.busy) return; dp.busy = true; try { while (dp.q.length) { const [h, gen] = dp.q.shift(); if (gen !== dp.gen || !h.isConnected) continue; await dpFill(h, gen); await new Promise(r => setTimeout(r, 0)); } } finally { dp.busy = false; } }
+  async function dpFill(h, gen) { const key = h.dataset.book, P = await dpParts(key); if (gen !== dp.gen || !h.isConnected) return; const wait = h.nextElementSibling && h.nextElementSibling.classList.contains("dp-wait") ? h.nextElementSibling : null; const f = document.createDocumentFragment();
+    const sq = (a, n, label, kind) => { const s = document.createElement("div"); s.className = "dp-sq dp-" + kind; s.dataset.dk = key; s.dataset.a = a; s.innerHTML = '<i class="dp-n">' + ESC(n) + "</i><b>" + ESC(label) + "</b>"; if (/\S{12,}/.test(label)) s.classList.add("dp-long"); return s; };   // a long word takes a smaller size, never a break
+    if (!P) { const s = document.createElement("div"); s.className = "dp-sq dp-none"; s.textContent = SHELFDEPTH.T.none; f.appendChild(s); }
+    else if (dpId() === "chapters") P.ch.forEach((c, i) => { const m = /^\s*(chapter|part|unit|book|section|lecture|letter|act)\s+([\w.]+)\s*[:.\-\u2013\u2014]?\s*(.*)$/i.exec(c.label); f.appendChild(sq(c.a, m ? m[1].replace(/^./, x => x.toUpperCase()) + " " + m[2] : SHELFDEPTH.T.chapter + " " + (i + 1), m && m[3] ? m[3] : c.label, "ch")); });   // "Chapter 3: Functions" shows as CHAPTER 3 over Functions
+    else { const t = await dpText(key); if (gen !== dp.gen || !h.isConnected) return; P.ch.forEach((c, i) => { const sub = document.createElement("div"); sub.className = "dp-h dp-h2"; sub.innerHTML = "<span>" + ESC(c.label) + "</span>"; f.appendChild(sub); const C = dpConcepts(t, c); C.list.forEach((x, j) => f.appendChild(sq(x.a, SHELFDEPTH.T.concept + " " + (j + 1), x.label, "cn"))); }); }
+    if (wait) wait.replaceWith(f); else h.after(f); }
+  function dpSet(lv, quiet) { lv = Math.max(0, Math.min(dpLevels().length - 1, lv | 0)); const was = dpLv(); dp.lv = lv; try { localStorage.setItem(SHELFDEPTH.KEY, String(lv)); } catch (e) {} dpRail();
+    if (!bks.el) return; if (lv === 0) { if (dp.el) { dp.el.hidden = true; if (dp.io) dp.io.disconnect(); dp.gen++; } bks.el.classList.remove("dp-on"); } else { dpMake(); dp.el.hidden = false; bks.el.classList.add("dp-on"); dpPlace(); if (lv !== was || !dp.grid.childElementCount) dpRender(); }
+    if (!quiet && lv !== was) { sfBuzz("tick"); shqTell(dpLevels()[lv].name); } if (typeof grPlace === "function") grPlace(); if (typeof fdPlace === "function") fdPlace(); if (typeof ccSync === "function") { cc.dirty = true; ccSync(); } }
+  // the dial: the right scrub bar's mirror on the left edge
+  function dpRail() { if (!dp.rail) return; const body = bks.el && bks.el.querySelector(":scope > .sf-body"), on = SHELFDEPTH.ON && bks.open && body && !(typeof wv !== "undefined" && wv.on); dp.rail.hidden = !on; if (!on) return;
+    const r = body.getBoundingClientRect(), P = SHELFRAIL.PAD, Hh = SHELFRAIL.HIT, n = dpLevels().length, bottom = fd.el && !fd.el.hidden ? Hh : 0; Object.assign(dp.rail.style, { left: r.left + "px", top: (r.top + P) + "px", height: Math.max(0, r.height - 2 * P - bottom) + "px", width: Hh + "px" });
+    const H = dp.rail.clientHeight, th = Math.max(SHELFRAIL.THUMB_MIN, H / n); dp.th.style.height = th.toFixed(1) + "px"; if (!dp.drag) dp.th.style.top = (dpLv() / Math.max(1, n - 1) * (H - th)).toFixed(1) + "px"; dp.rail.setAttribute("aria-valuetext", dpLevels()[dpLv()].name); }
+  function dpWire(el) { if (!SHELFDEPTH.ON || dp.rail && dp.rail.isConnected) return; const r = dp.rail = document.createElement("div"); r.className = "dp-rail"; r.setAttribute("role", "slider"); r.setAttribute("aria-label", SHELFDEPTH.T.label); r.tabIndex = -1;
+    r.innerHTML = '<i class="dp-line"></i><i class="dp-th"></i>'; dp.th = r.querySelector(".dp-th"); el.appendChild(r); const n = () => dpLevels().length;
+    const at = y => { const R = r.getBoundingClientRect(), th = dp.th.offsetHeight, f = Math.max(0, Math.min(1, (y - R.top - th / 2) / Math.max(1, R.height - th))); return { f, lv: Math.round(f * (n() - 1)), th, H: R.height }; };
+    r.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); try { r.setPointerCapture(e.pointerId); } catch (err) {} dp.drag = { id: e.pointerId, y0: e.clientY, moved: false }; });
+    r.addEventListener("pointermove", e => { const D = dp.drag; if (!D || e.pointerId !== D.id) return; if (!D.moved && Math.abs(e.clientY - D.y0) < SHELFRAIL.MOVE_PX) return; D.moved = true; e.stopPropagation(); const A = at(e.clientY); dp.th.style.top = (A.f * (A.H - A.th)).toFixed(1) + "px"; if (A.lv !== dpLv()) dpSet(A.lv); });
+    const end = e => { const D = dp.drag; if (!D || e.pointerId !== D.id) return; dp.drag = null; const A = at(e.clientY); dpSet(A.lv); dpRail(); }; r.addEventListener("pointerup", end); r.addEventListener("pointercancel", end);   // a tap lands on the level under it; a slide snaps to the nearest
+    addEventListener("resize", () => { dpRail(); dpPlace(); }); setInterval(() => { if (bks.open) { dpRail(); dpPlace(); } }, 1200); requestAnimationFrame(() => { dpRail(); if (dpLv()) dpSet(dpLv(), true); }); }
+  window.ReadfeedGridDepth = { settings: SHELFDEPTH, level: lv => { if (lv != null) dpSet(typeof lv === "string" ? dpLevels().findIndex(x => x.id === lv) : lv); return dpId(); }, parts: k => dpParts(k), state: () => ({ level: dpId(), books: dp.list.length, shown: dp.shown, squares: dp.grid ? dp.grid.querySelectorAll(".dp-sq[data-dk]").length : 0, rail: !!(dp.rail && !dp.rail.hidden) }) };
+  (function () { const st = document.createElement("style"); st.id = "grid-depth-css";
+    st.textContent = "#bookshelf.dp-on > .sf-body { visibility: hidden; } #bookshelf .dp-body { position: absolute; z-index: 3; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; } #bookshelf .dp-body::-webkit-scrollbar { width: 0; } #bookshelf .dp-body[hidden] { display: none; }" +
+      " #bookshelf .dp-grid { position: relative; display: grid; align-content: start; padding-top: 4px; padding-bottom: 24px; } #bookshelf .dp-grid > canvas.cc-cv { position: absolute; left: 0; pointer-events: none; }" +
+      " #bookshelf .dp-h { grid-column: 1 / -1; padding: 8px 2px 0; color: #8a6a2a; font: 600 11px/1.25 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }" +
+      " #bookshelf .dp-h b { font-weight: 700; } #bookshelf .dp-h2 { padding-top: 2px; color: #a0855a; font-weight: 500; letter-spacing: .03em; text-transform: none; font-size: 11px; }" +
+      " #bookshelf .dp-sq { box-sizing: border-box; height: var(--dp-c, 120px); display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 9px 10px; border: 1px solid rgba(176,138,30,.42); border-radius: 12px; background: linear-gradient(180deg, #fffaf2, #f7eadb); color: #2a1a12; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }" +
+      " #bookshelf .dp-sq .dp-n { font: 600 9.5px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #b08a1e; font-style: normal; margin-bottom: auto; }" +
+      " #bookshelf .dp-sq b { font: 600 13px/1.2 Georgia, serif; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } #bookshelf .dp-sq.dp-cn b { font-size: 12px; font-weight: 500; } #bookshelf .dp-sq.dp-long b { font-size: 11px; letter-spacing: -.01em; }" +
+      " #bookshelf .dp-sq:active { background: #fff3df; } #bookshelf .dp-wait, #bookshelf .dp-none { justify-content: center; align-items: center; color: #a0855a; border-style: dashed; background: transparent; cursor: default; font: 12px system-ui, sans-serif; text-align: center; }" +
+      " #bookshelf .dp-rail { position: fixed; z-index: 6; touch-action: none; cursor: ns-resize; -webkit-tap-highlight-color: transparent; } #bookshelf .dp-rail[hidden] { display: none; }" +
+      " #bookshelf .dp-rail .dp-line { position: absolute; top: 0; bottom: 0; left: 3px; width: " + SHELFRAIL.LINE + "px; border-radius: 1px; background: rgba(120,100,60,.16); }" +
+      " #bookshelf .dp-rail .dp-th { position: absolute; left: 2px; width: " + (SHELFRAIL.LINE + 2) + "px; border-radius: 3px; background: rgba(176,138,30,.55); transition: width .15s, left .15s, background .15s, top .15s; }" +
+      " #bookshelf .dp-rail:active .dp-th { width: " + (SHELFRAIL.LINE + 4) + "px; left: 1px; background: rgba(176,138,30,.85); transition: width .15s, left .15s, background .15s; }";
+    document.head.appendChild(st); })();
+
+
+  /* ==== Readfeed 276: a lifted square carries the Grid with it. Held near an edge of the Grid's glass, a lifted square scrolls the
+     Grid that way (up, down, and out into the wide field to the right), so a square can be set down anywhere on the field, not only
+     where the screen already shows. SHELFDRAG: ON, EDGE (px from the edge where the scroll starts), SPEED (px a frame at the very edge). ==== */
+  var SHELFDRAG = { ON: true, EDGE: 34, SPEED: 14, TILT_MAX: 6 };   // TILT_MAX: the most a carried square leans (degrees)
+  function daBody(g) { return g && g.t && g.t.closest(".sf-body"); }
+  function daOff(g) { const b = daBody(g); if (!b) return [0, 0]; if (g.sl0 == null) { g.sl0 = b.scrollLeft; g.st0 = b.scrollTop; const grid = g.t.closest(".sf-shq"), cs = grid && getComputedStyle(grid), col = grid ? (parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100) + (parseFloat(cs.columnGap) || 10) : 0; g.maxL = Math.max(0, b.scrollWidth - b.clientWidth) + col * Math.max(0, SHELFFIELD.GROW | 0); } return [b.scrollLeft - g.sl0, b.scrollTop - g.st0]; }   // maxL: the field a carried square can open, the open columns kept past its edge
+  function daPaint(g) { const o = daOff(g), dx = g.ddx + o[0], dy = g.ddy + o[1]; g.t.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) rotate(" + Math.max(-SHELFDRAG.TILT_MAX, Math.min(SHELFDRAG.TILT_MAX, g.ddx * SHELFHIDE.TILT)).toFixed(2) + "deg) scale(" + SHELFHIDE.LIFT + ")"; }
+  function daMove(g, e, dx, dy) { g.ddx = dx; g.ddy = dy; daPaint(g); if (!SHELFDRAG.ON) return; const b = daBody(g); if (!b) return; const r = b.getBoundingClientRect(), E = SHELFDRAG.EDGE, k = v => Math.max(0, Math.min(1, v / E));
+    g.dv = [e.clientX < r.left + E ? -k(r.left + E - e.clientX) : e.clientX > r.right - E ? k(e.clientX - (r.right - E)) : 0, e.clientY < r.top + E ? -k(r.top + E - e.clientY) : e.clientY > r.bottom - E ? k(e.clientY - (r.bottom - E)) : 0];
+    if ((g.dv[0] || g.dv[1]) && !g.draf) { const step = () => { g.draf = 0; if (shs.fl !== g || !g.lifted || !(g.dv[0] || g.dv[1])) return; const B = daBody(g); if (!B) return; const l = B.scrollLeft, t = B.scrollTop; B.scrollLeft = Math.min(g.maxL != null ? g.maxL : 1e9, B.scrollLeft + g.dv[0] * SHELFDRAG.SPEED); B.scrollTop += g.dv[1] * SHELFDRAG.SPEED; if (B.scrollLeft !== l || B.scrollTop !== t) daPaint(g); g.draf = requestAnimationFrame(step); }; g.draf = requestAnimationFrame(step); } }
+
+
+  /* ==== Readfeed 277: the cube flip. A two-finger swipe up or down on a square turns it like a cube to its next face (up) or the face
+     before (down). One finger still lifts and drags; two fingers moving apart or together still resize; only two fingers moving the
+     same way, up or down, together, turn the cube. A book's faces: its cover, a quote from it, your place in it, its chapters, and the
+     notes linked to it; a face with nothing to show is passed over. Other squares (notes, web, media) have their cover and a face that
+     says what they are. A tap on any face does what a tap on the square does. The face shown stays while Readfeed is open.
+     SHELFCUBE: ON, FACES (per kind, in order; choose and order them here), SWIPE (px the fingers travel), SPREAD (how far apart the
+     fingers may drift and still count as moving together), MS (the turn's time), T (the face names). ==== */
+  var SHELFCUBE = { ON: true, SWIPE: 34, SPREAD: .16, MS: 420, FACES: { book: ["cover", "quote", "place", "chapters", "notes"], other: ["cover", "info"] },
+    T: { quote: "A quote", place: "Your place", chapters: "Chapters", notes: "Notes", info: "This square", para: (p, n) => "Paragraph " + (p + 1) + " of " + n, n: n => n + (n === 1 ? " chapter" : " chapters"), more: n => "+ " + n + " more", note: "Note", web: "A web window", media: "A picture or a sound", item: "A square of its own" } };
+  var cube = { face: new Map(), g: null, qi: new Map(), byBook: null };
+  function cbBook(t) { return typeof hgWork === "function" ? hgWork(t.dataset.k) : ""; }
+  function cbQuotes(key) { if (!cube.byBook) { cube.byBook = new Map(); try { (typeof ENTRIES !== "undefined" ? ENTRIES : []).forEach(e => { const q = e && e.uid && SCROLIO.qpos[e.uid]; if (!q || e.kind !== "sentence" || !e.text) return; let a = cube.byBook.get(q[0]); if (!a) cube.byBook.set(q[0], a = []); a.push(e.text); }); } catch (e) {} } return cube.byBook.get(key) || []; }
+  function cbNotes(key) { try { return shnAll().filter(n => (n.links || []).some(l => l.k === key) && String(n.text || "").trim()); } catch (e) { return []; } }
+  function cbFace(t, f) { const T = SHELFCUBE.T, key = cbBook(t), k = t.dataset.k, h = (lab, body) => '<i class="cb-l">' + ESC(lab) + "</i>" + body;
+    if (f === "quote") { const Q = cbQuotes(key); if (!Q.length) return null; const i = (cube.qi.get(k) || 0) % Q.length; cube.qi.set(k, i + 1); return h(T.quote, '<q class="cb-q">' + ESC(Q[i]) + "</q>"); }
+    if (f === "place") { const P = key && bar.places && bar.places[key]; if (!P || !(P.n > 0)) return null; const pc = Math.round((P.p + 1) / P.n * 100); return h(T.place, '<b class="cb-t">' + ESC(P.snip ? P.snip + "\u2026" : "") + '</b><span class="cb-s">' + ESC(T.para(P.p, P.n)) + '</span><span class="cb-bar"><i style="width:' + pc + '%"></i></span>'); }
+    if (f === "chapters") { const P = key && typeof dp !== "undefined" && dp.cache.get(key); if (!P || !P.ch || P.ch.length < 2) { if (key && typeof dpParts === "function" && typeof dpSplits === "function" && dpSplits(key)) dpParts(key); return null; } const L = P.ch.slice(0, 4).map(c => "<li>" + ESC(c.label) + "</li>").join(""); return h(T.chapters + " \u00b7 " + P.ch.length, '<ol class="cb-o">' + L + "</ol>" + (P.ch.length > 4 ? '<span class="cb-s">' + ESC(T.more(P.ch.length - 4)) + "</span>" : "")); }
+    if (f === "notes") { const N = cbNotes(key); if (!N.length) return null; return h(T.notes + " \u00b7 " + N.length, '<span class="cb-q cb-n">' + ESC(String(N[0].text).trim().slice(0, 240)) + "</span>"); }
+    if (f === "info") { const kind = k.indexOf("note:") === 0 ? T.note : k.indexOf("web:") === 0 ? T.web : k.indexOf("media:") === 0 ? T.media : T.item; return h(T.info, '<b class="cb-t">' + ESC(kind) + "</b>"); }
+    return null; }
+  function cbList(t) { const F = SHELFCUBE.FACES; return (cbBook(t) ? F.book : F.other) || ["cover"]; }
+  function cbTurn(t, dir) { if (!SHELFCUBE.ON || !t || !t.isConnected || t.classList.contains("cb-anim")) return false; const L = cbList(t), k = t.dataset.k, cur = cube.face.get(k) || "cover";
+    let i = Math.max(0, L.indexOf(cur)), html = null, f = "cover"; for (let n = 0; n < L.length; n++) { i = (i + dir + L.length) % L.length; f = L[i]; if (f === "cover") break; html = cbFace(t, f); if (html) break; }
+    if (f === cur && f === "cover") { t.animate && t.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + (-6 * dir) + "px)" }, { transform: "translateY(0)" }], { duration: 220 }); return false; }
+    const H = t.offsetHeight, ms = SHELFCUBE.MS, oldF = t.querySelector(":scope > .cb-face"), out = document.createElement("div"); out.className = "cb-layer cb-out";
+    if (oldF) { out.innerHTML = oldF.innerHTML; out.classList.add("cb-face-look"); oldF.remove(); } else Array.from(t.children).forEach(c => { if (!c.classList.contains("cb-layer")) out.appendChild(c.cloneNode(true)); });
+    const inn = document.createElement("div"); inn.className = "cb-layer cb-in" + (f === "cover" ? "" : " cb-face-look"); if (f === "cover") Array.from(t.children).forEach(c => { if (!c.classList.contains("cb-layer")) inn.appendChild(c.cloneNode(true)); }); else inn.innerHTML = html;
+    t.classList.add("cb-anim"); t.append(out, inn); const o = "50% 50% " + (-H / 2) + "px", up = dir > 0; out.style.transformOrigin = inn.style.transformOrigin = o;
+    const a1 = out.animate([{ transform: "rotateX(0deg)" }, { transform: "rotateX(" + (up ? 90 : -90) + "deg)" }], { duration: ms, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards" });
+    inn.animate([{ transform: "rotateX(" + (up ? -90 : 90) + "deg)" }, { transform: "rotateX(0deg)" }], { duration: ms, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards" });
+    sfBuzz("tick"); cube.face.set(k, f);
+    a1.onfinish = () => { out.remove(); inn.remove(); t.classList.remove("cb-anim"); if (f !== "cover") { const face = document.createElement("div"); face.className = "cb-face cb-face-look"; face.innerHTML = html; t.appendChild(face); } }; return true; }
+  function cbKeep(t) { const f = cube.face.get(t.dataset.k); if (!f || f === "cover" || t.querySelector(":scope > .cb-face")) return; const html = cbFace(t, f); if (!html) { cube.face.delete(t.dataset.k); return; } const face = document.createElement("div"); face.className = "cb-face cb-face-look"; face.innerHTML = html; t.appendChild(face); }
+  // two fingers moving together, up or down, on one square
+  function cbDoor(x, y) { const e = document.elementFromPoint(x, y), t = e && e.closest && e.closest("#bookshelf .sf-shq > .sf-door[data-k]"); return t || null; }
+  document.addEventListener("touchstart", e => { cube.g = null; if (!SHELFCUBE.ON || e.touches.length !== 2 || !bks.open) return; const a = e.touches[0], b = e.touches[1], ta = cbDoor(a.clientX, a.clientY), tb = cbDoor(b.clientX, b.clientY), t = ta && ta === tb ? ta : cbDoor((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    if (!t) return; cube.g = { t, y0: (a.clientY + b.clientY) / 2, x0: (a.clientX + b.clientX) / 2, d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, done: false }; }, { capture: true, passive: true });
+  document.addEventListener("touchmove", e => { const G = cube.g; if (!G || e.touches.length !== 2) return; if (G.done) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); return; }
+    const a = e.touches[0], b = e.touches[1], y = (a.clientY + b.clientY) / 2, x = (a.clientX + b.clientX) / 2, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), dy = y - G.y0, dx = x - G.x0;
+    if (Math.abs(d / G.d0 - 1) > SHELFCUBE.SPREAD) { cube.g = null; return; }   // the fingers parted or closed: a pinch, not a turn
+    if (Math.abs(dy) > SHELFCUBE.SWIPE && Math.abs(dy) > Math.abs(dx) * 1.3) { G.done = true; e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (typeof shq !== "undefined") shq.hush = performance.now() + 500; cbTurn(G.t, dy < 0 ? 1 : -1); } }, { capture: true, passive: false });
+  document.addEventListener("touchend", e => { if (cube.g && cube.g.done && e.touches.length === 0) cube.g = null; }, { capture: true, passive: true });
+  window.ReadfeedCube = { settings: SHELFCUBE, turn: (k, dir) => { const t = bks.el && bks.el.querySelector('.sf-shq > .sf-door[data-k="' + CSS.escape(k) + '"]'); return t ? cbTurn(t, dir || 1) : false; }, face: k => cube.face.get(k) || "cover" };
+  (function () { const st = document.createElement("style"); st.id = "grid-cube-css";
+    st.textContent = "#bookshelf .sf-door.cb-anim > :not(.cb-layer) { visibility: hidden; } #bookshelf .sf-door > .cb-layer { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none; border-radius: inherit; overflow: hidden; display: flex; align-items: center; justify-content: center; }" +
+      " #bookshelf .sf-door > .cb-layer > * { width: 100%; height: 100%; } #bookshelf .sf-door > .cb-layer.cb-face-look > * { width: auto; height: auto; }" +
+      " #bookshelf .sf-door > .cb-face, #bookshelf .sf-door > .cb-face-look { box-sizing: border-box; }" +
+      " #bookshelf .sf-door > .cb-face { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; }" +
+      " #bookshelf .sf-door > .cb-face-look { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 5px; padding: 9px 10px; border: 1px solid rgba(176,138,30,.45); border-radius: 12px; background: linear-gradient(180deg, #fffaf2, #f4e4d1); color: #2a1a12; text-align: left; }" +
+      " #bookshelf .cb-face-look .cb-l { font: 600 9.5px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #b08a1e; font-style: normal; }" +
+      " #bookshelf .cb-face-look .cb-q { font: italic 500 12.5px/1.3 Georgia, serif; quotes: none; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; } #bookshelf .cb-face-look .cb-n { font-style: normal; }" +
+      " #bookshelf .cb-face-look .cb-t { font: 600 13px/1.25 Georgia, serif; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } #bookshelf .cb-face-look .cb-s { font: 11px/1.2 system-ui, sans-serif; color: #8a6a50; margin-top: auto; }" +
+      " #bookshelf .cb-face-look .cb-bar { display: block; height: 2px; border-radius: 1px; background: rgba(176,138,30,.2); } #bookshelf .cb-face-look .cb-bar > i { display: block; height: 100%; border-radius: 1px; background: #b08a1e; }" +
+      " #bookshelf .cb-face-look .cb-o { margin: 0; padding-left: 1.2em; font: 500 11.5px/1.3 Georgia, serif; } #bookshelf .cb-face-look .cb-o li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 277 (also): the grids as numbered tiles. The Grids list (the grids square in the top menu) shows every grid you
+     made as a tile with its number, and beside the number its name and, if you give it one, a picture. A tap opens that grid. Hold a
+     tile to change it: its name, a picture from the device (made small and kept with the grid), or no picture, and moving it earlier
+     or later. Pinch a tile smaller or spread it larger (one cell, or two across). "+ New grid" stays where it was.
+     SHELFGTILE: ON, COLS (tiles across), HOLD_MS, PIC_PX (the longest side a picture is kept at), STEP (a pinch's reach). ==== */
+  var SHELFGTILE = { ON: true, COLS: 3, HOLD_MS: 480, PIC_PX: 240, PIC_Q: .8, STEP: 1.3,
+    T: { edit: n => "Grid " + n, name: "Name", pic: "Choose a picture", nopic: "Remove the picture", earlier: "Move earlier", later: "Move later", done: "Done", hold: "hold a tile to name it or give it a picture" } };
+  function gtTiles(S) { return '<div class="gt-grid" style="--gt-cols:' + SHELFGTILE.COLS + '">' + S.list.map((g, i) => { const big = g.tsize === 2;
+      return '<button type="button" class="gt-tile' + (g.id === S.cur ? " on" : "") + (g.pic ? " gt-has" : "") + (big ? " gt-big" : "") + '" data-sg="' + ESC(g.id) + '" role="menuitemradio" aria-checked="' + (g.id === S.cur) + '">' +
+        (g.pic ? '<span class="gt-pic" style="background-image:url(&quot;' + ESC(g.pic) + '&quot;)"></span>' : "") + '<b class="gt-n">' + (i + 1) + '</b><span class="gt-t">' + ESC(g.name) + "</span><i class=\"gt-c\">" + ESC(SHELFGRID.T.books(sgCount(g.id))) + "</i></button>"; }).join("") + "</div>"; }
+  function gtWire(p) { if (!SHELFGTILE.ON || p._gtw) return; p._gtw = true; let h = null, pin = null;
+    p.addEventListener("click", e => { if (p._held && performance.now() - p._held < 900) { p._held = 0; e.stopPropagation(); e.preventDefault(); return; } const b = e.target.closest("[data-gt]"); if (b) { e.stopPropagation(); gtAct(p, b.dataset.gt); } }, true);
+    p.addEventListener("pointerdown", e => { const t = e.target.closest(".gt-tile"); if (!t || !e.isPrimary) return; clearTimeout(h && h.tm); h = { t, x: e.clientX, y: e.clientY, tm: setTimeout(() => { p._held = performance.now(); sfBuzz("tick"); gtEdit(p, t.dataset.sg); }, SHELFGTILE.HOLD_MS) }; });
+    p.addEventListener("pointermove", e => { if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 9) { clearTimeout(h.tm); h = null; } });
+    ["pointerup", "pointercancel"].forEach(n => p.addEventListener(n, () => { if (h) { clearTimeout(h.tm); h = null; } }));
+    p.addEventListener("touchstart", e => { if (e.touches.length !== 2) return; if (h) { clearTimeout(h.tm); h = null; } const a = e.touches[0], b = e.touches[1], el = document.elementFromPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2), t = el && el.closest && el.closest(".gt-tile"); if (t) pin = { id: t.dataset.sg, d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 }; }, { passive: true });
+    p.addEventListener("touchmove", e => { if (!pin || e.touches.length < 2) return; if (e.cancelable) e.preventDefault(); const a = e.touches[0], b = e.touches[1], r = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin.d0, g = sgSt().list.find(x => x.id === pin.id); if (!g) return;
+      const want = r > SHELFGTILE.STEP ? 2 : r < 1 / SHELFGTILE.STEP ? 1 : 0; if (want && (g.tsize || 1) !== want) { if (want === 2) g.tsize = 2; else delete g.tsize; sgSave(); sfBuzz("tick"); p._held = performance.now(); sgPaint(); } }, { passive: false });
+    p.addEventListener("touchend", e => { if (e.touches.length < 2) pin = null; }); }
+  function gtEdit(p, id) { const S = sgSt(), i = S.list.findIndex(g => g.id === id), g = S.list[i], T = SHELFGTILE.T; if (!g) return; p._gtid = id;
+    p.innerHTML = '<div class="sg-sec">' + ESC(T.edit(i + 1)) + '</div><div class="gt-ed">' + (g.pic ? '<span class="gt-pic gt-pv" style="background-image:url(&quot;' + ESC(g.pic) + '&quot;)"></span>' : '<b class="gt-n gt-pv">' + (i + 1) + "</b>") +
+      '<input type="text" class="sb-in gt-in" maxlength="' + SHELFGRID.NAME_MAX + '" aria-label="' + ESC(T.name) + '" placeholder="' + ESC(T.name) + '" value="' + ESC(g.name) + '"></div>' +
+      '<div class="sg-acts"><button type="button" data-gt="pic">' + ESC(T.pic) + "</button>" + (g.pic ? '<button type="button" data-gt="nopic">' + ESC(T.nopic) + "</button>" : "") + "</div>" +
+      '<div class="sg-acts">' + (i > 0 ? '<button type="button" data-gt="earlier">' + ESC(T.earlier) + "</button>" : "") + (i < S.list.length - 1 ? '<button type="button" data-gt="later">' + ESC(T.later) + "</button>" : "") + '<button type="button" data-gt="done" class="pri">' + ESC(T.done) + "</button></div>" +
+      '<input type="file" accept="image/*" class="gt-file" hidden>';
+    const inp = p.querySelector(".gt-in"); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); gtAct(p, "done"); } });
+    p.querySelector(".gt-file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) gtPic(p, id, f); }); }
+  function gtAct(p, a) { const S = sgSt(), id = p._gtid, i = S.list.findIndex(g => g.id === id), g = S.list[i]; if (!g) return; const keep = () => { const v = p.querySelector(".gt-in"); if (v && v.value.trim()) sgName(id, v.value); };
+    if (a === "pic") { const f = p.querySelector(".gt-file"); if (f) f.click(); return; }
+    if (a === "nopic") { keep(); delete g.pic; sgSave(); gtEdit(p, id); return; }
+    if (a === "earlier" || a === "later") { keep(); const j = a === "earlier" ? i - 1 : i + 1; if (j < 0 || j >= S.list.length) return; S.list.splice(i, 1); S.list.splice(j, 0, g); sgSave(); sfBuzz("tick"); gtEdit(p, id); return; }
+    if (a === "done") { keep(); sg.mode = "list"; sgPaint(); } }
+  function gtPic(p, id, file) { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const M = SHELFGTILE.PIC_PX, k = Math.min(1, M / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); const g = sgSt().list.find(x => x.id === id); if (!g) return; const v = p.querySelector(".gt-in"); if (v && v.value.trim()) sgName(id, v.value); g.pic = c.toDataURL("image/jpeg", SHELFGTILE.PIC_Q); sgSave(); sfBuzz("tick"); if (p.isConnected && p._gtid === id) gtEdit(p, id); }; img.src = r.result; }; r.readAsDataURL(file); }
+  (function () { const st = document.createElement("style"); st.id = "grid-tiles-css";
+    st.textContent = "#bookshelf .gt-grid { display: grid; grid-template-columns: repeat(var(--gt-cols, 3), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; }" +
+      " #bookshelf .gt-tile { position: relative; aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 7px 8px; border: 1px solid rgba(176,138,30,.42); border-radius: 12px; background: linear-gradient(180deg, #fffaf2, #f4e4d1); color: #2a1a12; text-align: left; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }" +
+      " #bookshelf .gt-tile.gt-big { grid-column: span 2; aspect-ratio: auto; } #bookshelf .gt-tile.on { border-color: #b08a1e; box-shadow: 0 0 0 1.5px #b08a1e inset; }" +
+      " #bookshelf .gt-tile .gt-n { position: absolute; top: 6px; left: 8px; z-index: 1; font: 700 20px/1 Georgia, serif; color: #b08a1e; }" +
+      " #bookshelf .gt-tile .gt-t { position: relative; z-index: 1; font: 600 13px/1.2 Georgia, serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } #bookshelf .gt-tile .gt-c { position: relative; z-index: 1; font: normal 10.5px/1.1 system-ui, sans-serif; color: #8a6a50; }" +
+      " #bookshelf .gt-tile .gt-pic { position: absolute; inset: 0; background-size: cover; background-position: center; } #bookshelf .gt-tile.gt-has::after { content: \"\"; position: absolute; inset: 40% 0 0; background: linear-gradient(180deg, transparent, rgba(255,250,242,.94)); }" +
+      " #bookshelf .gt-tile.gt-has .gt-n { color: #fffaf2; text-shadow: 0 1px 3px rgba(42,26,18,.6); }" +
+      " #bookshelf .gt-ed { display: flex; align-items: center; gap: 10px; } #bookshelf .gt-ed .gt-pv { flex: none; width: 54px; height: 54px; border-radius: 10px; border: 1px solid rgba(176,138,30,.42); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; font: 700 22px/1 Georgia, serif; color: #b08a1e; position: static; } #bookshelf .gt-ed .gt-in { flex: 1; min-width: 0; }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 277 (also): the lock. A lock the size of the Select circle, on the other side of its line. Locked, the squares stay
+     where they are: nothing lifts away, drags or flings (a hold still opens the hold menu), and a one-finger swipe up or down on a
+     square turns its cube. Unlocked, two fingers turn it. The lock is kept (SHELFLOCK.KEY). SHELFLOCK: ON, SWIPE (px). ==== */
+  var SHELFLOCK = { ON: true, KEY: "readfeed-grid-lock", SWIPE: 30, T: { label: "Lock the squares in place", on: "Locked: swipe a square up or down to turn it", off: "Unlocked" } };
+  var lk = { on: false, g: null }; try { lk.on = localStorage.getItem(SHELFLOCK.KEY) === "1"; } catch (e) {}
+  function lkSet(on) { lk.on = !!on; try { localStorage.setItem(SHELFLOCK.KEY, lk.on ? "1" : "0"); } catch (e) {} lkSync(); sfBuzz("tick"); shqTell(lk.on ? SHELFLOCK.T.on : SHELFLOCK.T.off); }
+  function lkSync() { if (!bks.el) return; bks.el.classList.toggle("lk-on", lk.on && SHELFLOCK.ON); bks.el.querySelectorAll(".sk-lock").forEach(b => b.setAttribute("aria-pressed", lk.on ? "true" : "false")); }
+  function lkPlace() { if (!SHELFLOCK.ON || !bks.el) return; const dot = bks.el.querySelector(":scope > .sf-body .shp-dot, :scope > .sf-chips .shp-dot"), sec = dot && dot.parentElement;
+    bks.el.querySelectorAll(".sk-lock").forEach(b => { if (b.parentElement !== sec) b.remove(); }); if (!sec || sec.querySelector(":scope > .sk-lock")) { lkSync(); return; }
+    const b = document.createElement("button"); b.type = "button"; b.className = "sk-lock"; b.setAttribute("aria-label", SHELFLOCK.T.label); b.title = SHELFLOCK.T.label;
+    b.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.1" y="5.2" width="7.8" height="5.4" rx="1.3"/><path d="M3.9 5.2V3.7a2.1 2.1 0 0 1 4.2 0v1.5"/></svg>'; sec.appendChild(b);
+    b.addEventListener("click", e => { e.stopPropagation(); lkSet(!lk.on); }); lkSync(); }
+  // locked: one finger up or down on a square turns it
+  document.addEventListener("touchstart", e => { lk.g = null; if (!lk.on || !SHELFLOCK.ON || e.touches.length !== 1 || !bks.open) return; const a = e.touches[0], t = cbDoor(a.clientX, a.clientY); if (t) lk.g = { t, x0: a.clientX, y0: a.clientY, done: false }; }, { capture: true, passive: true });
+  document.addEventListener("touchmove", e => { const G = lk.g; if (!G || e.touches.length !== 1) { lk.g = null; return; } if (G.done) { if (e.cancelable) e.preventDefault(); return; } const a = e.touches[0], dx = a.clientX - G.x0, dy = a.clientY - G.y0;
+    if (Math.abs(dy) > SHELFLOCK.SWIPE && Math.abs(dy) > Math.abs(dx) * 1.3) { G.done = true; if (e.cancelable) e.preventDefault(); clearTimeout(shs.lp); shs.fl = null; shq.hush = performance.now() + 500; cbTurn(G.t, dy < 0 ? 1 : -1); } }, { capture: true, passive: false });
+  window.ReadfeedGridLock = { settings: SHELFLOCK, set: on => lkSet(on !== false), on: () => lk.on };
+  (function () { const st = document.createElement("style"); st.id = "grid-lock-css";
+    st.textContent = "#bookshelf .sk-lock { position: absolute; left: 8px; top: 50%; width: 36px; height: 36px; margin: -18px 0 0; padding: 0; border: 0; background: none !important; box-shadow: none !important; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; z-index: 1; }" +
+      " #bookshelf.su-on .sf-body > .sd-sec > .sk-lock, #bookshelf.su-on .sf-body > .sd-only > .sk-lock { left: var(--su-p); width: var(--su-u); margin-top: calc(var(--su-u) / -2); height: var(--su-u); } #bookshelf.su-on .sf-body > .sd-only > .sk-lock { height: " + SHELFDOT.LINE_PX + "px; margin-top: " + (-SHELFDOT.LINE_PX / 2) + "px; }" +
+      " #bookshelf .sk-lock svg { width: 13px; height: 13px; fill: none; stroke: #b08a1e; stroke-width: 1.3; stroke-linecap: round; transition: transform .15s ease; } #bookshelf .sk-lock[aria-pressed=\"true\"] svg rect { fill: #b08a1e; } #bookshelf .sk-lock[aria-pressed=\"true\"] svg { transform: scale(1.12); }" +
+      " #bookshelf .sf-body > .sf-sec.sd-sec:has(> .sk-lock) { padding-left: calc(var(--su-p, 8px) + var(--su-u, 34px) + 4px) !important; }" +
+      " #bookshelf.lk-on .sf-shq > .sf-door { touch-action: pan-x; }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 277 (also): the Audio square in the Grid's top menu, the same read aloud as the feed's top row and a work's title
+     line (the voice on the device, nothing sent anywhere). A tap reads the squares you chose with Select, or else the squares on
+     the screen, in order, and a second tap stops. Pressed means reading. A hold opens the speed. It moves, sizes and comes off the
+     header with the other squares. SHELFAUDIO: BUTTON (false leaves the square out), AFTER (the square it follows). ==== */
+  var SHELFAUDIO = { BUTTON: true, AFTER: "voice", T: { btn: "Read aloud", hold: "hold: speed", speed: "Speed", done: "Done", stop: "Stopped reading" } };
+  if (SHELFAUDIO.BUTTON && SHELFBAR.ORDER.indexOf("aloud") < 0) { const at = SHELFBAR.ORDER.indexOf(SHELFAUDIO.AFTER); SHELFBAR.ORDER.splice(at >= 0 ? at + 1 : SHELFBAR.ORDER.length, 0, "aloud"); }
+  function aqPaint() { if (!bks.el) return; const b = bks.el.querySelector(':scope > .sf-h [data-hb="aloud"]'); if (b) b.setAttribute("aria-pressed", ga.on ? "true" : "false"); }
+  function aqTiles() { const body = bks.el && bks.el.querySelector(":scope > .sf-body"); if (!body) return [];
+    if (shs.pick.length) { const ts = shs.pick.map(k => body.querySelector('.sf-door[data-k="' + CSS.escape(k) + '"]')).filter(Boolean); if (ts.length) return ts; }
+    const all = [...body.querySelectorAll(".sf-door[data-k]")].filter(t => t.offsetParent !== null), r = body.getBoundingClientRect();
+    const seen = all.filter(t => { const q = t.getBoundingClientRect(); return q.width > 0 && q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right; });
+    return (seen.length ? seen : all).slice(0, SHELFALOUD.PAGES); }
+  function aqWire(el) { if (!SHELFAUDIO.BUTTON || !SHELFALOUD.ON || !ALOUD.ON) return; const hd = el.querySelector(":scope > .sf-h.sbar"); if (!hd || hd.querySelector('[data-hb="aloud"]')) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "aq-btn"; b.dataset.hb = "aloud"; b.setAttribute("aria-label", SHELFAUDIO.T.btn); b.title = SHELFAUDIO.T.btn + " (" + SHELFAUDIO.T.hold + ")"; b.setAttribute("aria-pressed", "false"); b.innerHTML = ALOUD.ICON;
+    hd.appendChild(b); b.addEventListener("pointerdown", () => { b._aqHeld = false; }, true); if (typeof shsHold === "function") shsHold(b, SHELFWEB.HOLD_MS, () => { b._aqHeld = true; aqDial(); });
+    b.addEventListener("click", e => { e.stopPropagation(); if (b._aqHeld) { b._aqHeld = false; return; } if (sbar.edit) return; sfBuzz("tick"); if (ga.on) { gaStop(); shqTell(SHELFAUDIO.T.stop); } else gaStart(aqTiles()); aqPaint(); });
+    sbarOrder(hd); aqPaint(); }
+  function aqDial() { if (sbar.edit || !bks.el) return; swClose(); const T = SHELFAUDIO.T, p = sw.pop = document.createElement("div"); p.className = "sb-pop sw-pop aq-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", T.btn);
+    const paint = () => { p.innerHTML = '<div class="sb-ph"><b>' + ESC(T.btn) + '</b></div><div class="sb-ph aq-sub">' + ESC(T.speed) + '</div><div class="aq-chips">' + ALOUD.SPEEDS.map(v => '<button type="button" data-aq="' + v + '"' + (+al.speed === v ? ' aria-pressed="true" class="on"' : "") + ">" + v + "\u00d7</button>").join("") + "</div>" +
+      '<div class="sb-acts" style="margin-top:10px; display: flex; justify-content: flex-end"><button type="button" data-aq="x" class="sb-pri">' + ESC(T.done) + "</button></div>"; };
+    paint(); bks.el.appendChild(p); const W = Math.min(300, innerWidth - 24), hd = bks.el.querySelector(":scope > .sf-h"), r = hd ? hd.getBoundingClientRect() : { bottom: 60 }; p.style.width = W + "px"; p.style.left = Math.round((innerWidth - W) / 2) + "px"; p.style.top = Math.round(r.bottom + 8) + "px";
+    p.addEventListener("click", e => { e.stopPropagation(); const x = e.target.closest("button[data-aq]"); if (!x) return; if (x.dataset.aq === "x") { swClose(); return; } al.speed = +x.dataset.aq; alKeep(); sfBuzz("tick"); paint(); }); }
+  { const g0 = gaStart, s0 = gaStop; gaStart = function (t) { const r = g0(t); aqPaint(); return r; }; gaStop = function (q) { const r = s0(q); aqPaint(); return r; }; }   // the square shows when the Grid is reading, however it began
+  (function () { const st = document.createElement("style"); st.id = "grid-audio-css"; st.textContent = '#bookshelf .sf-h.sbar > .aq-btn svg { width: 17px; height: 17px; } #bookshelf .sf-h.sbar > .aq-btn[aria-pressed="true"] { color: #a87f12; border-color: #c9a227; box-shadow: 0 0 8px rgba(233,185,73,.55), inset 0 0 0 1px rgba(233,185,73,.4); }' +
+    " #bookshelf .aq-pop .aq-sub { margin-top: 8px; font-size: 12px; opacity: .75; } #bookshelf .aq-pop .aq-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } #bookshelf .aq-pop .aq-chips > button { flex: 1 0 auto; min-width: 40px; } #bookshelf .aq-pop .aq-chips > button.on { border-color: #b08a1e; box-shadow: 0 0 0 1.5px #b08a1e inset; }"; document.head.appendChild(st); })();
+
+  /* ==== Readfeed 277 (also): the Sound square, the very button from the Feed's top row (the music, the rain, the ring and every
+     sound's level). A tap opens the same volume strip under the square, a hold opens the same rows for each sound, and its waves
+     show the same level. It moves, sizes and comes off the header with the other squares. SHELFSOUND: BUTTON, AFTER. ==== */
+  var SHELFSOUND = { BUTTON: true, AFTER: "aloud", T: { btn: "Sound (hold: each sound)" } };
+  if (SHELFSOUND.BUTTON && SHELFBAR.ORDER.indexOf("sound") < 0) { const at = SHELFBAR.ORDER.indexOf(SHELFSOUND.AFTER); SHELFBAR.ORDER.splice(at >= 0 ? at + 1 : SHELFBAR.ORDER.length, 0, "sound"); }
+  function snWire(el) { if (!SHELFSOUND.BUTTON) return; const vb = document.getElementById("vol-btn"), hd = el.querySelector(":scope > .sf-h.sbar"); if (!vb || !hd || hd.querySelector('[data-hb="sound"]')) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "sn-btn"; b.dataset.hb = "sound"; b.setAttribute("aria-label", SHELFSOUND.T.btn); b.title = SHELFSOUND.T.btn; b.innerHTML = vb.innerHTML; hd.appendChild(b);
+    const lv = () => { b.dataset.lv = vb.dataset.lv || "2"; }; lv(); try { new MutationObserver(lv).observe(vb, { attributes: true, attributeFilter: ["data-lv"] }); } catch (e) {}
+    if (typeof audHold === "function") audHold(b); const pop0 = document.getElementById("vol-pop"); let hidAt = 0; if (pop0) try { new MutationObserver(() => { if (pop0.hidden) hidAt = performance.now(); }).observe(pop0, { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {}
+    b.addEventListener("click", e => { e.stopPropagation(); if (typeof aud !== "undefined" && aud.held) { aud.held = false; return; } if (sbar.edit) return;
+      if (b._snOpen && pop0 && (!pop0.hidden || performance.now() - hidAt < 700)) { b._snOpen = false; pop0.hidden = true; vb.setAttribute("aria-expanded", "false"); return; }   // a second tap closes the strip (a touch outside it may have closed it a moment before)
+      vb.click(); b._snOpen = !!(pop0 && !pop0.hidden); const pop = document.getElementById("vol-pop"); if (!pop) return; pop.classList.add("from-book", "from-grid");
+      if (!pop.hidden) { const r = b.getBoundingClientRect(), w = pop.offsetWidth; pop.style.top = Math.round(r.bottom + 8) + "px"; pop.style.right = Math.round(Math.max(12, Math.min(innerWidth - w - 12, innerWidth - r.right - (w - r.width) / 2))) + "px"; } });
+    sbarOrder(hd); }
+  document.addEventListener("click", e => { if (e.isTrusted && e.target.closest && e.target.closest("#vol-btn, .rd-vol")) { const pop = document.getElementById("vol-pop"); if (pop) pop.classList.remove("from-grid"); } }, true);   // the Feed's own button puts the strip back in its own place
+  (function () { const st = document.createElement("style"); st.id = "grid-sound-css"; st.textContent = "#bookshelf .sf-h.sbar > .sn-btn svg { width: 16px; height: 16px; } #bookshelf .sf-h.sbar > .sn-btn[data-lv=\"0\"] .v1, #bookshelf .sf-h.sbar > .sn-btn[data-lv=\"0\"] .v2, #bookshelf .sf-h.sbar > .sn-btn[data-lv=\"1\"] .v2 { display: none; }" +
+    " #bookshelf .sf-h.sbar > .sn-btn .vx { display: none; } #bookshelf .sf-h.sbar > .sn-btn[data-lv=\"0\"] .vx { display: inline; } #vol-pop.from-grid { z-index: 2147483000; }"; document.head.appendChild(st); })();
   /* ==== Readfeed 269 (Jordan, 2026-12-20: "Let's do that", then "build it and implement"): Web search. The search box in the menu also
      asks the reader's own SearXNG (its address is a setting, under the results; the relay in front of it lets this page read the answer)
      and lists what the web says under the book results: each result's title, its site and engine, and a line of it. A tap opens the page
