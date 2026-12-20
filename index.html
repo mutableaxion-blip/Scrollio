@@ -13577,6 +13577,144 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     b.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 2.2 12 0 14M10 3c-2.2 2-2.2 12 0 14"/></svg>';
     hd.appendChild(b); b.addEventListener("click", e => { e.stopPropagation(); if (!sbar.edit) swAsk(); }); sbarOrder(hd); }
 
+  /* ==== Readfeed 269 (Jordan, 2026-12-20: "Let's do that", then "build it and implement"): Web search. The search box in the menu also
+     asks the reader's own SearXNG (its address is a setting, under the results; the relay in front of it lets this page read the answer)
+     and lists what the web says under the book results: each result's title, its site and engine, and a line of it. A tap opens the page
+     in a web window square on the Grid (the phone's own web view, so sites load and videos play), as the Web square does; the arrow beside
+     a result opens it outside. Holding the search button sets Search to the web alone (the feed is left as it is); holding it again goes
+     back to lines and the web. Only the words searched are sent. ==== */
+  var WEBSEARCH = { ON: true, KEY: "readfeed-web-search",
+    INSTANCE: "https://caddy-production-76b94deb.up.railway.app",   // the SearXNG address (here its relay); empty: no web search until one is set
+    MIN_CHARS: 2, DEBOUNCE_MS: 650, TIMEOUT_MS: 15000, HITS: 10, SNIP: 160, INFOBOX: true,
+    LANG: "", SAFE: 1, CATEGORIES: "general", ENGINES: "",   // sent to SearXNG as language, safesearch (0, 1 or 2), categories and engines ("" leaves its own choice)
+    SCOPE: "all", HOLD_MS: 450, OPEN: "grid",                  // SCOPE: "all" (lines and the web) or "web"; OPEN: a tap opens the page in a web window square ("grid") or outside ("out")
+    T: { head: "Web", only: "Web only", wait: "Searching the web\u2026", none: "Nothing on the web", fail: "The web search did not answer", more: "More from the web",
+      set: "Web search address", setNote: "Your SearXNG address. Empty turns web search off.", out: "Open outside", phWeb: "search the web", web: "Search: the web alone", all: "Search: lines and the web" } };
+  var ws = { st: null, tm: 0, ctl: null, q: "", page: 1, gen: 0 };
+  function wsSt() { if (!ws.st) { let o = null; try { o = JSON.parse(localStorage.getItem(WEBSEARCH.KEY) || "null"); } catch (e) {} o = o && typeof o === "object" ? o : {};
+      ws.st = { instance: typeof o.instance === "string" ? o.instance : WEBSEARCH.INSTANCE, scope: o.scope === "web" || o.scope === "all" ? o.scope : WEBSEARCH.SCOPE }; } return ws.st; }
+  function wsSave() { try { localStorage.setItem(WEBSEARCH.KEY, JSON.stringify(wsSt())); } catch (e) {} }
+  function wsBase() { const s = String(wsSt().instance || "").trim().replace(/\/+$/, ""); return /^https?:\/\/[^\s/]+/i.test(s) ? s : ""; }
+  function wsBox() { const sh = document.getElementById("sheet"), box = sh && sh.querySelector(".search-box"); if (!box) return null; let w = box.querySelector(":scope > .web-hits");
+    if (!w) { w = document.createElement("div"); w.className = "web-hits"; w.setAttribute("aria-live", "polite"); box.appendChild(w);
+      const d = document.createElement("details"); d.className = "ws-set"; const T = WEBSEARCH.T;
+      d.innerHTML = "<summary>" + ESC(T.set) + '</summary><input type="url" class="ws-in" inputmode="url" autocomplete="off" spellcheck="false" aria-label="' + ESC(T.set) + '"><p class="sheet-note">' + ESC(T.setNote) + "</p>";
+      box.appendChild(d); const inp = d.querySelector("input"); inp.value = wsSt().instance;
+      const keep = () => { wsSt().instance = inp.value.trim(); wsSave(); ws.q = ""; wsAsk(true); };
+      inp.addEventListener("change", keep); ["keydown", "keyup", "keypress"].forEach(n => inp.addEventListener(n, e => { e.stopPropagation(); if (n === "keydown" && e.key === "Enter") { e.preventDefault(); inp.blur(); } })); }
+    return w; }
+  function wsInput() { const sh = document.getElementById("sheet"); return sh && sh.querySelector("[data-search]"); }
+  function wsLine(cls, text) { return Object.assign(document.createElement("p"), { className: cls, textContent: text }); }
+  function wsHead(w) { const h = wsLine("search-sec", WEBSEARCH.T.head + (wsSt().scope === "web" ? " \u00b7 " + WEBSEARCH.T.only : "")); w.appendChild(h); }
+  function wsAsk(now) { clearTimeout(ws.tm); const run = () => wsRun(false); if (now) run(); else ws.tm = setTimeout(run, WEBSEARCH.DEBOUNCE_MS); }
+  function wsRun(more) { const w = wsBox(), inp = wsInput(); if (!w || !inp || !WEBSEARCH.ON) return; const q = inp.value.trim(), base = wsBase();
+    if (!base || q.length < WEBSEARCH.MIN_CHARS) { if (ws.ctl) ws.ctl.abort(); ws.q = ""; w.replaceChildren(); return; }
+    if (!more && q === ws.q) return; if (ws.ctl) ws.ctl.abort();
+    if (!more) { ws.q = q; ws.page = 1; w.replaceChildren(); wsHead(w); } else ws.page++;
+    const gen = ++ws.gen, wait = w.appendChild(wsLine("sheet-note ws-wait", WEBSEARCH.T.wait)), old = w.querySelector(".ws-more"); if (old) old.remove();
+    const p = new URLSearchParams({ q, format: "json", pageno: String(ws.page) }); if (WEBSEARCH.CATEGORIES) p.set("categories", WEBSEARCH.CATEGORIES);
+    if (WEBSEARCH.LANG) p.set("language", WEBSEARCH.LANG); if (WEBSEARCH.ENGINES) p.set("engines", WEBSEARCH.ENGINES); p.set("safesearch", String(WEBSEARCH.SAFE));
+    const ctl = ws.ctl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(() => { if (ctl) ctl.abort(); }, WEBSEARCH.TIMEOUT_MS);
+    fetch(base + "/search?" + p.toString(), { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } })
+      .then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(J => { clearTimeout(tm); if (gen !== ws.gen) return; wait.remove(); wsShow(w, J, more); })
+      .catch(() => { clearTimeout(tm); if (gen !== ws.gen) return; wait.textContent = WEBSEARCH.T.fail; }); }
+  function wsShow(w, J, more) { const L = [], seen = new Set(), T = WEBSEARCH.T;
+    if (!more && WEBSEARCH.INFOBOX) (J.infoboxes || []).slice(0, 1).forEach(b => { const u = swUrl(b.id || (b.urls && b.urls[0] && b.urls[0].url) || ""); if (u) L.push({ url: u, title: b.infobox || swHost(u), content: b.content || "", engine: (b.engines || [b.engine]).filter(Boolean).join(", ") }); });
+    (J.results || []).forEach(r => { const u = swUrl(r.url || ""); if (u && L.length < WEBSEARCH.HITS + 1) L.push({ url: u, title: r.title || swHost(u), content: r.content || "", engine: (r.engines || [r.engine]).filter(Boolean).join(", ") }); });
+    const fresh = L.filter(x => !seen.has(x.url) && seen.add(x.url));
+    if (!fresh.length) { if (!more) w.appendChild(wsLine("sheet-note", T.none)); return; }
+    fresh.forEach(x => { const row = document.createElement("div"); row.className = "ws-row";
+      const b = document.createElement("button"); b.type = "button"; b.className = "ws-go"; b.dataset.wsUrl = x.url; b.append(x.title);
+      const c = String(x.content).replace(/\s+/g, " ").trim(); if (c) b.appendChild(Object.assign(document.createElement("span"), { className: "ws-c", textContent: c.length > WEBSEARCH.SNIP ? c.slice(0, WEBSEARCH.SNIP) + "\u2026" : c }));
+      b.appendChild(Object.assign(document.createElement("small"), { textContent: [swHost(x.url), x.engine].filter(Boolean).join(" \u00b7 ") }));
+      const o = document.createElement("button"); o.type = "button"; o.className = "ws-out"; o.dataset.wsOut = x.url; o.textContent = "\u2197"; o.title = T.out; o.setAttribute("aria-label", T.out);
+      row.append(b, o); w.appendChild(row); });
+    if ((J.results || []).length) { const m = document.createElement("button"); m.type = "button"; m.className = "ws-more"; m.textContent = T.more; w.appendChild(m); } }
+  function wsOut(url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove(); }
+  function wsShut() { if (typeof closeSheet === "function") { closeSheet(); return; } const r = document.getElementById("sheet-root"); if (r && !r.hidden) { r.hidden = true; document.body.classList.remove("sheet-open"); } }
+  function wsOpen(url) { url = swUrl(url); if (!url) return; if (WEBSEARCH.OPEN === "out" || !SHELFWEB.ON || typeof bksOpen !== "function") { wsOut(url); return; }
+    wsShut(); if (!bks.open) bksOpen(); swAdd(url); }
+  function wsScope(s) { const st = wsSt(); st.scope = s === "web" ? "web" : "all"; wsSave(); const inp = wsInput(); if (inp) { if (!inp.dataset.wsPh) inp.dataset.wsPh = inp.placeholder || ""; inp.placeholder = st.scope === "web" ? WEBSEARCH.T.phWeb : inp.dataset.wsPh; }
+    const sh = document.getElementById("sheet"); if (sh) sh.classList.toggle("ws-web", st.scope === "web"); ws.q = ""; wsAsk(true); }
+  (function wsWire() { if (!WEBSEARCH.ON) return; const inp = wsInput(), box = inp && inp.closest(".search-box"); if (!box) return; wsBox();
+    box.addEventListener("input", e => { if (e.target !== inp) return; if (wsSt().scope === "web") e.stopPropagation(); wsAsk(false); }, true);   // web alone: the lines filter does not hear the typing
+    box.addEventListener("keydown", e => { if (e.target !== inp || e.key !== "Enter") return; if (wsSt().scope === "web") { e.stopPropagation(); e.preventDefault(); inp.blur(); } wsAsk(true); }, true);
+    box.addEventListener("click", e => { const o = e.target.closest("[data-ws-out]"); if (o) { e.stopPropagation(); wsOut(o.dataset.wsOut); return; }
+      const g = e.target.closest("[data-ws-url]"); if (g) { e.stopPropagation(); buzz(8); wsOpen(g.dataset.wsUrl); return; }
+      if (e.target.closest(".ws-more")) { e.stopPropagation(); wsRun(true); return; }
+      if (e.target.closest("[data-search-clear]")) { if (ws.ctl) ws.ctl.abort(); ws.gen++; ws.q = ""; const w = wsBox(); if (w) w.replaceChildren(); } });   // the lines' Clear empties the web too
+    const sb = document.getElementById("search-btn"); if (sb && typeof shsHold === "function") shsHold(sb, WEBSEARCH.HOLD_MS, () => { buzz(12); wsScope(wsSt().scope === "web" ? "all" : "web"); if (typeof shqTell === "function" && bks.open) shqTell(wsSt().scope === "web" ? WEBSEARCH.T.web : WEBSEARCH.T.all); sb._held = 0; sb.click(); });
+    wsScope(wsSt().scope);
+    const st = document.createElement("style"); st.id = "web-search-css";
+    st.textContent = "#sheet .web-hits:empty { display: none; } #sheet .ws-row { display: flex; align-items: stretch; border-top: 1px solid rgba(245,245,247,.1); }" +
+      "#sheet .ws-row .ws-go { flex: 1; min-width: 0; display: block; text-align: left; appearance: none; -webkit-appearance: none; background: none; border: 0; color: inherit; font: inherit; font-size: 13px; line-height: 1.3; padding: 9px 2px; cursor: pointer; font-weight: 600; }" +
+      "#sheet .ws-row .ws-c { display: block; font-weight: 400; opacity: .82; margin-top: 2px; } #sheet .ws-row small { display: block; font-weight: 400; opacity: .55; font-size: 11px; margin-top: 2px; overflow-wrap: anywhere; }" +
+      "#sheet .ws-row .ws-out { flex: none; width: 40px; appearance: none; -webkit-appearance: none; background: none; border: 0; color: inherit; opacity: .6; font-size: 16px; cursor: pointer; }" +
+      "#sheet .ws-more { display: block; width: 100%; appearance: none; -webkit-appearance: none; background: none; border: 0; border-top: 1px solid rgba(245,245,247,.1); color: inherit; font: inherit; font-size: 12px; opacity: .7; padding: 9px 2px; cursor: pointer; text-align: left; }" +
+      "#sheet .ws-set { margin-top: 10px; font-size: 12px; opacity: .8; } #sheet .ws-set summary { cursor: pointer; } #sheet .ws-set .ws-in { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: #f5f5f7; background: rgba(245,245,247,.08); border: 1px solid rgba(245,245,247,.2); border-radius: 10px; padding: 8px 10px; margin-top: 6px; -webkit-user-select: text; user-select: text; }" +
+      "#sheet.ws-web .search-box > [data-search-note], #sheet.ws-web .search-box > .search-hits { display: none; }";
+    document.head.appendChild(st); })();
+  window.ReadfeedWebSearch = { settings: { WEBSEARCH }, scope: s => s ? wsScope(s) : wsSt().scope, instance: u => { if (u != null) { wsSt().instance = String(u); wsSave(); } return wsBase(); }, open: url => wsOpen(url) };
+
+  /* ==== Readfeed 270 (Jordan, 2026-12-20: "putting one of the squares into a square, and then that square turns into a split screen ... then
+     you can put three in there ... four, and then it's split into a quadrant"): squares inside squares. Carry a lifted square onto another
+     and hold it there a moment: the other square glows, and letting go puts the square inside it. A square holding others splits: two side
+     by side (or stacked when it stands tall), three in three, four in quarters, then rows. Each part is still the whole square it was (a book
+     reads, a web page plays). Lift a part and carry it out of its split square to take it out again; a quick drop over another square
+     still swaps their places, as before. Each grid keeps its own. Undo takes back a nesting or a taking out. ==== */
+  var SHELFNEST = { ON: true, DWELL_MS: 650, MAX: 9, LINE: 3, AXIS: "auto", GAP: 3, HAPTIC: 14,   // LINE: up to this many parts stand in one line (more make rows); AXIS: "auto" (side by side unless the square is taller), "cols" or "rows"
+    T: { ready: "Let go to put it inside", nested: "Put inside", out: "Taken out", full: "That square is full" } };
+  function snSt() { const st = shqSt(); if (!st.nest || typeof st.nest !== "object") st.nest = {}; return st.nest; }
+  function snHostOf(k) { const N = snSt(); if (N[k]) return k; for (const h in N) if (Array.isArray(N[h]) && N[h].indexOf(k) >= 0) return h; return null; }
+  function snCount(h) { const N = snSt(); return 1 + (Array.isArray(N[h]) ? N[h].length : 0); }
+  function snTake(k) { const N = snSt(); if (N[k]) { const kids = N[k]; delete N[k]; if (kids.length > 1) N[kids[0]] = kids.slice(1); return; }   // a holder taken out: its first part holds the rest
+    for (const h in N) { const i = Array.isArray(N[h]) ? N[h].indexOf(k) : -1; if (i >= 0) { N[h].splice(i, 1); if (!N[h].length) delete N[h]; return; } } }
+  function snOwn(t) { const p = t && t.parentElement; return p && p.classList.contains("snest") ? p : null; }
+  function snDissolve(w) { Array.from(w.children).forEach(t => w.before(t)); w.remove(); }
+  function snBuild(grid) { if (!grid) return; const ws0 = grid.querySelectorAll(":scope > .snest");
+    if (!SHELFNEST.ON || grid.closest(".shq-desk")) { ws0.forEach(snDissolve); return; }
+    const N = snSt(), want = {}, tileOf = k => grid.querySelector('.sf-door[data-k="' + CSS.escape(k) + '"]'), ok = t => t && !t.classList.contains("shq-gone");
+    for (const h in N) { const ht = tileOf(h); if (!ok(ht) || !Array.isArray(N[h])) continue; const kids = N[h].map(tileOf).filter(t => ok(t) && t !== ht); if (kids.length) want[h] = [ht].concat(kids); }
+    ws0.forEach(w => { const m = want[w.dataset.host], sig = m ? m.map(t => t.dataset.k).join("|") : ""; if (sig && w.dataset.sig === sig && m.every(t => t.parentElement === w)) { delete want[w.dataset.host]; return; } snDissolve(w); });
+    for (const h in want) { const m = want[h], w = document.createElement("div"); w.className = "snest"; w.dataset.host = h; w.dataset.sig = m.map(t => t.dataset.k).join("|"); m[0].before(w); m.forEach(t => w.appendChild(t)); } }
+  function snFit(w, host) { w.style.gridColumn = host.style.gridColumn || ""; w.style.gridRow = host.style.gridRow || ""; const n = w.children.length; let c, r;
+    if (n <= SHELFNEST.LINE) { const R = w.getBoundingClientRect(), ax = SHELFNEST.AXIS === "auto" ? (R.height > R.width * 1.05 ? "rows" : "cols") : SHELFNEST.AXIS; c = ax === "rows" ? 1 : n; r = ax === "rows" ? n : 1; }
+    else { c = Math.ceil(Math.sqrt(n)); r = Math.ceil(n / c); }
+    w.style.gridTemplateColumns = "repeat(" + c + ", minmax(0, 1fr))"; w.style.gridTemplateRows = "repeat(" + r + ", minmax(0, 1fr))"; w.style.gap = SHELFNEST.GAP + "px"; }
+  { const _lay = shqLay; shqLay = function (body) { const grid = body && body.querySelector(".sf-shq"); if (grid) snBuild(grid); return _lay(body); };
+    const _apply = shqApply; shqApply = function (t, grid) { _apply(t, grid); const w = snOwn(t); if (w && w.dataset.host === t.dataset.k) snFit(w, t); }; }
+  function snTarget(g, e) { const grid = g.t.closest(".sf-shq"); if (!grid || g.t.closest(".shq-desk")) return null; const own = snOwn(g.t);
+    for (const el of document.elementsFromPoint(e.clientX, e.clientY)) { if (el === g.t || g.t.contains(el)) continue; const w = el.closest && el.closest(".snest");
+      if (w && w.parentElement === grid) { if (w === own) return null; const h = w.querySelector(':scope > .sf-door[data-k="' + CSS.escape(w.dataset.host) + '"]'); return h ? { k: w.dataset.host, el: w } : null; }   // a split square: its holder stands for it
+      const t = el.closest && el.closest(".sf-door[data-k]"); if (t && t.parentElement === grid && !t.classList.contains("shq-gone")) return { k: t.dataset.k, el: t }; } return null; }
+  function snDisarm(g) { if (!g) return; clearTimeout(g.snTm); if (g.snEl) g.snEl.classList.remove("snest-arm"); g.snEl = null; g.snArm = null; }
+  function snAim(g, e) { if (!SHELFNEST.ON || !g.lifted) return; const T = snTarget(g, e), el = T ? T.el : null; if (g.snEl === el) return; snDisarm(g); g.snEl = el; if (!el) return;
+    g.snTm = setTimeout(() => { if (g.snEl !== el || !g.lifted) return; const h = snHostOf(T.k) || T.k, k = g.t.dataset.k; if (h === k) return;
+      if (snCount(h) + (snHostOf(k) === h ? 0 : 1) > SHELFNEST.MAX) { shqTell(SHELFNEST.T.full); return; }
+      g.snArm = T.k; el.classList.remove(SHELFMOVE.OVER); el.classList.add("snest-arm"); buzz(SHELFNEST.HAPTIC); shqTell(SHELFNEST.T.ready); }, SHELFNEST.DWELL_MS); }
+  function snUndo(label, prev, gid) { suPush(label, () => { sfStore(gid, o => { o.nest = JSON.parse(prev); }); sfRefresh(gid); }); }
+  function snRest(g, body) { g.t.classList.remove("shq-lift"); g.t.style.transition = ""; g.t.style.transform = ""; if (body) shqLay(body); }
+  function snDrop(g, e, v) { if (!SHELFNEST.ON) return null; const armed = g.snArm; snDisarm(g); if (e.type === "pointercancel") return null;
+    const k = g.t.dataset.k, w = snOwn(g.t), body = g.t.closest(".sf-body"), gid = g.gid || sgSt().cur;
+    if (armed && v <= SHELFHIDE.FLICK_SPEED) { const h = snHostOf(armed) || armed; if (h === k) return null; const prev = JSON.stringify(snSt());
+      snTake(k); const N = snSt(), h2 = snHostOf(armed) || armed; N[h2] = (Array.isArray(N[h2]) ? N[h2] : []).filter(x => x !== k).concat(k); shqSave();
+      sgOverEnd(g); snRest(g, body); buzz(SHELFNEST.HAPTIC); shqTell(SHELFNEST.T.nested); snUndo(SHELFNEST.T.nested, prev, gid); return true; }
+    if (!w || v > SHELFHIDE.FLICK_SPEED) return null;           // a fling: the rails decide, as before
+    const R = w.getBoundingClientRect(); if (e.clientX >= R.left && e.clientX <= R.right && e.clientY >= R.top && e.clientY <= R.bottom) return null;   // let go inside its own split square: as before
+    const prev = JSON.stringify(snSt()); snTake(k); shqSave(); w.after(g.t); if (w.children.length < 2) snDissolve(w);
+    snUndo(SHELFNEST.T.out, prev, gid); if (_snDrop0(g, e, v)) return true;   // carried onto another square: it also takes that square's place
+    sgOverEnd(g); snRest(g, body); buzz(SHELFNEST.HAPTIC); shqTell(SHELFNEST.T.out); return true; }
+  var _snDrop0 = sgDrop;
+  { const _over = sgOver; sgOver = function (g, e) { _over(g, e); snAim(g, e); };
+    sgDrop = function (g, e, v) { const r = snDrop(g, e, v); return r === null ? _snDrop0(g, e, v) : r; };
+    const st = document.createElement("style"); st.id = "grid-nest-css";
+    st.textContent = "#bookshelf .snest { display: grid; min-width: 0; min-height: 0; border-radius: " + SHELFSQ.RADIUS + "px; }" +
+      "#bookshelf .snest > .sf-door { grid-column: auto !important; grid-row: auto !important; min-width: 0; min-height: 0; }" +
+      "#bookshelf .snest-arm { outline: 2px solid #b08a1e !important; outline-offset: 3px; box-shadow: 0 0 0 7px rgba(176,138,30,.2); transition: box-shadow .15s ease; }";
+    document.head.appendChild(st); }
+  window.ReadfeedGridNest = { settings: { SHELFNEST }, list: () => JSON.parse(JSON.stringify(snSt())) };
+
   // ---------- round 101: the next most-read books of Project Gutenberg, whole, with no quotes yet ----------
   // round 109 (Jordan): 100 more, chosen to suit the library (faith and devotion, wisdom, the great novels, poems, plays, myths and lives),
   // English texts from Project Gutenberg checked by title, author and language, each with its door carved from its own text
