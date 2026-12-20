@@ -7,4 +7,4 @@ contextBridge.exposeInMainWorld("ScrollioBridge", {
   assetSize: p => ipcRenderer.sendSync("assetSize", String(p)),
   assetChunk: (p, off, len) => ipcRenderer.sendSync("assetChunk", String(p), off | 0, len | 0)
 });
-contextBridge.exposeInMainWorld("ReadfeedDesktop", { platform: process.platform });
+contextBridge.exposeInMainWorld("ReadfeedDesktop", { platform: process.platform, webSquares: true });   // Readfeed 265: web squares use <webview>

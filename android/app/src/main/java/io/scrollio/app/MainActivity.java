@@ -26,6 +26,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private MindBridge mind;   // the Echo's mind: a small language model run on the phone
     private Voice voice;       // round 215: the phone's ear, for Leeriana's dictation
+    private WebSquares squares;   // Readfeed 265: live web pages in the Grid's squares
     /** The read-aloud voice (assets/tts) is given to its frame under this https address, so its scripts, its worker and its model store all work. Nothing is fetched from that host. */
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     /** round 121 (Jordan): "Enable landscape viewing". How the screen turns, kept on the phone: "turn" = with the phone, upright or sideways, even when the
@@ -62,7 +64,9 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(0xFFF9DFC8);   // the page's own colour while it loads (never a black screen)
         getWindow().getDecorView().setBackgroundColor(0xFFF9DFC8);
-        setContentView(web);
+        FrameLayout root = new FrameLayout(this);   // Readfeed 265: the page, with the web squares' own views laid over it
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -139,6 +143,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(mind, "ScrollioMind");
         voice = new Voice();
         web.addJavascriptInterface(voice, "LeerianaVoice");   // round 215: the name Leeriana's 🎤 already knocks on
+        squares = new WebSquares(this, root, web);
+        web.addJavascriptInterface(squares, "ReadfeedWeb");   // Readfeed 265: web squares on the Grid
         if (state == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(state);
     }
 
@@ -431,9 +437,9 @@ public class MainActivity extends Activity {
             fileBack.onReceiveValue(got); fileBack = null;
         }
     }
-    @Override protected void onDestroy() { if (voice != null) voice.close(); if (mind != null) mind.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (squares != null) squares.closeAllNow(); if (voice != null) voice.close(); if (mind != null) mind.close(); super.onDestroy(); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onPause() { if (squares != null) squares.pauseAll(); web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
 }

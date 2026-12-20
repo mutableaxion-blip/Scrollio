@@ -45,14 +45,26 @@ ipcMain.on("assetChunk", (e, rel, off, len) => {
 
 function makeWindow() {
   const win = new BrowserWindow({ width: DESK.WIDTH, height: DESK.HEIGHT, minWidth: DESK.MIN_W, minHeight: DESK.MIN_H, backgroundColor: DESK.BG, title: "Readfeed", autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: false, nodeIntegration: false, spellcheck: false } });
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: false, nodeIntegration: false, spellcheck: false, webviewTag: true } });   // Readfeed 265: webviewTag, for web squares
   win.setMenuBarVisibility(false);
   win.webContents.setVisualZoomLevelLimits(1, 1);         // a touchpad pinch reaches the page (the text size), never zooms the whole window
   const inside = u => u.startsWith("app://" + DESK.HOST + "/") || u.startsWith("https://" + DESK.APP_HOST + "/");
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^(https?|mailto):/.test(u) && !inside(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (ev, u) => { if (!inside(u)) { ev.preventDefault(); if (/^(https?|mailto):/.test(u)) shell.openExternal(u); } });
+  // Readfeed 265: a web square's own view: no preload, no Node, sandboxed, in its own store (sign-ins and cookies stay apart from Readfeed's), web addresses only
+  win.webContents.on("will-attach-webview", (ev, prefs, params) => {
+    delete prefs.preload; prefs.nodeIntegration = false; prefs.contextIsolation = true; prefs.sandbox = true; prefs.webviewTag = false;
+    params.partition = WEB_PARTITION; if (!/^https?:\/\//.test(params.src || "")) ev.preventDefault();
+  });
   win.loadURL("app://" + DESK.HOST + "/index.html");
 }
+const WEB_PARTITION = "persist:readfeed-web";
+app.on("web-contents-created", (ev, wc) => {               // Readfeed 265: inside a web square, a new window opens in the square; mail and other links go to the system
+  if (wc.getType() !== "webview") return;
+  wc.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) wc.loadURL(u); else if (/^mailto:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
+  wc.on("will-navigate", (e, u) => { if (!/^https?:/.test(u)) { e.preventDefault(); if (/^mailto:/.test(u)) shell.openExternal(u); } });
+  wc.session.setPermissionRequestHandler((w, perm, done) => done(false));   // no camera, microphone or place for these pages
+});
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);                         // no hidden menu keys: Ctrl + and Ctrl - belong to the page
