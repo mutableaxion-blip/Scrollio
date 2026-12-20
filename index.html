@@ -11595,7 +11595,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (v === "page") { const body = grid.closest(".sf-body"), H = Math.max(cell, (body ? body.clientHeight : innerHeight) - 8), r = Math.max(1, Math.round((H + SHELFSQ.GAP) / (cell + SHELFSQ.GAP))); t.style.gridColumn = "span " + n; t.style.gridRow = "span " + slR(r, grid); }
     else if (typeof v === "string") { const w = shqWH(v, n); t.style.gridColumn = "span " + w[0]; t.style.gridRow = "span " + slR(w[1], grid); }
     else if (v > 1) { const s = Math.min(v, n); t.style.gridColumn = "span " + s; t.style.gridRow = "span " + slR(s, grid); } else { t.style.gridColumn = ""; t.style.gridRow = slR(1, grid) > 1 ? "span " + slR(1, grid) : ""; }
-    slApply(t, grid); tyApply(t, grid); spApply(t, grid); if (typeof cbKeep === "function") cbKeep(t); if (typeof shrReflow === "function") shrReflow(t); }   /* Readfeed 263: a thin line */
+    slApply(t, grid); tyApply(t, grid); spApply(t, grid); if (typeof cbKeep === "function") cbKeep(t); if (typeof irKeep === "function") irKeep(t); if (typeof mlKeep === "function") mlKeep(t); if (typeof shrReflow === "function") shrReflow(t); }   /* Readfeed 263: a thin line */
   function shqLay(body) {                                        // the grid: its count across, the cell's size, every square's span
     const grid = body && body.querySelector(".sf-shq"); if (!grid) return; if (suOn() && suLay(grid, body)) return;   /* Readfeed 264: one unit for the whole screen */
     const n = shqCols(grid), cs = getComputedStyle(grid), W = grid.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -12562,7 +12562,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
 
   // -- what a fling does --------------------------------------------------------------------------------------------------
   function sfDo(a, k, gid, t) {                                  // the action, on the grid the square was lifted from; true when the square leaves the grid
-    const T = SHELFFRAME.T; if (a === "flow") { spFree(k); return false; } if (a === "follow") { fwStart(t); return false; } if (a === "unfollow") { fwDrop(true); return false; } if (typeof sbDo === "function") { const r = sbDo(a, k, gid, t); if (r != null) return r; }   /* Readfeed 263 */
+    const T = SHELFFRAME.T; if (a === "unmold" && typeof mlBreak === "function") { mlBreak(k); return false; } if (a === "flow") { if (typeof mlBreak === "function") mlBreak(k, true); spFree(k); return false; } if (a === "follow") { fwStart(t); return false; } if (a === "unfollow") { fwDrop(true); return false; } if (typeof sbDo === "function") { const r = sbDo(a, k, gid, t); if (r != null) return r; }   /* Readfeed 263 */
     if (a === "hide") { sfHid(gid, H => H.add(k)); suPush(T.hidden, () => { sfHid(gid, H => H.delete(k)); sfRefresh(gid); }); return true; }
     if (a === "remove" || (a === "trash" && !sgIsItem(k))) {
       if (sgIsItem(k) && sfGridsWith(k).length <= 1) { const e = stTrash(k); if (e) { suPush(T.last, () => stRestore(k)); return true; } return false; }
@@ -12848,7 +12848,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (!SHELFHOLD.ON || !bks.el || !g || !g.t || !g.t.isConnected) return; shmClose(); const t = g.t, k = t.dataset.k, gid = g.gid || sgSt().cur;
     let A = sfActions().filter(a => a !== "none"); if (Array.isArray(SHELFHOLD.ACTIONS)) A = A.filter(a => SHELFHOLD.ACTIONS.indexOf(a) >= 0 || (a.startsWith("send:") && SHELFHOLD.ACTIONS.indexOf("send") >= 0));
     if (SHELFHOLD.SKIP_FLUNG) { const used = sfSt().mode === "off" ? [SHELFFRAME.OFF_ACTION] : ["top", "right", "bottom", "left"].map(sfEdgeAction); A = A.filter(a => used.indexOf(a) < 0); }   // what a fling already does stays off the menu: every action lives on an edge or here, not both
-    if (spIs(k)) A.unshift("flow"); if (typeof SHELFFOLLOW !== "undefined" && SHELFFOLLOW.ON) A.unshift(fwIs(t) ? "unfollow" : "follow");   /* Readfeed 265: back in line */ if (k.startsWith("media:")) A = A.filter(a => a !== "aloud" && a !== "copy"); else if (sgIsItem(k)) A = A.filter(a => a !== "copy");
+    if (spIs(k)) A.unshift("flow"); if (typeof mlOf === "function" && mlOf(k)) A.unshift("unmold"); if (typeof SHELFFOLLOW !== "undefined" && SHELFFOLLOW.ON) A.unshift(fwIs(t) ? "unfollow" : "follow");   /* Readfeed 265: back in line */ if (k.startsWith("media:")) A = A.filter(a => a !== "aloud" && a !== "copy"); else if (sgIsItem(k)) A = A.filter(a => a !== "copy");
     if (typeof hgArrange === "function") A = hgArrange(A, k); const m = shh.menu = document.createElement("div"); m.className = "shm" + (typeof SHELFHOLDGRID !== "undefined" && SHELFHOLDGRID.ON ? " hg" : "");   /* Readfeed 273: a grid of buttons */ m.setAttribute("role", "menu"); m.setAttribute("aria-label", SHELFHOLD.T.head);
     m.innerHTML = A.map(a => '<button type="button" role="menuitem" data-shm="' + ESC(a) + '"' + (a === "trash" || a === "remove" ? ' class="shm-warn"' : "") + ">" + ESC(a === "line" && slIs(k) ? SHELFFRAME.T.unline : sfLabel(a)) + "</button>").join("") + '<button type="button" class="shm-x" data-shm="x">' + ESC(SHELFHOLD.T.close) + "</button>";
     bks.el.appendChild(m); if (t.classList.contains("shq-line") || t.classList.contains("shq-tiny")) t.classList.add("sl-grow"); t.style.transition = "none"; t.style.transform = ""; const r = t.getBoundingClientRect(), body = bks.el.querySelector(":scope > .sf-body"), b = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
@@ -13323,7 +13323,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   function spApply(t, grid) { const p = SHELFPLACE.ON && spAt()[t.dataset.k]; t.classList.toggle("sp-at", !!p); if (!p) return;   // its own column and row; the span it already had stays
     const n = +grid.dataset.fcols || +grid.dataset.cols || 1, K = slK(grid), mc = /span (\d+)/.exec(t.style.gridColumn || ""), mr = /span (\d+)/.exec(t.style.gridRow || ""), w = mc ? +mc[1] : 1, h = mr ? +mr[1] : 1;
     t.style.gridColumn = Math.max(1, Math.min(n - w + 1, (p.c | 0) + 1)) + " / span " + w; t.style.gridRow = Math.max(1, Math.round(p.r * K) + 1) + " / span " + h; }
-  function spDrop(g, e, d) { if (!SHELFPLACE.ON || !g.hist || !g.hist.length || e.type === "pointercancel" || !(d > SHELFPLACE.MOVE_PX)) return false; if (performance.now() - g.hist[g.hist.length - 1][0] < SHELFPLACE.REST_MS) return false;   // rested over open space: the square stays there
+  function spDrop(g, e, d) { if (!SHELFPLACE.ON || !g.hist || !g.hist.length || e.type === "pointercancel" || !(d > SHELFPLACE.MOVE_PX)) return false; if (typeof spRested === "function" ? !spRested(g) : performance.now() - g.hist[g.hist.length - 1][0] < SHELFPLACE.REST_MS) return false;   // let go over open space (Readfeed 279: any drop that is not a fling): the square stays there
     const grid = g.t.closest(".sf-shq"); if (!grid || g.t.closest(".shq-desk")) return false; const under = document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== g.t && !g.t.contains(x));
     const body = grid.closest(".sf-body"); if (!under || !(grid.contains(under) || under === body) || (under.closest && under.closest(".sf-door"))) return false;   // only open space: over a square, the square moves as before
     const r = grid.getBoundingClientRect(), cs = getComputedStyle(grid), G = parseFloat(cs.columnGap) || SHELFSQ.GAP, cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, K = slK(grid), u = K > 1 ? parseFloat(grid.style.getPropertyValue("--shq-u")) || cell : cell;
@@ -13865,7 +13865,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (a === "hgput") { H.view = "put"; sfBuzz("tick"); hgDraw(m); return true; }
     if (a === "rsback") { H.view = "home"; hgDraw(m); return true; }
     if (a.indexOf("hgput:") === 0) { const S = hgSt(), id = a.slice(6); S.off = S.off.filter(x => x !== id); hgSave(); sfBuzz("tick"); if (id.indexOf("rs:") !== 0) H.A = hgSort(H.A.concat([id])); if (!hgIds(m).some(x => x.indexOf("hgput:") === 0)) H.view = id.indexOf("rs:") === 0 ? "read" : "home"; hgDraw(m); return true; }
-    if (a.indexOf("rs:") === 0) { shmClose(); hgRead(a.slice(3), k); return true; }
+    if (a.indexOf("rs:") === 0) { shmClose(); if (typeof irWant === "function" && irWant() && t) irOpen(t, a.slice(3)); else hgRead(a.slice(3), k); return true; }   /* Readfeed 279: in the square itself */
     return false; }
   function hgRead(id, k) { const key = hgWork(k); if (!key) return; try { if (id === "whole" || id === "one") { buzz(READ.HAPTIC); const p = bar.places[key] ? placeGo(key) : openWork(key); if (id === "one") Promise.resolve(p).then(() => { if (!rd.el.hidden && !one.on) setOne(true); }); }
     else rsOpen(id, key); } catch (e) { if (typeof rsOpen === "function") rsOpen(id, key); } }
@@ -14377,8 +14377,10 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       sgOverEnd(g); snRest(g, body); buzz(SHELFNEST.HAPTIC); shqTell(SHELFNEST.T.nested); snUndo(SHELFNEST.T.nested, prev, gid); return true; }
     if (!w || v > SHELFHIDE.FLICK_SPEED) return null;           // a fling: the rails decide, as before
     const R = w.getBoundingClientRect(); if (e.clientX >= R.left && e.clientX <= R.right && e.clientY >= R.top && e.clientY <= R.bottom) return null;   // let go inside its own split square: as before
+    const d0 = Math.hypot(e.clientX - g.x0, e.clientY - g.y0), at = typeof spWhere === "function" && d0 > SHELFPLACE.MOVE_PX ? spWhere(g, e) : null;   /* Readfeed 279: where it is let go, it stays */
     const prev = JSON.stringify(snSt()); snTake(k); shqSave(); w.after(g.t); if (w.children.length < 2) snDissolve(w);
-    snUndo(SHELFNEST.T.out, prev, gid); if (_snDrop0(g, e, v)) return true;   // carried onto another square: it also takes that square's place
+    snUndo(SHELFNEST.T.out, prev, gid); if (_snDrop0(g, e, v)) return true;
+    if (at) { spAt()[k] = at; shqSave(); sgOverEnd(g); snRest(g, body); slLay(); buzz(SHELFNEST.HAPTIC); shqTell(SHELFNEST.T.out); suPush(SHELFPLACE.T.placed, () => { delete spAt()[k]; shqSave(); slLay(); }); return true; }   // carried onto another square: it also takes that square's place
     sgOverEnd(g); snRest(g, body); buzz(SHELFNEST.HAPTIC); shqTell(SHELFNEST.T.out); return true; }
   var _snDrop0 = sgDrop;
   { const _over = sgOver; sgOver = function (g, e) { _over(g, e); snAim(g, e); };
@@ -14400,6 +14402,243 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     const ss = rrSentences(ws); let i = ss.findIndex(x => w >= x[0] && w < x[1]); if (i < 0) i = 0; return ONE.CAP_S(i, ss.length, p, w >= 0 ? w - ss[i][0] : -1); }
   function oneLow(ev) { if (ONE.ZONE_TAP !== "sentence" || !one.next || !oneOn()) return false; if (typeof bm !== "undefined" && bm.held && performance.now() - bm.held < 900) return false;   // a hold on the count kept a bookmark: no tap after it
     const r = one.next.getBoundingClientRect(); return r.height > 0 && ev.clientY >= r.top; }
+
+
+  /* ==== Readfeed 279 (Jordan, 2026-12-20: "I still can't drag a node and place it in the middle of the screen if I wish. When I have two
+     nodes on a grid."): a square let go over open space stays there, with no pause first. Before, the finger had to rest dead still for
+     SHELFPLACE.REST_MS, which a real finger seldom does, so the square went back to its place. Now only a fling (fast, mostly off the
+     screen) throws it away; any other drop over open space leaves it where it is. A square carried out of a split square stays where it
+     is let go too, instead of going back into line. SHELFPLACE.DROP: "any" (any drop that is not a fling) or "rest" (the old pause). ==== */
+  SHELFPLACE.DROP = "any";
+  function spV(g) { const h = g.hist || [], a = h[0], b = h[h.length - 1]; return b && a && b[0] > a[0] ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) : 0; }
+  function spRested(g) { if (SHELFPLACE.DROP === "rest") return performance.now() - g.hist[g.hist.length - 1][0] >= SHELFPLACE.REST_MS;
+    return !(typeof sfFlingOk === "function" ? sfFlingOk(g, spV(g)) : spV(g) > SHELFHIDE.FLICK_SPEED); }
+  function spWhere(g, e) {                                         // where a square let go now would stay ({ c, r }), or null: open space only
+    if (!SHELFPLACE.ON || !g.hist || !g.hist.length || e.type === "pointercancel" || !spRested(g)) return null;
+    const grid = g.t.closest(".sf-shq"); if (!grid || g.t.closest(".shq-desk")) return null; const body = grid.closest(".sf-body"), under = document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== g.t && !g.t.contains(x));
+    if (!under || !(grid.contains(under) || under === body) || (under.closest && (under.closest(".sf-door") || under.closest(".snest")))) return null;
+    const r = grid.getBoundingClientRect(), cs = getComputedStyle(grid), G = parseFloat(cs.columnGap) || SHELFSQ.GAP, cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, K = slK(grid), u = K > 1 ? parseFloat(grid.style.getPropertyValue("--shq-u")) || cell : cell;
+    const tr = g.t.getBoundingClientRect(), x = tr.left - r.left - parseFloat(cs.paddingLeft), y = tr.top - r.top - parseFloat(cs.paddingTop);
+    return { c: Math.max(0, Math.round(x / (cell + G))), r: Math.max(0, Math.round(y / (u + G))) / K }; }
+
+  /* ==== Readfeed 279 (also; Jordan: "each of the readers should be viewable in the frame of the square or rectangle or whatever shape is
+     in the grid, and fully accessible instead of opening a full screen version, but that should also be still possible"): Reading style
+     opens the chosen reader inside the square itself, fitted to its shape and fully working there. A slim bar along the square's top
+     names the reader and holds two buttons: the full screen (the same reader over the whole screen, as before) and close. Hold the bar to
+     lift and carry the square as usual; pinch the square larger to give the reader more room. Whole work scrolls inside the square, One
+     line shows a sentence at a time (tap low for the next, high for the one before), and every Leeriana reader runs in the square as
+     its own page, scaled when the square is small. The square keeps its reader through moves and visits. SHELFINREAD: ON, WHERE
+     ("square" or "full": where a tap in Reading style opens), MIN_W, MIN_H (px: below this width or height a Leeriana reader is drawn scaled down, to keep its whole layout),
+     MIN_K (the smallest scale), MIN_PX (a square narrower than this opens the full screen instead), CHUNK (characters added each time
+     the scrolling Whole work nears its end). ==== */
+  var SHELFINREAD = { ON: true, WHERE: "square", MIN_W: 360, MIN_H: 480, MIN_K: .34, MIN_PX: 96, CHUNK: 24000,
+    T: { full: "Full screen", close: "Close the reader", small: "Too small here: opened full screen", opening: "Opening\u2026", none: "This work's text is not on this device", fail: "This reader could not open here" } };
+  function irSt() { const st = shqSt(); if (!st.inread || typeof st.inread !== "object") st.inread = {}; return st.inread; }
+  function irWant() { return SHELFINREAD.ON && SHELFINREAD.WHERE === "square"; }
+  function irClose(t, keep) { const b = t && t.querySelector(":scope > .ir-box"); if (b) b.remove(); if (t && !keep) { delete irSt()[t.dataset.k]; shqSave(); } }
+  function irFit(t) { const b = t.querySelector(":scope > .ir-box"), f = b && b.querySelector("iframe"), body = b && b.querySelector(".ir-body"); if (!f || !body) return;
+    const w = body.clientWidth, h = body.clientHeight; if (!w || !h) return; const k = Math.min(1, Math.max(SHELFINREAD.MIN_K, Math.min(w / SHELFINREAD.MIN_W, h / SHELFINREAD.MIN_H)));
+    f.style.width = (w / k) + "px"; f.style.height = (h / k) + "px"; f.style.transform = "scale(" + k + ")"; }
+  function irSentences(text) { return String(text).replace(/\s+/g, " ").match(/[^.!?\u2026]+(?:[.!?\u2026]+["\u201d\u2019')\]]*|$)/g) || []; }
+  async function irOpen(t, id, again) { const k = t.dataset.k, key = hgWork(k), style = rsStyle(id); if (!key || !style) return false;
+    if (!again && t.clientWidth < SHELFINREAD.MIN_PX) { shqTell(SHELFINREAD.T.small); hgRead(id, k); return true; }
+    irClose(t, true); const S = irSt(), keepAt = S[k] && S[k].id === id ? S[k] : null; S[k] = { id, i: keepAt ? keepAt.i || 0 : 0, y: keepAt ? keepAt.y || 0 : 0 }; shqSave();
+    const box = document.createElement("div"); box.className = "ir-box ir-s-" + (style.own ? style.id : "frame"); box.dataset.style = id;
+    box.innerHTML = '<div class="ir-bar"><b>' + ESC((style.glyph ? style.glyph + " " : "") + style.name) + '</b><button type="button" class="ir-full" aria-label="' + ESC(SHELFINREAD.T.full) + '" title="' + ESC(SHELFINREAD.T.full) + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7 1.6h3.4V5M5 10.4H1.6V7M10.4 1.6 6.8 5.2M1.6 10.4l3.6-3.6"/></svg></button><button type="button" class="ir-x" aria-label="' + ESC(SHELFINREAD.T.close) + '" title="' + ESC(SHELFINREAD.T.close) + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div><div class="ir-body"><p class="ir-wait">' + ESC(SHELFINREAD.T.opening) + "</p></div>";
+    t.appendChild(box); const body = box.querySelector(".ir-body");
+    box.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; e.preventDefault(); if (b.classList.contains("ir-x")) { sfBuzz("tick"); irClose(t); } else if (b.classList.contains("ir-full")) { sfBuzz("tick"); hgRead(id, k); } });   // after the reader's own taps: none reaches the square's own tap
+    ["pointerdown", "touchstart", "mousedown"].forEach(n => body.addEventListener(n, e => e.stopPropagation(), { passive: true }));   // inside the reader a touch reads; the bar lifts the square
+    const text = await rdLoad(key).catch(() => ""); if (!box.isConnected) return false; if (!text && !style.free) { body.innerHTML = '<p class="ir-wait">' + ESC(SHELFINREAD.T.none) + "</p>"; return false; }
+    const at = S[k];
+    if (style.id === "whole") { const sc = document.createElement("div"); sc.className = "ir-scroll"; body.innerHTML = ""; body.appendChild(sc); let upto = 0;
+      const more = () => { if (upto >= text.length) return; let end = Math.min(text.length, upto + SHELFINREAD.CHUNK); const nl = text.indexOf("\n\n", end); if (nl > 0 && nl - end < 4000) end = nl; const part = text.slice(upto, end); upto = end;
+        sc.insertAdjacentHTML("beforeend", part.split(/\n\s*\n/).map(p => p.trim() ? "<p>" + ESC(p.trim()) + "</p>" : "").join("")); };
+      more(); while (upto < text.length && sc.scrollHeight < (at.y || 0) + sc.clientHeight * 2) more(); sc.scrollTop = at.y || 0;
+      let tm = 0; sc.addEventListener("scroll", () => { if (sc.scrollTop + sc.clientHeight * 3 > sc.scrollHeight) more(); clearTimeout(tm); tm = setTimeout(() => { at.y = Math.round(sc.scrollTop); shqSave(); }, 300); }, { passive: true }); return true; }
+    if (style.id === "one") { const L = irSentences(text); body.innerHTML = '<p class="ir-one"></p><i class="ir-n"></i>'; const p = body.querySelector(".ir-one"), n = body.querySelector(".ir-n");
+      const show = d => { at.i = Math.max(0, Math.min(L.length - 1, (at.i || 0) + d)); p.textContent = (L[at.i] || "").trim(); n.textContent = (at.i + 1) + " / " + L.length; shqSave();
+        const big = Math.max(11, Math.min(22, Math.sqrt(body.clientWidth * body.clientHeight / Math.max(20, p.textContent.length)) * .62)); p.style.fontSize = big.toFixed(1) + "px"; };
+      show(0); body.addEventListener("click", e => { e.stopPropagation(); const r = body.getBoundingClientRect(); show(e.clientY - r.top > r.height * .4 ? 1 : -1); sfBuzz("tick"); });
+      let y0 = null; body.addEventListener("touchstart", e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+      body.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > 30) { e.preventDefault(); show(dy < 0 ? 1 : -1); } }); return true; }
+    if (style.id === "card" && typeof crdMount === "function") { const C = crdMount(body, key, text, at, () => shqSave(), false); crdBar(box.querySelector(".ir-bar"), C); body.classList.add("crd-on"); return true; }
+    let page = ""; try { page = rsPage(style); } catch (e) { page = ""; } if (!page) { body.innerHTML = '<p class="ir-wait">' + ESC(SHELFINREAD.T.fail) + "</p>"; return false; }
+    const f = document.createElement("iframe"); f.title = style.name; f.setAttribute("allow", "autoplay"); body.innerHTML = ""; body.appendChild(f); irFit(t);
+    f.addEventListener("load", () => { try { const w = f.contentWindow, W = SCROLIO.works[key] || [null, "", ""], hb = w.document.querySelector(".rf-hint b"); if (hb) hb.textContent = W[1] || ""; style.open(w, { title: W[1] || "", text, id: "rf:" + key, key }); }
+      catch (err) { body.innerHTML = '<p class="ir-wait">' + ESC(SHELFINREAD.T.fail) + "</p>"; } }, { once: true });
+    f.srcdoc = page; return true; }
+  function irKeep(t) { if (!SHELFINREAD.ON || !t || !t.dataset) return; const S = irSt()[t.dataset.k]; const b = t.querySelector(":scope > .ir-box");
+    if (!S) { if (b) b.remove(); return; } if (!b) irOpen(t, S.id, true); else if (S.id === "card" && typeof crdGuard === "function") crdGuard(t); else requestAnimationFrame(() => irFit(t)); }
+  window.ReadfeedGridReaders = { settings: SHELFINREAD, open: (k, id) => { const t = bks.el && bks.el.querySelector('.sf-body .sf-door[data-k="' + CSS.escape(k) + '"]'); return t ? irOpen(t, id) : false; },
+    close: k => { const t = bks.el && bks.el.querySelector('.sf-body .sf-door[data-k="' + CSS.escape(k) + '"]'); if (t) irClose(t); else { delete irSt()[k]; shqSave(); } }, open_in: () => JSON.parse(JSON.stringify(irSt())) };
+  addEventListener("resize", () => { if (bks.el) bks.el.querySelectorAll(".sf-door > .ir-box").forEach(b => irFit(b.parentElement)); });
+  (function () { const st = document.createElement("style"); st.id = "grid-inread-css";
+    st.textContent = "#bookshelf .sf-door > .ir-box { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; border-radius: inherit; overflow: hidden; background: #fffaf2; border: 1px solid rgba(176,138,30,.5); box-sizing: border-box; cursor: default; }" +
+      " #bookshelf .ir-bar { flex: none; height: 22px; display: flex; align-items: center; gap: 2px; padding: 0 2px 0 7px; background: linear-gradient(180deg, #f6e6cf, #f0dcc0); border-bottom: 1px solid rgba(176,138,30,.4); color: #6a4a12; touch-action: none; cursor: grab; }" +
+      " #bookshelf .ir-bar b { flex: 1; min-width: 0; font: 600 10.5px/1 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }" +
+      " #bookshelf .ir-bar button { flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: #8a6a30; cursor: pointer; } #bookshelf .ir-bar svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }" +
+      " #bookshelf .ir-body { position: relative; flex: 1; min-height: 0; overflow: hidden; } #bookshelf .ir-body > iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #14110d; }" +
+      " #bookshelf .ir-wait { margin: 0; padding: 12px; font: 12px/1.4 Georgia, serif; color: #8a6a50; }" +
+      " #bookshelf .ir-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 8px 10px; box-sizing: border-box; font: 13px/1.5 Georgia, serif; color: #2a1a12; -webkit-user-select: text; user-select: text; } #bookshelf .ir-scroll p { margin: 0 0 .7em; }" +
+      " #bookshelf .ir-one { position: absolute; inset: 0 0 16px; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 10px; box-sizing: border-box; font: 600 15px/1.35 Georgia, serif; color: #2a1a12; overflow: hidden; }" +
+      " #bookshelf .ir-n { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 500 9px/1 system-ui, sans-serif; letter-spacing: .12em; color: #8a6a50; }";
+    document.head.appendChild(st); })();
+
+  /* ==== Readfeed 279 (also; Jordan, 2026-12-20): the Card reader. Like Pop Reader, but the square itself is the card: it shows one piece
+     of the work at a time, the piece you choose (a word, a phrase, a clause, a sentence, or a page: as much as the card holds), and a tap
+     goes on to the next (a tap at the left goes back; a swipe up or down too). The square's size sets how much shows: the type grows to
+     fill the card and shrinks as the card does, and when a piece would no longer fit at the smallest type, the square will not shrink any
+     further until a smaller piece is chosen. Between cards plays a turn from an inventory you choose from: Phoenix (the whole card bursts
+     into flame at once and the next card glows up through the ash), Warp (the words stretch and blur away, a blink of nothing, then the
+     next card lands), None, and Random, which keeps one turn for a run of cards and then moves to another. The bar holds the piece and the
+     turn; tap either to change it. Full screen shows the same card over the whole screen. SHELFCARD: units, type sizes, tap share for
+     going back. CARDTURN.TURNS: the inventory (add a turn: a name, a mark and its run); CARDTURN.RANDOM: how many cards a turn keeps;
+     CARDTURN.PICK: a hook to choose a turn from the card's text (for books whose nature should set the turn), null for now. ==== */
+  var SHELFCARD = { ON: true, UNITS: ["word", "phrase", "clause", "sentence", "page"], UNIT: "sentence", MIN_FS: 10, MAX_FS: 44, FULL_MAX_FS: 64, PAGE_FS: 14, PHRASE_MAX: 4, BACK: .25, SWIPE: 30,
+    PHRASE_BREAK: /^(of|in|to|for|with|on|at|by|from|into|onto|upon|over|under|about|after|before|and|but|or|nor|yet|so|that|which|who|whom|whose|as|than|because|if|when|while|where|though)$/i,
+    T: { name: "Card", unit: { word: "word", phrase: "phrase", clause: "clause", sentence: "sentence", page: "page" }, unitTip: "The piece each card shows: tap to change", turnTip: "The turn between cards: tap to change",
+      tight: "Choose a smaller piece to make this card smaller", end: "The end of the work", start: "The beginning" } };
+  var CARDTURN = { DEFAULT: "random", ORDER: ["phoenix", "warp", "random", "none"], RANDOM: { MIN: 3, MAX: 8, FROM: ["phoenix", "warp"] }, PICK: null,
+    TURNS: {
+      phoenix: { name: "Phoenix", mark: "\ud83d\udd25", ms: 900, run: (card, old, nu, d) => {
+        const fl = document.createElement("i"); fl.className = "crd-fire"; card.appendChild(fl);
+        for (let i = 0; i < 14; i++) { const a = document.createElement("i"); a.className = "crd-ash"; a.style.left = (6 + Math.random() * 88) + "%"; a.style.top = (20 + Math.random() * 70) + "%"; a.style.setProperty("--dx", (Math.random() * 30 - 15).toFixed(0) + "px"); a.style.animationDelay = (220 + Math.random() * 260).toFixed(0) + "ms"; fl.appendChild(a); }
+        old.animate([{ color: "inherit", textShadow: "none", filter: "none", opacity: 1 }, { color: "#ffb347", textShadow: "0 0 14px #ff7a18, 0 0 30px #ff3d00", filter: "brightness(1.6)", opacity: 1, offset: .25 }, { color: "#5a4a40", textShadow: "0 0 2px #333", filter: "blur(1.5px) brightness(.6)", opacity: .35, offset: .55 }, { opacity: 0, filter: "blur(3px)" }], { duration: d.ms * .62, easing: "ease-out", fill: "forwards" });
+        nu.animate([{ opacity: 0, filter: "brightness(2.4) sepia(1) saturate(3)", textShadow: "0 0 18px #ffb347" }, { opacity: 0, offset: .45 }, { opacity: 1, filter: "brightness(1.3) sepia(.4)", textShadow: "0 0 10px #ffcf7a", offset: .75 }, { opacity: 1, filter: "none", textShadow: "none" }], { duration: d.ms, easing: "ease-out" });
+        setTimeout(() => fl.remove(), d.ms + 80); } },
+      warp: { name: "Warp", mark: "\u224b", ms: 640, gap: 120, run: (card, old, nu, d) => {
+        const out = d.ms * .42, gap = d.gap, inn = d.ms - out - gap;
+        old.animate([{ transform: "none", filter: "none", opacity: 1 }, { transform: "scaleX(2.4) scaleY(.55)", filter: "blur(9px)", opacity: 0 }], { duration: out, easing: "cubic-bezier(.6,0,.9,.4)", fill: "forwards" });
+        nu.animate([{ transform: "scaleX(.35) scaleY(1.3)", filter: "blur(7px)", opacity: 0 }, { transform: "scaleX(.35) scaleY(1.3)", filter: "blur(7px)", opacity: 0, offset: (out + gap) / d.ms }, { transform: "none", filter: "none", opacity: 1 }], { duration: d.ms, easing: "cubic-bezier(.2,.8,.2,1)" }); } },
+      none: { name: "None", mark: "\u2013", ms: 0, run: () => {} },
+      random: { name: "Random", mark: "\u2684" } } };
+  var crd = { segs: new Map() };
+  function crdSegs(key, text, unit) { const id = key + "|" + unit; if (crd.segs.has(id)) return crd.segs.get(id); const out = [];
+    const sent = []; { const re = /(?:[^.!?\u2026\n]|\n(?![ \t]*\n))+(?:[.!?\u2026]+["\u201d\u2019')\]]*)?/g;   /* a line break inside a paragraph does not end a sentence; a blank line does */ let m; while ((m = re.exec(text))) { const a = m.index + (m[0].length - m[0].trimStart().length), b = m.index + m[0].trimEnd().length; if (b > a && /[\p{L}\p{N}]/u.test(text.slice(a, b))) sent.push([a, b]); } }   // a run of marks with no letters (a rule of dashes, a stray _) is no card
+    if (unit === "sentence" || unit === "page") { crd.segs.set(id, sent); return sent; }
+    const words = (a, b) => { const w = [], re = /\S+/g; re.lastIndex = 0; const s = text.slice(a, b); let m; while ((m = re.exec(s))) w.push([a + m.index, a + m.index + m[0].length, m[0]]); return w; };
+    sent.forEach(([a, b]) => { const W = words(a, b); if (unit === "word") { W.forEach(x => out.push([x[0], x[1]])); return; }
+      let cl = []; const clauses = []; W.forEach((x, i) => { cl.push(x); if (/[,;:\u2014\u2013]["\u201d\u2019')\]]*$/.test(x[2]) || i === W.length - 1) { clauses.push(cl); cl = []; } });
+      clauses.forEach(C => { if (unit === "clause") { out.push([C[0][0], C[C.length - 1][1]]); return; }
+        let ph = []; C.forEach((x, i) => { if (ph.length >= SHELFCARD.PHRASE_MAX || (ph.length >= 2 && SHELFCARD.PHRASE_BREAK.test(x[2].replace(/[^\p{L}']/gu, "")))) { out.push([ph[0][0], ph[ph.length - 1][1]]); ph = []; } ph.push(x); });
+        if (ph.length) out.push([ph[0][0], ph[ph.length - 1][1]]); }); });
+    crd.segs.set(id, out); return out; }
+  function crdFind(U, pos) { let lo = 0, hi = U.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (U[m][0] <= pos) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+  function crdFits(el, box) { return el.scrollHeight <= box.clientHeight + 1 && el.scrollWidth <= box.clientWidth + 1; }
+  function crdSize(el, box, max) { let lo = SHELFCARD.MIN_FS, hi = max, best = lo; el.style.fontSize = lo + "px"; if (!crdFits(el, box)) return false;
+    while (hi - lo > .5) { const m = (lo + hi) / 2; el.style.fontSize = m + "px"; if (crdFits(el, box)) { best = m; lo = m; } else hi = m; } el.style.fontSize = best.toFixed(1) + "px"; return true; }
+  function crdTurnName(st) { const want = st.turn || CARDTURN.DEFAULT; if (want !== "random") return CARDTURN.TURNS[want] ? want : "none";
+    const R = CARDTURN.RANDOM; if (!st.rnd || st.rnd.left <= 0 || !CARDTURN.TURNS[st.rnd.t]) { const pool = R.FROM.filter(x => CARDTURN.TURNS[x] && (!st.rnd || x !== st.rnd.t)); const t = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "none";
+      st.rnd = { t, left: R.MIN + Math.floor(Math.random() * (R.MAX - R.MIN + 1)) }; } st.rnd.left--; return st.rnd.t; }
+  // the card in a box: body is where the words go; st holds its place ({ pos, unit, turn }); save keeps it; full: the whole screen
+  function crdMount(body, key, text, st, save, full) { body.innerHTML = '<div class="crd-card"><p class="crd-t"></p></div><i class="crd-n"></i>'; const card = body.querySelector(".crd-card"), n = body.querySelector(".crd-n");
+    const C = { body, card, key, text, st, save, full, back: [] }; st.unit = SHELFCARD.UNITS.indexOf(st.unit) >= 0 ? st.unit : SHELFCARD.UNIT; st.pos = st.pos || 0;
+    C.slice = () => { const U = crdSegs(key, text, st.unit); if (!U.length) return ["", 0, 0]; let i = crdFind(U, st.pos);
+      if (st.unit !== "page") return [text.slice(U[i][0], U[i][1]), i, U.length];
+      const p = document.createElement("p"); p.className = "crd-t crd-probe"; p.style.fontSize = (full ? SHELFCARD.PAGE_FS * 1.3 : SHELFCARD.PAGE_FS) + "px"; card.appendChild(p); let j = i, s = "";
+      for (; j < U.length; j++) { const nx = text.slice(U[i][0], U[j][1]); p.textContent = nx; if (!crdFits(p, card) && j > i) break; s = nx; } p.remove(); C.pageEnd = j < U.length ? U[j][0] : text.length; return [s, i, U.length]; };
+    C.draw = (dir) => { const [s, i, N] = C.slice(), old = card.querySelector(".crd-t:not(.crd-out)"), nu = document.createElement("p"); nu.className = "crd-t"; nu.textContent = s.replace(/\s+/g, " ").trim(); card.appendChild(nu);
+      const fits = crdSize(nu, card, full ? SHELFCARD.FULL_MAX_FS : SHELFCARD.MAX_FS); C.tight = !fits; card.classList.toggle("crd-tight", !fits);
+      n.textContent = st.unit === "page" ? SHELFCARD.T.unit.page + " \u00b7 " + Math.round(100 * (st.pos || 0) / Math.max(1, text.length)) + "%" : SHELFCARD.T.unit[st.unit] + " " + (i + 1).toLocaleString() + " of " + N.toLocaleString();
+      const tn = dir ? crdTurnName(st) : "none", T = CARDTURN.TURNS[tn] || CARDTURN.TURNS.none;
+      if (old) { old.classList.add("crd-out"); const ms = T.ms || 0; if (ms && !(typeof calm === "function" && calm())) { try { T.run(card, old, nu, Object.assign({ dir }, T)); } catch (e) {} setTimeout(() => old.remove(), ms + 40); } else old.remove(); }
+      save(); };
+    C.go = d => { const U = crdSegs(key, text, st.unit); if (!U.length) return; let i = crdFind(U, st.pos);
+      if (st.unit === "page") { if (d > 0) { if (C.pageEnd >= text.length) { shqTell(SHELFCARD.T.end); return; } C.back.push(st.pos); st.pos = C.pageEnd; } else { if (!C.back.length && i === 0) { shqTell(SHELFCARD.T.start); return; } st.pos = C.back.length ? C.back.pop() : U[Math.max(0, i - 3)][0]; } }
+      else { const j = i + d; if (j < 0) { shqTell(SHELFCARD.T.start); return; } if (j >= U.length) { shqTell(SHELFCARD.T.end); return; } st.pos = U[j][0]; }
+      try { sfBuzz("tick"); } catch (e) {} C.draw(d); };
+    C.unit = () => { const L = SHELFCARD.UNITS, u = L[(L.indexOf(st.unit) + 1) % L.length]; st.unit = u; C.back = []; C.draw(0); return u; };
+    C.turn = () => { const L = CARDTURN.ORDER.filter(x => CARDTURN.TURNS[x]), t = L[(L.indexOf(st.turn || CARDTURN.DEFAULT) + 1) % L.length]; st.turn = t; st.rnd = null; save(); return t; };
+    body.addEventListener("click", e => { e.stopPropagation(); const r = body.getBoundingClientRect(); C.go(e.clientX - r.left < r.width * SHELFCARD.BACK ? -1 : 1); });
+    let y0 = null; body.addEventListener("touchstart", e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+    body.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > SHELFCARD.SWIPE) { e.preventDefault(); C.go(dy < 0 ? 1 : -1); } });
+    body._crd = C; C.draw(0); return C; }
+  function crdBar(bar, C) { if (!bar || bar.querySelector(".crd-u")) return; const full = bar.querySelector(".ir-full, .crd-xfull");
+    const u = document.createElement("button"); u.type = "button"; u.className = "crd-u"; u.title = SHELFCARD.T.unitTip; const t = document.createElement("button"); t.type = "button"; t.className = "crd-tn"; t.title = CARDTURN.TURNS[C.st.turn || CARDTURN.DEFAULT].name + " \u00b7 " + SHELFCARD.T.turnTip;
+    const paint = () => { u.textContent = SHELFCARD.T.unit[C.st.unit]; const T = CARDTURN.TURNS[C.st.turn || CARDTURN.DEFAULT]; t.textContent = T.mark; t.setAttribute("aria-label", T.name + ": " + SHELFCARD.T.turnTip); t.title = T.name; u.setAttribute("aria-label", SHELFCARD.T.unit[C.st.unit] + ": " + SHELFCARD.T.unitTip); };
+    bar.insertBefore(u, full); bar.insertBefore(t, full); paint();
+    u.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); C.unit(); paint(); try { sfBuzz("tick"); } catch (er) {} }, true);
+    t.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); const n = C.turn(); paint(); try { sfBuzz("tick"); shqTell(CARDTURN.TURNS[n].name); } catch (er) {} }, true); }
+  // full screen: the same card over the whole screen
+  async function crdFull(key) { const text = await rdLoad(key).catch(() => ""); if (!text) { popup(RSTYLE.T.noText, null); return false; }
+    let o = document.getElementById("crd-full"); if (o) o.remove(); o = document.createElement("div"); o.id = "crd-full"; const W = SCROLIO.works[key] || [null, "", ""];
+    o.innerHTML = '<div class="ir-bar"><b>\u25a3 ' + ESC(W[1] || SHELFCARD.T.name) + '</b><button type="button" class="crd-xfull" aria-label="Close" title="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div><div class="ir-body"></div>';
+    document.body.appendChild(o); const S = irSt(), k0 = Object.keys(S).find(x => hgWork(x) === key && S[x].id === "card"), st = k0 ? S[k0] : (crd.full = crd.full || {});
+    const C = crdMount(o.querySelector(".ir-body"), key, text, st, () => shqSave(), true); crdBar(o.querySelector(".ir-bar"), C);
+    o.querySelector(".crd-xfull").addEventListener("click", () => { o.remove(); if (bks.el) bks.el.querySelectorAll(".sf-door > .ir-box.ir-s-card").forEach(b => { const c = b.querySelector(".ir-body")._crd; if (c) c.draw(0); }); }); return true; }
+  { const rs0 = rsOpen; rsOpen = function (id, key, doc) { if (id === "card" && key && !doc) return crdFull(key); return rs0.apply(this, arguments); }; }
+  // a card too full for its square: the square goes back to the size it last had, until a smaller piece is chosen
+  function crdGuard(t) { const b = t.querySelector(":scope > .ir-box.ir-s-card"), C = b && b.querySelector(".ir-body")._crd; if (!C) return; const k = t.dataset.k, sp = shqSpan(k);
+    requestAnimationFrame(() => { if (!C.body.isConnected) return; C.draw(0); if (!C.tight) { t._crdSpan = sp; return; }
+      if (t._crdSpan && JSON.stringify(t._crdSpan) !== JSON.stringify(sp)) { const was = t._crdSpan; if (was === 1) delete shqSt().span[k]; else shqSt().span[k] = was; shqSave(); shqTell(SHELFCARD.T.tight); setTimeout(() => { if (bks.el) shqLay(bks.el.querySelector(".sf-body")); }, 30); } }); }
+  (function () { const st = document.createElement("style"); st.id = "grid-card-css";
+    st.textContent = "#bookshelf .ir-body > .crd-card, #crd-full .ir-body > .crd-card { position: absolute; inset: 4px 6px 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }" +
+      " .crd-card > .crd-t { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 16px/1.3 Georgia, serif; color: #2a1a12; overflow-wrap: anywhere; will-change: transform, opacity, filter; }" +
+      " .crd-card > .crd-t.crd-probe { visibility: hidden; display: block; } .crd-card.crd-tight > .crd-t { align-items: flex-start; }" +
+      " .ir-body > .crd-n { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font: 500 8.5px/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #8a6a50; pointer-events: none; }" +
+      " #bookshelf .ir-bar .crd-u, #bookshelf .ir-bar .crd-tn, .ir-bar .crd-u, .ir-bar .crd-tn { flex: none; width: auto; display: block; height: 16px; padding: 0 6px; border: 1px solid rgba(176,138,30,.45); border-radius: 8px; background: #fffaf2; color: #6a4a12; font: 600 9.5px/14px system-ui, sans-serif; cursor: pointer; margin-right: 2px; }" +
+      " #bookshelf .ir-bar .crd-tn, .ir-bar .crd-tn { padding: 0 4px; min-width: 18px; }" +
+      " .crd-fire { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at 50% 62%, rgba(255,240,170,.95), rgba(255,150,40,.9) 30%, rgba(220,60,10,.75) 55%, rgba(90,40,20,.35) 78%, rgba(60,40,30,0) 100%); animation: crd-burst .62s ease-out forwards; }" +
+      " @keyframes crd-burst { 0% { opacity: 0; transform: scale(.7); filter: brightness(1.4); } 18% { opacity: 1; transform: scale(1.15); } 45% { opacity: .9; filter: brightness(.8) saturate(.6); } 70% { opacity: .45; filter: grayscale(1) brightness(.6); } 100% { opacity: 0; transform: scale(1.25); filter: grayscale(1) brightness(.5); } }" +
+      " .crd-ash { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #6b5d55; opacity: 0; animation: crd-ash .7s ease-out forwards; } @keyframes crd-ash { 0% { opacity: .9; transform: translate(0,0); } 100% { opacity: 0; transform: translate(var(--dx), -28px); } }" +
+      " #crd-full { position: fixed; inset: 0; z-index: 9070; display: flex; flex-direction: column; background: #fffaf2; padding-top: env(safe-area-inset-top); } #crd-full .ir-bar { height: 34px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 12px; background: linear-gradient(180deg, #f6e6cf, #f0dcc0); border-bottom: 1px solid rgba(176,138,30,.4); color: #6a4a12; }" +
+      " #crd-full .ir-bar b { flex: 1; min-width: 0; font: 600 13px/1 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #crd-full .ir-bar button.crd-xfull { width: 30px; height: 30px; border: 0; background: none; color: #8a6a30; display: grid; place-items: center; } #crd-full .ir-bar svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }" +
+      " #crd-full .ir-body { position: relative; flex: 1; } #crd-full .crd-card { inset: 18px 18px 34px; } #crd-full .crd-n { font-size: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); } #crd-full .ir-bar .crd-u, #crd-full .ir-bar .crd-tn { height: 24px; font-size: 12px; line-height: 22px; border-radius: 12px; padding: 0 10px; }";
+    document.head.appendChild(st); })();
+  window.ReadfeedCardReader = { settings: SHELFCARD, turns: CARDTURN, addTurn: (id, t) => { CARDTURN.TURNS[id] = t; if (CARDTURN.ORDER.indexOf(id) < 0) CARDTURN.ORDER.splice(Math.max(0, CARDTURN.ORDER.indexOf("random")), 0, id); if (t.random !== false && CARDTURN.RANDOM.FROM.indexOf(id) < 0) CARDTURN.RANDOM.FROM.push(id); }, full: crdFull };
+
+  /* ==== Readfeed 279 (also; Jordan, 2026-12-20: mold two nodes together, so dragging one drags the other): push a carried square against
+     another square's edge, so their edges meet, and let go: the two mold together side by side (or one above the other), and from then on
+     carrying either carries both, and letting go over open space sets them down together. Mold a third onto either and the group grows.
+     Resting a square right on top of another for a moment still puts it inside (the split square), and a quick drop on top still swaps
+     the two, so each gesture says which one you mean. SHELFMOLD.SIZE: "link" (resize one and its molded squares take the same size) or
+     "free" (each keeps its own size and stays at the other's edge). GAP: how far apart the edges may stand and still mold (px); ALIGN:
+     how much of the shorter side must face the other. The hold menu's Unmold takes a square out of its group; Back in line does too. ==== */
+  var SHELFMOLD = { ON: true, SIZE: "link", GAP: 16, ALIGN: .35, HAPTIC: 18, T: { molded: "Molded together", unmold: "Unmold", apart: "Unmolded", sized: "Molded squares sized together" } };
+  Object.assign(SHELFFRAME.T, { unmold: SHELFMOLD.T.unmold });
+  function mlEdges() { const st = shqSt(); if (!Array.isArray(st.mold)) st.mold = []; return st.mold; }
+  function mlOf(k) { return SHELFMOLD.ON && mlEdges().some(e => e[0] === k || e[1] === k); }
+  function mlGroup(k) { const E = mlEdges(), seen = new Set([k]), q = [k]; while (q.length) { const x = q.shift(); E.forEach(e => { const y = e[0] === x ? e[1] : e[1] === x ? e[0] : null; if (y && !seen.has(y)) { seen.add(y); q.push(y); } }); } seen.delete(k); return [...seen]; }
+  function mlBreak(k, quiet) { const st = shqSt(), was = mlEdges().length; st.mold = mlEdges().filter(e => e[0] !== k && e[1] !== k); if (st.mold.length !== was) { shqSave(); if (!quiet) { sfBuzz("tick"); shqTell(SHELFMOLD.T.apart); } } }
+  function mlGrid() { return bks.el && bks.el.querySelector(":scope > .sf-body .sf-shq"); }
+  function mlDoor(grid, k) { return grid && grid.querySelector('.sf-door[data-k="' + CSS.escape(k) + '"]'); }
+  function mlWH(grid, k) { const n = +grid.dataset.fcols || +grid.dataset.cols || 1, w = shqWH(shqSpan(k), n); return { w: w[0], h: w[1] }; }
+  function mlCell(grid, t) { const p = spAt()[t.dataset.k]; if (p) return { c: p.c, r: p.r };   // where a square stands, in the Grid's cells
+    const r = grid.getBoundingClientRect(), cs = getComputedStyle(grid), G = parseFloat(cs.columnGap) || SHELFSQ.GAP, cell = parseFloat(grid.style.getPropertyValue("--shq-cell")) || 100, K = slK(grid), u = K > 1 ? parseFloat(grid.style.getPropertyValue("--shq-u")) || cell : cell;
+    const tr = t.getBoundingClientRect(); return { c: Math.max(0, Math.round((tr.left - r.left - parseFloat(cs.paddingLeft)) / (cell + G))), r: Math.max(0, Math.round((tr.top - r.top - parseFloat(cs.paddingTop)) / (u + G))) / K }; }
+  function mlVec(side, A, B) { return side === "r" ? [A.w, 0] : side === "l" ? [-B.w, 0] : side === "b" ? [0, A.h] : [0, -B.h]; }   // where b stands from a, by the side it is molded on
+  function mlLay(k0) { const grid = mlGrid(); if (!grid || !SHELFMOLD.ON) return; const at = spAt(), E = mlEdges(); if (!at[k0]) { const t = mlDoor(grid, k0); if (!t) return; at[k0] = mlCell(grid, t); }
+    const pos = { [k0]: { c: at[k0].c, r: at[k0].r } }, q = [k0];
+    while (q.length) { const x = q.shift(); E.forEach(([a, b, side]) => { let y = null, p = null; if (a === x && !pos[b]) { const v = mlVec(side, mlWH(grid, a), mlWH(grid, b)); y = b; p = { c: pos[a].c + v[0], r: pos[a].r + v[1] }; }
+      else if (b === x && !pos[a]) { const v = mlVec(side, mlWH(grid, a), mlWH(grid, b)); y = a; p = { c: pos[b].c - v[0], r: pos[b].r - v[1] }; } if (y) { pos[y] = p; q.push(y); } }); }
+    let mc = 0, mr = 0; Object.values(pos).forEach(p => { mc = Math.min(mc, p.c); mr = Math.min(mr, p.r); }); Object.keys(pos).forEach(k => { at[k] = { c: pos[k].c - mc, r: pos[k].r - mr }; }); shqSave(); slLay(); }
+  function mlDrop(g, e, v) { if (!SHELFMOLD.ON || e.type === "pointercancel" || g.snArm || v > SHELFHIDE.FLICK_SPEED) return false; const grid = g.t.closest(".sf-shq"); if (!grid || g.t.closest(".shq-desk") || g.t.closest(".snest")) return false;
+    const k = g.t.dataset.k, mates = new Set(mlGroup(k)), R = g.t.getBoundingClientRect(); let best = null;
+    grid.querySelectorAll(":scope > .sf-door[data-k]").forEach(T => { if (T === g.t || mates.has(T.dataset.k) || T.classList.contains("shq-gone")) return; const Q = T.getBoundingClientRect();
+      if (e.clientX >= Q.left && e.clientX <= Q.right && e.clientY >= Q.top && e.clientY <= Q.bottom) return;   // right on top: the split square or a swap, as before
+      const ox = Math.min(R.right, Q.right) - Math.max(R.left, Q.left), oy = Math.min(R.bottom, Q.bottom) - Math.max(R.top, Q.top), gx = Math.max(Q.left - R.right, R.left - Q.right), gy = Math.max(Q.top - R.bottom, R.top - Q.bottom);
+      const sx = gx <= SHELFMOLD.GAP && oy >= SHELFMOLD.ALIGN * Math.min(R.height, Q.height), sy = gy <= SHELFMOLD.GAP && ox >= SHELFMOLD.ALIGN * Math.min(R.width, Q.width); if (!sx && !sy) return;
+      const horiz = sx && (!sy || oy / Math.min(R.height, Q.height) >= ox / Math.min(R.width, Q.width)), face = horiz ? oy : ox;
+      const side = horiz ? (R.left + R.width / 2 > Q.left + Q.width / 2 ? "r" : "l") : (R.top + R.height / 2 > Q.top + Q.height / 2 ? "b" : "t"); if (!best || face > best.face) best = { T, side, face }; });
+    if (!best) return false; const tk = best.T.dataset.k, at = spAt(), prevAt = JSON.stringify(at), prevM = JSON.stringify(mlEdges());
+    if (!at[tk]) at[tk] = mlCell(grid, best.T); shqSt().mold = mlEdges().filter(x => !((x[0] === tk && x[1] === k) || (x[0] === k && x[1] === tk))); shqSt().mold.push([tk, k, best.side]);
+    if (SHELFMOLD.SIZE === "link" && JSON.stringify(shqSpan(k)) !== JSON.stringify(shqSpan(tk))) { const sp = shqSpan(tk); if (sp === 1) delete shqSt().span[k]; else shqSt().span[k] = sp; }
+    sgOverEnd(g); shsSettle(g); mlLay(tk); buzz(SHELFMOLD.HAPTIC); shqTell(SHELFMOLD.T.molded); const sp0 = shqSpan(k);
+    suPush(SHELFMOLD.T.molded, () => { const st = shqSt(); st.at = JSON.parse(prevAt); st.mold = JSON.parse(prevM); shqSave(); slLay(); }); return true; }
+  // the group rides along while one of it is carried, and sets down with it
+  function mlRide(g) { if (!g.mlRide) { const grid = g.t.closest(".sf-shq"); g.mlRide = mlGroup(g.t.dataset.k).map(k => mlDoor(grid, k)).filter(Boolean); g.mlRide.forEach(t => t.classList.add("ml-ride")); }
+    const o = typeof daOff === "function" ? daOff(g) : [0, 0], dx = (g.ddx || 0) + o[0], dy = (g.ddy || 0) + o[1]; g.mlRide.forEach(t => { t.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)"; }); }
+  function mlLand(g) { const L = g && g.mlRide; if (!L) return; g.mlRide = null; L.forEach(t => { t.classList.remove("ml-ride"); t.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)"; t.style.transform = ""; setTimeout(() => { t.style.transition = ""; }, 260); }); }
+  if (typeof daPaint === "function") { const p0 = daPaint; daPaint = function (g) { p0(g); if (SHELFMOLD.ON && g && g.t && mlOf(g.t.dataset.k)) mlRide(g); }; }
+  { const d0 = sgDrop; sgDrop = function (g, e, v) { const k = g.t.dataset.k, was = mlOf(k); if (mlDrop(g, e, v)) { mlLand(g); return true; } const r = d0(g, e, v); if (r) { mlLand(g); if (was) mlBreak(k, true); } return r; }; }
+  { const s0 = spDrop; spDrop = function (g, e, d) { const r = s0(g, e, d); if (r && mlOf(g.t.dataset.k)) mlLay(g.t.dataset.k); mlLand(g); return r; }; }
+  { const t0 = shsSettle; shsSettle = function (g) { t0(g); mlLand(g); }; }
+  // a molded square resized: linked, the others take its size; either way they stay at its edge
+  function mlKeep(t) { if (!SHELFMOLD.ON || !t || !t.dataset || !mlOf(t.dataset.k)) return; const k = t.dataset.k, sp = JSON.stringify(shqSpan(k)); if (t._mlSp === undefined) { t._mlSp = sp; return; } if (t._mlSp === sp) return; t._mlSp = sp;
+    clearTimeout(mlKeep.tm); mlKeep.tm = setTimeout(() => { if (SHELFMOLD.SIZE === "link") { const v = shqSpan(k); mlGroup(k).forEach(m => { if (v === 1) delete shqSt().span[m]; else shqSt().span[m] = v; }); shqTell(SHELFMOLD.T.sized); }
+      mlLay(k); const grid = mlGrid(); if (grid) mlGroup(k).concat(k).forEach(x => { const d = mlDoor(grid, x); if (d) d._mlSp = JSON.stringify(shqSpan(x)); }); }, 60); }
+  window.ReadfeedGridMold = { settings: SHELFMOLD, groups: () => JSON.parse(JSON.stringify(mlEdges())), unmold: k => mlBreak(k) };
+  (function () { const st = document.createElement("style"); st.id = "grid-mold-css"; st.textContent = "#bookshelf .sf-door.ml-ride { z-index: 40; position: relative; }"; document.head.appendChild(st); })();
 
   // ---------- round 101: the next most-read books of Project Gutenberg, whole, with no quotes yet ----------
   // round 109 (Jordan): 100 more, chosen to suit the library (faith and devotion, wisdom, the great novels, poems, plays, myths and lives),
@@ -16034,6 +16273,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     STYLES: [
       { id: "whole", own: true, glyph: "▤", name: "Whole work", say: "The work as one page, scrolling, opened at its beginning or your place." },
       { id: "one", own: true, glyph: "▬", name: "One line", say: "A line at a time, in the reader's ONE view." },
+      { id: "card", own: true, glyph: "▣", name: "Card", say: "The square is the card: a word, phrase, clause, sentence or page at a time, a tap for the next, with a turn between cards." },   /* Readfeed 279 */
       { id: "page", glyph: "📖", name: "Page", say: "Turned pages on cream paper, with contents, search and type size.", ids: ["lr-rolla152-css", "lr-page182"],
         open: (w, o) => w.LeerianaPage182.open({ title: o.title, text: o.text, id: o.id }), alive: w => !!w.document.querySelector(".pg182"), close: w => w.LeerianaPage182.close() },
       { id: "pop", glyph: "✺", name: "Pop Reader", say: "One glowing word at a time, at your pace.", ids: ["lr-pop257-src", "lr-pop257-css", "lr-pop257"], css: "#pop257-page{display:none!important}",   // "This page" is the writing page's; there is none here
