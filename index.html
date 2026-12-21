@@ -11485,7 +11485,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     el.innerHTML = '<div class="sf-h"><h2>' + ESC(BOOKSHELF.T.head) + '</h2>' + shsHeadHtml() /* Readfeed 258: roll reading, Select, a new notes square */ + '<button type="button" class="sf-style" aria-label="The grid\'s reading style"></button><button type="button" class="sf-x" aria-label="Close the grid">✕</button></div><div class="sf-find" hidden><input type="search" placeholder="' + ESC(BOOKSHELF.T.search) + '" aria-label="' + ESC(BOOKSHELF.T.search) + '"></div><div class="sf-chips"></div><div class="sf-body"></div>' +
       '<div class="sf-tabs">' + Object.keys(BOOKSHELF.T.tabs).map(t => '<button type="button" data-tab="' + t + '"><svg viewBox="0 0 20 20" aria-hidden="true">' + ti[t] + "</svg>" + ESC(BOOKSHELF.T.tabs[t]) + "</button>").join("") + "</div>";
     document.body.appendChild(el);
-    shqWire(el);   /* Readfeed 257: pinch and spread to resize the squares */ shsWire(el);   /* Readfeed 258: roll, place, flick, choose, notes */ sgWire(el); sgVoiceWire(el); sfWire(el); smWire(el); shWire(el); sbarWire(el); slWire(el); suWire(el); swWire(el); wvWire2(el); grWire(el); swbWire(el); ghWire(el); if (typeof ccWire === "function") ccWire(el); if (typeof aqWire === "function") aqWire(el); if (typeof snWire === "function") snWire(el); if (typeof fdWire === "function") fdWire(el); if (typeof dpWire === "function") dpWire(el); ssPaint(el.querySelector(":scope > .sf-h.sbar"));   /* Readfeed 263: the header of squares, thin lines; 260: the grids, the voice button; 261: the frame */
+    shqWire(el);   /* Readfeed 257: pinch and spread to resize the squares */ shsWire(el);   /* Readfeed 258: roll, place, flick, choose, notes */ sgWire(el); sgVoiceWire(el); sfWire(el); smWire(el); shWire(el); sbarWire(el); slWire(el); suWire(el); swWire(el); wvWire2(el); grWire(el); swbWire(el); ghWire(el); if (typeof ccWire === "function") ccWire(el); if (typeof aqWire === "function") aqWire(el); if (typeof ghHold === "function") ghHold(el); if (typeof snWire === "function") snWire(el); if (typeof fdWire === "function") fdWire(el); if (typeof dpWire === "function") dpWire(el); ssPaint(el.querySelector(":scope > .sf-h.sbar"));   /* Readfeed 263: the header of squares, thin lines; 260: the grids, the voice button; 261: the frame */
     el.querySelector(".sf-style").addEventListener("click", () => rsPick(null)); rsMake(); rsShelfSync();   // Readfeed 247: the shelf's reading style
     el.querySelector(".sf-x").addEventListener("click", () => { bksClose(); sortsShelfBack(); });   // Readfeed 228: a shelf opened by ⌂ Shelf closes back to the sorts
     el.querySelector(".sf-find input").addEventListener("input", e => { bks.q = e.target.value; bksRender(); });
@@ -12562,7 +12562,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
 
   // -- what a fling does --------------------------------------------------------------------------------------------------
   function sfDo(a, k, gid, t) {                                  // the action, on the grid the square was lifted from; true when the square leaves the grid
-    const T = SHELFFRAME.T; if (a === "unmold" && typeof mlBreak === "function") { mlBreak(k); return false; } if (a === "flow") { if (typeof mlBreak === "function") mlBreak(k, true); spFree(k); return false; } if (a === "follow") { fwStart(t); return false; } if (a === "unfollow") { fwDrop(true); return false; } if (typeof sbDo === "function") { const r = sbDo(a, k, gid, t); if (r != null) return r; }   /* Readfeed 263 */
+    const T = SHELFFRAME.T; if (a === "unmold" && typeof mlBreak === "function") { mlBreak(k); return false; } if ((a === "speak" || a === "hush") && typeof vcSetSpeak === "function") { vcSetSpeak(k, a === "speak"); return false; } if (a === "flow") { if (typeof mlBreak === "function") mlBreak(k, true); spFree(k); return false; } if (a === "follow") { fwStart(t); return false; } if (a === "unfollow") { fwDrop(true); return false; } if (typeof sbDo === "function") { const r = sbDo(a, k, gid, t); if (r != null) return r; }   /* Readfeed 263 */
     if (a === "hide") { sfHid(gid, H => H.add(k)); suPush(T.hidden, () => { sfHid(gid, H => H.delete(k)); sfRefresh(gid); }); return true; }
     if (a === "remove" || (a === "trash" && !sgIsItem(k))) {
       if (sgIsItem(k) && sfGridsWith(k).length <= 1) { const e = stTrash(k); if (e) { suPush(T.last, () => stRestore(k)); return true; } return false; }
@@ -12632,7 +12632,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   function sgPaint() {
     const p = sg.pop; if (!p) return; const S = sgSt(), T = SHELFGRID.T, F = SHELFFRAME.T, m = sg.mode || "list", B = (v, a, cls) => '<button type="button" data-sga="' + ESC(a) + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + ESC(v) + "</button>";
     const back = '<div class="sg-acts">' + B("\u2190 " + T.list, "back") + "</div>";
-    if (m === "new") { const N = SHELFNEW.T; p.innerHTML = '<div class="sg-sec">' + ESC(N.head) + '</div><div class="sg-acts">' + (shs.pick.length ? B(N.picks(shs.pick.length), "new-picks", "pri") : "") + B(N.empty, "new-empty") + B(N.all, "new-all") + B(N.pick, "new-pick") + "</div>" + back; return; }
+    if (typeof cgPaint === "function" && cgPaint(p, m, S, B, back)) return; if (m === "new") { const N = SHELFNEW.T; p.innerHTML = '<div class="sg-sec">' + ESC(N.head) + '</div><div class="sg-acts">' + (shs.pick.length ? B(N.picks(shs.pick.length), "new-picks", "pri") : "") + B(N.empty, "new-empty") + B(N.all, "new-all") + B(N.pick, "new-pick") + "</div>" + back; return; }
     if (m === "send") { const D = SHELFSEND.T, how = sfSt().send, others = S.list.filter(g => g.id !== S.cur);
       p.innerHTML = '<div class="sg-sec">' + ESC(D.head(shs.pick.length)) + '</div><div class="sg-acts">' + B(D.make, "send-new", "pri") + (typeof gaStart === "function" ? B(SHELFFRAME.T.aloud, "send-aloud") : "") + (typeof SHELFBOX !== "undefined" && SHELFBOX.ON ? B(SHELFBOX.T.frameThem, "send-box") : "") + "</div>" +
         '<div class="sg-sec">' + ESC(D.to) + '</div><div class="sg-chips">' + B(D.also, "send-how:also", how === "also" ? "on" : "") + B(D.move, "send-how:move", how === "move" ? "on" : "") + "</div>" +
@@ -12648,13 +12648,13 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
         '<div class="sg-acts">' + B("\u2190 " + T.list, "back") + (L.length ? B(sg.sure ? R.sure : R.empty, "tr-empty", "warn") : "") + "</div>"; return; }
     const u = sf.undo[sf.undo.length - 1], tn = stPurge().length;
     p.innerHTML = (typeof gtTiles === "function" && SHELFGTILE.ON ? gtTiles(S) : '<div class="sg-rows">' + S.list.map(g => '<button type="button" class="sg-row' + (g.id === S.cur ? " on" : "") + '" data-sg="' + ESC(g.id) + '" role="menuitemradio" aria-checked="' + (g.id === S.cur) + '"><b>' + ESC(g.name) + "</b><i>" + ESC(T.books(sgCount(g.id)) + (sgItems(g.id) ? T.more(sgItems(g.id)) : "")) + "</i></button>").join("") + "</div>") +
-      '<div class="sg-acts">' + B(T.add, "new") + B(T.rename, "name") + (S.list.length > 1 ? B(sg.sure ? T.sure(sgCur().name) : T.remove, "del", "warn") : "") + "</div>" +
+      '<div class="sg-acts">' + B(T.add, "new") + (typeof SHELFCOMBINE !== "undefined" && SHELFCOMBINE.ON && S.list.length > 1 ? B(SHELFCOMBINE.T.btn, "cg-open") : "") + (typeof SHELFORG !== "undefined" && SHELFORG.ON ? B(SHELFORG.T.head, "org-open") : "") + B(T.rename, "name") + (S.list.length > 1 ? B(sg.sure ? T.sure(sgCur().name) : T.remove, "del", "warn") : "") + "</div>" +
       '<div class="sg-acts">' + (u ? B(SHELFUNDO.T.undo + ": " + u.label, "undo", "pri") : "") + B(F.frame, "frame") + B(SHELFTRASH.T.head + (tn ? " \u00b7 " + tn : ""), "trash") + "</div>"; if (typeof gtWire === "function") gtWire(p); }
   function sgOpen(mode) { if (!bks.el) return; if (sg.pop && !mode) { sgClose(); return; } if (sg.pop) sgClose(); sg.mode = mode || "list"; const h = bks.el.querySelector(":scope > .sf-h h2"); const p = sg.pop = document.createElement("div"); p.className = "sg-pop"; p.setAttribute("role", "menu"); p.setAttribute("aria-label", SHELFGRID.T.list);
     bks.el.querySelector(":scope > .sf-h").after(p); if (h) h.setAttribute("aria-expanded", "true"); sgPaint(); buzz(SHELFGRID.HAPTIC);
     p.addEventListener("click", e => { e.stopPropagation(); const r = e.target.closest("[data-sg]"), b = e.target.closest("[data-sga]"); if (r) { if (r.dataset.sg !== sgSt().cur) sgGo(r.dataset.sg); sgClose(); return; } if (!b) return;
       const a = b.dataset.sga, arg = a.indexOf(":") > 0 ? a.slice(a.indexOf(":") + 1) : "", act = arg ? a.slice(0, a.indexOf(":")) : a, re = m => { sg.mode = m; sg.sure = 0; sgPaint(); };
-      if (act === "back") re("list"); else if (act === "new") re("new"); else if (act === "frame") re("frame"); else if (act === "trash") re("trash");
+      if (typeof cgAct === "function" && cgAct(act, arg, re)) return; if (act === "back") re("list"); else if (act === "new") re("new"); else if (act === "frame") re("frame"); else if (act === "trash") re("trash");
       else if (act === "undo") suUndo();
       else if (act === "new-empty") { sgClose(); sgNew("", sgPlan("empty")); } else if (act === "new-all") { sgClose(); sgNew("", sgPlan("all")); } else if (act === "new-picks") { sgClose(); sgNew("", sgPlan("picks")); }
       else if (act === "new-pick") { sgClose(); shs.picking = true; shsPickMark(); shqTell(SHELFNEW.T.hint); }
@@ -12848,7 +12848,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (!SHELFHOLD.ON || !bks.el || !g || !g.t || !g.t.isConnected) return; shmClose(); const t = g.t, k = t.dataset.k, gid = g.gid || sgSt().cur;
     let A = sfActions().filter(a => a !== "none"); if (Array.isArray(SHELFHOLD.ACTIONS)) A = A.filter(a => SHELFHOLD.ACTIONS.indexOf(a) >= 0 || (a.startsWith("send:") && SHELFHOLD.ACTIONS.indexOf("send") >= 0));
     if (SHELFHOLD.SKIP_FLUNG) { const used = sfSt().mode === "off" ? [SHELFFRAME.OFF_ACTION] : ["top", "right", "bottom", "left"].map(sfEdgeAction); A = A.filter(a => used.indexOf(a) < 0); }   // what a fling already does stays off the menu: every action lives on an edge or here, not both
-    if (spIs(k)) A.unshift("flow"); if (typeof mlOf === "function" && mlOf(k)) A.unshift("unmold"); if (typeof SHELFFOLLOW !== "undefined" && SHELFFOLLOW.ON) A.unshift(fwIs(t) ? "unfollow" : "follow");   /* Readfeed 265: back in line */ if (k.startsWith("media:")) A = A.filter(a => a !== "aloud" && a !== "copy"); else if (sgIsItem(k)) A = A.filter(a => a !== "copy");
+    if (spIs(k)) A.unshift("flow"); if (typeof mlOf === "function" && mlOf(k)) A.unshift("unmold"); if (k.startsWith("voice:") && typeof vcSpeaks === "function") A.unshift(vcSpeaks(k.slice(6)) ? "hush" : "speak"); if (typeof SHELFFOLLOW !== "undefined" && SHELFFOLLOW.ON) A.unshift(fwIs(t) ? "unfollow" : "follow");   /* Readfeed 265: back in line */ if (k.startsWith("media:")) A = A.filter(a => a !== "aloud" && a !== "copy"); else if (sgIsItem(k)) A = A.filter(a => a !== "copy");
     if (typeof hgArrange === "function") A = hgArrange(A, k); const m = shh.menu = document.createElement("div"); m.className = "shm" + (typeof SHELFHOLDGRID !== "undefined" && SHELFHOLDGRID.ON ? " hg" : "");   /* Readfeed 273: a grid of buttons */ m.setAttribute("role", "menu"); m.setAttribute("aria-label", SHELFHOLD.T.head);
     m.innerHTML = A.map(a => '<button type="button" role="menuitem" data-shm="' + ESC(a) + '"' + (a === "trash" || a === "remove" ? ' class="shm-warn"' : "") + ">" + ESC(a === "line" && slIs(k) ? SHELFFRAME.T.unline : sfLabel(a)) + "</button>").join("") + '<button type="button" class="shm-x" data-shm="x">' + ESC(SHELFHOLD.T.close) + "</button>";
     bks.el.appendChild(m); if (t.classList.contains("shq-line") || t.classList.contains("shq-tiny")) t.classList.add("sl-grow"); t.style.transition = "none"; t.style.transform = ""; const r = t.getBoundingClientRect(), body = bks.el.querySelector(":scope > .sf-body"), b = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
@@ -14639,6 +14639,198 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       mlLay(k); const grid = mlGrid(); if (grid) mlGroup(k).concat(k).forEach(x => { const d = mlDoor(grid, x); if (d) d._mlSp = JSON.stringify(shqSpan(x)); }); }, 60); }
   window.ReadfeedGridMold = { settings: SHELFMOLD, groups: () => JSON.parse(JSON.stringify(mlEdges())), unmold: k => mlBreak(k) };
   (function () { const st = document.createElement("style"); st.id = "grid-mold-css"; st.textContent = "#bookshelf .sf-door.ml-ride { z-index: 40; position: relative; }"; document.head.appendChild(st); })();
+
+
+  /* ==== Readfeed 280 (Jordan, 2026-12-21). Five additions to the Grid:
+     1. The lock (Readfeed 277) shows an open padlock when it is off, and a shut, filled one when it is on.
+     2. A hold on the Home square in the Grid's top menu opens the Grids list: every grid made and kept, + New grid, and Combine.
+        Combine: tap the grids to join and they make one new grid with every book, note, voice and upload of them all (the grids joined
+        stay as they were). SHELFCOMBINE.NAME words the new grid's name.
+     3. Locked grids: hold a grid's tile in the Grids list, then Lock this grid, and choose a keypad code, a word or a shape drawn
+        through dots. A locked grid shows its padlock on its tile and opens only after the code, word or shape is given again; it stays
+        open until the app is closed or Lock now is pressed in its tile. Only a scrambled form (SHA-256, salted) of the secret is kept,
+        on this device, so it keeps a grid private from someone holding the phone, not from someone reading the app's files.
+        SHELFGLOCK: PIN_MIN, WORD_MIN, SHAPE_MIN (dots), DOTS (3 for 3x3).
+     4. The organizer: Organize in the Grids list shows everything kept on the grids in one place: the grids, the notes, the voices and
+        the uploads, with the grids each is on, a search box and kind chips. A tap goes to it on its grid; the arrow moves it to another
+        grid; an item on no grid can be put back on the grid shown. SHELFORG: SHOW, SNIP.
+     5. Voices on the Grid: a voice's answer can be read aloud as it arrives (the device's own voice; per voice square, from its hold
+        menu: Speak aloud or Quiet; SHELFVOICE.SPEAK the default), and the voices can work on the Grid with new tools: list the grids,
+        go to one, make one of their own, write a note, set a square in a place, open a reader in a square, and read squares aloud. Each
+        act shows as it happens (the square it touches glows and a line says what the voice did), and SHELFVOICE.WATCH "follow" brings
+        the grid the voice works on into view ("stay" leaves the view alone). ==== */
+
+  // 1. the lock's two faces
+  var LKICON = { open: '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.1" y="5.2" width="7.8" height="5.4" rx="1.3"/><path d="M3.9 5.2V3.3a2.1 2.1 0 0 1 4.1-.7"/></svg>',
+    shut: '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.1" y="5.2" width="7.8" height="5.4" rx="1.3"/><path d="M3.9 5.2V3.7a2.1 2.1 0 0 1 4.2 0v1.5"/></svg>' };
+  if (typeof lkSync === "function") { const s0 = lkSync; lkSync = function () { s0(); if (!bks.el) return; bks.el.querySelectorAll(".sk-lock").forEach(b => { const want = lk.on ? "shut" : "open"; if (b.dataset.face !== want) { b.dataset.face = want; b.innerHTML = LKICON[want]; } }); }; }
+
+  // 2. a hold on Home: the Grids list; Combine
+  var SHELFCOMBINE = { ON: true, NAME: names => names.slice(0, 3).join(" + ") + (names.length > 3 ? " + " + (names.length - 3) + " more" : ""),
+    T: { btn: "Combine", head: "Tap the grids to combine", make: n => "Combine " + n + " into a new grid", need: "Choose two grids or more", made: n => "Combined into " + n, org: "Organize" } };
+  function ghHold(el) { const hd = el.querySelector(":scope > .sf-h.sbar"); if (!hd) return; const b = hd.querySelector('[data-hb="tab-home"]'); if (!b || b._gh) return; b._gh = true;
+    shsHold(b, SHELFWEB.HOLD_MS, () => { sfBuzz("tick"); if (sg.pop) sgClose(); sgOpen("list"); }); if (!/hold/.test(b.title || "")) b.title = (b.title || "Home") + " (hold: every grid)"; }
+  var cgS = { pick: [] };
+  function cgGridData(id) { const o = id === sgSt().cur ? shqSt() : sgStore(id); const books = Array.isArray(o.books) ? o.books.slice() : (() => { const out = new Set(o.out || []); return sgBookKeys().filter(k => !out.has(k)); })();
+    return { books, has: Array.isArray(o.has) ? o.has.slice() : [], span: Object.assign({}, o.span || {}), order: Array.isArray(o.order) ? o.order.slice() : [] }; }
+  function cgMake(ids) { const S = sgSt(), G = ids.map(id => S.list.find(g => g.id === id)).filter(Boolean); if (G.length < 2) { shqTell(SHELFCOMBINE.T.need); return null; }
+    const books = [], has = [], span = {}, order = [], add = (a, x) => { if (a.indexOf(x) < 0) a.push(x); };
+    G.forEach(g => { const d = cgGridData(g.id); d.order.forEach(x => add(order, x)); d.books.forEach(x => add(books, x)); d.has.forEach(x => add(has, x)); Object.keys(d.span).forEach(k => { if (!(k in span)) span[k] = d.span[k]; }); });
+    const ng = sgNew(SHELFCOMBINE.NAME(G.map(g => g.name)), { books, has, span, order }); if (ng) shqTell(SHELFCOMBINE.T.made(ng.name)); return ng; }
+  function cgPaint(p, m, S, B, back) {
+    if (m === "combine") { p.innerHTML = '<div class="sg-sec">' + ESC(SHELFCOMBINE.T.head) + '</div><div class="gt-grid cg-grid" style="--gt-cols:' + SHELFGTILE.COLS + '">' + S.list.map((g, i) => '<button type="button" class="gt-tile' + (cgS.pick.indexOf(g.id) >= 0 ? " on cg-on" : "") + '" data-sga="cg-t:' + ESC(g.id) + '" aria-pressed="' + (cgS.pick.indexOf(g.id) >= 0) + '"><b class="gt-n">' + (i + 1) + '</b><span class="gt-t">' + ESC(g.name) + '</span><i class="gt-c">' + ESC(SHELFGRID.T.books(sgCount(g.id))) + "</i></button>").join("") + "</div>" +
+        '<div class="sg-acts">' + B(cgS.pick.length > 1 ? SHELFCOMBINE.T.make(cgS.pick.length) : SHELFCOMBINE.T.need, "cg-make", cgS.pick.length > 1 ? "pri" : "") + "</div>" + back; return true; }
+    if (m === "org") { orgPaint(p, B, back); return true; }
+    if (m === "glock") { gkPaint(p, B, back); return true; }
+    return false; }
+  function cgAct(act, arg, re) { if (act === "cg-open") { cgS.pick = []; re("combine"); return true; } if (act === "cg-t") { const i = cgS.pick.indexOf(arg); if (i >= 0) cgS.pick.splice(i, 1); else cgS.pick.push(arg); sfBuzz("tick"); sgPaint(); return true; }
+    if (act === "cg-make") { if (cgS.pick.length < 2) return true; const ids = cgS.pick.slice(); cgS.pick = []; sgClose(); cgMake(ids); return true; }
+    if (act === "org-open") { org.q = ""; re("org"); return true; } if (act === "org-k") { org.kind = arg; sgPaint(); return true; } if (act === "org-go") { sgClose(); orgGo(arg); return true; }
+    if (act === "org-mv") { org.mv = org.mv === arg ? "" : arg; sgPaint(); return true; } if (act === "org-to") { const [k, to] = arg.split("|"); orgMove(k, to); sgPaint(); return true; } if (act === "org-put") { sgAdd(arg); if (bks.open) bksRender(); sgPaint(); return true; }
+    if (act === "gk-kind") { gkS.kind = arg; gkS.first = null; sgPaint(); return true; } if (act === "gk-off") { gkRemove(gkS.id); return true; } if (act === "gk-now") { gkLockNow(gkS.id); return true; }
+    return false; }
+
+  // 3. locked grids
+  var SHELFGLOCK = { ON: true, PIN_MIN: 4, WORD_MIN: 3, SHAPE_MIN: 4, DOTS: 3, MAX_TRIES: 0,
+    T: { lock: "Lock this grid", locked: "Locked", unlock: n => "Unlock " + n, choose: "Lock it with", pin: "Keypad code", word: "A word", shape: "A shape", again: "Once more, to be sure", nomatch: "They did not match: start again",
+      wrong: "Not that one", short: n => "At least " + n, done: "The grid is locked", off: "Remove the lock", gone: "The lock is removed", now: "Lock now", nowDone: "Locked again", enter: "Enter", clear: "Clear", draw: "Draw the shape through the dots", hint: "Locked grid" } };
+  var gkS = { open: new Set(), id: "", kind: "", first: null };
+  function gkOf(id) { const g = sgSt().list.find(x => x.id === id); return g && g.lock && g.lock.hash ? g.lock : null; }
+  function gkIsShut(id) { return SHELFGLOCK.ON && !!gkOf(id) && !gkS.open.has(id); }
+  async function gkHash(salt, secret) { const s = salt + "|" + String(secret); try { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, "0")).join(""); }
+    catch (e) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return "f" + (h >>> 0).toString(16); } }
+  function gkNorm(kind, v) { return kind === "word" ? String(v).trim().toLowerCase() : String(v); }
+  function gkPad(kind, onDone) {                                   // the way in: a keypad, a word box or the dots, in one small panel
+    const P = document.createElement("div"); P.className = "gk-pad gk-" + kind; let val = "";
+    if (kind === "pin") { P.innerHTML = '<div class="gk-dots-in"></div><div class="gk-keys">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "\u232b", "0", "\u2713"].map(k => '<button type="button" data-glk="' + k + '">' + k + "</button>").join("") + "</div>";
+      const show = () => { P.querySelector(".gk-dots-in").textContent = "\u25cf".repeat(val.length) || "\u00a0"; }; show();
+      P.addEventListener("click", e => { const b = e.target.closest("[data-glk]"); if (!b) return; e.stopPropagation(); const k = b.dataset.glk; if (k === "\u232b") val = val.slice(0, -1); else if (k === "\u2713") { const v = val; val = ""; show(); onDone(v); return; } else if (val.length < 16) val += k; sfBuzz("tick"); show(); }); }
+    else if (kind === "word") { P.innerHTML = '<input type="password" class="sb-in gk-word" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" class="pri gk-ok">' + ESC(SHELFGLOCK.T.enter) + "</button>"; const inp = P.querySelector("input");
+      const go = () => { const v = inp.value; inp.value = ""; onDone(v); }; P.querySelector(".gk-ok").addEventListener("click", e => { e.stopPropagation(); go(); }); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } }); setTimeout(() => inp.focus(), 60); }
+    else { const N = SHELFGLOCK.DOTS, c = document.createElement("canvas"); c.className = "gk-shape"; P.appendChild(c); const cap = document.createElement("p"); cap.className = "gk-cap"; cap.textContent = SHELFGLOCK.T.draw; P.appendChild(cap);
+      let pts = [], seq = [], on = false, cur = null; const lay = () => { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; pts = []; for (let i = 0; i < N * N; i++) pts.push([(i % N + .5) / N * r.width, (Math.floor(i / N) + .5) / N * r.height]); draw(); };
+      const draw = () => { const x = c.getContext("2d"), d = window.devicePixelRatio || 1; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, c.width, c.height); x.strokeStyle = "#b08a1e"; x.lineWidth = 2.4; x.lineCap = x.lineJoin = "round";
+        if (seq.length) { x.beginPath(); seq.forEach((i, j) => j ? x.lineTo(pts[i][0], pts[i][1]) : x.moveTo(pts[i][0], pts[i][1])); if (cur && on) x.lineTo(cur[0], cur[1]); x.stroke(); }
+        pts.forEach((p, i) => { x.beginPath(); x.arc(p[0], p[1], seq.indexOf(i) >= 0 ? 7 : 5, 0, 7); x.fillStyle = seq.indexOf(i) >= 0 ? "#b08a1e" : "rgba(176,138,30,.35)"; x.fill(); }); };
+      const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, hit = p => { const r = c.getBoundingClientRect(), rad = Math.min(r.width, r.height) / N * .32; return pts.findIndex(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < rad); };
+      c.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); c.setPointerCapture(e.pointerId); on = true; seq = []; const i = hit(at(e)); if (i >= 0) seq.push(i); draw(); });
+      c.addEventListener("pointermove", e => { if (!on) return; cur = at(e); const i = hit(cur); if (i >= 0 && seq.indexOf(i) < 0) { seq.push(i); sfBuzz("tick"); } draw(); });
+      c.addEventListener("pointerup", () => { if (!on) return; on = false; cur = null; const v = seq.join("-"), n = seq.length; seq = []; draw(); onDone(v, n); }); requestAnimationFrame(lay); }
+    return P; }
+  function gkPaint(p, B, back) { const T = SHELFGLOCK.T, g = sgSt().list.find(x => x.id === gkS.id); if (!g) { p.innerHTML = back; return; }
+    if (!gkS.kind) { p.innerHTML = '<div class="sg-sec">' + ESC(T.lock + " \u00b7 " + g.name) + '</div><div class="sg-sec gk-sub">' + ESC(T.choose) + '</div><div class="sg-chips">' + B(T.pin, "gk-kind:pin") + B(T.word, "gk-kind:word") + B(T.shape, "gk-kind:shape") + "</div>" + back; return; }
+    p.innerHTML = '<div class="sg-sec">' + ESC((gkS.first ? T.again : T[gkS.kind]) + " \u00b7 " + g.name) + '</div><div class="gk-slot"></div>' + back;
+    p.querySelector(".gk-slot").appendChild(gkPad(gkS.kind, async (v, n) => { const need = gkS.kind === "pin" ? SHELFGLOCK.PIN_MIN : gkS.kind === "word" ? SHELFGLOCK.WORD_MIN : SHELFGLOCK.SHAPE_MIN, len = gkS.kind === "shape" ? n || 0 : gkNorm(gkS.kind, v).length;
+      if (len < need) { shqTell(T.short(need)); return; } const val = gkNorm(gkS.kind, v); if (!gkS.first) { gkS.first = val; sgPaint(); return; } if (gkS.first !== val) { gkS.first = null; shqTell(T.nomatch); sgPaint(); return; }
+      const salt = Math.random().toString(36).slice(2) + Date.now().toString(36); g.lock = { kind: gkS.kind, salt, hash: await gkHash(salt, val) }; gkS.first = null; gkS.open.add(g.id); sgSave(); buzz(SHELFGRID.HAPTIC); shqTell(T.done); sg.mode = "list"; sgPaint(); })); }
+  function gkStart(id) { gkS.id = id; gkS.kind = ""; gkS.first = null; sg.mode = "glock"; sgPaint(); }
+  function gkRemove(id) { const g = sgSt().list.find(x => x.id === id); if (!g || gkIsShut(id)) return; delete g.lock; sgSave(); shqTell(SHELFGLOCK.T.gone); sg.mode = "list"; sgPaint(); }
+  function gkLockNow(id) { gkS.open.delete(id); shqTell(SHELFGLOCK.T.nowDone); sg.mode = "list"; sgPaint(); gkGuard(); }
+  function gkGuard() { if (!bks.el) return; const id = sgSt().cur, shut = gkIsShut(id), body = bks.el.querySelector(":scope > .sf-body"); let v = bks.el.querySelector(":scope > .gk-veil");
+    bks.el.classList.toggle("gk-shut", shut); if (!shut) { if (v) v.remove(); return; } if (v && v.dataset.id === id) return; if (v) v.remove();
+    const L = gkOf(id), g = sgCur(); v = document.createElement("div"); v.className = "gk-veil"; v.dataset.id = id; v.innerHTML = '<div class="gk-card"><div class="gk-h">' + LKICON.shut + "<b>" + ESC(SHELFGLOCK.T.unlock(g.name)) + "</b></div></div>";
+    v.querySelector(".gk-card").appendChild(gkPad(L.kind, async v2 => { const ok = (await gkHash(L.salt, gkNorm(L.kind, v2))) === L.hash; if (!ok) { buzz(SHELFHIDE.HAPTIC); shqTell(SHELFGLOCK.T.wrong); v.querySelector(".gk-card").animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 220 }); return; }
+      gkS.open.add(id); sfBuzz("tick"); gkGuard(); }));
+    ["pointerdown", "click", "touchstart", "wheel"].forEach(n => v.addEventListener(n, e => e.stopPropagation(), { passive: n === "touchstart" || n === "wheel" }));
+    if (body) { body.after(v); v.style.top = body.offsetTop + "px"; } else bks.el.appendChild(v); }
+  { const g0 = sgGo; sgGo = function (id, quiet) { const r = g0(id, quiet); gkGuard(); return r; }; }
+  setInterval(() => { if (bks.open) gkGuard(); }, 1500);
+  // the tile's own editor gets the lock's buttons
+  if (typeof gtEdit === "function") { const e0 = gtEdit; gtEdit = function (p, id) { e0(p, id); if (!SHELFGLOCK.ON) return; const g = sgSt().list.find(x => x.id === id); if (!g) return; const row = document.createElement("div"); row.className = "sg-acts gk-acts";
+    if (!gkOf(id)) row.innerHTML = '<button type="button" data-sga="gk-set:' + ESC(id) + '">\ud83d\udd12 ' + ESC(SHELFGLOCK.T.lock) + "</button>";
+    else if (!gkIsShut(id)) row.innerHTML = '<button type="button" data-sga="gk-now:' + ESC(id) + '">\ud83d\udd12 ' + ESC(SHELFGLOCK.T.now) + '</button><button type="button" data-sga="gk-off:' + ESC(id) + '" class="warn">' + ESC(SHELFGLOCK.T.off) + "</button>";
+    else row.innerHTML = '<span class="gk-note">\ud83d\udd12 ' + ESC(SHELFGLOCK.T.locked) + "</span>"; const done = p.querySelector('[data-gt="done"]'); const at = done && done.closest(".sg-acts"); if (at) at.before(row); else p.appendChild(row); }; }
+  { const a0 = cgAct; cgAct = function (act, arg, re) { if (act === "gk-set") { gkStart(arg); return true; } if (act === "gk-off") { gkS.id = arg; gkRemove(arg); return true; } if (act === "gk-now") { gkS.id = arg; gkLockNow(arg); return true; } return a0(act, arg, re); }; }
+  // the tiles show a lock; a locked grid hides its count
+  if (typeof gtTiles === "function") { const t0 = gtTiles; gtTiles = function (S) { let h = t0(S); S.list.forEach(g => { if (!gkOf(g.id)) return; const at = h.indexOf('data-sg="' + ESC(g.id) + '"'); if (at < 0) return; const end = h.indexOf("</button>", at);
+      let seg = h.slice(at, end); seg = seg.replace(/<i class="gt-c">[^<]*<\/i>/, '<i class="gt-c">\ud83d\udd12 ' + ESC(gkIsShut(g.id) ? SHELFGLOCK.T.locked : SHELFGLOCK.T.hint) + "</i>"); h = h.slice(0, at) + seg + h.slice(end); }); return h; }; }
+
+  // 4. the organizer
+  var SHELFORG = { ON: true, SHOW: 120, SNIP: 70, KINDS: ["all", "grid", "note", "voice", "media"],
+    T: { head: "Organize", search: "Search the grids", kind: { all: "All", grid: "Grids", note: "Notes", voice: "Voices", media: "Uploads" }, none: "Nothing here", on: "On", nowhere: "On no grid", put: "Put on this grid", move: "Move to", moved: (a, b) => a + " moved to " + b, empty: "an empty note", voice: "a voice talk", hidden: "Locked" } };
+  var org = { q: "", kind: "all", mv: "" };
+  function orgItems() { const S = sgSt(), where = {}; S.list.forEach(g => { if (gkIsShut(g.id)) return; const o = g.id === S.cur ? shqSt() : sgStore(g.id); (o.has || []).forEach(k => { (where[k] = where[k] || []).push(g.id); }); });
+    const out = []; shnAll().forEach(n => out.push({ k: "note:" + n.id, kind: "note", name: (n.text || "").trim().slice(0, SHELFORG.SNIP) || SHELFORG.T.empty, t: n.t || 0 }));
+    shvAll().forEach(v => out.push({ k: "voice:" + v.id, kind: "voice", name: (v.name || "") + (typeof shvRoom === "function" ? (r => r && Array.isArray(r.msgs) && r.msgs.length ? (v.name ? " \u00b7 " : "") + String((r.msgs[r.msgs.length - 1].text || "")).slice(0, SHELFORG.SNIP) : "")(shvRoom(v.id)) : "") || SHELFORG.T.voice, t: v.t || 0 }));
+    smAll().forEach(m => out.push({ k: "media:" + m.id, kind: "media", name: m.name || m.kind || "upload", t: m.t || 0 }));
+    out.forEach(x => { x.on = where[x.k] || []; }); return out.filter(x => x.on.length || !S.list.some(g => gkIsShut(g.id))).sort((a, b) => (b.t || 0) - (a.t || 0)); }
+  function orgPaint(p, B, back) { const T = SHELFORG.T, S = sgSt(), q = org.q.trim().toLowerCase(), name = id => (S.list.find(g => g.id === id) || {}).name || "";
+    let rows = ""; if (org.kind === "all" || org.kind === "grid") rows += S.list.filter(g => !q || g.name.toLowerCase().indexOf(q) >= 0).map((g, i) => '<div class="org-r"><button type="button" class="org-go" data-sga="org-go:grid|' + ESC(g.id) + '"><i class="org-g">\u25a6</i><b>' + ESC(g.name) + "</b><em>" + ESC(gkIsShut(g.id) ? "\ud83d\udd12 " + T.hidden : SHELFGRID.T.books(sgCount(g.id)) + (sgItems(g.id) ? SHELFGRID.T.more(sgItems(g.id)) : "")) + "</em></button></div>").join("");
+    const glyph = { note: "\u270e", voice: "\u25cd", media: "\u25a3" }; const items = orgItems().filter(x => (org.kind === "all" || org.kind === x.kind) && (!q || x.name.toLowerCase().indexOf(q) >= 0)).slice(0, SHELFORG.SHOW);
+    rows += items.map(x => '<div class="org-r"><button type="button" class="org-go" data-sga="org-go:' + ESC(x.k) + '"><i class="org-g">' + glyph[x.kind] + "</i><b>" + ESC(x.name) + "</b><em>" + ESC(x.on.length ? T.on + " " + x.on.map(name).join(", ") : T.nowhere) + "</em></button>" +
+      (x.on.length ? '<button type="button" class="org-mv" data-sga="org-mv:' + ESC(x.k) + '" aria-label="' + ESC(T.move) + '" title="' + ESC(T.move) + '">\u2192</button>' : '<button type="button" class="org-mv" data-sga="org-put:' + ESC(x.k) + '" aria-label="' + ESC(T.put) + '" title="' + ESC(T.put) + '">+</button>') + "</div>" +
+      (org.mv === x.k ? '<div class="sg-chips org-to">' + S.list.filter(g => x.on.indexOf(g.id) < 0 && !gkIsShut(g.id)).map(g => B(T.move + " " + g.name, "org-to:" + x.k + "|" + g.id)).join("") + "</div>" : "")).join("");
+    p.innerHTML = '<div class="sg-sec">' + ESC(T.head) + '</div><input type="search" class="sb-in org-q" placeholder="' + ESC(T.search) + '" value="' + ESC(org.q) + '"><div class="sg-chips">' + SHELFORG.KINDS.map(k => B(T.kind[k], "org-k:" + k, org.kind === k ? "on" : "")).join("") + '</div><div class="org-list">' + (rows || '<p class="sg-none">' + ESC(T.none) + "</p>") + "</div>" + back;
+    const inp = p.querySelector(".org-q"); inp.addEventListener("input", () => { org.q = inp.value; const at = inp.selectionStart; sgPaint(); const i2 = sg.pop && sg.pop.querySelector(".org-q"); if (i2) { i2.focus(); try { i2.setSelectionRange(at, at); } catch (e) {} } }); inp.addEventListener("click", e => e.stopPropagation()); }
+  function orgGo(arg) { if (arg.indexOf("grid|") === 0) { const id = arg.slice(5); if (id !== sgSt().cur) sgGo(id); return; } const x = orgItems().find(y => y.k === arg); if (!x) return; const id = x.on.indexOf(sgSt().cur) >= 0 ? sgSt().cur : x.on[0]; if (id && id !== sgSt().cur) sgGo(id);
+    setTimeout(() => { const t = bks.el && bks.el.querySelector('.sf-body .sf-door[data-k="' + CSS.escape(arg) + '"]'); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); vcGlow(t); } }, 260); }
+  function orgMove(k, to) { const x = orgItems().find(y => y.k === k); if (!x || !x.on.length) return; const from = x.on.indexOf(sgSt().cur) >= 0 ? sgSt().cur : x.on[0];
+    if (from === sgSt().cur) sfSend([k], from, to, "move"); else { sfStore(to, o => sfPut(o, k, null, 1e9)); sfStore(from, o => sfTake(o, k)); } org.mv = ""; if (bks.open) bksRender(); shqTell(SHELFORG.T.moved(x.name.slice(0, 30), (sgSt().list.find(g => g.id === to) || {}).name || "")); }
+
+  // 5. voices: speaking aloud, and working on the Grid
+  Object.assign(SHELFVOICE, { SPEAK: true, WATCH: "follow", GLOW_MS: 1400 });
+  Object.assign(SHELFVOICE.T, { did: (who, what) => (who || "A voice") + ": " + what, speak: "Speak aloud", hush: "Quiet" });
+  Object.assign(SHELFFRAME.T, { speak: SHELFVOICE.T.speak, hush: SHELFVOICE.T.hush });
+  var vc = { said: {}, q: Promise.resolve() };
+  function vcSpeaks(id) { const v = shvAll().find(x => x.id === id); return v && typeof v.speak === "boolean" ? v.speak : SHELFVOICE.SPEAK; }
+  function vcSetSpeak(k, on) { const id = k.slice(6), v = shvAll().find(x => x.id === id); if (!v) return; v.speak = !!on; shvSave(); sfBuzz("tick"); shqTell(on ? SHELFVOICE.T.speak : SHELFVOICE.T.hush); }
+  function vcHear(t) { if (!SHELFALOUD.ON || !ALOUD.ON || !t) return; const id = t.dataset.k.slice(6), r = typeof shvRoom === "function" ? shvRoom(id) : null, ms = r && Array.isArray(r.msgs) ? r.msgs.filter(m => m && m.text && m.who !== "me" && m.who !== "note" && !m.echo && !m.mem && !/^echo-/.test(String(m.who))) : [];
+    const last = ms[ms.length - 1]; if (!last) return; if (vc.said[id] === undefined) { vc.said[id] = last.id; return; }   // what was there before is not read again
+    if (last.st === "stream" || last.st === "error" || vc.said[id] === last.id) return; vc.said[id] = last.id; if (!vcSpeaks(id) || ga.on) return; const text = last.text;
+    vc.q = vc.q.then(async () => { if (!t.isConnected || ga.on) return; const gen = ++ga.gen; ga.on = true; ga.q = []; if (!al.on) { al.on = true; al.gen++; alSync(); } alFrame(); const el = t.querySelector('.shv-m[data-mid="' + CSS.escape(last.id) + '"]'); if (el) el.classList.add("ga-line");
+      try { await gaSay(t, text); } catch (e) {} if (el) el.classList.remove("ga-line"); if (gen === ga.gen) gaStop(true); }); }
+  { const p0 = shvPaint; shvPaint = function (t) { p0(t); try { vcHear(t); } catch (e) {} }; }
+  function vcGlow(t) { if (!t) return; t.classList.remove("vc-act"); void t.offsetWidth; t.classList.add("vc-act"); setTimeout(() => t.classList.remove("vc-act"), SHELFVOICE.GLOW_MS); }
+  function vcSay(what, t) { shqTell(SHELFVOICE.T.did("A voice", what)); if (t) vcGlow(t); }
+  function vcDoor(k) { if (!k || !bks.el) return null; k = String(k); return bks.el.querySelector('.sf-body .sf-door[data-k="' + CSS.escape(k) + '"]') || [...bks.el.querySelectorAll(".sf-body .sf-door[data-k]")].find(t => { const b = (bksBooks().find(x => x.k === shiB(t.dataset.k)) || {}); return (b.title || "").toLowerCase() === k.toLowerCase(); }) || null; }
+  function vcGrid(arg) { const S = sgSt(), a = String(arg || "").toLowerCase(); return S.list.find(g => g.id === arg) || S.list.find(g => g.name.toLowerCase() === a) || S.list.find(g => g.name.toLowerCase().indexOf(a) >= 0) || null; }
+  function vcShow(id) { if (!bks.open) { try { bksOpen(); } catch (e) {} } if (id && id !== sgSt().cur && SHELFVOICE.WATCH === "follow") sgGo(id, true); }
+  const VCTOOLS = [
+    { name: "grid_list", description: "The reader's grids on the Readfeed Grid: each grid's id, name, how many books, and which is shown now. Locked grids show only their name.", input_schema: { type: "object", properties: {} },
+      run: () => ({ shown: sgSt().cur, grids: sgSt().list.map(g => ({ id: g.id, name: g.name, locked: gkIsShut(g.id), books: gkIsShut(g.id) ? null : sgCount(g.id), items: gkIsShut(g.id) ? null : sgItems(g.id) })) }) },
+    { name: "grid_go", description: "Bring one of the reader's grids into view, so the reader watches your work there. grid: its id or name.", input_schema: { type: "object", properties: { grid: { type: "string" } }, required: ["grid"] },
+      run: d => { const g = vcGrid(d.grid); if (!g) return { error: "no grid by that name; grid_list lists them" }; if (gkIsShut(g.id)) return { error: "that grid is locked: only the reader can open it" }; vcShow(g.id); if (g.id !== sgSt().cur) sgGo(g.id, true); vcSay("went to " + g.name); return { shown: g.name }; } },
+    { name: "grid_new", description: "Make a new grid of your own to work on, with the books named (their keys or titles), and bring it into view. name: the grid's name; books: optional list.", input_schema: { type: "object", properties: { name: { type: "string" }, books: { type: "array", items: { type: "string" } } }, required: ["name"] },
+      run: d => { const B = bksBooks(), keys = (d.books || []).map(b => { const s = String(b).toLowerCase(); const f = B.find(x => x.k === b) || B.find(x => (x.title || "").toLowerCase() === s) || B.find(x => (x.title || "").toLowerCase().indexOf(s) >= 0); return f ? f.k : null; }).filter(Boolean);
+        vcShow(); const g = sgNew(String(d.name || "").slice(0, SHELFGRID.NAME_MAX), { books: keys, has: [], span: {}, order: keys.slice() }); if (!g) return { error: "no more grids can be made" }; vcSay("made the grid " + g.name); return { made: g.name, id: g.id, books: keys.length }; } },
+    { name: "grid_note", description: "Write a note square on the grid in view, for the reader to see. text: the note.", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+      run: d => { vcShow(); const id = shnNew(); if (!id) return { error: "notes are off" }; const n = shnAll().find(x => x.id === id); if (n) { n.text = String(d.text || "").slice(0, 4000); n.t = Date.now(); shnSave(); } const t = vcDoor("note:" + id), ta = t && t.querySelector(".shn-t"); if (ta) { ta.value = n ? n.text : ""; ta.blur(); }
+        vcSay("wrote a note", t); return { note: id }; } },
+    { name: "grid_place", description: "Set a square of the grid in view at a place: column and row from 0 at the top left (in the grid's cells). square: a book's key or title, or a square's key from shelf_now.", input_schema: { type: "object", properties: { square: { type: "string" }, column: { type: "number" }, row: { type: "number" } }, required: ["square", "column", "row"] },
+      run: d => { vcShow(); const t = vcDoor(d.square); if (!t) return { error: "that square is not on the grid in view" }; spAt()[t.dataset.k] = { c: Math.max(0, Math.round(+d.column || 0)), r: Math.max(0, +d.row || 0) }; shqSave(); slLay(); if (typeof mlOf === "function" && mlOf(t.dataset.k)) mlLay(t.dataset.k); setTimeout(() => vcSay("moved a square", vcDoor(t.dataset.k)), 60); return { placed: t.dataset.k }; } },
+    { name: "grid_open_reader", description: "Open a reader inside a square of the grid in view. square: a book's key or title; style: one of whole, one, card, page, pop, lens, city, silk, rhythm, gamer, ring, scrolleer, chop.", input_schema: { type: "object", properties: { square: { type: "string" }, style: { type: "string" } }, required: ["square", "style"] },
+      run: async d => { vcShow(); const t = vcDoor(d.square); if (!t) return { error: "that square is not on the grid in view" }; const ok = await irOpen(t, String(d.style || "card")); vcSay("opened a reader", t); return { opened: !!ok }; } },
+    { name: "grid_read_aloud", description: "Read squares of the grid in view aloud with the device's voice, in order. squares: their keys or titles (none: the squares on the screen).", input_schema: { type: "object", properties: { squares: { type: "array", items: { type: "string" } } } },
+      run: d => { vcShow(); const T = (d.squares || []).map(vcDoor).filter(Boolean); const ts = T.length ? T : (typeof aqTiles === "function" ? aqTiles() : []); T.forEach(vcGlow); const ok = gaStart(ts); vcSay("is reading aloud"); return { reading: ok ? ts.length : 0 }; } } ];
+  function vcTools() { const L = window.ReadfeedLibrary; if (!L || !Array.isArray(L.tools) || typeof L.call !== "function" || L._vc) return; L._vc = true;
+    VCTOOLS.forEach(x => { if (!L.tools.some(y => y.name === x.name)) L.tools.push({ name: x.name, description: x.description, input_schema: x.input_schema }); });
+    const call = L.call; L.call = function (name, d) { const x = VCTOOLS.find(y => y.name === name); if (x) { try { return Promise.resolve(x.run(d || {})); } catch (e) { return Promise.resolve({ error: String(e && e.message || e) }); } } return call.apply(this, arguments); };
+    if (typeof L.note === "string") L.note += " On the reader's Grid you may also work: grid_list, grid_go, grid_new (a grid of your own), grid_note, grid_place, grid_open_reader and grid_read_aloud; the reader watches each act as it happens."; }
+  { const t0 = shvTools; shvTools = function () { t0(); vcTools(); }; }
+  setTimeout(vcTools, 1500);
+  window.ReadfeedGridVoices = { settings: SHELFVOICE, tools: VCTOOLS.map(x => x.name), call: (n, d) => { const x = VCTOOLS.find(y => y.name === n); return x ? Promise.resolve(x.run(d || {})) : Promise.resolve({ error: "no such tool" }); }, speak: (k, on) => vcSetSpeak(k, on) };
+  window.ReadfeedGridLocks = { settings: SHELFGLOCK, locked: id => gkIsShut(id || sgSt().cur), lockNow: id => gkLockNow(id || sgSt().cur), check: async (id, v) => { const L = gkOf(id || sgSt().cur); return !!L && (await gkHash(L.salt, gkNorm(L.kind, v))) === L.hash; } };
+  window.ReadfeedGridCombine = { settings: SHELFCOMBINE, combine: ids => cgMake(ids) };
+  window.ReadfeedGridOrganizer = { settings: SHELFORG, items: () => orgItems() };
+
+  (function () { const st = document.createElement("style"); st.id = "grid-280-css";
+    st.textContent = "#bookshelf .sk-lock[data-face=\"shut\"] svg rect { fill: #b08a1e; } #bookshelf .sk-lock[data-face=\"open\"] svg rect { fill: none; }" +
+      " #bookshelf .cg-grid .gt-tile.cg-on { box-shadow: 0 0 0 2px #b08a1e inset; background: linear-gradient(180deg, #fff3d6, #f3dcb0); }" +
+      " #bookshelf .gk-veil { position: absolute; left: 0; right: 0; bottom: 0; top: var(--gk-top, 0); z-index: 50; display: grid; place-items: center; background: rgba(251,230,210,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }" +
+      " #bookshelf.gk-shut > .sf-body { filter: blur(10px); pointer-events: none; }" +
+      " #bookshelf .gk-card { width: min(300px, 86vw); padding: 14px 14px 12px; border-radius: 16px; border: 1px solid rgba(176,138,30,.45); background: #fffaf2; box-shadow: 0 10px 30px rgba(80,50,20,.18); }" +
+      " #bookshelf .gk-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #6a4a12; font: 600 14px/1.2 Georgia, serif; } #bookshelf .gk-h svg { width: 16px; height: 16px; fill: #b08a1e; stroke: #b08a1e; stroke-width: 1.3; }" +
+      " #bookshelf .gk-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } #bookshelf .gk-keys button { height: 42px; border-radius: 12px; border: 1px solid rgba(176,138,30,.4); background: #fff; color: #2a1a12; font: 500 18px/1 system-ui, sans-serif; }" +
+      " #bookshelf .gk-dots-in { text-align: center; letter-spacing: .4em; font: 16px/1.6 system-ui; color: #6a4a12; min-height: 26px; margin-bottom: 6px; }" +
+      " #bookshelf .gk-word { display: flex; gap: 6px; } #bookshelf .gk-pad.gk-word { display: flex; gap: 6px; } #bookshelf .gk-pad.gk-word input { flex: 1; min-width: 0; }" +
+      " #bookshelf .gk-shape { display: block; width: 100%; aspect-ratio: 1; max-width: 240px; margin: 0 auto; touch-action: none; } #bookshelf .gk-cap { margin: 6px 0 0; text-align: center; font: 12px/1.3 system-ui; color: #8a6a50; }" +
+      " #bookshelf .gk-slot { margin: 8px 0; } #bookshelf .gk-note { font: 12px/1.3 system-ui; color: #8a6a50; padding: 4px 0; }" +
+      " #bookshelf .org-q { width: 100%; box-sizing: border-box; margin: 4px 0 6px; } #bookshelf .org-list { max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; }" +
+      " #bookshelf .org-r { display: flex; align-items: stretch; gap: 4px; margin: 3px 0; } #bookshelf .org-go { flex: 1; min-width: 0; display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 6px; text-align: left; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(176,138,30,.3); background: #fffaf2; }" +
+      " #bookshelf .org-go .org-g { grid-row: span 2; align-self: center; font-style: normal; color: #b08a1e; font-size: 15px; text-align: center; } #bookshelf .org-go b { font: 600 13px/1.25 Georgia, serif; color: #2a1a12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #bookshelf .org-go em { font: normal 11px/1.2 system-ui; color: #8a6a50; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }" +
+      " #bookshelf .org-mv { flex: none; width: 34px; border-radius: 10px; border: 1px solid rgba(176,138,30,.3); background: #fffaf2; color: #8a6a30; font: 16px/1 system-ui; } #bookshelf .org-to { margin: 0 0 6px 28px; }" +
+      " #bookshelf .sf-door.vc-act { animation: vc-glow " + "1.4s ease-out; } @keyframes vc-glow { 0% { box-shadow: 0 0 0 0 rgba(233,185,73,0); } 18% { box-shadow: 0 0 0 4px rgba(233,185,73,.95), 0 0 26px 6px rgba(233,185,73,.6); } 100% { box-shadow: 0 0 0 0 rgba(233,185,73,0); } }";
+    document.head.appendChild(st); })();
 
   // ---------- round 101: the next most-read books of Project Gutenberg, whole, with no quotes yet ----------
   // round 109 (Jordan): 100 more, chosen to suit the library (faith and devotion, wisdom, the great novels, poems, plays, myths and lives),
