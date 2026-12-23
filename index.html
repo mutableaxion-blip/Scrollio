@@ -25732,7 +25732,8 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       one.cap.addEventListener("pointermove", e => { if (bm.hold && e.pointerId === bm.hold.id && Math.hypot(e.clientX - bm.hold.x, e.clientY - bm.hold.y) > BMARK.MOVE) stop(); });
       ["pointerup", "pointercancel", "pointerleave"].forEach(t => one.cap.addEventListener(t, stop));
       ["touchstart", "touchend", "click"].forEach(t => one.cap.addEventListener(t, e => e.stopPropagation()));
-      one.cap.addEventListener("contextmenu", e => e.preventDefault()); one.cap.addEventListener("click", e => { if (typeof oneLow === "function" && oneLow(e)) rrSentence(1); });   /* Readfeed 278: a tap on the count goes on a sentence; a hold still keeps a bookmark */
+      one.cap.addEventListener("contextmenu", e => e.preventDefault()); one.cap.addEventListener("click", e => { if (typeof SENTTAP !== "undefined" && SENTTAP.ON && roll.on && SENTTAP.ROLLING === "run") { if (!(bm.held && performance.now() - bm.held < 900)) rrStep(tapDir(e.clientX)); return; }   /* Readfeed 285: rolling, a tap on the count rolls on (a hold still keeps a bookmark) */
+        if (typeof oneLow === "function" && oneLow(e)) rrSentence(1); });   /* Readfeed 278: a tap on the count goes on a sentence; a hold still keeps a bookmark */
     }
     if (scrub.el) {                                          // the gems on the gold line: a tap goes to the bookmark (the line's own drawing is not started)
       scrub.el.addEventListener("pointerdown", e => { if (e.target.closest(".s-gem")) e.stopPropagation(); }, true);
@@ -26994,7 +26995,20 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   // tap on the words (ROLL.TAP_BACK, 39%), so both kinds of tap share one line; a number (0.3) sets the free space's own split. A tap on the words
   // themselves still rolls them when roll reading is on. PAD: px round each word that still counts as the word. The faint sentence above
   // and the Next zone follow the same rule. Invert gestures (the mirror) swaps the sides.
-  var SENTTAP = { ON: true, BACK: "roll", PAD: 6 };
+  var SENTTAP = { ON: true, BACK: "roll", PAD: 6, ROLLING: "run", KEEP_IN: true, OFF_KEEPS: true };
+  // Readfeed 284 (Jordan, 2026-12-23): "I'm roll reading by one right now, but when I click into the empty space, it moves on to the next
+  // sentence. I'd like it to move throughout the sentence that I'm on until it is finished." ROLLING: what a free-space tap does while roll
+  // reading is on. "run" (default): it rolls on by the roll's own step (1 to 5 words, a phrase, a sentence, as set) through the sentence, and on
+  // into the next one when the sentence is done; at the left (the same BACK split) it rolls back a run. "sentence": a whole sentence, as before.
+  // Not rolling, a free-space tap still steps a whole sentence.
+  // Readfeed 285 (Jordan, 2026-12-23): "No, just make a swipe, tap, skip the whole sentence. Taps just roll read while roll reading is on. But
+  // when roll reading is off, then it can tap a whole new sentence if you wish." (heard on a call) With ROLLING "run", every tap in this view rolls while rolling, the count line at
+  // the bottom too (Readfeed 278 had it step a sentence); a swipe up or down (round 94) is the way to skip a whole sentence, rolling or not.
+  // OFF_KEEPS (true): turning roll reading off in this view keeps your place: the sentence you were rolling through stays lit, so the next tap
+  // or swipe goes on to the next sentence (before, the place was dropped and the next tap went back to where the work was opened). false = as before.
+  // KEEP_IN (true): in this view, while rolling, a run of a set number of words stops at the sentence's end, so a run of two on the last word
+  // of a sentence lights that word alone and the next tap starts the next sentence at its first word (before, the run spilled over and the
+  // first word of the next sentence was never shown). false = as before.
   function sentFree(e) {
     if (e.target.closest && e.target.closest("button, a, .o-cap, .pr-card, #rg-tray, input, textarea")) return false;
     const x = e.clientX, y = e.clientY, P = SENTTAP.PAD;
@@ -27005,8 +27019,16 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     if (!SENTTAP.ON || !oneOn() || !sentFree(e)) return;
     e.stopPropagation(); e.preventDefault();
     const B = SENTTAP.BACK === "roll" ? ROLL.TAP_BACK : +SENTTAP.BACK, f = e.clientX / Math.max(1, innerWidth), back = (typeof strip !== "undefined" && strip.mirrorX) ? f > 1 - B : f < B;
+    if (roll.on && SENTTAP.ROLLING === "run") { rrStep(back ? -1 : 1); return; }   // Readfeed 284: rolling, the run moves through the sentence
     if (rrSentence(back ? -1 : 1)) { try { buzz(ROLL.HAPTIC); } catch (err) { /* no buzz */ } if (!back) { try { rainThunder(); } catch (err) { /* no thunder */ } } }
   }, true);
+  { const rrLen284 = rrLen; rrLen = function (ws, w) { const k = rrLen284(ws, w);   // Readfeed 284: KEEP_IN
+      if (!SENTTAP.KEEP_IN || !roll.on || typeof runSize !== "number" || !oneOn() || k <= 1) return k;
+      const s = rrSentences(ws).find(x => w >= x[0] && w < x[1]); return s ? Math.max(1, Math.min(k, s[1] - w)) : k; }; }
+  { let wasOn = false; const rrTick285 = rrTick; rrTick = function () {   // Readfeed 285: OFF_KEEPS
+      if (SENTTAP.OFF_KEEPS && wasOn && !roll.on && rd && rd.el && !rd.el.hidden && rr.p >= 0 && !rr.lever && oneOn()) { const pEl = rrPara(rr.p), ws = pEl ? rrWords(pEl) : [];
+        if (ws.length) { const s = rrSentences(ws).find(x => rr.w >= x[0] && rr.w < x[1]); if (s) { rr.w = s[0]; rr.lever = true; try { rrShow(true, s[1] - s[0]); } catch (err) { /* not laid out */ } } } }
+      wasOn = !!(roll.on && rd && rd.el && !rd.el.hidden); return rrTick285.apply(this, arguments); }; }
   Object.assign(window.__lexicon, { SENTTAP });
   // ================= end of round 136 =================
   // ================= round 137 (Jordan): the settings in the full-page reader's top menu =================
