@@ -32016,7 +32016,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   // "dark" brings the dark deck back). Where a TV reaches the screen's side, its bezel steps inside the Grid's slim edge rails so both stay touchable (CLEAR).
   var WEBTV = { ON: true, KEY: "readfeed-web-tv", RIM: 12, GAP: 4, SCREEN_R: 9, SET_R: 15, TICK: 1.5, SWELL: 4, GOLD: "#c9a227", GLOW: "rgba(201,162,39,.5)",
     BLUR: 8, GLASS: 0.16, GLARE: 0.42, DECK: "glass", PAGE_PX: 40, MOVE_PX: 6, CLEAR: true, DOUBLE: "page", DOUBLE_MS: 320, BUZZ: 12,
-    EDGES: ["t", "l", "r", "b", "tl", "tr", "bl", "br"], MOVE_TOP: true, TOP: 18, LIFT_PX: 6,
+    EDGES: ["t", "l", "r", "b", "tl", "tr", "bl", "br"], MOVE_TOP: true, TOP: 18, LIFT_PX: 6, ONLY_TOP: true, DECK_DRAGS: true, CORNER: 18,
     T: { edge: "Drag the glass bezel to resize \u00b7 double tap to fill the page", grab: "Drag the top of the bezel to move the TV \u00b7 double tap to fill the page" } };
   // Readfeed 290 (Jordan, 2026-12-23, on a call: "Make the top part of the bezels in the web windows where you can pick up the web window and move it around.
   //  Because currently, um, you can't do that."): MOVE_TOP true makes the top of the glass bezel a handle. Press it and move a little (LIFT_PX) and the TV
@@ -32024,12 +32024,19 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
   // does there, flung and it goes as a flung square goes. A still hold on the handle lifts it too, as on any square. The rest of the bezel still resizes,
   // the top corners included. Design calls (named so they can be changed): the top of the bezel is a little thicker than the sides (TOP px) so it is easy
   // to take hold of, and carries a slim grip of two short gold lines; a double tap on the handle still fills the page.
+  // Readfeed 291 (Jordan, 2026-12-23: "The bottom of the web tv gotta extend and contract it not move it only the top moves it"): ONLY_TOP true lets
+  // nothing but the top handle lift a TV. Before, a press held still on the deck under the screen (or on its address slot or buttons, or on the gap
+  // above the deck) started the Grid's own hold-to-lift, so the TV moved there. DECK_DRAGS true makes the deck's own glass (between its buttons and the
+  // address slot) and the gap above it part of the bottom bezel: drag them down to extend the TV, up to contract it; within CORNER px of either side
+  // they drag as the bottom corner (width and height). Design calls (named so they can be changed): the deck drags as the bottom because the bottom
+  // band alone is thin on a small TV; the top corners grow to the handle's height so no strip of the bezel is left that does nothing; the hold menu of
+  // a TV now opens from a still hold on the top handle only; buttons and the address slot keep their taps.
   // RIM: the bezel's width (px; it narrows on a small window, never under a third of it); GAP: the space between the set and the deck; SCREEN_R / SET_R: corner
   // rounding of the screen and of the set; TICK / SWELL: the gold grip marks at rest and pressed (px); BLUR: how softly the Grid shows through the glass (px);
   // GLASS: the glass's own whiteness (0 = fully clear); GLARE: the curved glare's strength; DECK: "dark" or "glass"; PAGE_PX: how near the screen's bottom a
   // full-width drag must reach to fill the page; MOVE_PX: how far a press moves before it is a drag; EDGES: which sides and corners can be dragged.
   try { const o = JSON.parse(localStorage.getItem(WEBTV.KEY) || "null"); if (o && typeof o === "object") Object.keys(o).forEach(k => { if (k in WEBTV && typeof o[k] === typeof WEBTV[k] && k !== "T" && k !== "EDGES") WEBTV[k] = o[k]; }); } catch (e) { /* none kept */ }
-  const wtv = { drag: null, grab: null, last: { k: "", at: 0 }, ghost: null, prev: {} };
+  const wtv = { drag: null, grab: null, wait: null, eat: 0, last: { k: "", at: 0 }, ghost: null, prev: {} };
   function tvCss() { let st = document.getElementById("web-tv-css"); if (!st) { st = document.createElement("style"); st.id = "web-tv-css"; document.head.appendChild(st); }
     if (!WEBTV.ON) { st.textContent = ""; return; }
     const W = "#bookshelf .shq-web", R = "var(--tvr)", L = "var(--swr-l, 0px)", Rr = "var(--swr-r, 0px)", D = "calc(var(--tvd) + " + WEBTV.GAP + "px)", G = WEBTV.GOLD, a = WEBTV.GLASS, gl = WEBTV.GLARE;
@@ -32044,6 +32051,7 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       W + " .sw-note { z-index: 2; bottom: calc(" + D + " + " + R + " + 4px); }" +
       W + " .swh { order: 2; position: relative; z-index: 1; height: var(--tvd); margin: " + WEBTV.GAP + "px " + Rr + " 0 " + L + "; padding: 0 4px; gap: 3px; border: 0 !important; border-radius: 8px; " +
         (WEBTV.DECK === "glass" ? glass + " box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), inset 0 0 0 1.6px " + G + "44;" : "background: linear-gradient(180deg, #2e2118, #1a120d) !important; box-shadow: inset 0 0 0 1px " + G + "66, 0 1px 3px rgba(40,20,10,.3);") + " }" +
+      (WEBTV.DECK_DRAGS ? W + " .swh { touch-action: none; cursor: ns-resize; }" + W + " .swh .sw-b, " + W + " .swh .sw-a { cursor: auto; }" + W + ".swr-deck .swh { box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), inset 0 0 0 2px " + G + "cc, 0 0 10px " + WEBTV.GLOW + "; }" : "") +
       W + " .sw-b { color: " + (WEBTV.DECK === "glass" ? "#8a5a2a" : "#e8c24a") + "; }" +
       W + " .sw-a { height: 66%; border-radius: 3px; border: 1px solid rgba(255,255,255,.3) !important; border-top-color: rgba(255,255,255,.55) !important; " +
         "background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06) 55%, rgba(255,255,255,.12)) !important; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); " +
@@ -32054,8 +32062,8 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       W + " .swr[data-e=b] { bottom: " + D + "; left: calc(" + R + " + " + L + "); right: calc(" + R + " + " + Rr + "); height: " + R + "; cursor: ns-resize; }" +
       W + " .swr[data-e=l] { left: " + L + "; top: var(--tvt); bottom: calc(" + D + " + " + R + "); width: " + R + "; cursor: ew-resize; }" +
       W + " .swr[data-e=r] { right: " + Rr + "; top: var(--tvt); bottom: calc(" + D + " + " + R + "); width: " + R + "; cursor: ew-resize; }" +
-      W + " .swr[data-e=tl] { top: 0; left: " + L + "; width: " + R + "; height: " + R + "; cursor: nwse-resize; }" +
-      W + " .swr[data-e=tr] { top: 0; right: " + Rr + "; width: " + R + "; height: " + R + "; cursor: nesw-resize; }" +
+      W + " .swr[data-e=tl] { top: 0; left: " + L + "; width: " + R + "; height: " + (WEBTV.ONLY_TOP ? "var(--tvt)" : R) + "; cursor: nwse-resize; }" +
+      W + " .swr[data-e=tr] { top: 0; right: " + Rr + "; width: " + R + "; height: " + (WEBTV.ONLY_TOP ? "var(--tvt)" : R) + "; cursor: nesw-resize; }" +
       W + " .swr[data-e=bl] { bottom: " + D + "; left: " + L + "; width: " + R + "; height: " + R + "; cursor: nesw-resize; }" +
       W + " .swr[data-e=br] { bottom: " + D + "; right: " + Rr + "; width: " + R + "; height: " + R + "; cursor: nwse-resize; }" +
       W + " .swr::after { content: ''; position: absolute; background: " + G + "; opacity: .5; border-radius: 99px; transition: width .14s ease, height .14s ease, opacity .14s ease, box-shadow .14s ease; }" +
@@ -32100,29 +32108,49 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     const isFull = WEBTV.DOUBLE === "row" ? cur !== "page" && shqWH(cur, g.n)[0] >= g.n : cur === "page";
     if (isFull) { const back = wtv.prev[k] !== undefined ? wtv.prev[k] : 1; delete wtv.prev[k]; tvSet(t, g, back); } else { wtv.prev[k] = cur; tvSet(t, g, full); }
     t.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-  function tvDown(e) { if (!WEBTV.ON) return; const s = e.target && e.target.closest && e.target.closest("#bookshelf .shq-web .swr"); if (!s) return;
-    if (WEBTV.MOVE_TOP && s.dataset.e === "t") { if (e.pointerType === "mouse" && e.button !== 0) return; const t = s.closest(".shq-web"); wtv.grab = { id: e.pointerId, t, x0: e.clientX, y0: e.clientY, moved: false }; t.classList.add("swr-grab"); return; }   // Readfeed 290: the handle: the Grid's own lift takes it from here
+  function tvZone(q, e) {                                          // Readfeed 291: which edge a press on the deck's glass, or on the gap or a bare strip of the bezel, stands for
+    const v = q.querySelector(":scope > .sw-v"); if (!v) return null; const vr = v.getBoundingClientRect(), sr = q.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+    const C = Math.max(Math.min(WEBTV.RIM, Math.min(sr.width, sr.height) * .06), WEBTV.CORNER), Z = y < vr.top ? (x < vr.left ? "tl" : x > vr.right ? "tr" : "t")
+      : y > vr.bottom ? (x < sr.left + C ? "bl" : x > sr.right - C ? "br" : "b") : x < vr.left ? "l" : x > vr.right ? "r" : null;
+    return Z && WEBTV.EDGES.indexOf(Z) >= 0 ? Z : null; }
+  function tvDown(e) { if (!WEBTV.ON) return; const tg = e.target && e.target.closest ? e.target : null; if (!tg) return; let s = tg.closest("#bookshelf .shq-web .swr"), E = s ? s.dataset.e : null, deck = false;
+    if (!s && WEBTV.DECK_DRAGS) { const q = tg.closest("#bookshelf .shq-web .swq"); if (q && !tg.closest(".sw-v, .sw-note")) {
+        if (tg.closest("button, input, textarea, select, a, [contenteditable]")) {   // a deck button or the address slot: a tap keeps its use, a drag past MOVE_PX drags the bottom
+          if (!(e.pointerType === "mouse" && e.button !== 0) && !wtv.drag) { const Z = tvZone(q, e); if (Z) wtv.wait = { id: e.pointerId, t: q.closest(".shq-web"), s: tg, E: Z, x0: e.clientX, y0: e.clientY }; } return; }
+        E = tvZone(q, e); s = tg; deck = !!tg.closest(".swh"); } }
+    if (!E) return;
+    if (WEBTV.MOVE_TOP && E === "t") { if (e.pointerType === "mouse" && e.button !== 0) return; const t = s.closest(".shq-web"); wtv.grab = { id: e.pointerId, t, x0: e.clientX, y0: e.clientY, moved: false }; t.classList.add("swr-grab"); return; }   // Readfeed 290: the handle: the Grid's own lift takes it from here
     e.stopPropagation(); e.preventDefault(); if (e.pointerType === "mouse" && e.button !== 0) return; if (wtv.drag) return;
+    tvStart(e, s, E, deck); }
+  function tvStart(e, s, E, deck) {
     const t = s.closest(".shq-web"), g = tvGeo(t); if (!g) return; const r0 = t.getBoundingClientRect();
-    wtv.drag = { id: e.pointerId, t, g, e: s.dataset.e, x0: e.clientX, y0: e.clientY, r0, w0: r0.width, h0: r0.height, v0: shqSpan(t.dataset.k), v: null, moved: false };
-    t.classList.add("swr-on"); try { s.setPointerCapture(e.pointerId); } catch (err) { /* the window keeps it */ } }
-  function tvMove(e) { const G = wtv.grab; if (G && e.pointerId === G.id) { if (!G.moved && Math.hypot(e.clientX - G.x0, e.clientY - G.y0) >= WEBTV.LIFT_PX) { G.moved = true;
+    wtv.drag = { id: e.pointerId, t, g, e: E, deck, x0: e.clientX, y0: e.clientY, r0, w0: r0.width, h0: r0.height, v0: shqSpan(t.dataset.k), v: null, moved: false };
+    t.classList.add("swr-on"); if (deck) t.classList.add("swr-deck"); try { s.setPointerCapture(e.pointerId); } catch (err) { /* the window keeps it */ } }
+  function tvMove(e) { const P = wtv.wait; if (P && e.pointerId === P.id && !wtv.drag && Math.hypot(e.clientX - P.x0, e.clientY - P.y0) >= WEBTV.MOVE_PX) {   // Readfeed 291: a drag from a deck button or the address slot
+      wtv.wait = null; e.stopPropagation(); if (e.cancelable) e.preventDefault(); const a = document.activeElement; if (a && a.blur && P.t.contains(a)) a.blur();
+      tvStart({ pointerId: P.id, clientX: P.x0, clientY: P.y0 }, P.s, P.E, true); wtv.eat = performance.now() + 700; }
+    const G = wtv.grab; if (G && e.pointerId === G.id) { if (!G.moved && Math.hypot(e.clientX - G.x0, e.clientY - G.y0) >= WEBTV.LIFT_PX) { G.moved = true;
         try { const g = shs.fl; if (g && g.t === G.t && !g.lifted && g.id === G.id) { clearTimeout(shs.lp); shsLift(g); } } catch (err) { /* the Grid keeps its own hold */ } } return; }
     const d = wtv.drag; if (!d || e.pointerId !== d.id) return; e.stopPropagation(); e.preventDefault();
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0; if (!d.moved && Math.hypot(dx, dy) < WEBTV.MOVE_PX) return; d.moved = true;
     const E = d.e, w = E.indexOf("r") >= 0 ? d.w0 + dx : E.indexOf("l") >= 0 ? d.w0 - dx : d.w0, h = E.indexOf("b") >= 0 ? d.h0 + dy : E.indexOf("t") >= 0 ? d.h0 - dy : d.h0;
     const g = Object.assign({}, d.g, { br: d.g.body.getBoundingClientRect(), gl: d.g.grid.getBoundingClientRect() }), v = tvPick(g, Math.max(8, w), Math.max(8, h), d.r0);
     tvGhost(tvBox(g, v, d.r0)); if (v !== d.v) { d.v = v; shqTell(shqName(v, g.n)); try { buzz(4); } catch (err) { /* no buzz */ } } }
-  function tvUp(e) { const G = wtv.grab; if (G && e.pointerId === G.id) { wtv.grab = null; G.t.classList.remove("swr-grab"); const lifted = !!(shs.fl && shs.fl.t === G.t && shs.fl.lifted) || G.t.classList.contains("shq-lift");
+  function tvUp(e) { if (wtv.wait && e.pointerId === wtv.wait.id) wtv.wait = null; if (wtv.drag && wtv.drag.deck && e.pointerId === wtv.drag.id) wtv.eat = performance.now() + 700;
+    const G = wtv.grab; if (G && e.pointerId === G.id) { wtv.grab = null; G.t.classList.remove("swr-grab"); const lifted = !!(shs.fl && shs.fl.t === G.t && shs.fl.lifted) || G.t.classList.contains("shq-lift");
       if (e.type !== "pointercancel" && !G.moved && !lifted) { const k = G.t.dataset.k, now = performance.now(); if (wtv.last.k === k && now - wtv.last.at < WEBTV.DOUBLE_MS) { wtv.last = { k: "", at: 0 }; tvDouble(G.t); } else wtv.last = { k, at: now }; } return; }
-    const d = wtv.drag; if (!d || e.pointerId !== d.id) return; e.stopPropagation(); wtv.drag = null; d.t.classList.remove("swr-on"); if (wtv.ghost) { wtv.ghost.remove(); wtv.ghost = null; }
+    const d = wtv.drag; if (!d || e.pointerId !== d.id) return; e.stopPropagation(); wtv.drag = null; d.t.classList.remove("swr-on", "swr-deck"); if (wtv.ghost) { wtv.ghost.remove(); wtv.ghost = null; }
     if (e.type === "pointercancel") return; shq.hush = performance.now() + 450;   /* no tap on the Grid after a resize */
     if (d.moved && d.v != null) { if (d.v !== d.v0) wtv.prev[d.t.dataset.k] = d.v0; tvSet(d.t, d.g, d.v); d.t.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     const k = d.t.dataset.k, now = performance.now(); if (wtv.last.k === k && now - wtv.last.at < WEBTV.DOUBLE_MS) { wtv.last = { k: "", at: 0 }; tvDouble(d.t); } else wtv.last = { k, at: now }; }
   if (WEBTV.ON) { tvCss();
     window.addEventListener("pointerdown", tvDown, true); window.addEventListener("pointermove", tvMove, true); window.addEventListener("pointerup", tvUp, true); window.addEventListener("pointercancel", tvUp, true);
+    window.addEventListener("click", e => { if (wtv.eat && performance.now() < wtv.eat && e.target && e.target.closest && e.target.closest("#bookshelf .shq-web")) { wtv.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // Readfeed 291: no button press after a deck drag
     ["touchstart", "touchmove", "mousedown", "click", "contextmenu"].forEach(n => window.addEventListener(n, e => { const hd = WEBTV.MOVE_TOP && !wtv.drag && e.target && e.target.closest && e.target.closest("#bookshelf .shq-web .swr[data-e=t]"); if (hd && n !== "click" && n !== "contextmenu") return;   /* Readfeed 290: the handle's touches go on to the Grid */
     if (wtv.drag || (e.target && e.target.closest && e.target.closest("#bookshelf .shq-web .swr"))) { e.stopPropagation(); if (n !== "touchstart" && n !== "mousedown" && e.cancelable) e.preventDefault(); } }, { capture: true, passive: false }));
+    const shsCanLift290 = shsCanLift; shsCanLift = function (t) {   // Readfeed 291: a TV lifts only from its top handle
+      if (WEBTV.ON && WEBTV.ONLY_TOP && t && t.classList && t.classList.contains("shq-web")) { const G = wtv.grab; if (!WEBTV.MOVE_TOP || !G || G.t !== t) return false; }
+      return shsCanLift290.apply(this, arguments); };
     const smFill286 = smFill; smFill = function (t, m) { const r = smFill286.apply(this, arguments); if (m && m.type === "web") tvDress(t); return r; };
     let moRaf = 0; const mo = new MutationObserver(() => { if (moRaf) return; moRaf = requestAnimationFrame(() => { moRaf = 0; if (bks.el && !bks.el.hidden) { tvDressAll(); tvFit(); } }); });
     const watch = () => { if (bks.el && !bks.el._tvMo) { bks.el._tvMo = 1; mo.observe(bks.el, { childList: true, subtree: true }); tvDressAll(); } };
