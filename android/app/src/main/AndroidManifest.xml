@@ -13,6 +13,10 @@
     <!-- round 215: dictation: Leeriana's 🎤 listens through the phone's own speech recognizer (MainActivity.Voice); the sound stays on the phone -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Readfeed 281: the camera window records the screen (the Grid and you); Android asks the reader each time, and shows a notification while it records -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Android 11 and later only show the app the speech recognizer it asks to see -->
     <queries>
         <intent>
@@ -29,5 +33,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Readfeed 281: the screen recording runs here while it lasts -->
+        <service android:name=".ScreenRecord$RecordService" android:exported="false" android:foregroundServiceType="mediaProjection|microphone" />
     </application>
 </manifest>

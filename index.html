@@ -14832,6 +14832,491 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
       " #bookshelf .sf-door.vc-act { animation: vc-glow " + "1.4s ease-out; } @keyframes vc-glow { 0% { box-shadow: 0 0 0 0 rgba(233,185,73,0); } 18% { box-shadow: 0 0 0 4px rgba(233,185,73,.95), 0 0 26px 6px rgba(233,185,73,.6); } 100% { box-shadow: 0 0 0 0 rgba(233,185,73,0); } }";
     document.head.appendChild(st); })();
 
+
+  /* ==== Readfeed 281 (Jordan, 2026-12-22, from the Grid aesthetic mockups: "as factory as possible", "I'm gonna go with lit squares. And also add the
+     drawn one, but be able to like upload photos or like videos for like thumbnails as well", the camera window "like you're on FaceTime with yourself",
+     and "I want to be able to float any node anywhere within the whole read feed app"). Four additions:
+     1. Lit Squares: every book's square wears a cover of nested colour squares (golden-ratio nesting, thin gold seams, a soft light from the top left and a
+        little shade at the foot), its five colours chosen from sixteen curated palettes, the one nearest the book's own light. Its name sits on a soft
+        shade at the bottom. Hold a square, then Cover: Lit squares, Blocks, Fields, Bands or the book's own look (the cream title tile as it was), for
+        this square, every square of its kind, or every square; Shuffle colours. SHELFCOVER.
+     2. Your own cover: in the same Cover grid, Draw (a square canvas, the book's palette as inks, three brushes, undo, start blank or on the colours) or
+        Photo or video. A video plays as a silent loop while it is on the screen (trim its loop, choose its still frame, sound on or off), and stands
+        still on a battery low and not charging, with Save Data or with reduced motion. Kept on this device only (the uploads' own store). SHELFCOVER.
+     3. The camera window: the Camera square in the Grid's top menu (a tap opens or closes it; a hold opens its settings, as does a hold on the window).
+        The window floats over the whole app: drag it anywhere, pinch it bigger or smaller, push it against a side to dock it as a slim rail (a tap brings
+        it back). Follow your face keeps your face centred with the capture corners around it; the window moves out of your way when a finger comes near.
+        Record: Grid and you, only you, or only the Grid; a recording is kept as a video square on the Grid. SHELFCAM.
+     4. Floating nodes: hold any square, then Float. Its small twin floats over the whole of Readfeed (the Grid, a whole book open in the reader, the feed)
+        and the words flow around it, never under it: in the reader and on the feed's sentence the text wraps round its side; on the Grid the squares
+        beneath part a little to let it be. Drag it, pinch it, tap it to open what it holds, hold it for Open, Show on the Grid, Pin in place and Set down.
+        Floating nodes are kept, so they come back when the app does. SHELFFLOAT. ==== */
+
+  // ---------- 1. covers ---------------------------------------------------------------------------------------------------------------------------
+  var SHELFCOVER = { ON: true, KEY: "readfeed-grid-covers", STYLE: "lit",
+    STYLES: ["lit", "blocks", "fields", "bands", "plain"],                // "plain": the book's own look (the cream title tile), which shows the Grid's picture again
+    DEPTH: 5, SEAM: .55, LIGHT: .38, SHADE: .35,                          // DEPTH: how many times a square is split; SEAM: the gold seams' strength; LIGHT, SHADE: the glow at the top left, the shade at the foot
+    PALETTE: "near", NEAR: 6,                                             // "near": among the NEAR curated palettes nearest the book's own light; "any": any curated palette; "book": five colours made from the book's light
+    TEXT: "veil",                                                         // "veil": cream letters on a soft shade at the foot; "card": a small cream label at the foot
+    KINDS: true,                                                          // Cover offers "every square of its kind" (books of the same kind: novel, play, scripture ...)
+    PALETTES: [
+      ["#1d3b53", "#2f6b7c", "#9cc3c9", "#e8d9b5", "#c0673f"], ["#3b1f1a", "#8c3b26", "#d9822b", "#f2c57c", "#f6ead0"], ["#233226", "#4f6b3a", "#93a05a", "#d8cf9a", "#b4543a"],
+      ["#2b1d33", "#5d3b6b", "#a46b8f", "#e5b9b0", "#e8c46a"], ["#4a3517", "#9b6b23", "#d6a646", "#efe0b0", "#3f6b6b"], ["#0f3d3e", "#1f7a73", "#6cc1b1", "#f0e6c8", "#e07a5f"],
+      ["#4a2c2a", "#b5655a", "#e8a598", "#f5dccf", "#c9a24a"], ["#1b1f3b", "#39437a", "#7d86c2", "#d8d6ee", "#e2a63b"], ["#5b3a29", "#b8733b", "#e3b17a", "#f3e1c2", "#6a8a82"],
+      ["#10201b", "#275040", "#5f8f6a", "#c9d6a3", "#d9a441"], ["#2e0f1f", "#6e1e3a", "#b23a48", "#e8a39a", "#f4e3c1"], ["#1f262e", "#44535f", "#8a9ba8", "#d4dbe0", "#c8a35a"],
+      ["#5a2a0c", "#c4621d", "#f2a541", "#f7d98b", "#3d5a80"], ["#3a2f4a", "#7a6a9a", "#c4b3d9", "#f2e3e8", "#d98f6a"], ["#2a2420", "#8a4b2a", "#c8794a", "#7fb3a8", "#e9e2cf"],
+      ["#2a1d10", "#6b4a1e", "#c9a24a", "#f1dc9a", "#8a2a1a"]],
+    DRAW: { PX: 1024, BRUSHES: [4, 11, 26], INKS: ["#1a120c", "#fbf1d6"], PRESSURE: true },
+    PHOTO: { MAX: 1200, Q: .86 },
+    VIDEO: { MAX_MB: 80, SOUND: false, LOOP: true, VISIBLE_ONLY: true, STILL_ON_SAVER: true, LOW: .2 },   // LOW: a battery below this share, not charging, counts as saving
+    T: { cover: "Cover", lit: "Lit squares", blocks: "Blocks", fields: "Fields", bands: "Bands", plain: "Book\u2019s own look", shuffle: "Shuffle colours",
+      draw: "Draw", pick: "Photo or video", trim: "Trim the loop", soundOn: "Sound: on", soundOff: "Sound: off", stillOn: "Still frame: on", stillOff: "Still frame: off", off: "Take off my cover",
+      scope: { one: "For: this square", kind: k => "For: this kind (" + (k || "book") + ")", all: "For: every square" }, set: (s, w) => s + ", " + w, own: "Your cover",
+      drawHead: "Draw a cover", blank: "Blank", onColours: "On its colours", undo: "Undo", clear: "Clear", save: "Save", cancel: "Cancel", saved: "Cover saved",
+      trimHead: "The loop", from: "From", to: "To", still: "Choose this still", stillSet: "Still frame chosen", big: "This video is too large for a cover", fail: "This cover could not be kept",
+      mineOne: "this square", mineKind: k => "every " + (k || "book") + " square", mineAll: "every square" } };
+  var cv = { st: null, uid: 0, urls: {}, io: null, scanT: 0, bat: null, pan: null };
+  function cvSt() { if (cv.st) return cv.st; let o = null; try { o = JSON.parse(localStorage.getItem(SHELFCOVER.KEY) || "null"); } catch (e) {} o = o && typeof o === "object" ? o : {};
+    o.def = SHELFCOVER.STYLES.indexOf(o.def) >= 0 ? o.def : SHELFCOVER.STYLE; o.kind = o.kind || {}; o.per = o.per || {}; o.scope = o.scope || "one"; o.shuf = +o.shuf || 0; return (cv.st = o); }
+  function cvSave() { try { localStorage.setItem(SHELFCOVER.KEY, JSON.stringify(cvSt())); } catch (e) {} }
+  function cvHash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function cvBookOf(k) { k = String(k || ""); if (!k || /^(note|voice|media):/.test(k)) return null; try { const bk = typeof shiB === "function" ? shiB(k) : k; return bksBooks().find(b => b.k === bk) || null; } catch (e) { return null; } }
+  function cvRec(k) { return cvSt().per[k] || null; }
+  function cvStyleOf(b) { const S = cvSt(), r = S.per[b.k]; if (r && r.style) return r.style; if (SHELFCOVER.KINDS && b.kind && S.kind[b.kind]) return S.kind[b.kind]; return S.def; }
+  function cvHsl(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim()); if (!m) return [40, .5, .5]; const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, bl = (n & 255) / 255;
+    const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0; if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, s, l]; }
+  function cvHex(h, s, l) { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2; let r = 0, g = 0, b = 0; h = ((h % 360) + 360) % 360;
+    if (h < 60) [r, g, b] = [c, x, 0]; else if (h < 120) [r, g, b] = [x, c, 0]; else if (h < 180) [r, g, b] = [0, c, x]; else if (h < 240) [r, g, b] = [0, x, c]; else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x];
+    return "#" + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, "0")).join(""); }
+  function cvPal(b) {                                                    // the five colours of a book's cover: [main, light, deep, soft, accent]
+    const S = cvSt(), r = S.per[b.k], seed = cvHash(b.title + "|" + b.k) + (r && r.seed || 0) + S.shuf, P = SHELFCOVER.PALETTES;
+    if (SHELFCOVER.PALETTE === "book") { const [h, s] = cvHsl(b.glow); const sat = Math.max(.35, Math.min(.7, s)), j = (seed % 7) * 6;
+      return [cvHex(h + j, sat, .4), cvHex(h + 8, sat * .45, .86), cvHex(h - 10, sat * .8, .18), cvHex(h + 30, sat * .6, .66), cvHex(h + 160 + j, .55, .55)]; }
+    let p; if (SHELFCOVER.PALETTE === "near") { const hb = cvHsl(b.glow)[0], dist = q => { const hp = cvHsl(q[1])[0], d = Math.abs(hp - hb) % 360; return Math.min(d, 360 - d); };
+      const near = P.map((q, i) => [dist(q), i]).sort((x, y) => x[0] - y[0]).slice(0, Math.max(1, SHELFCOVER.NEAR)); p = P[near[seed % near.length][1]]; } else p = P[seed % P.length];
+    return [p[1], p[3], p[0], p[2], p[4]]; }
+  function cvBlocks(x, y, w, h, depth, pal, k, out, seed) {               // squarified nesting: the longer side split by a golden share, the smaller part split again
+    if (depth === 0 || w < 6 || h < 6) { out.push([x, y, w, h, pal[k % pal.length]]); return out; }
+    const t = (seed >> depth) & 1 ? .618 : .382;
+    if (w >= h) { const a = w * t; out.push([x, y, a, h, pal[k % pal.length]]); return cvBlocks(x + a, y, w - a, h, depth - 1, pal, k + 1, out, seed); }
+    const a = h * t; out.push([x, y, w, a, pal[k % pal.length]]); return cvBlocks(x, y + a, w, h - a, depth - 1, pal, k + 1, out, seed); }
+  const cvR = v => (Math.round(v * 100) / 100).toString();
+  function cvSvg(style, pal, seed) {
+    const u = "cv" + (++cv.uid);
+    if (style === "fields") { const F = [[.2, .25, .75], [.85, .3, .65], [.35, .9, .7], [.8, .85, .55]];
+      return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs>' + F.map((f, i) => '<radialGradient id="' + u + i + '" cx="' + f[0] + '" cy="' + f[1] + '" r="' + f[2] + '"><stop offset="0" stop-color="' + pal[i] + '"/><stop offset="1" stop-color="' + pal[i] + '" stop-opacity="0"/></radialGradient>').join("") +
+        '</defs><rect width="100" height="100" fill="' + pal[2] + '"/>' + F.map((f, i) => '<rect width="100" height="100" fill="url(#' + u + i + ')"/>').join("") + "</svg>"; }
+    if (style === "bands") { const cols = [0, 3, 1, 4, 2, 1, 3].map(i => pal[i % 5]), ws = [1, .45, .8, .3, 1.2, .5, .7], tot = ws.reduce((a, v) => a + v, 0); let y = 0, s = "";
+      cols.forEach((c, i) => { const hh = 100 * ws[i] / tot; s += '<rect x="0" y="' + cvR(y) + '" width="100" height="' + cvR(hh + .3) + '" fill="' + c + '"/>'; y += hh; });
+      return '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' + s + "</svg>"; }
+    const bl = cvBlocks(0, 0, 100, 100, SHELFCOVER.DEPTH, [pal[0], pal[3], pal[1], pal[4], pal[2]], 0, [], seed);
+    let s = bl.map(q => '<rect x="' + cvR(q[0]) + '" y="' + cvR(q[1]) + '" width="' + cvR(q[2] + .2) + '" height="' + cvR(q[3] + .2) + '" fill="' + q[4] + '"/>').join("");
+    if (style === "lit") s = '<defs><radialGradient id="' + u + 'L" cx=".3" cy=".25" r=".95"><stop offset="0" stop-color="#fff" stop-opacity="' + SHELFCOVER.LIGHT + '"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + u + 'S" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + SHELFCOVER.SHADE + '"/></linearGradient></defs>' + s +
+      bl.map(q => '<rect x="' + cvR(q[0]) + '" y="' + cvR(q[1]) + '" width="' + cvR(q[2]) + '" height="' + cvR(q[3]) + '" fill="none" stroke="#f3dc96" stroke-opacity="' + SHELFCOVER.SEAM + '" stroke-width=".6" vector-effect="non-scaling-stroke"/>').join("") +
+      '<rect width="100" height="100" fill="url(#' + u + 'L)"/><rect width="100" height="100" fill="url(#' + u + 'S)"/>';
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">' + s + "</svg>"; }
+  function cvArtHtml(b) {                                                // the cover layer of a book's square (or "" for the book's own look)
+    if (!SHELFCOVER.ON || !b) return ""; const r = cvRec(b.k);
+    if (r && r.own) return '<span class="cv-art cv-own cv-pending" data-cvk="' + ESC(b.k) + '" aria-hidden="true"></span>';
+    const st = cvStyleOf(b); if (st === "plain") return ""; const S = cvSt(), seed = (cvHash(b.k + "|s") + (r && r.seed || 0) * 7919 + S.shuf * 104729) & 255;
+    return '<span class="cv-art cv-' + st + '" aria-hidden="true">' + cvSvg(st, cvPal(b), seed) + "</span>"; }
+  function cvClasses(on) { return on ? " cv-on cv-t-" + SHELFCOVER.TEXT : ""; }
+  { const f0 = shqFace; shqFace = function (b) { const h = f0(b); if (!b || !SHELFCOVER.ON) return h; const art = cvArtHtml(b); if (!art) return h; cvScanSoon();
+      return h.replace(/^<span class="shq"([^>]*)>/, (m0, rest) => '<span class="shq' + cvClasses(true) + '"' + rest + ">" + art); }; }
+  function cvRepaint(k) {                                                // every square of this book (or every book, k null) takes its cover again, in place
+    document.querySelectorAll(".sf-door[data-k] > .shq, .sf-door[data-k] .shq").forEach(q => { const d = q.closest(".sf-door[data-k]"); if (!d) return; const b = cvBookOf(d.dataset.k); if (!b || (k && b.k !== k)) return;
+      const old = q.querySelector(":scope > .cv-art"); if (old) { const v = old.querySelector("video"); if (v && cv.io) cv.io.unobserve(v); old.remove(); }
+      const art = cvArtHtml(b); q.classList.remove("cv-on", "cv-t-veil", "cv-t-card"); if (!art) return; q.insertAdjacentHTML("afterbegin", art); (cvClasses(true).trim().split(" ")).forEach(c => q.classList.add(c)); });
+    flRepaint(k); cvScanSoon(); }
+  // own covers: drawings and photos as pictures, videos as silent loops
+  function cvBlobId(k) { return "cover:" + k; }
+  function cvUrl(k) { if (cv.urls[k]) return Promise.resolve(cv.urls[k]); return smBlob(cvBlobId(k)).then(bl => { if (!bl) return null; cv.urls[k] = URL.createObjectURL(bl); return cv.urls[k]; }); }
+  function cvScanSoon() { if (cv.scanT) return; cv.scanT = requestAnimationFrame(() => { cv.scanT = 0; cvScan(); }); }
+  function cvScan() { document.querySelectorAll(".cv-pending[data-cvk]").forEach(el => { el.classList.remove("cv-pending"); const k = el.dataset.cvk, r = cvRec(k); if (!r || !r.own) return;
+      cvUrl(k).then(url => { if (!url || !el.isConnected) return; if (r.own === "video") { const v = document.createElement("video"); v.muted = !r.sound; v.loop = SHELFCOVER.VIDEO.LOOP && !r.t1; v.playsInline = true; v.preload = "metadata"; v.setAttribute("playsinline", ""); v.disablePictureInPicture = true; v.src = url; v.dataset.cvk = k; el.appendChild(v); cvVidWire(v, r); }
+        else { const im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.draggable = false; im.src = url; el.appendChild(im); } }); }); }
+  function cvSaving() { const V = SHELFCOVER.VIDEO; if (!V.STILL_ON_SAVER) return false; try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return true; } catch (e) {}
+    try { if (navigator.connection && navigator.connection.saveData) return true; } catch (e) {} const B = cv.bat; return !!(B && !B.charging && B.level < V.LOW); }
+  try { if (navigator.getBattery) navigator.getBattery().then(B => { cv.bat = B; const re = () => cvVidAll(); B.addEventListener("levelchange", re); B.addEventListener("chargingchange", re); }).catch(() => {}); } catch (e) {}
+  function cvVidAll() { document.querySelectorAll(".cv-own video[data-cvk], .rf-fl video[data-cvk]").forEach(v => cvVidSync(v)); }
+  function cvVidSync(v) { const r = cvRec(v.dataset.cvk) || {}, still = r.still || cvSaving(), seen = !SHELFCOVER.VIDEO.VISIBLE_ONLY || v._cvSeen !== false;
+    if (still || !seen) { v.pause(); if (still && v.readyState >= 1) { const at = r.at != null ? r.at : (r.t0 || 0); if (Math.abs(v.currentTime - at) > .05) v.currentTime = at; } return; } const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  function cvVidWire(v, r) {
+    v.addEventListener("loadedmetadata", () => { const a = r.still ? (r.at != null ? r.at : r.t0 || 0) : (r.t0 || 0); if (a) v.currentTime = a; cvVidSync(v); });
+    v.addEventListener("timeupdate", () => { const R = cvRec(v.dataset.cvk) || r; if (R.t1 && v.currentTime >= R.t1) { if (SHELFCOVER.VIDEO.LOOP) v.currentTime = R.t0 || 0; else v.pause(); } });
+    v.addEventListener("ended", () => { const R = cvRec(v.dataset.cvk) || r; if (SHELFCOVER.VIDEO.LOOP) { v.currentTime = R.t0 || 0; cvVidSync(v); } });
+    if (SHELFCOVER.VIDEO.VISIBLE_ONLY && "IntersectionObserver" in window) { if (!cv.io) cv.io = new IntersectionObserver(E => E.forEach(e => { e.target._cvSeen = e.isIntersecting; cvVidSync(e.target); }), { threshold: .15 }); cv.io.observe(v); } }
+  async function cvKeep(k, blob, own, extra) { try { await smPutBlob(cvBlobId(k), blob); } catch (e) { cvSay(SHELFCOVER.T.fail); return false; }
+    if (cv.urls[k]) { URL.revokeObjectURL(cv.urls[k]); delete cv.urls[k]; } const S = cvSt(), r = S.per[k] = Object.assign({}, S.per[k] || {}, { own }, extra || {}); if (own !== "video") { delete r.t0; delete r.t1; delete r.at; delete r.still; delete r.sound; }
+    cvSave(); cvRepaint(k); sfBuzz("light"); cvSay(SHELFCOVER.T.saved); return true; }
+  function cvDropOwn(k) { const S = cvSt(), r = S.per[k]; if (!r) return; delete r.own; delete r.t0; delete r.t1; delete r.at; delete r.still; delete r.sound; if (!Object.keys(r).length) delete S.per[k]; cvSave();
+    if (cv.urls[k]) { URL.revokeObjectURL(cv.urls[k]); delete cv.urls[k]; } smDb().then(db => { try { db.transaction(SHELFMEDIA.STORE, "readwrite").objectStore(SHELFMEDIA.STORE).delete(cvBlobId(k)); } catch (e) {} }).catch(() => {}); cvRepaint(k); }
+  function cvSay(t) { if (bks.open && bks.el && !bks.el.hidden) shqTell(t); else popup(t, "#c9a24a"); }
+  // the Cover grid, inside the hold menu's own grid of buttons
+  function cvSetStyle(b, st) { const S = cvSt(); if (S.scope === "all") { S.def = st; S.kind = {}; Object.keys(S.per).forEach(k => { delete S.per[k].style; if (!Object.keys(S.per[k]).length) delete S.per[k]; }); }
+    else if (S.scope === "kind" && b.kind) { S.kind[b.kind] = st; bksBooks().forEach(x => { if (x.kind === b.kind && S.per[x.k]) { delete S.per[x.k].style; if (!Object.keys(S.per[x.k]).length) delete S.per[x.k]; } }); }
+    else { const r = S.per[b.k] = S.per[b.k] || {}; r.style = st; } cvSave(); cvRepaint(S.scope === "one" ? b.k : null); }
+  function cvKindName(b) { return b && b.kind ? String((BOOKSHELF.KIND_NAMES && BOOKSHELF.KIND_NAMES[b.kind]) || b.kind) : ""; }
+  function cvIds(k) { const b = cvBookOf(k); if (!b) return []; const r = cvRec(b.k) || {}, ids = SHELFCOVER.STYLES.map(s => "cv:" + s).concat(["cv:shuffle", "cv:scope", "cv:draw", "cv:pick"]);
+    if (r.own === "video") ids.push("cv:trim", "cv:sound", "cv:still"); if (r.own) ids.push("cv:off"); return ids; }
+  function cvLabel(id, k) { const T = SHELFCOVER.T, b = cvBookOf(k), r = b && cvRec(b.k) || {}, a = id.slice(3), S = cvSt();
+    if (SHELFCOVER.STYLES.indexOf(a) >= 0) { const on = b && !r.own && cvStyleOf(b) === a; return (on ? "\u2713 " : "") + T[a]; }
+    if (a === "scope") return S.scope === "all" ? T.scope.all : S.scope === "kind" && b && b.kind ? T.scope.kind(cvKindName(b)) : T.scope.one;
+    if (a === "sound") return r.sound ? T.soundOn : T.soundOff; if (a === "still") return r.still ? T.stillOn : T.stillOff; return T[a] || a; }
+  function cvAct(m, a, k, t) { const b = cvBookOf(k); if (!b) return true; const S = cvSt();
+    if (SHELFCOVER.STYLES.indexOf(a) >= 0) { const r = cvRec(b.k); if (r && r.own && S.scope === "one") cvDropOwn(b.k); cvSetStyle(b, a); sfBuzz("tick"); hgDraw(m);
+      shqTell(SHELFCOVER.T.set(SHELFCOVER.T[a], S.scope === "all" ? SHELFCOVER.T.mineAll : S.scope === "kind" && b.kind ? SHELFCOVER.T.mineKind(cvKindName(b)) : SHELFCOVER.T.mineOne)); return true; }
+    if (a === "shuffle") { if (S.scope === "all") S.shuf++; else if (S.scope === "kind" && b.kind) bksBooks().forEach(x => { if (x.kind === b.kind) { const r = S.per[x.k] = S.per[x.k] || {}; r.seed = (r.seed || 0) + 1; } }); else { const r = S.per[b.k] = S.per[b.k] || {}; r.seed = (r.seed || 0) + 1; }
+      cvSave(); cvRepaint(S.scope === "one" ? b.k : null); sfBuzz("tick"); return true; }
+    if (a === "scope") { const L = SHELFCOVER.KINDS && b.kind ? ["one", "kind", "all"] : ["one", "all"]; S.scope = L[(L.indexOf(S.scope) + 1) % L.length]; cvSave(); sfBuzz("tick"); hgDraw(m); return true; }
+    if (a === "sound" || a === "still") { const r = S.per[b.k]; if (!r) return true; r[a] = !r[a]; cvSave(); cvRepaint(b.k); sfBuzz("tick"); hgDraw(m); return true; }
+    shmClose(); if (a === "draw") cvDraw(b); else if (a === "pick") cvPick(b); else if (a === "trim") cvTrim(b); else if (a === "off") cvDropOwn(b.k); return true; }
+  // a panel over the app: the drawing board, the loop's trim
+  function cvPanel(cls, head) { cvPanelClose(); const p = cv.pan = document.createElement("div"); p.className = "rf-pan " + cls; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", head);
+    p.innerHTML = '<div class="rf-pan-box"><div class="rf-pan-h"><b>' + ESC(head) + '</b><button type="button" class="rf-pan-x" aria-label="' + ESC(SHELFCOVER.T.cancel) + '">\u2715</button></div><div class="rf-pan-b"></div></div>';
+    document.body.appendChild(p); p.querySelector(".rf-pan-x").addEventListener("click", e => { e.stopPropagation(); cvPanelClose(); }); p.addEventListener("pointerdown", e => e.stopPropagation()); p.addEventListener("click", e => { if (e.target === p) cvPanelClose(); }); return p.querySelector(".rf-pan-b"); }
+  function cvPanelClose() { if (cv.pan) { const v = cv.pan.querySelector("video"); if (v) { v.pause(); if (v._url) URL.revokeObjectURL(v._url); } cv.pan.remove(); cv.pan = null; } }
+  function cvDraw(b) { const T = SHELFCOVER.T, D = SHELFCOVER.DRAW, pal = cvPal(b), inks = pal.concat(D.INKS), body = cvPanel("rf-draw", T.drawHead + " \u00b7 " + b.title);
+    body.innerHTML = '<div class="rf-dw-wrap"><canvas class="rf-dw" width="' + D.PX + '" height="' + D.PX + '"></canvas></div><div class="rf-row rf-inks">' + inks.map((c, i) => '<button type="button" class="rf-ink' + (i === 0 ? " on" : "") + '" data-ink="' + c + '" style="--ink:' + c + '" aria-label="' + c + '"></button>').join("") + "</div>" +
+      '<div class="rf-row">' + D.BRUSHES.map((w, i) => '<button type="button" class="rf-chip rf-br' + (i === 1 ? " on" : "") + '" data-br="' + w + '"><i style="--w:' + Math.max(2, Math.round(w / 2.4)) + 'px"></i></button>').join("") +
+      '<span class="rf-gap"></span><button type="button" class="rf-chip" data-dw="undo">' + ESC(T.undo) + '</button><button type="button" class="rf-chip" data-dw="clear">' + ESC(T.clear) + "</button></div>" +
+      '<div class="rf-row"><button type="button" class="rf-chip on" data-bg="colours">' + ESC(T.onColours) + '</button><button type="button" class="rf-chip" data-bg="blank">' + ESC(T.blank) + '</button><span class="rf-gap"></span><button type="button" class="rf-pri" data-dw="save">' + ESC(T.save) + "</button></div>";
+    const c = body.querySelector("canvas"), x = c.getContext("2d"), st = { ink: inks[0], w: D.BRUSHES[1], bg: "colours", undo: [], pts: null };
+    const paintBg = done => { x.save(); x.fillStyle = "#fbf1d6"; x.fillRect(0, 0, D.PX, D.PX); x.restore(); if (st.bg !== "colours") { if (done) done(); return; }
+      const style = cvStyleOf(b) === "plain" ? "lit" : cvStyleOf(b), svg = cvSvg(style, pal, cvHash(b.k + "|s") & 255).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="' + D.PX + '" height="' + D.PX + '" '), im = new Image();
+      im.onload = () => { x.drawImage(im, 0, 0, D.PX, D.PX); if (done) done(); }; im.onerror = () => { if (done) done(); }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); };
+    const snap = () => { try { st.undo.push(x.getImageData(0, 0, D.PX, D.PX)); if (st.undo.length > 24) st.undo.shift(); } catch (e) {} };
+    paintBg(); const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * D.PX, (e.clientY - r.top) / r.height * D.PX, D.PRESSURE && e.pressure > 0 && e.pointerType !== "mouse" ? e.pressure : .5]; };
+    c.addEventListener("pointerdown", e => { e.preventDefault(); c.setPointerCapture(e.pointerId); snap(); st.pts = [at(e)]; const p = st.pts[0]; x.fillStyle = st.ink; x.beginPath(); x.arc(p[0], p[1], st.w * (.5 + p[2]) / 2, 0, 7); x.fill(); });
+    c.addEventListener("pointermove", e => { if (!st.pts) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach(ev => { const p = at(ev), q = st.pts[st.pts.length - 1]; st.pts.push(p);
+      x.strokeStyle = st.ink; x.lineCap = x.lineJoin = "round"; x.lineWidth = st.w * (.5 + (p[2] + q[2]) / 2); x.beginPath(); x.moveTo(q[0], q[1]); x.quadraticCurveTo(q[0], q[1], (q[0] + p[0]) / 2, (q[1] + p[1]) / 2); x.lineTo(p[0], p[1]); x.stroke(); }); });
+    ["pointerup", "pointercancel"].forEach(n => c.addEventListener(n, () => { st.pts = null; }));
+    body.addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return; e.stopPropagation(); sfBuzz("tick");
+      if (t.dataset.ink) { st.ink = t.dataset.ink; body.querySelectorAll(".rf-ink").forEach(q => q.classList.toggle("on", q === t)); return; }
+      if (t.dataset.br) { st.w = +t.dataset.br; body.querySelectorAll(".rf-br").forEach(q => q.classList.toggle("on", q === t)); return; }
+      if (t.dataset.bg) { st.bg = t.dataset.bg; body.querySelectorAll("[data-bg]").forEach(q => q.classList.toggle("on", q === t)); snap(); paintBg(); return; }
+      if (t.dataset.dw === "undo") { const u = st.undo.pop(); if (u) x.putImageData(u, 0, 0); return; } if (t.dataset.dw === "clear") { snap(); paintBg(); return; }
+      if (t.dataset.dw === "save") c.toBlob(bl => { if (!bl) { cvSay(SHELFCOVER.T.fail); return; } cvPanelClose(); cvKeep(b.k, bl, "draw"); }, "image/png"); }); }
+  function cvPick(b) { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,video/*";
+    inp.addEventListener("change", async () => { const f = inp.files && inp.files[0]; if (!f) return; if (/^video\//.test(f.type)) { if (f.size > SHELFCOVER.VIDEO.MAX_MB * 1048576) { cvSay(SHELFCOVER.T.big); return; }
+        if (await cvKeep(b.k, f, "video", { sound: SHELFCOVER.VIDEO.SOUND, t0: 0, t1: 0 })) cvTrim(b); return; }
+      if (!/^image\//.test(f.type)) return; const bl = await cvShrink(f).catch(() => f); cvKeep(b.k, bl || f, "image"); }); inp.click(); }
+  function cvShrink(f) { const P = SHELFCOVER.PHOTO; return new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const s = Math.min(1, P.MAX / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(bl => bl ? ok(bl) : no(), "image/jpeg", P.Q); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; }); }
+  function cvTrim(b) { const T = SHELFCOVER.T, r = cvRec(b.k); if (!r || r.own !== "video") return; const body = cvPanel("rf-trim", T.trimHead + " \u00b7 " + b.title);
+    body.innerHTML = '<div class="rf-tv"><video muted playsinline loop></video></div><div class="rf-trk"><i class="rf-sel"></i><input type="range" class="rf-t0" min="0" max="1000" value="0" aria-label="' + ESC(T.from) + '"><input type="range" class="rf-t1" min="0" max="1000" value="1000" aria-label="' + ESC(T.to) + '"></div>' +
+      '<div class="rf-row rf-tt"><span class="rf-tl"></span><span class="rf-gap"></span><span class="rf-tr"></span></div><div class="rf-row"><button type="button" class="rf-chip" data-tr="still">' + ESC(T.still) + '</button><span class="rf-gap"></span><button type="button" class="rf-pri" data-tr="save">' + ESC(T.save) + "</button></div>";
+    const v = body.querySelector("video"), a = body.querySelector(".rf-t0"), z = body.querySelector(".rf-t1"), sel = body.querySelector(".rf-sel"), fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") + "." + Math.floor((s % 1) * 10); };
+    let dur = 0, at = r.at; const t0 = () => +a.value / 1000 * dur, t1 = () => +z.value / 1000 * dur;
+    const show = () => { sel.style.left = (+a.value / 10) + "%"; sel.style.right = (100 - +z.value / 10) + "%"; body.querySelector(".rf-tl").textContent = T.from + " " + fmt(t0()); body.querySelector(".rf-tr").textContent = T.to + " " + fmt(t1()); };
+    smBlob(cvBlobId(b.k)).then(bl => { if (!bl || !v.isConnected) return; v._url = URL.createObjectURL(bl); v.src = v._url; });
+    v.addEventListener("loadedmetadata", () => { dur = isFinite(v.duration) ? v.duration : 0; if (dur) { a.value = Math.round((r.t0 || 0) / dur * 1000); z.value = r.t1 ? Math.round(r.t1 / dur * 1000) : 1000; } show(); v.currentTime = t0(); v.play().catch(() => {}); });
+    v.addEventListener("timeupdate", () => { if (dur && v.currentTime >= t1() - .02) v.currentTime = t0(); });
+    a.addEventListener("input", () => { if (+a.value > +z.value - 20) a.value = +z.value - 20; v.currentTime = t0(); show(); }); z.addEventListener("input", () => { if (+z.value < +a.value + 20) z.value = +a.value + 20; v.currentTime = Math.max(t0(), t1() - .3); show(); });
+    body.addEventListener("click", e => { const t = e.target.closest("button[data-tr]"); if (!t) return; e.stopPropagation(); sfBuzz("tick");
+      if (t.dataset.tr === "still") { at = v.currentTime; cvSay(T.stillSet); return; }
+      const R = cvSt().per[b.k]; if (R) { R.t0 = +t0().toFixed(2); R.t1 = +z.value >= 1000 ? 0 : +t1().toFixed(2); if (at != null) R.at = +(+at).toFixed(2); cvSave(); } cvPanelClose(); cvRepaint(b.k); }); }
+
+  // ---------- 2. the hold menu: Cover and Float ------------------------------------------------------------------------------------------------
+  SHELFFRAME.T.cover = SHELFCOVER.T.cover;
+  { const a0 = hgArrange; hgArrange = function (A, k) { const add = []; if (SHELFCOVER.ON && cvBookOf(k)) add.push("cover"); if (SHELFFLOAT.ON) add.push(flIs(k) ? "unfloat" : "float");
+      return a0(add.concat(A.filter(a => add.indexOf(a) < 0)), k); }; }
+  { const i0 = hgIds; hgIds = function (m) { const H = m._hg, off = hgSt().off;
+      if (H && H.view === "cover") { const ids = hgSort(cvIds(H.k).filter(id => off.indexOf(id) < 0)); return ids.concat(off.some(id => id.indexOf("cv:") === 0) ? ["hgput"] : [], ["rsback", "x"]); }
+      const r = i0(m); if (H && H.view === "put" && cvBookOf(H.k)) { const extra = off.filter(id => id.indexOf("cv:") === 0 && cvIds(H.k).indexOf(id) >= 0).map(id => "hgput:" + id); if (extra.length) { const i = r.indexOf("rsback"); r.splice(i < 0 ? r.length : i, 0, ...extra); } } return r; }; }
+  { const l0 = hgLabel; hgLabel = function (id, k) { if (id.indexOf("cv:") === 0) return cvLabel(id, k); if (id.indexOf("hgput:cv:") === 0) return "+ " + cvLabel(id.slice(6), k); return l0(id, k); }; }
+  { const c0 = hgClick; hgClick = function (m, a, k, t, gid) { const H = m._hg; if (!H) return c0(m, a, k, t, gid);
+      if (a === "cover") { H.view = "cover"; sfBuzz("tick"); hgDraw(m); return true; }
+      if (a.indexOf("hgput:cv:") === 0) { const S = hgSt(), id = a.slice(6); S.off = S.off.filter(x => x !== id); hgSave(); sfBuzz("tick"); H.view = "cover"; hgDraw(m); return true; }
+      if (a === "hgput" && H.view === "cover") { H.view = "put"; sfBuzz("tick"); hgDraw(m); return true; }
+      if (a.indexOf("cv:") === 0) return cvAct(m, a.slice(3), k, t);
+      return c0(m, a, k, t, gid); }; }
+  { const d0 = sfDo; sfDo = function (a, k, gid, t) {
+      if (a === "float") { flStart(k, t); return false; } if (a === "unfloat") { flDrop(k); return false; }
+      if (a === "cover") { const b = cvBookOf(k); if (b) { const L = SHELFCOVER.STYLES, cur = cvStyleOf(b); cvSetStyle(b, L[(L.indexOf(cur) + 1) % L.length]); shqTell(SHELFCOVER.T[cvStyleOf(b)]); } return false; }   // without the grid of buttons: each Cover is the next look
+      return d0(a, k, gid, t); }; }
+
+  // ---------- 3. floating nodes --------------------------------------------------------------------------------------------------------------
+  var SHELFFLOAT = { ON: true, KEY: "readfeed-floating", MAX: 3, SIZE: 112, MIN: 56, MAX_SIZE: 360, EDGE: 8, KEEP: true,   // MAX floating at once; SIZE: a new one's width (px); KEEP: they come back when the app opens
+    WRAP: true, GAP: 12, WRAP_MAX: .72,                                   // the words flow around a floating node, GAP px clear of it, taking at most WRAP_MAX of a line's width
+    WRAP_IN: ["#reader:not([hidden]) .rd-col > p", "#reader:not([hidden]) .rd-col > .rd-fx", "#feed .slide.active > .sentence", "#feed .slide.active .defs > .def", "#feed .slide.active > .word"],
+    PART: true, PART_PX: 16, HOLD_MS: 480, TAP_OPENS: true,                // PART: the Grid's squares under it part by up to PART_PX
+    T: { float: "Float", unfloat: "Set down", open: "Open", show: "Show on the Grid", pin: "Pin in place", unpin: "Let it move", down: "Set down", full: n => "Up to " + n + " float at once", on: "Floating: drag it anywhere", note: "Note", voice: "Voice", media: "Upload" } };
+  SHELFFRAME.T.float = SHELFFLOAT.T.float; SHELFFRAME.T.unfloat = SHELFFLOAT.T.unfloat;
+  var fl = { list: null, els: new Map(), raf: 0, key: "", menu: null, tick: 0 };
+  function flAll() { if (fl.list) return fl.list; let a = []; if (SHELFFLOAT.KEEP) try { a = JSON.parse(localStorage.getItem(SHELFFLOAT.KEY) || "[]") || []; } catch (e) {} fl.list = Array.isArray(a) ? a.filter(o => o && o.k) : []; return fl.list; }
+  function flSave() { if (SHELFFLOAT.KEEP) try { localStorage.setItem(SHELFFLOAT.KEY, JSON.stringify(flAll())); } catch (e) {} }
+  function flIs(k) { return flAll().some(o => o.k === k); }
+  function flKind(k) { return /^note:/.test(k) ? "note" : /^voice:/.test(k) ? "voice" : /^media:/.test(k) ? "media" : "book"; }
+  function flFace(o) { const k = o.k, kind = flKind(k), T = SHELFFLOAT.T;
+    if (kind === "book") { const b = cvBookOf(k); if (!b) return '<span class="rf-fl-t">' + ESC(k) + "</span>"; const art = cvArtHtml(b) || '<span class="cv-art cv-plain" style="--g:' + ESC(b.glow) + '"></span>';
+      return art + '<span class="rf-fl-l"><b>' + ESC(b.title) + "</b>" + (b.author ? "<i>" + ESC(b.author) + "</i>" : "") + "</span>"; }
+    if (kind === "note") { let tx = ""; try { const n = shnAll().find(x => "note:" + x.id === k); tx = n ? String(n.text || "") : ""; } catch (e) {} return '<span class="rf-fl-note"><i>' + ESC(T.note) + "</i>" + ESC(tx.slice(0, 280)) + "</span>"; }
+    if (kind === "voice") { let nm = ""; try { const v = shvAll().find(x => "voice:" + x.id === k); nm = v ? String(v.name || "") : ""; } catch (e) {} return '<span class="rf-fl-note rf-fl-voice"><i>' + ESC(T.voice) + "</i>" + ESC(nm || T.voice) + "</span>"; }
+    return '<span class="rf-fl-media" data-mid="' + ESC(k.slice(6)) + '"></span>'; }
+  function flPaint(o) { let el = fl.els.get(o.k); if (!el) { el = document.createElement("div"); el.className = "rf-fl"; el.dataset.k = o.k; el.setAttribute("role", "button"); el.tabIndex = 0; document.body.appendChild(el); fl.els.set(o.k, el); flWire(el, o); }
+    el.innerHTML = '<span class="rf-fl-f">' + flFace(o) + "</span>"; el.classList.toggle("rf-fl-pin", !!o.pin); el.setAttribute("aria-label", SHELFFLOAT.T.float + ": " + (el.textContent || o.k).slice(0, 80)); flPlace(el, o);
+    const md = el.querySelector(".rf-fl-media"); if (md) { const m = smAll().find(x => x.id === md.dataset.mid); if (m) smBlob(m.id).then(bl => { if (!bl || !md.isConnected) return; const u = sm.urls[m.id] || (sm.urls[m.id] = URL.createObjectURL(bl)), vid = /^video\//.test(m.type), x = document.createElement(vid ? "video" : "img");
+        x.src = u; if (vid) { x.muted = true; x.loop = true; x.playsInline = true; x.setAttribute("playsinline", ""); x.autoplay = !cvSaving(); } md.appendChild(x); }); }
+    cvScanSoon(); flSrcMark(); }
+  function flRepaint(k) { flAll().forEach(o => { if (!k || cvBookOf(o.k) && cvBookOf(o.k).k === k) { const el = fl.els.get(o.k); if (el) el.querySelector(".rf-fl-f").innerHTML = flFace(o); } }); cvScanSoon(); }
+  function flClamp(o) { const w = Math.max(SHELFFLOAT.MIN, Math.min(SHELFFLOAT.MAX_SIZE, o.w || SHELFFLOAT.SIZE, innerWidth - 2 * SHELFFLOAT.EDGE)); o.w = w;
+    o.x = Math.max(SHELFFLOAT.EDGE, Math.min(innerWidth - w - SHELFFLOAT.EDGE, o.x)); o.y = Math.max(SHELFFLOAT.EDGE, Math.min(innerHeight - w - SHELFFLOAT.EDGE, o.y)); }
+  function flPlace(el, o) { flClamp(o); el.style.width = el.style.height = o.w + "px"; el.style.transform = "translate(" + Math.round(o.x) + "px," + Math.round(o.y) + "px)"; flWrapSoon(); }
+  function flStart(k, t) { if (!k || flIs(k)) return; const L = flAll(); if (L.length >= SHELFFLOAT.MAX) { shqTell(SHELFFLOAT.T.full(SHELFFLOAT.MAX)); return; }
+    const r = t && t.getBoundingClientRect(), w = SHELFFLOAT.SIZE, o = { k, w, x: r ? r.left + (r.width - w) / 2 : innerWidth - w - 24, y: r ? r.top + (r.height - w) / 2 : innerHeight * .55 };
+    L.push(o); flSave(); flPaint(o); const el = fl.els.get(k); if (el) { el.classList.add("rf-fl-born"); setTimeout(() => el.classList.remove("rf-fl-born"), 420); } sfBuzz("light"); shqTell(SHELFFLOAT.T.on); }
+  function flDrop(k) { fl.list = flAll().filter(o => o.k !== k); flSave(); const el = fl.els.get(k); if (el) { el.classList.add("rf-fl-gone"); setTimeout(() => el.remove(), 220); fl.els.delete(k); } flMenuClose(); flSrcMark(); flWrapSoon(); }
+  function flSrcMark() { document.querySelectorAll(".sf-door.rf-fl-src").forEach(d => d.classList.remove("rf-fl-src")); if (!bks.el) return; flAll().forEach(o => { const d = bks.el.querySelector('.sf-door[data-k="' + CSS.escape(o.k) + '"]'); if (d) d.classList.add("rf-fl-src"); }); }
+  function flOpen(o) { const k = o.k, kind = flKind(k);
+    if (kind === "book") { const key = typeof hgWork === "function" ? hgWork(k) : ""; if (key && typeof hgRead === "function") { hgRead("whole", k); return; } }
+    if (kind === "media") { const v = fl.els.get(k) && fl.els.get(k).querySelector("video"); if (v) { if (v.paused) v.play().catch(() => {}); else v.pause(); return; } }
+    flShow(o); }
+  function flShow(o) { try { if (rd && rd.el && !rd.el.hidden) { const back = rd.el.querySelector(".rd-back"); if (back) back.click(); } } catch (e) {} if (!bks.open && typeof bksOpen === "function") bksOpen();
+    setTimeout(() => { if (typeof smShow === "function") smShow(o.k); flSrcMark(); }, 120); }
+  function flWire(el, o) { let g = null, hold = 0, pin = null; const P = () => flAll().find(x => x.k === o.k) || o;
+    const end = () => { clearTimeout(hold); if (!g) return; const moved = g.moved; g = null; el.classList.remove("rf-fl-drag"); const q = P(); flClamp(q); flSave(); flPlace(el, q); if (!moved && !el._held && SHELFFLOAT.TAP_OPENS) { sfBuzz("tick"); flOpen(q); } el._held = 0; };
+    el.addEventListener("pointerdown", e => { if (e.button > 0) return; e.stopPropagation(); e.preventDefault(); flMenuClose(); const q = P(); g = { x: e.clientX, y: e.clientY, ox: q.x, oy: q.y, moved: false, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      clearTimeout(hold); hold = setTimeout(() => { if (g && !g.moved) { el._held = 1; sfBuzz("tick"); flMenu(el, P()); g = null; } }, SHELFFLOAT.HOLD_MS); });
+    el.addEventListener("pointermove", e => { if (!g || e.pointerId !== g.id || pin) return; const dx = e.clientX - g.x, dy = e.clientY - g.y; if (!g.moved && Math.hypot(dx, dy) < 6) return; const q = P(); if (q.pin) return;
+      if (!g.moved) { g.moved = true; clearTimeout(hold); el.classList.add("rf-fl-drag"); } q.x = g.ox + dx; q.y = g.oy + dy; flPlace(el, q); });
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); el.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); });
+    el.addEventListener("touchstart", e => { if (e.touches.length !== 2) return; e.preventDefault(); clearTimeout(hold); g = null; const a = e.touches[0], b = e.touches[1], q = P(); pin = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, w: q.w, cx: q.x + q.w / 2, cy: q.y + q.w / 2 }; }, { passive: false });
+    el.addEventListener("touchmove", e => { if (!pin || e.touches.length < 2) return; e.preventDefault(); const a = e.touches[0], b = e.touches[1], q = P(); q.w = pin.w * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin.d; q.w = Math.max(SHELFFLOAT.MIN, Math.min(SHELFFLOAT.MAX_SIZE, q.w)); q.x = pin.cx - q.w / 2; q.y = pin.cy - q.w / 2; flPlace(el, q); }, { passive: false });
+    el.addEventListener("touchend", e => { if (pin && e.touches.length < 2) { pin = null; flSave(); el._held = 1; setTimeout(() => { el._held = 0; }, 300); } });
+    el.addEventListener("wheel", e => { if (!e.ctrlKey && !e.altKey) return; e.preventDefault(); const q = P(), w0 = q.w; q.w = Math.max(SHELFFLOAT.MIN, Math.min(SHELFFLOAT.MAX_SIZE, q.w * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); q.x -= (q.w - w0) / 2; q.y -= (q.w - w0) / 2; flPlace(el, q); flSave(); }, { passive: false });
+    el.addEventListener("contextmenu", e => e.preventDefault()); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flOpen(P()); } }); }
+  function flMenu(el, o) { flMenuClose(); const T = SHELFFLOAT.T, m = fl.menu = document.createElement("div"); m.className = "rf-pop rf-fl-menu"; m.setAttribute("role", "menu");
+    const B = (a, t, c) => '<button type="button" role="menuitem" data-fla="' + a + '"' + (c ? ' class="' + c + '"' : "") + ">" + ESC(t) + "</button>";
+    m.innerHTML = B("open", T.open) + B("show", T.show) + B("pin", o.pin ? T.unpin : T.pin) + B("down", T.down, "rf-warn"); document.body.appendChild(m);
+    const r = el.getBoundingClientRect(), W = 172; m.style.width = W + "px"; const left = r.right + 8 + W < innerWidth ? r.right + 8 : Math.max(8, r.left - 8 - W); m.style.left = left + "px"; m.style.top = Math.max(8, Math.min(innerHeight - 8 - 176, r.top)) + "px";
+    m.addEventListener("pointerdown", e => e.stopPropagation()); m.addEventListener("click", e => { const b = e.target.closest("[data-fla]"); if (!b) return; e.stopPropagation(); const a = b.dataset.fla; flMenuClose(); sfBuzz("tick");
+      if (a === "open") flOpen(o); else if (a === "show") flShow(o); else if (a === "down") flDrop(o.k); else if (a === "pin") { o.pin = !o.pin; flSave(); el.classList.toggle("rf-fl-pin", !!o.pin); } }); }
+  function flMenuClose() { if (fl.menu) { fl.menu.remove(); fl.menu = null; } }
+  document.addEventListener("pointerdown", e => { if (fl.menu && !e.target.closest(".rf-fl-menu")) flMenuClose(); }, true);
+  // the words flow around it
+  function flWrapSoon() { if (fl.raf) return; fl.raf = requestAnimationFrame(() => { fl.raf = 0; flWrap(); }); }
+  function flGapsOff() { document.querySelectorAll(".rf-fl-gap").forEach(x => x.remove()); }
+  function flVisible(el) { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; }
+  function flWrap() { const L = flAll(), S = SHELFFLOAT; const rects = L.map(o => { const el = fl.els.get(o.k); return el && !el.classList.contains("rf-fl-drag-x") ? el.getBoundingClientRect() : null; }).filter(Boolean);
+    const sc = (document.querySelector("#reader:not([hidden]) .rd-body") || {}).scrollTop || 0, key = rects.map(r => [r.left, r.top, r.width].map(Math.round).join(",")).join("|") + "@" + Math.round(sc) + ":" + innerWidth + "x" + innerHeight + ":" + (bks.open ? 1 : 0) + ":" + fl.tick;
+    if (key === fl.key) return; fl.key = key; flGapsOff(); flPart(rects); if (!S.WRAP || !rects.length) return;
+    let rdOpen = false; try { rdOpen = !!(rd && rd.el && !rd.el.hidden); } catch (e) {} const gridOpen = !!(bks.open && bks.el && !bks.el.hidden);
+    const blocks = []; S.WRAP_IN.forEach(sel => { if (/^#feed/.test(sel) && (rdOpen || gridOpen)) return; if (/^#reader/.test(sel) && !rdOpen) return; try { document.querySelectorAll(sel).forEach(e => { if (blocks.indexOf(e) < 0 && flVisible(e)) blocks.push(e); }); } catch (x) {} });
+    blocks.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const plan = [];
+    rects.forEach(R => { const top = R.top - S.GAP, bot = R.bottom + S.GAP; let host = null, hr = null;
+      for (const e of blocks) { const r = e.getBoundingClientRect(); if (r.bottom <= top || r.top >= bot || r.right <= R.left - S.GAP || r.left >= R.right + S.GAP) continue; host = e; hr = r; break; }
+      if (!host) return; const cs = getComputedStyle(host), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, inL = hr.left + pl, inR = hr.right - pr, wMax = (inR - inL) * S.WRAP_MAX;
+      const left = (R.left + R.right) / 2 < (inL + inR) / 2, w = left ? R.right + S.GAP - inL : inR - (R.left - S.GAP); if (w <= 4) return;
+      const pt = parseFloat(cs.paddingTop) || 0, dy = Math.max(0, top - (hr.top + pt)), h = bot - Math.max(top, hr.top + pt); if (h <= 4) return;
+      plan.push({ host, side: left ? "left" : "right", w: Math.min(w, wMax), dy, h }); });
+    plan.forEach(p => { const pre = document.createElement("i"), gap = document.createElement("i"); pre.className = gap.className = "rf-fl-gap"; pre.setAttribute("aria-hidden", "true"); gap.setAttribute("aria-hidden", "true");
+      pre.style.cssText = "float:" + p.side + ";width:1px;height:" + p.dy.toFixed(1) + "px;margin-" + (p.side === "left" ? "right" : "left") + ":-1px"; gap.style.cssText = "float:" + p.side + ";clear:" + p.side + ";width:" + p.w.toFixed(1) + "px;height:" + p.h.toFixed(1) + "px";
+      p.host.insertBefore(gap, p.host.firstChild); p.host.insertBefore(pre, gap); }); }
+  function flPart(rects) { const S = SHELFFLOAT; document.querySelectorAll(".sf-door.rf-fl-part").forEach(d => { d.classList.remove("rf-fl-part"); d.style.removeProperty("--fl-dx"); d.style.removeProperty("--fl-dy"); });
+    if (!S.PART || !rects.length || !bks.open || !bks.el || bks.el.hidden) return; try { if (rd && rd.el && !rd.el.hidden) return; } catch (e) {}
+    const body = bks.el.querySelector(":scope > .sf-body"); if (!body) return;
+    body.querySelectorAll(".sf-door[data-k]").forEach(d => { if (d.classList.contains("rf-fl-src")) return; const r = d.getBoundingClientRect(); let dx = 0, dy = 0;
+      rects.forEach(R => { const ox = Math.min(r.right, R.right) - Math.max(r.left, R.left), oy = Math.min(r.bottom, R.bottom) - Math.max(r.top, R.top); if (ox <= 0 || oy <= 0) return;
+        const vx = (r.left + r.right - R.left - R.right) / 2, vy = (r.top + r.bottom - R.top - R.bottom) / 2, n = Math.hypot(vx, vy) || 1, k = Math.min(S.PART_PX, Math.max(ox, oy) * .5); dx += vx / n * k; dy += vy / n * k; });
+      if (dx || dy) { d.classList.add("rf-fl-part"); d.style.setProperty("--fl-dx", dx.toFixed(1) + "px"); d.style.setProperty("--fl-dy", dy.toFixed(1) + "px"); } }); }
+  document.addEventListener("scroll", () => flAll().length && flWrapSoon(), { capture: true, passive: true });
+  addEventListener("resize", () => { flAll().forEach(o => { const el = fl.els.get(o.k); if (el) flPlace(el, o); }); flWrapSoon(); });
+  setInterval(() => { if (!flAll().length) return; fl.tick = (document.querySelector("#reader:not([hidden]) .rd-col") || {}).childElementCount || 0; fl.tick += ":" + (document.querySelector("#feed .slide.active") ? document.querySelector("#feed .slide.active").dataset.i || "" : "") + (bks.open ? "g" : ""); flWrapSoon(); flSrcMark(); }, 600);
+  setTimeout(() => { try { flAll().forEach(o => flPaint(o)); } catch (e) {} }, 900);   // floating nodes come back with the app
+
+  // ---------- 4. the camera window -----------------------------------------------------------------------------------------------------------
+  var SHELFCAM = { ON: true, KEY: "readfeed-camera", BUTTON: true, AFTER: "sound",
+    SHAPE: "rounded", SHAPES: ["rounded", "circle", "square"], SIZE: 128, MIN: 80, MAX: 340, RATIO: 4 / 3,   // RATIO: height over width for the rounded window
+    FOLLOW: true, ZOOM: 1.45, EASE: .18, SCAN_MS: 140,                    // FOLLOW: keep your face centred (ZOOM: how far in it looks; EASE: how quickly it follows)
+    DODGE: true, DODGE_PX: 44, DOCK: true, EDGE_PX: 26, MIRROR: true, MIC: false,
+    RECORD: "both", SAVE_SQUARE: true, BITS: 2500000, FPS: 30,             // RECORD: "both" (the Grid and you), "you", "grid"; SAVE_SQUARE: a recording is kept as a video square on the Grid
+    T: { btn: "Camera (hold: settings)", head: "Camera window", shape: "Shape", rounded: "Rounded", circle: "Circle", square: "Node square", follow: "Follow your face", dodge: "Moves out of your way", dock: "Dock to the edge",
+      size: "Size", mic: "Microphone", rec: "Record", both: "Grid and you", you: "Only you", grid: "Only the Grid", save: "Keep recordings as video squares", start: "Start recording", stop: "Stop", done: "Done",
+      none: "No camera could be opened", denied: "Readfeed was not let use the camera", saved: "Recording kept on the Grid", savedPhone: "Recording saved", gallery: "Recording saved to your Gallery, in Movies \u203a Readfeed", noScreen: "This device can\u2019t record the screen from inside Readfeed, so this records you only", recName: d => "Recording " + d,
+      open: "Open the camera window", close: "Close the camera window", undock: "Bring the camera back" } };
+  if (SHELFCAM.ON && SHELFCAM.BUTTON && SHELFBAR.ORDER.indexOf("camera") < 0) { const at = SHELFBAR.ORDER.indexOf(SHELFCAM.AFTER); SHELFBAR.ORDER.splice(at >= 0 ? at + 1 : SHELFBAR.ORDER.length, 0, "camera"); }
+  var cam = { st: null, el: null, stream: null, rec: null, chunks: [], recAt: 0, recT: 0, fx: .5, fy: .5, box: null, scan: 0, prev: null, det: null, pop: null, disp: null, mix: null, native: false };
+  const CAM_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="5.4" width="10.6" height="9.2" rx="2.2"/><path d="M13.2 8.6 17.4 6.2v7.6l-4.2-2.4"/></svg>';
+  function camSt() { if (cam.st) return cam.st; let o = null; try { o = JSON.parse(localStorage.getItem(SHELFCAM.KEY) || "null"); } catch (e) {} o = o && typeof o === "object" ? o : {}; const C = SHELFCAM;
+    return (cam.st = { shape: C.SHAPES.indexOf(o.shape) >= 0 ? o.shape : C.SHAPE, w: +o.w || C.SIZE, x: o.x != null ? +o.x : null, y: o.y != null ? +o.y : null, follow: o.follow != null ? !!o.follow : C.FOLLOW, dodge: o.dodge != null ? !!o.dodge : C.DODGE,
+      dock: o.dock != null ? !!o.dock : C.DOCK, mic: o.mic != null ? !!o.mic : C.MIC, rec: ["both", "you", "grid"].indexOf(o.rec) >= 0 ? o.rec : C.RECORD, save: o.save != null ? !!o.save : C.SAVE_SQUARE, docked: o.docked || "" }); }
+  function camSave() { try { localStorage.setItem(SHELFCAM.KEY, JSON.stringify(camSt())); } catch (e) {} }
+  function camH() { const S = camSt(); return S.shape === "rounded" ? Math.round(S.w * SHELFCAM.RATIO) : S.w; }
+  function camWire(el) { if (!SHELFCAM.ON || !SHELFCAM.BUTTON) return; const hd = el.querySelector(":scope > .sf-h.sbar"); if (!hd || hd.querySelector('[data-hb="camera"]')) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "cm-btn"; b.dataset.hb = "camera"; b.setAttribute("aria-label", SHELFCAM.T.btn); b.title = SHELFCAM.T.btn; b.innerHTML = CAM_ICON; hd.appendChild(b);
+    if (typeof shsHold === "function") shsHold(b, SHELFWEB.HOLD_MS, () => { b._cmHeld = true; camPop(b); });
+    b.addEventListener("click", e => { e.stopPropagation(); if (b._cmHeld) { b._cmHeld = false; return; } if (typeof sbar !== "undefined" && sbar.edit) return; sfBuzz("tick"); if (cam.el) camClose(); else camOpen(); });
+    sbarOrder(hd); camPaint(); }
+  function camPaint() { document.querySelectorAll('[data-hb="camera"]').forEach(b => b.setAttribute("aria-pressed", cam.el ? "true" : "false")); }
+  async function camOpen() { if (cam.el) return; const S = camSt();
+    try { cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }, audio: !!S.mic }); }
+    catch (e) { cam.stream = null; const den = e && (e.name === "NotAllowedError" || e.name === "SecurityError"); if (bks.open) shqTell(den ? SHELFCAM.T.denied : SHELFCAM.T.none); else popup(den ? SHELFCAM.T.denied : SHELFCAM.T.none, "#c9a24a"); return; }
+    const el = cam.el = document.createElement("div"); el.className = "rf-cam rf-cam-" + S.shape + (SHELFCAM.MIRROR ? " rf-cam-mirror" : ""); el.setAttribute("role", "region"); el.setAttribute("aria-label", SHELFCAM.T.head);
+    el.innerHTML = '<div class="rf-cam-v"><video autoplay muted playsinline></video></div><i class="rf-cam-c tl"></i><i class="rf-cam-c tr"></i><i class="rf-cam-c bl"></i><i class="rf-cam-c br"></i><div class="rf-cam-rec" hidden><i></i><span>0:00</span><button type="button" aria-label="' + ESC(SHELFCAM.T.stop) + '">' + ESC(SHELFCAM.T.stop) + "</button></div>";
+    document.body.appendChild(el); const v = el.querySelector("video"); v.srcObject = cam.stream; v.play().catch(() => {}); if (S.x == null) { S.x = innerWidth - S.w - 16; S.y = Math.max(70, innerHeight * .14); }
+    camPlace(); camDrag(el); el.querySelector(".rf-cam-rec button").addEventListener("click", e => { e.stopPropagation(); camRecStop(); }); el.querySelector(".rf-cam-rec").addEventListener("pointerdown", e => e.stopPropagation());
+    camFollowStart(); camPaint(); sfBuzz("light"); }
+  function camClose() { camRecStop(true); clearTimeout(cam.scan); cam.scan = 0; if (cam.stream) cam.stream.getTracks().forEach(t => t.stop()); cam.stream = null; if (cam.el) cam.el.remove(); cam.el = null; camPopClose(); camPaint(); }
+  function camPlace() { const el = cam.el; if (!el) return; const S = camSt(), w = Math.max(SHELFCAM.MIN, Math.min(SHELFCAM.MAX, S.w)), h = camH(); S.w = w;
+    el.classList.toggle("rf-cam-docked", !!S.docked); el.classList.toggle("rf-cam-dl", S.docked === "left"); el.classList.toggle("rf-cam-dr", S.docked === "right");
+    if (S.docked) { const ry = Math.max(40, Math.min(innerHeight - 120, S.y)); el.style.width = "14px"; el.style.height = "96px"; el.style.transform = "translate(" + (S.docked === "left" ? 0 : innerWidth - 14) + "px," + ry + "px)"; return; }
+    S.x = Math.max(6, Math.min(innerWidth - w - 6, S.x)); S.y = Math.max(6, Math.min(innerHeight - h - 6, S.y)); el.style.width = w + "px"; el.style.height = h + "px"; el.style.transform = "translate(" + Math.round(S.x) + "px," + Math.round(S.y) + "px)"; }
+  function camDrag(el) { let g = null, pin = null, hold = 0;
+    el.addEventListener("pointerdown", e => { if (e.button > 0 || e.target.closest(".rf-cam-rec")) return; e.stopPropagation(); const S = camSt(); g = { x: e.clientX, y: e.clientY, ox: S.x, oy: S.y, moved: false, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      clearTimeout(hold); hold = setTimeout(() => { if (g && !g.moved) { g = null; el._held = 1; sfBuzz("tick"); camPop(el); } }, 520); });
+    el.addEventListener("pointermove", e => { if (!g || pin || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y; if (!g.moved && Math.hypot(dx, dy) < 6) return; const S = camSt();
+      if (!g.moved) { g.moved = true; clearTimeout(hold); el.classList.add("rf-cam-drag"); if (S.docked) { S.docked = ""; S.x = e.clientX - S.w / 2; g.ox = S.x; g.x = e.clientX; } } S.x = g.ox + (e.clientX - g.x); S.y = g.oy + (e.clientY - g.y); camPlace(); });
+    const end = () => { clearTimeout(hold); if (!g) return; const moved = g.moved; g = null; el.classList.remove("rf-cam-drag"); const S = camSt();
+      if (!moved && !el._held) { if (S.docked) { S.docked = ""; S.x = S.x < innerWidth / 2 ? 12 : innerWidth - S.w - 12; camSave(); camPlace(); sfBuzz("tick"); } el._held = 0; return; } el._held = 0;
+      if (S.dock && moved) { if (S.x < SHELFCAM.EDGE_PX - 6) S.docked = "left"; else if (S.x + S.w > innerWidth - SHELFCAM.EDGE_PX + 6) S.docked = "right"; } camSave(); camPlace(); };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); el.addEventListener("click", e => e.stopPropagation()); el.addEventListener("contextmenu", e => e.preventDefault());
+    el.addEventListener("touchstart", e => { if (e.touches.length !== 2) return; e.preventDefault(); clearTimeout(hold); g = null; const a = e.touches[0], b = e.touches[1], S = camSt(); pin = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, w: S.w, cx: S.x + S.w / 2, cy: S.y + camH() / 2 }; }, { passive: false });
+    el.addEventListener("touchmove", e => { if (!pin || e.touches.length < 2) return; e.preventDefault(); const a = e.touches[0], b = e.touches[1], S = camSt(); S.w = Math.max(SHELFCAM.MIN, Math.min(SHELFCAM.MAX, pin.w * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin.d)); S.x = pin.cx - S.w / 2; S.y = pin.cy - camH() / 2; camPlace(); }, { passive: false });
+    el.addEventListener("touchend", e => { if (pin && e.touches.length < 2) { pin = null; camSave(); el._held = 1; setTimeout(() => { el._held = 0; }, 300); } }); }
+  document.addEventListener("pointerdown", e => { const el = cam.el, S = cam.st; if (!el || !S || !S.dodge || S.docked || e.target.closest && e.target.closest(".rf-cam, .rf-pop")) return;   // it moves out of your way
+    const r = el.getBoundingClientRect(), d = SHELFCAM.DODGE_PX; if (e.clientX < r.left - d || e.clientX > r.right + d || e.clientY < r.top - d || e.clientY > r.bottom + d) return;
+    const cx = r.left + r.width / 2; S.x = cx < innerWidth / 2 ? innerWidth - S.w - 12 : 12; el.classList.add("rf-cam-glide"); camPlace(); setTimeout(() => el && el.classList.remove("rf-cam-glide"), 380); camSave(); }, true);
+  addEventListener("resize", () => camPlace());
+  // follow your face: the face's middle, smoothed, keeps the picture centred; the capture corners close round it
+  function camFollowStart() { clearTimeout(cam.scan); const S = camSt(); if (!cam.el) return; const v = cam.el.querySelector("video");
+    if (!S.follow) { cam.el.classList.remove("rf-cam-follow"); v.style.transform = ""; return; } cam.el.classList.add("rf-cam-follow");
+    if (!cam.det && "FaceDetector" in window) try { cam.det = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); } catch (e) { cam.det = null; }
+    const c = document.createElement("canvas"), W = 64, H = 48; c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true });
+    const step = async () => { if (!cam.el || !camSt().follow) return; let box = null;
+      try { if (v.readyState >= 2) { if (cam.det) { const f = await cam.det.detect(v); if (f && f[0]) { const b = f[0].boundingBox, vw = v.videoWidth || 1, vh = v.videoHeight || 1; box = [b.x / vw, b.y / vh, b.width / vw, b.height / vh]; } }
+        else { x.drawImage(v, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, p = cam.prev; let sx = 0, sy = 0, n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;   // what moves: the person, mostly
+          if (p) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = (j * W + i) * 4, df = Math.abs(d[o] - p[o]) + Math.abs(d[o + 1] - p[o + 1]) + Math.abs(d[o + 2] - p[o + 2]); if (df > 48) { sx += i; sy += j; n++; if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; } }
+          cam.prev = d; if (n > 12) { const mx = sx / n / W, my = sy / n / H, bw = Math.max(.24, (x1 - x0) / W * .7), bh = Math.max(.3, (y1 - y0) / H * .6); box = [mx - bw / 2, Math.max(0, my - bh * .62), bw, bh]; } } } } catch (e) {}
+      if (box) { const tx = box[0] + box[2] / 2, ty = box[1] + box[3] / 2, E = SHELFCAM.EASE; cam.fx += (tx - cam.fx) * E; cam.fy += (ty - cam.fy) * E; cam.box = cam.box ? cam.box.map((q, i) => q + (box[i] - q) * E) : box; }
+      camFrame(); cam.scan = setTimeout(step, SHELFCAM.SCAN_MS); };
+    step(); }
+  function camFrame() { if (!cam.el) return; const v = cam.el.querySelector("video"), Z = SHELFCAM.ZOOM, m = SHELFCAM.MIRROR ? -1 : 1, ew = cam.el.clientWidth || 1, eh = cam.el.clientHeight || 1, vw = v.videoWidth || ew, vh = v.videoHeight || eh;
+    const E = eh / ew, V = vh / vw, sx = E > V ? V / E : 1, sy = E > V ? 1 : E / V, toX = u => (u - (1 - sx) / 2) / sx, toY = u => (u - (1 - sy) / 2) / sy;   // the video as object-fit: cover shows it
+    const lim = (Z - 1) / 2, ox = Math.max(-lim, Math.min(lim, (.5 - toX(cam.fx)) * Z)), oy = Math.max(-lim, Math.min(lim, (.5 - toY(cam.fy)) * Z));
+    v.style.transform = "scaleX(" + m + ") translate(" + (ox * 100).toFixed(2) + "%," + (oy * 100).toFixed(2) + "%) scale(" + Z + ")";
+    const b = cam.box; if (!b) return; const pc = q => (Math.max(.03, Math.min(.6, q)) * 100).toFixed(1) + "%";
+    const cx = .5 + m * ((toX(b[0] + b[2] / 2) - .5) * Z + ox), cy = .5 + (toY(b[1] + b[3] / 2) - .5) * Z + oy, hw = b[2] / sx * Z / 2 * .9, hh = b[3] / sy * Z / 2 * .9;
+    cam.el.style.setProperty("--fc-l", pc(cx - hw)); cam.el.style.setProperty("--fc-r", pc(1 - cx - hw)); cam.el.style.setProperty("--fc-t", pc(cy - hh)); cam.el.style.setProperty("--fc-b", pc(1 - cy - hh)); }
+  // recording: the Grid and you, only you, or only the Grid
+  async function camRecStart() { const S = camSt(); if (cam.rec || cam.native) return; if (!cam.el) await camOpen(); if (!cam.el && S.rec !== "grid") return; let stream = null, mode = S.rec;
+    if (mode !== "you") { const N = window.ReadfeedRec;
+      if (N && typeof N.start === "function") { try { if (mode === "grid" && cam.el) cam.el.classList.add("rf-cam-away"); N.start(!!S.mic); cam.native = true; cam.recAt = Date.now(); camRecShow(true); return; } catch (e) { cam.native = false; if (cam.el) cam.el.classList.remove("rf-cam-away"); } }   // the phone app records its own screen
+      else if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) { try { cam.disp = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: SHELFCAM.FPS }, audio: false, preferCurrentTab: true, selfBrowserSurface: "include" }); stream = cam.disp; } catch (e) { cam.disp = null; } }
+      if (!stream) { cvSay(SHELFCAM.T.noScreen); mode = "you"; } }
+    if (mode === "you") { if (!cam.stream) return; stream = cam.stream; }
+    else { const tracks = stream.getVideoTracks().slice(); if (S.mic && cam.stream) cam.stream.getAudioTracks().forEach(t => tracks.push(t)); stream = new MediaStream(tracks); if (mode === "grid" && cam.el) cam.el.classList.add("rf-cam-away"); stream.getVideoTracks()[0].addEventListener("ended", () => camRecStop()); }
+    const types = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"], type = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || "";
+    try { cam.rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: SHELFCAM.BITS } : { videoBitsPerSecond: SHELFCAM.BITS }); } catch (e) { cam.rec = null; return; }
+    cam.chunks = []; cam.rec.ondataavailable = e => { if (e.data && e.data.size) cam.chunks.push(e.data); }; cam.rec.onstop = () => camRecDone(cam.rec ? cam.rec.mimeType : type); cam.rec.start(1000); cam.recAt = Date.now(); camRecShow(true); sfBuzz("light"); }
+  function camRecShow(on) { if (!cam.el) return; const bar = cam.el.querySelector(".rf-cam-rec"); bar.hidden = !on; cam.el.classList.toggle("rf-cam-recording", on); clearInterval(cam.recT);
+    if (on) cam.recT = setInterval(() => { const s = Math.floor((Date.now() - cam.recAt) / 1000); bar.querySelector("span").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 500); }
+  function camRecStop(quiet) { if (cam.native) { cam.native = false; try { window.ReadfeedRec.stop(); } catch (e) {} camRecShow(false); if (cam.el) cam.el.classList.remove("rf-cam-away"); return; }
+    if (!cam.rec) return; const r = cam.rec; cam._quiet = !!quiet; try { if (r.state !== "inactive") r.stop(); } catch (e) {} if (cam.disp) { cam.disp.getTracks().forEach(t => t.stop()); cam.disp = null; } camRecShow(false); if (cam.el) cam.el.classList.remove("rf-cam-away"); }
+  async function camRecDone(type) { const bl = new Blob(cam.chunks, { type: (type || "video/webm").split(";")[0] }); cam.chunks = []; cam.rec = null; if (!bl.size) return; await camKeep(bl); }
+  async function camKeep(bl) { const S = camSt(), d = new Date(), name = SHELFCAM.T.recName(d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    if (!S.save) { if (!bl._native) { const a = document.createElement("a"), u = URL.createObjectURL(bl); a.href = u; a.download = name + (/mp4/.test(bl.type) ? ".mp4" : ".webm"); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } cvSay(bl._native ? SHELFCAM.T.gallery : SHELFCAM.T.savedPhone); return; } const f = new File([bl], name + (/mp4/.test(bl.type) ? ".mp4" : ".webm"), { type: bl.type || "video/webm" }); const k = await smAdd(f);
+    if (k) { if (bks.open) { bksRender(); setTimeout(() => smShow(k), 120); } cvSay(SHELFCAM.T.saved); sfBuzz("light"); } }
+  window.ReadfeedCam = { settings: SHELFCAM, open: camOpen, close: camClose, record: camRecStart, stop: camRecStop,
+    native(ev, data) { if (ev === "saved" && data) { fetch(String(data)).then(r => r.ok ? r.blob() : null).then(bl => { if (bl && bl.size) { bl._native = true; camKeep(bl); } else cvSay(SHELFCAM.T.gallery); }).catch(() => cvSay(SHELFCAM.T.gallery)); }
+      else if (ev === "stopped" || ev === "denied" || ev === "failed") { cam.native = false; camRecShow(false); if (cam.el) cam.el.classList.remove("rf-cam-away"); } } };
+  // the settings: from a hold on the Camera square or on the window
+  function camPop(from) { camPopClose(); const T = SHELFCAM.T, S = camSt(), p = cam.pop = document.createElement("div"); p.className = "rf-pop rf-cam-pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", T.head);
+    const chip = (grp, v, on) => '<button type="button" class="rf-chip' + (on ? " on" : "") + '" data-cs="' + grp + ":" + v + '" aria-pressed="' + !!on + '">' + ESC(T[v]) + "</button>", sw = (k, on) => '<button type="button" class="rf-sw' + (on ? " on" : "") + '" data-ct="' + k + '" aria-pressed="' + !!on + '"><span>' + ESC(T[k]) + "</span><i></i></button>";
+    const paint = () => { const S2 = camSt(); p.innerHTML = '<div class="rf-pop-h"><b>' + ESC(T.head) + '</b></div><div class="rf-sub">' + ESC(T.shape) + '</div><div class="rf-row">' + SHELFCAM.SHAPES.map(v => chip("shape", v, S2.shape === v)).join("") + "</div>" +
+        sw("follow", S2.follow) + sw("dodge", S2.dodge) + sw("dock", S2.dock) + '<div class="rf-sub">' + ESC(T.size) + '</div><input type="range" class="rf-range" min="' + SHELFCAM.MIN + '" max="' + SHELFCAM.MAX + '" value="' + Math.round(S2.w) + '" aria-label="' + ESC(T.size) + '">' + sw("mic", S2.mic) +
+        '<div class="rf-sub">' + ESC(T.rec) + '</div><div class="rf-row">' + ["both", "you", "grid"].map(v => chip("rec", v, S2.rec === v)).join("") + "</div>" + sw("save", S2.save) +
+        '<div class="rf-row rf-end"><button type="button" class="rf-chip" data-cs="x:x">' + ESC(T.done) + '</button><button type="button" class="rf-pri" data-cs="go:go">' + ESC(cam.rec || cam.native ? T.stop : T.start) + "</button></div>"; };
+    paint(); document.body.appendChild(p); const W = Math.min(300, innerWidth - 24), r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : { bottom: 60, left: innerWidth / 2 }; p.style.width = W + "px";
+    p.style.left = Math.round(Math.max(12, Math.min(innerWidth - W - 12, (r.left + (r.right || r.left)) / 2 - W / 2))) + "px"; p.style.top = Math.round(Math.max(12, Math.min(innerHeight - 12 - p.offsetHeight, r.bottom + 8))) + "px";
+    p.addEventListener("pointerdown", e => e.stopPropagation());
+    p.addEventListener("input", e => { if (!e.target.classList.contains("rf-range")) return; const S2 = camSt(), c = S2.x + S2.w / 2; S2.w = +e.target.value; S2.x = c - S2.w / 2; camPlace(); camSave(); });
+    p.addEventListener("click", async e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; sfBuzz("tick"); const S2 = camSt();
+      if (b.dataset.ct) { const k = b.dataset.ct; S2[k] = !S2[k]; camSave(); if (k === "follow") camFollowStart(); if (k === "mic" && cam.el) { camClose(); await camOpen(); } if (k === "dock" && !S2.dock && S2.docked) { S2.docked = ""; camPlace(); } paint(); return; }
+      const [g, v] = (b.dataset.cs || "").split(":"); if (g === "x") { camPopClose(); return; }
+      if (g === "shape") { S2.shape = v; camSave(); if (cam.el) { SHELFCAM.SHAPES.forEach(s => cam.el.classList.remove("rf-cam-" + s)); cam.el.classList.add("rf-cam-" + v); camPlace(); } paint(); return; }
+      if (g === "rec") { S2.rec = v; camSave(); paint(); return; } if (g === "go") { camPopClose(); if (cam.rec || cam.native) camRecStop(); else camRecStart(); } }); }
+  function camPopClose() { if (cam.pop) { cam.pop.remove(); cam.pop = null; } }
+  document.addEventListener("pointerdown", e => { if (cam.pop && !e.target.closest(".rf-cam-pop")) camPopClose(); }, true);
+  { const w0 = dpWire; dpWire = function (el) { const r = w0.apply(this, arguments); try { camWire(el); flSrcMark(); } catch (e) {} return r; }; }   // the Camera square joins the Grid's top menu as the Grid is made
+  window.ReadfeedGridCovers = { settings: SHELFCOVER, repaint: cvRepaint, floating: () => JSON.parse(JSON.stringify(flAll())), float: flStart, setDown: flDrop };
+
+  (function () { const st = document.createElement("style"); st.id = "grid-281-css";
+    st.textContent =
+      /* covers on the squares */
+      "#bookshelf .shq.cv-on { position: relative; isolation: isolate; background: #2a1d10; border-color: rgba(243,220,150,.55); box-shadow: 0 1px 3px rgba(40,20,5,.28), inset 0 0 0 1px rgba(255,240,200,.16); color: #fbf1d6; }" +
+      " #bookshelf .shq.cv-on > .cv-art, .rf-fl .cv-art { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; } #bookshelf .shq.cv-on > .cv-art svg, .rf-fl .cv-art svg { display: block; width: 100%; height: 100%; }" +
+      " #bookshelf .shq.cv-on > .cv-art img, #bookshelf .shq.cv-on > .cv-art video, .rf-fl .cv-art img, .rf-fl .cv-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }" +
+      " #bookshelf .shq.cv-on.cv-t-veil::after { content: \"\"; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; z-index: -1; background: linear-gradient(rgba(14,9,4,0), rgba(14,9,4,.66)); border-radius: 0 0 inherit inherit; pointer-events: none; }" +
+      " #bookshelf .shq.cv-on .shq-t, #bookshelf .shq-mosaic .shq.cv-on:not(.shq-gold) .shq-t { color: #fbf1d6; text-shadow: 0 1px 2px rgba(10,6,2,.55); } #bookshelf .shq.cv-on .shq-a, #bookshelf .shq-mosaic .shq.cv-on:not(.shq-gold) .shq-a { color: #f1dfb4; text-shadow: 0 1px 2px rgba(10,6,2,.6); }" +
+      " #bookshelf .shq.cv-on .shq-k, #bookshelf .shq-mosaic .shq.cv-on:not(.shq-gold) .shq-k { color: #fbf1d6; text-shadow: 0 1px 2px rgba(10,6,2,.7); opacity: .92; } #bookshelf .shq.cv-on .shq-j { box-shadow: 0 0 0 1px rgba(251,241,214,.8), 0 0 7px color-mix(in srgb, var(--g) 65%, transparent); }" +
+      " #bookshelf .shq.cv-on .shq-w, #bookshelf .shq-mosaic .shq.cv-on:not(.shq-gold) .shq-w { color: #fbf1d6; text-shadow: 0 1px 3px rgba(10,6,2,.8); }" +
+      " #bookshelf .shq-mosaic .shq.cv-on:not(.shq-gold) { background: #2a1d10; }" +
+      " #bookshelf .shq.cv-on.cv-t-card .shq-t, #bookshelf .shq.cv-on.cv-t-card .shq-a { background: rgba(251,241,214,.92); color: #3a1f10; text-shadow: none; padding: 0 .35em; } #bookshelf .shq.cv-on.cv-t-card .shq-t { border-radius: 4px 4px 0 0; padding-top: .2em; } #bookshelf .shq.cv-on.cv-t-card .shq-a { border-radius: 0 0 4px 4px; padding-bottom: .25em; margin-top: 0; }" +
+      /* floating nodes */
+      " .rf-fl { position: fixed; left: 0; top: 0; z-index: 2147483200; box-sizing: border-box; border-radius: 12px; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; will-change: transform;" +
+      "  box-shadow: 0 0 0 1px rgba(201,162,74,.9), 0 10px 26px rgba(40,20,5,.32), 0 2px 6px rgba(40,20,5,.22); transition: box-shadow .2s ease, opacity .2s ease; }" +
+      " .rf-fl.rf-fl-drag { cursor: grabbing; box-shadow: 0 0 0 1px #e3c77a, 0 18px 38px rgba(40,20,5,.38); } .rf-fl.rf-fl-pin { box-shadow: 0 0 0 1.5px #c9a24a, 0 0 0 4px rgba(201,162,74,.18), 0 8px 20px rgba(40,20,5,.3); }" +
+      " .rf-fl.rf-fl-born { animation: rf-fl-born .42s cubic-bezier(.2,.9,.3,1.2); } @keyframes rf-fl-born { from { opacity: 0; scale: .7; } } .rf-fl.rf-fl-gone { opacity: 0; scale: .8; transition: opacity .2s ease, scale .2s ease; }" +
+      " .rf-fl-f { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #2a1d10; isolation: isolate; container-type: size; display: flex; flex-direction: column; justify-content: flex-end; }" +
+      " .rf-fl-f .cv-plain { position: absolute; inset: 0; z-index: -1; background: radial-gradient(130% 95% at 50% 28%, #fffaf0, color-mix(in srgb, var(--g) 30%, #e6d0ae)); }" +
+      " .rf-fl-l { display: block; padding: 18cqmin 7cqmin 6cqmin; background: linear-gradient(rgba(14,9,4,0), rgba(14,9,4,.66)); color: #fbf1d6; font: 600 clamp(9px, 11cqmin, 22px)/1.1 Georgia, serif; text-shadow: 0 1px 2px rgba(10,6,2,.6); }" +
+      " .rf-fl-l b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: inherit; } .rf-fl-l i { display: block; margin-top: 2px; font: 500 clamp(7px, 7.5cqmin, 13px)/1.2 system-ui, sans-serif; color: #f1dfb4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }" +
+      " .rf-fl-note { position: absolute; inset: 0; padding: 8cqmin; background: #fffaf2; color: #2a1a12; font: 400 clamp(8px, 8.5cqmin, 15px)/1.35 Georgia, serif; overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }" +
+      " .rf-fl-note i { display: block; margin-bottom: 4px; font: 700 clamp(6px, 6.5cqmin, 11px)/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #a8851c; font-style: normal; }" +
+      " .rf-fl-media { position: absolute; inset: 0; } .rf-fl-media img, .rf-fl-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }" +
+      " #bookshelf .sf-door.rf-fl-src { opacity: .42; outline: 1px dashed #c9a24a; outline-offset: 2px; border-radius: " + SHELFSQ.RADIUS + "px; }" +
+      " #bookshelf .sf-shq .sf-door.rf-fl-part { translate: var(--fl-dx, 0) var(--fl-dy, 0); transition: transform .12s ease, translate .22s cubic-bezier(.2,.8,.2,1); }" +
+      " .rf-fl-gap { display: block; pointer-events: none; font-size: 0; line-height: 0; }" +
+      /* the pops: slim, cream and gold, as the Grid's own */
+      " .rf-pop { position: fixed; z-index: 2147483250; box-sizing: border-box; padding: 10px; border: 1px solid #b08a1e; border-radius: 12px; background: #fdf1e4; box-shadow: 0 0 0 1px rgba(176,138,30,.25), 0 8px 22px rgba(58,31,16,.2); color: #3a1f10; font: 500 13px/1.3 system-ui, sans-serif; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }" +
+      " .rf-fl-menu { display: flex; flex-direction: column; gap: 2px; padding: 4px; } .rf-fl-menu button { appearance: none; border: 0; background: none; text-align: left; padding: .6em .7em; border-radius: 8px; font: 500 14px/1.2 system-ui, sans-serif; color: #3a1f10; } .rf-fl-menu button:active { background: rgba(176,138,30,.16); } .rf-fl-menu .rf-warn { color: #8a2a1a; border-top: 1px solid rgba(217,181,146,.6); border-radius: 0 0 8px 8px; }" +
+      " .rf-pop-h b, .rf-pan-h b { font: 600 14px/1.2 Georgia, serif; } .rf-sub { margin: 10px 0 5px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8a6a30; }" +
+      " .rf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; } .rf-row.rf-end { justify-content: flex-end; margin-top: 12px; } .rf-gap { flex: 1; }" +
+      " .rf-chip, .rf-pri { appearance: none; border: 1px solid rgba(176,138,30,.45); background: rgba(255,250,242,.8); color: #3a1f10; border-radius: 999px; padding: 6px 11px; font: 500 12.5px/1.1 system-ui, sans-serif; } .rf-chip.on { border-color: #b08a1e; box-shadow: inset 0 0 0 1px #b08a1e; background: #fff6e2; }" +
+      " .rf-pri { background: #3a1f10; color: #fdf1e4; border-color: #3a1f10; font-weight: 600; } .rf-sw { appearance: none; display: flex; align-items: center; width: 100%; gap: 10px; margin-top: 8px; padding: 2px 0; border: 0; background: none; color: #3a1f10; font: 500 13px/1.25 system-ui, sans-serif; text-align: left; }" +
+      " .rf-sw span { flex: 1; } .rf-sw i { position: relative; flex: none; width: 34px; height: 18px; border-radius: 9px; border: 1px solid rgba(176,138,30,.6); background: rgba(176,138,30,.12); transition: background .18s ease; } .rf-sw i::after { content: \"\"; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #b08a1e; transition: transform .18s ease; }" +
+      " .rf-sw.on i { background: rgba(201,162,74,.5); } .rf-sw.on i::after { transform: translateX(16px); background: #fdf1e4; box-shadow: 0 0 0 1px #b08a1e; } .rf-range { width: 100%; accent-color: #b08a1e; }" +
+      /* the panels: drawing, the loop */
+      " .rf-pan { position: fixed; inset: 0; z-index: 2147483260; display: grid; place-items: center; background: rgba(26,14,6,.42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }" +
+      " .rf-pan-box { width: min(94vw, 460px); max-height: 94dvh; overflow-y: auto; box-sizing: border-box; padding: 12px; border: 1px solid #b08a1e; border-radius: 14px; background: #fdf1e4; box-shadow: 0 14px 40px rgba(40,20,5,.35); color: #3a1f10; font: 500 13px/1.3 system-ui, sans-serif; }" +
+      " .rf-pan-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .rf-pan-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rf-pan-x { appearance: none; border: 0; background: none; font-size: 16px; color: #8a6a50; padding: 4px 6px; }" +
+      " .rf-dw-wrap { aspect-ratio: 1; width: 100%; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px #c9a24a; } .rf-dw { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }" +
+      " .rf-ink { appearance: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(58,31,16,.25); background: var(--ink); padding: 0; } .rf-ink.on { box-shadow: 0 0 0 2px #fdf1e4, 0 0 0 3.5px #b08a1e; }" +
+      " .rf-br i { display: block; width: 22px; height: var(--w); border-radius: 99px; background: #3a1f10; }" +
+      " .rf-tv { aspect-ratio: 1; width: 100%; border-radius: 10px; overflow: hidden; background: #1a120c; box-shadow: 0 0 0 1px #c9a24a; } .rf-tv video { width: 100%; height: 100%; object-fit: cover; display: block; }" +
+      " .rf-trk { position: relative; height: 30px; margin-top: 10px; } .rf-trk::before { content: \"\"; position: absolute; left: 0; right: 0; top: 14px; height: 2px; border-radius: 1px; background: rgba(176,138,30,.3); } .rf-sel { position: absolute; top: 13px; height: 4px; border-radius: 2px; background: #b08a1e; }" +
+      " .rf-trk input { position: absolute; left: 0; right: 0; top: 4px; width: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: none; pointer-events: none; height: 22px; }" +
+      " .rf-trk input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 10px; height: 22px; border-radius: 3px; background: #fdf1e4; border: 1.5px solid #b08a1e; box-shadow: 0 1px 3px rgba(40,20,5,.3); } .rf-trk input::-moz-range-thumb { pointer-events: auto; width: 10px; height: 22px; border-radius: 3px; background: #fdf1e4; border: 1.5px solid #b08a1e; }" +
+      " .rf-tt { font-variant-numeric: tabular-nums; font-size: 12px; color: #6a4a30; }" +
+      /* the camera window */
+      " #bookshelf .sf-h.sbar > .cm-btn svg { width: 17px; height: 17px; } #bookshelf .sf-h.sbar > .cm-btn[aria-pressed=\"true\"] { color: #a87f12; border-color: #c9a227; box-shadow: 0 0 8px rgba(233,185,73,.55), inset 0 0 0 1px rgba(233,185,73,.4); }" +
+      " .rf-cam { position: fixed; left: 0; top: 0; z-index: 2147483210; box-sizing: border-box; border-radius: 18px; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; will-change: transform; background: #1a120c;" +
+      "  box-shadow: 0 0 0 1px rgba(227,199,122,.95), 0 12px 30px rgba(20,10,4,.4); transition: border-radius .25s ease, opacity .2s ease; --fc-l: 30%; --fc-r: 30%; --fc-t: 22%; --fc-b: 30%; }" +
+      " .rf-cam.rf-cam-circle { border-radius: 50%; } .rf-cam.rf-cam-square { border-radius: " + SHELFSQ.RADIUS + "px; } .rf-cam.rf-cam-glide { transition: transform .34s cubic-bezier(.2,.8,.2,1), border-radius .25s ease; } .rf-cam.rf-cam-drag { cursor: grabbing; }" +
+      " .rf-cam-v { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; } .rf-cam-v video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; transition: transform .2s linear; }" +
+      " .rf-cam.rf-cam-mirror:not(.rf-cam-follow) .rf-cam-v video { transform: scaleX(-1); }" +
+      " .rf-cam-c { position: absolute; width: 14%; height: 14%; max-width: 22px; max-height: 22px; border: 0 solid #f3dc96; pointer-events: none; opacity: 0; transition: left .2s linear, right .2s linear, top .2s linear, bottom .2s linear, opacity .3s ease; filter: drop-shadow(0 0 2px rgba(0,0,0,.45)); }" +
+      " .rf-cam.rf-cam-follow .rf-cam-c { opacity: .95; } .rf-cam-c.tl { left: var(--fc-l); top: var(--fc-t); border-left-width: 1.5px; border-top-width: 1.5px; } .rf-cam-c.tr { right: var(--fc-r); top: var(--fc-t); border-right-width: 1.5px; border-top-width: 1.5px; }" +
+      " .rf-cam-c.bl { left: var(--fc-l); bottom: var(--fc-b); border-left-width: 1.5px; border-bottom-width: 1.5px; } .rf-cam-c.br { right: var(--fc-r); bottom: var(--fc-b); border-right-width: 1.5px; border-bottom-width: 1.5px; }" +
+      " .rf-cam.rf-cam-circle .rf-cam-c { display: none; } .rf-cam-rec { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 7px; padding: 3px 4px 3px 9px; border-radius: 999px; background: rgba(26,14,6,.82); color: #fbf1d6; font: 600 11.5px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }" +
+      " .rf-cam-rec i { width: 7px; height: 7px; border-radius: 50%; background: #e0523a; box-shadow: 0 0 6px #e0523a; animation: rf-rec 1.2s ease-in-out infinite; } @keyframes rf-rec { 50% { opacity: .35; } } .rf-cam-rec button { appearance: none; border: 1px solid rgba(251,241,214,.4); background: none; color: #fbf1d6; border-radius: 999px; padding: 3px 9px; font: 600 11px/1 system-ui, sans-serif; }" +
+      " .rf-cam.rf-cam-recording { box-shadow: 0 0 0 1.5px #e0523a, 0 12px 30px rgba(20,10,4,.4); } .rf-cam.rf-cam-away { opacity: 0; pointer-events: none; }" +
+      " .rf-cam.rf-cam-docked { border-radius: 8px; cursor: pointer; } .rf-cam.rf-cam-docked .rf-cam-c, .rf-cam.rf-cam-docked .rf-cam-rec { display: none; } .rf-cam.rf-cam-dl { border-radius: 0 8px 8px 0; } .rf-cam.rf-cam-dr { border-radius: 8px 0 0 8px; }" +
+      " @media (prefers-reduced-motion: reduce) { .rf-fl, .rf-cam, .rf-cam-c, #bookshelf .sf-door.rf-fl-part { transition: none !important; animation: none !important; } }";
+    document.head.appendChild(st); })();
+
+
+  /* ==== Readfeed 282 (Jordan, 2026-12-23, testing 281: "Can you get rid of the plus button? That pops up when you open a new grid?"). The gold
+     "+ Begin a remix" square no longer stands at the end of the Grid (on a new, empty grid it was the only square). What it did, a new piece on the
+     writing page, is still the feed's Write button, which can also join the Grid's top menu (hold the dash, then add it). SHELFREMIX.TILE: true
+     brings the square back. ==== */
+  var SHELFREMIX = { TILE: false };
+  { const r0 = bksRender; bksRender = function () { const r = r0.apply(this, arguments); if (!SHELFREMIX.TILE && bks.el) bks.el.querySelectorAll(":scope > .sf-body .sf-door[data-remix]").forEach(x => { if (bks.io) bks.io.unobserve(x); x.remove(); }); return r; }; }
+
   // ---------- round 101: the next most-read books of Project Gutenberg, whole, with no quotes yet ----------
   // round 109 (Jordan): 100 more, chosen to suit the library (faith and devotion, wisdom, the great novels, poems, plays, myths and lives),
   // English texts from Project Gutenberg checked by title, author and language, each with its door carved from its own text
@@ -31132,6 +31617,362 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     Object.assign(window.__lexicon, { BARDASH, setBarDash, barDash: () => ({ mode, open: !!bar.on, tab: bar.tab ? (r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)])(bar.tab.getBoundingClientRect()) : null }) });
   })();
   // ================= end of Readfeed 255 =================
+  // ================= Readfeed 283 (Jordan, 2026-12-22, on a call; "Build it" in the nests thread) =================
+  // BOOK NESTS: a nest (a comment) under any unit of any book: a word, phrase, clause, sentence, passage or the whole book. Nothing is ever placed over
+  // the book's text: one comment button in the reader's top row carries the count, and pressing it opens a comment section that slides up under the
+  // book, for the part being read (sentence, paragraph or chapter; adjustable). A nest shows only once the reader has read that far in that book, and a
+  // link into a part of a book not yet reached stays hidden. Replies (a thought, a question or a point of view) nest under any nest. Tools: picture,
+  // GIF, video, screen recording, essay, graph, cycle, timeline, one of your Grids, and links passage to passage (this book or another). Quotes from
+  // another book come in with their provenance (author, work, translator, place). The writing box is an ordinary text box, so Leeriana's keys and the
+  // Weaver take it as they take every typing act (round 196). Read aloud reads a nest in the app's voice: a double Beam spans the sentence or the
+  // whole nest, and a glass lens moves inside the Beams by the roll unit, up to LENS_MAX words; its edges go from sharp to soft (LENS_EDGE).
+  // Every nest keeps its exact words and the edition it was written on: on a new edition it moves only on a clear match, otherwise it stays on its
+  // edition with a flag so it can be moved by hand. The Grid: Comments in a book square's hold grid opens that book's nests in a panel that grows
+  // downward from the square. Carry: Nest is one of the hold sheet's destinations. Stage 1 keeps everything on this phone (localStorage for the nests,
+  // IndexedDB for pictures and videos, whole and uncapped); sharing between readers is stage 2. Everything adjustable lives in BNEST.
+  var BNEST = { ON: true, KEY: "readfeed-book-nests", FAR_KEY: "readfeed-book-nests-far", SET_KEY: "readfeed-book-nests-set", DB: "readfeed-nest-media",
+    SCOPE: "paragraph", SCOPES: ["sentence", "paragraph", "chapter"], SHEET_H: 56, MAX_DEPTH: 6, WATCH_MS: 1200, CARRY: true, GRID: true, LIT_MS: 2600,
+    LENS_MAX: 5, LENS_EDGE: 0, LENS_EDGE_MAX: 14, BEAMS: "sentence", BEAM: "#e9b949", GLASS: .55, UNITS: [["w", "word"], ["p", "phrase"], ["c", "clause"], ["s", "sentence"], ["g", "passage"], ["b", "whole book"]],
+    KINDS: [["thought", "Thought"], ["question", "Question"], ["view", "Point of view"]],
+    TOOLS: [["picture", "\u25ad", "Picture"], ["gif", "\u25cc", "GIF"], ["video", "\u25b7", "Video"], ["screen", "\u25c9", "Screen rec."], ["essay", "\u00b6", "Essay"], ["graph", "\u2307", "Graph"],
+            ["cycle", "\u21bb", "Cycle"], ["timeline", "\u2504", "Timeline"], ["grid", "\u25a6", "A Grid"], ["link", "\u2194", "Link"], ["quote", "\u201c", "Quote a book"]],
+    HAPTIC: 12, Z: 9150, Z_SHEET: 61,   // Z_SHEET: above the levers, pins and rails (42 to 60), under Carry (9100) and the composer (Z)
+   
+    T: { btn: "Nests here", here: n => "Nests here \u00b7 " + n, none: "No nests here yet. Be the first.", write: u => "Nest on this " + u + "\u2026", scope: { sentence: "Sentence", paragraph: "Paragraph", chapter: "Chapter" },
+      whole: "Whole book", wholeHead: t => t + " \u00b7 every nest", soFar: n => "so far: " + n, ahead: n => n + (n === 1 ? " nest" : " nests") + " further on. They open as you read your way to them.",
+      here2: "you are here", all: "All", questions: "Questions", tools: "Tools", links: "Links", mine: "Mine", onBook: "On the whole book", close: "Close", back: "\u2039 Back",
+      nestOn: "Nest on", keep: "Keep private", nest: "Nest it", reply: "Reply", ask: "Ask", view: "Add my view", aloud: "Read aloud", stop: "Stop", remove: "Remove",
+      replying: w => "replying to " + w, on: { w: "the word", p: "the phrase", c: "the clause", s: "the sentence", g: "the passage", b: "the whole book" }, saved: "nested", gone: "nest removed",
+      empty: "write your nest", tapWord: "Tap a word in the line to move the unit.", flag: "This book's edition changed and the words moved. Tap to set it by hand.", moved: "set here",
+      lockedLink: b => "a link to a part of " + b + " you haven't reached yet", linkTo: "Linked passage", quoteFrom: "Quote", essayRead: n => "Read the essay \u00b7 " + n + " words",
+      essayTitle: "Essay title", essayBody: "Write the essay", graphHint: "One point a line: label: number", cycleHint: "One step a line", timelineHint: "One moment a line: when: what",
+      bars: "Bars", line: "Line", add: "Add", cancel: "Cancel", pickFile: "Choose a file", rec: "Record the screen", recStop: "Stop recording", recNote: "This phone can't record the screen from here, so pick a screen recording you made.",
+      noGrids: "No Grids yet", gridOpen: g => "Open the Grid \u00b7 " + g, thisBook: "This book", otherBook: "Another book", findBook: "Find a book", findLine: "Find the passage", searching: "looking\u2026", nothing: "nothing found",
+      settings: "Settings", sEdge: "Lens edges", sharp: "Sharp", soft: "Soft", sMax: "Lens words", sBeams: "Beams span", sentence: "Sentence", nestWhole: "Whole nest", sScope: "Opens on",
+      gridHead: n => "Nests \u00b7 " + n + " so far", gridNest: "Nest on the whole book\u2026", gridLocked: "Open the book to read its nests", private: "private", carry: "Nest", carrySay: "comment here",
+      unitless: "Open a book to nest" } };
+  try { const s = JSON.parse(localStorage.getItem(BNEST.SET_KEY) || "null"); if (s && typeof s === "object") ["SCOPE", "LENS_MAX", "LENS_EDGE", "BEAMS"].forEach(k => { if (s[k] !== undefined) BNEST[k] = s[k]; }); } catch (err) { /* nothing kept */ }
+  const bn = { list: null, far: null, sheet: null, btn: null, open: false, scope: BNEST.SCOPE, comp: null, page: null, grid: null, urls: new Map(), db: null, watchT: 0, sig: new Map(), aloud: null, ord: 0 };
+
+  // ---- keeping ----
+  function bnSaveSet() { try { localStorage.setItem(BNEST.SET_KEY, JSON.stringify({ SCOPE: BNEST.SCOPE, LENS_MAX: BNEST.LENS_MAX, LENS_EDGE: BNEST.LENS_EDGE, BEAMS: BNEST.BEAMS })); } catch (err) { /* private mode */ } }
+  function bnAll() { if (!bn.list) { let o = null; try { o = JSON.parse(localStorage.getItem(BNEST.KEY) || "null"); } catch (err) { o = null; } bn.list = o && Array.isArray(o.list) ? o.list.filter(x => x && x.id && x.key) : []; } return bn.list; }
+  function bnSave() { try { localStorage.setItem(BNEST.KEY, JSON.stringify({ v: 1, list: bnAll() })); } catch (err) { popup("this phone could not keep the nest", null); } }
+  function bnFarAll() { if (!bn.far) { let o = null; try { o = JSON.parse(localStorage.getItem(BNEST.FAR_KEY) || "null"); } catch (err) { o = null; } bn.far = o && typeof o === "object" ? o : {}; } return bn.far; }
+  function bnFar(key) { const v = bnFarAll()[key]; return typeof v === "number" ? v : -1; }
+  function bnSetFar(key, p) { if (!key || !(p >= 0)) return; const F = bnFarAll(); if (!(F[key] >= p)) { F[key] = p; try { localStorage.setItem(BNEST.FAR_KEY, JSON.stringify(F)); } catch (err) { /* private mode */ } } }
+  function bnId() { return "bn-" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36); }
+  function bnDb() { if (bn.db) return bn.db; bn.db = new Promise(res => { try { const r = indexedDB.open(BNEST.DB, 1); r.onupgradeneeded = () => { try { r.result.createObjectStore("m"); } catch (err) { /* there */ } }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (err) { res(null); } }); return bn.db; }
+  function bnPut(id, blob) { return bnDb().then(db => new Promise(res => { if (!db) return res(false); try { const tx = db.transaction("m", "readwrite"); tx.objectStore("m").put(blob, id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (err) { res(false); } })); }
+  function bnGet(id) { if (bn.urls.has(id)) return Promise.resolve(bn.urls.get(id)); return bnDb().then(db => new Promise(res => { if (!db) return res(""); try { const q = db.transaction("m").objectStore("m").get(id); q.onsuccess = () => { const b = q.result; if (!b) return res(""); const u = URL.createObjectURL(b); bn.urls.set(id, u); res(u); }; q.onerror = () => res(""); } catch (err) { res(""); } })); }
+  function bnDel(id) { return bnDb().then(db => { if (!db) return; try { db.transaction("m", "readwrite").objectStore("m").delete(id); } catch (err) { /* gone */ } }); }
+
+  // ---- the book's words ----
+  function bnSig(t) { if (!t) return ""; if (bn.sig.has(t.length + ":" + t.charCodeAt(t.length >> 1))) return bn.sig.get(t.length + ":" + t.charCodeAt(t.length >> 1));
+    let h = 2166136261; const step = Math.max(1, Math.floor(t.length / 4096)); for (let i = 0; i < t.length; i += step) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    const s = t.length.toString(36) + "." + h.toString(36); bn.sig.set(t.length + ":" + t.charCodeAt(t.length >> 1), s); return s; }
+  function bnToks(s) { return String(s || "").split(/\s+/).filter(Boolean); }
+  function bnParaText(p) { return rd.text && rd.paras && rd.paras[p] ? rd.text.slice(rd.paras[p][0], rd.paras[p][1]).replace(/\s+/g, " ").trim() : ""; }
+  function bnSentences(ws) { const out = []; let a = 0; ws.forEach((w, i) => { if (i === ws.length - 1 || /[.!?]["\u201d\u2019')\]]*$/.test(w)) { out.push([a, i + 1]); a = i + 1; } }); return out.length ? out : [[0, ws.length]]; }
+  function bnUnitRanges(text, u) { const ws = bnToks(text); if (u === "s") return bnSentences(ws); if (u === "g" || u === "b") return [[0, ws.length]]; try { return carryParts(text, u); } catch (err) { return ws.map((w, i) => [i, i + 1]); } }
+  function bnClean(s) { return String(s || "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""); }
+  function bnFindSeq(ws, qs, near) { if (!qs.length) return -1; const norm = x => bnClean(x).toLowerCase(), Q = qs.map(norm); let best = -1, bd = 1e9;
+    for (let i = 0; i + Q.length <= ws.length; i++) { let ok = true; for (let j = 0; j < Q.length; j++) if (norm(ws[i + j]) !== Q[j]) { ok = false; break; } if (ok) { const d = Math.abs(i - (near || 0)); if (d < bd) { bd = d; best = i; } } } return best; }
+  function bnHere() { if (!rd.paras || (rd.el && rd.el.hidden)) return null; let p = -1, w = 0; if (typeof rr !== "undefined" && rr.p >= 0) { p = rr.p; w = rr.w || 0; } else { try { p = scrubAt(); } catch (err) { p = -1; } }
+    if (!(p >= 0)) return null; return { p: Math.min(p, rd.paras.length - 1), w }; }
+  function bnWorkName(key) { const W = (SCROLIO.works && SCROLIO.works[key]) || [null, "", ""], M = (typeof unMeta === "function" && unMeta(key)) || {}; return { title: String(M.title || W[1] || key), author: String(M.author || W[2] || ""), translator: String(M.translator || "") }; }
+  function bnChapters(key) { if (bn.toc && bn.toc.key === key) return Promise.resolve(bn.toc.list); return Promise.resolve(typeof unToc === "function" ? unToc({ key }).catch(() => null) : null).then(r => { const L = r && Array.isArray(r.toc) ? r.toc.filter(x => typeof x.a === "number").sort((a, b) => a.a - b.a) : []; bn.toc = { key, list: L }; return L; }); }
+  function bnChapterOf(L, pos) { let c = -1; for (let i = 0; i < L.length; i++) { if (L[i].a <= pos) c = i; else break; } return c; }
+
+  // ---- edition: a nest finds its words again when the book's text changed ----
+  function bnAnchor(key) { if (!rd.text || rd.key !== key) return; const sig = bnSig(rd.text); let moved = 0;
+    bnAll().forEach(x => { if (x.key !== key || x.u === "b" || x.ed === sig || x.parent) return; const qs = bnToks(x.words || x.quote || ""); if (!qs.length) return;
+      const hits = []; rd.paras.forEach((pr, i) => { if (hits.length > 1) return; const ws = bnToks(rd.text.slice(pr[0], pr[1])), at = bnFindSeq(ws, qs, x.w0); if (at >= 0) hits.push([i, at]); });
+      if (hits.length === 1) { x.p = hits[0][0]; x.w0 = hits[0][1]; x.ed = sig; delete x.flag; moved++; } else x.flag = 1; });
+    if (moved || bnAll().some(x => x.key === key && x.flag)) bnSave(); }
+
+  // ---- what shows ----
+  function bnVisible(x) { if (x.u === "b") return true; return x.p <= Math.max(bnFar(x.key), rd.key === x.key ? (bnHere() || { p: -1 }).p : -1); }
+  function bnRoots(key) { return bnAll().filter(x => x.key === key && !x.parent); }
+  function bnKids(id) { return bnAll().filter(x => x.parent === id).sort((a, b) => a.t - b.t); }
+  function bnInScope(x, here, scope, L) { if (x.u === "b") return false; if (scope === "paragraph") return x.p === here.p;
+    if (scope === "sentence") { if (x.p !== here.p) return false; const ws = bnToks(bnParaText(here.p)), S = bnSentences(ws), s = S.find(r => here.w >= r[0] && here.w < r[1]) || S[0]; return x.w0 < s[1] && x.w0 + Math.max(1, x.n) > s[0]; }
+    if (scope === "chapter" && L && L.length && rd.paras[x.p] && rd.paras[here.p]) return bnChapterOf(L, rd.paras[x.p][0]) === bnChapterOf(L, rd.paras[here.p][0]);
+    return Math.abs(x.p - here.p) <= 20; }
+  function bnCount() { if (!rd.key) return 0; const here = bnHere(); if (!here) return 0; const L = bn.toc && bn.toc.key === rd.key ? bn.toc.list : null; return bnRoots(rd.key).filter(x => bnVisible(x) && bnInScope(x, here, bn.scope, L)).length; }
+  function bnSyncBtn() { if (!bn.btn) return; const n = bnCount(); bn.btn.querySelector("b").textContent = n ? String(n) : ""; bn.btn.classList.toggle("bn-has", n > 0); bn.btn.setAttribute("aria-label", BNEST.T.btn + ": " + n); bn.btn.setAttribute("aria-expanded", bn.open ? "true" : "false"); }
+
+  // ---- drawing a nest ----
+  function bnWhen(t) { try { return pocketWhen(t); } catch (err) { return new Date(t).toISOString().slice(0, 10); } }
+  function bnOnLabel(x) { if (x.parent) { const p = bnAll().find(y => y.id === x.parent); return BNEST.T.replying(p ? p.who || MINE.SIGN : MINE.SIGN); } const u = BNEST.T.on[x.u] || BNEST.T.on.s; return x.u === "w" || x.u === "p" || x.u === "c" ? "on \u201c" + (x.words || "").slice(0, 60) + "\u201d" : "on " + u; }
+  function bnSvg(tool) { const L = String(tool.data || "").split("\n").map(s => s.trim()).filter(Boolean), ink = "currentColor", gold = "#b08a1e";
+    if (tool.type === "graph") { const P = L.map(s => { const m = /^(.*?)[:=]\s*(-?[\d.]+)\s*$/.exec(s); return m ? [m[1].trim(), +m[2]] : null; }).filter(Boolean); if (!P.length) return "";
+      const max = Math.max(...P.map(p => Math.abs(p[1])), 1), W = 300, H = 140, bw = W / P.length; let g = "";
+      if (tool.style === "line") { const pts = P.map((p, i) => (i * bw + bw / 2).toFixed(1) + "," + (H - 22 - (p[1] / max) * (H - 40)).toFixed(1)).join(" "); g += '<polyline points="' + pts + '" fill="none" stroke="' + gold + '" stroke-width="1.6"/>'; P.forEach((p, i) => { g += '<circle cx="' + (i * bw + bw / 2).toFixed(1) + '" cy="' + (H - 22 - (p[1] / max) * (H - 40)).toFixed(1) + '" r="2.6" fill="' + gold + '"/>'; }); }
+      else P.forEach((p, i) => { const h = Math.max(1, (Math.abs(p[1]) / max) * (H - 40)); g += '<rect x="' + (i * bw + bw * .2).toFixed(1) + '" y="' + (H - 22 - h).toFixed(1) + '" width="' + (bw * .6).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + gold + '" opacity=".8"/>'; });
+      P.forEach((p, i) => { g += '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" font-size="9" text-anchor="middle" fill="' + ink + '">' + ESC(p[0].slice(0, 12)) + "</text>"; });
+      return '<svg class="bn-fig" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="A graph">' + '<line x1="0" y1="' + (H - 22) + '" x2="' + W + '" y2="' + (H - 22) + '" stroke="' + ink + '" stroke-width=".6" opacity=".5"/>' + g + "</svg>"; }
+    if (tool.type === "cycle") { if (!L.length) return ""; const n = L.length, R = 56, cx = 150, cy = 80; let g = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="' + gold + '" stroke-width="1.2" stroke-dasharray="3 3"/>';
+      L.forEach((s, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), tx = cx + (R + 14) * Math.cos(a), ty = cy + (R + 14) * Math.sin(a), anc = Math.abs(Math.cos(a)) < .3 ? "middle" : Math.cos(a) > 0 ? "start" : "end";
+        g += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="var(--rd-page,#f9dfc8)" stroke="' + gold + '" stroke-width="1.4"/><text x="' + tx.toFixed(1) + '" y="' + (ty + 3).toFixed(1) + '" font-size="9.5" text-anchor="' + anc + '" fill="' + ink + '">' + ESC(s.slice(0, 22)) + "</text>"; });
+      return '<svg class="bn-fig" viewBox="0 0 300 160" role="img" aria-label="A cycle">' + g + "</svg>"; }
+    if (tool.type === "timeline") { const P = L.map(s => { const m = /^(.*?)[:\u2013-]\s*(.+)$/.exec(s); return m ? [m[1].trim(), m[2].trim()] : [s, ""]; }); if (!P.length) return ""; const W = 300, step = W / P.length; let g = '<line x1="6" y1="40" x2="' + (W - 6) + '" y2="40" stroke="' + gold + '" stroke-width="1.2"/>';
+      P.forEach((p, i) => { const x = i * step + step / 2; g += '<circle cx="' + x.toFixed(1) + '" cy="40" r="3.4" fill="' + gold + '"/><text x="' + x.toFixed(1) + '" y="28" font-size="9.5" font-weight="700" text-anchor="middle" fill="' + ink + '">' + ESC(p[0].slice(0, 14)) + '</text><text x="' + x.toFixed(1) + '" y="56" font-size="9" text-anchor="middle" fill="' + ink + '">' + ESC(p[1].slice(0, 18)) + "</text>"; });
+      return '<svg class="bn-fig" viewBox="0 0 300 70" role="img" aria-label="A timeline">' + g + "</svg>"; }
+    return ""; }
+  function bnToolHtml(tool, x) { const T = BNEST.T;
+    if (tool.type === "picture" || tool.type === "gif" || tool.type === "video" || tool.type === "screen") { const v = tool.type === "video" || tool.type === "screen";
+      return '<div class="bn-media" data-media="' + ESC(tool.id) + '" data-v="' + (v ? 1 : 0) + '"><span class="bn-mlab">' + ESC(BNEST.TOOLS.find(t => t[0] === tool.type)[2]) + "</span></div>"; }
+    if (tool.type === "essay") { const n = bnToks(tool.body).length; return '<div class="bn-essay"><b>' + ESC(tool.title || "Essay") + '</b><button type="button" class="bn-a" data-essay="' + ESC(x.id) + '">' + ESC(T.essayRead(n)) + '</button><div class="bn-essay-t" hidden>' + ESC(tool.body || "").replace(/\n/g, "<br>") + "</div></div>"; }
+    if (tool.type === "graph" || tool.type === "cycle" || tool.type === "timeline") return bnSvg(tool);
+    if (tool.type === "grid") return '<button type="button" class="bn-card bn-gridl" data-grid="' + ESC(tool.gid) + '">\u25a6 ' + ESC(T.gridOpen(tool.name || "")) + "</button>";
+    if (tool.type === "link" || tool.type === "quote") { const W = bnWorkName(tool.key), reached = tool.key === x.key ? true : tool.p <= bnFar(tool.key);
+      if (tool.type === "link" && !reached) return '<div class="bn-card bn-lock">' + ESC(T.lockedLink(W.title)) + "</div>";
+      return '<button type="button" class="bn-card" data-go="' + ESC(tool.key) + '" data-p="' + tool.p + '" data-w="' + (tool.w0 || 0) + '"><span class="bn-ck">' + ESC(tool.type === "link" ? T.linkTo : T.quoteFrom) + " \u00b7 " + ESC(W.title) + (tool.place ? " \u00b7 " + ESC(tool.place) : "") + '</span><i>\u201c' + ESC(tool.text || "") + '\u201d</i><span class="bn-prov">' + ESC([W.author, W.title, tool.place, W.translator ? "tr. " + W.translator : ""].filter(Boolean).join(" \u00b7 ")) + "</span></button>"; }
+    return ""; }
+  function bnNestHtml(x, d) { const T = BNEST.T, kind = x.kind && x.kind !== "thought" ? '<b class="bn-kind">' + ESC(x.kind === "question" ? "Question" : "Point of view") + "</b> \u00b7 " : "";
+    let h = '<div class="bn-nest" data-id="' + ESC(x.id) + '" style="--d:' + Math.min(d, BNEST.MAX_DEPTH) + '"><div class="bn-who"><b>' + ESC(x.who || MINE.SIGN) + "</b> \u00b7 " + kind + '<button type="button" class="bn-on" data-lit="' + ESC(x.id) + '">' + ESC(bnOnLabel(x)) + "</button> \u00b7 " + ESC(bnWhen(x.t)) + (x.vis === "private" ? " \u00b7 " + ESC(T.private) : "") + "</div>";
+    if (x.flag) h += '<button type="button" class="bn-flag" data-fix="' + ESC(x.id) + '">\u2691 ' + ESC(T.flag) + "</button>";
+    if (x.text) h += '<p class="bn-t">' + ESC(x.text) + "</p>";
+    (x.tools || []).forEach(t => { h += bnToolHtml(t, x); });
+    h += '<div class="bn-acts"><button type="button" data-act="reply">' + ESC(T.reply) + '</button><button type="button" data-act="ask">' + ESC(T.ask) + '</button><button type="button" data-act="view">' + ESC(T.view) + '</button><button type="button" data-act="aloud">' + ESC(T.aloud) + '</button><button type="button" data-act="remove" class="bn-warn">' + ESC(T.remove) + "</button></div></div>";
+    bnKids(x.id).forEach(k => { h += bnNestHtml(k, d + 1); }); return h; }
+  function bnHydrate(root) { root.querySelectorAll(".bn-media[data-media]").forEach(el => { if (el.dataset.done) return; el.dataset.done = "1"; bnGet(el.dataset.media).then(u => { if (!u) return; const v = el.dataset.v === "1", m = document.createElement(v ? "video" : "img"); m.src = u; if (v) { m.controls = true; m.playsInline = true; m.preload = "metadata"; } else { m.alt = ""; m.loading = "lazy"; } el.prepend(m); }); }); }
+
+  // ---- the comment section, under the book ----
+  function bnCss() { if (document.getElementById("bn-css")) return; const st = document.createElement("style"); st.id = "bn-css";
+    st.textContent = "#reader .rd-h .bn-btn{position:relative}#reader .rd-h .bn-btn svg{width:18px;height:18px;display:block}#reader .rd-h .bn-btn b{position:absolute;top:-5px;right:-7px;min-width:17px;height:17px;border-radius:9px;background:var(--rd-ink,#2a1a12);color:var(--rd-page,#f9dfc8);font:700 9.5px/17px system-ui,sans-serif;padding:0 4px;box-sizing:border-box;display:none}#reader .rd-h .bn-btn.bn-has b{display:block}#reader .rd-h .bn-btn[aria-expanded=true]{border-color:#c9a227;color:#a87f12}" +
+      "#reader.bn-open .rd-body{margin-bottom:var(--bn-h,56vh)}#reader.bn-open #rd-one{bottom:var(--bn-h,56vh)}#bn-sheet{position:fixed;left:0;right:0;bottom:0;height:var(--bn-h,56vh);z-index:" + BNEST.Z_SHEET + ";display:flex;flex-direction:column;background:color-mix(in srgb,var(--rd-page,#f9dfc8) 92%,#fff);color:var(--rd-ink,#2a1a12);border-top:1px solid #b08a1e;font:14px/1.4 system-ui,sans-serif;transform:translateY(100%);transition:transform .26s ease-out}#bn-sheet.bn-up{transform:none}#bn-sheet[hidden]{display:none}" +
+      "@media (prefers-reduced-motion:reduce){#bn-sheet{transition:none}}#bn-sheet .bn-hd{flex:none;display:flex;flex-direction:column;gap:7px;padding:9px 14px 6px}#bn-sheet .bn-row{display:flex;align-items:center;gap:6px}#bn-sheet .bn-ttl{flex:1;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}" +
+      ".bn-chip{flex:1;height:30px;border-radius:15px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:none;color:inherit;font:11.5px system-ui,sans-serif;padding:0 6px;cursor:pointer}.bn-chip[aria-pressed=true]{background:var(--rd-ink,#2a1a12);color:var(--rd-page,#f9dfc8);border-color:var(--rd-ink,#2a1a12);font-weight:700}" +
+      ".bn-ib{flex:none;height:30px;min-width:34px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:15px;background:none;color:inherit;font:12px system-ui,sans-serif;padding:0 10px;cursor:pointer}#bn-sheet .bn-list{flex:1;overflow-y:auto;padding:4px 14px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}" +
+      "#bn-sheet .bn-foot{flex:none;padding:7px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);display:flex;gap:8px}.bn-write{flex:1;height:40px;border-radius:20px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);background:none;color:inherit;text-align:left;padding:0 14px;font:13px system-ui,sans-serif;opacity:.8;cursor:pointer}" +
+      ".bn-none{opacity:.7;font-style:italic;text-align:center;padding:26px 10px}.bn-nest{margin:0 0 13px calc(var(--d,0) * 12px);padding-left:calc(min(var(--d,0),1) * 10px);border-left:calc(min(var(--d,0),1) * 1.5px) solid #c9a227}.bn-who{font-size:10.5px;opacity:.85}.bn-who b{color:#8a5a14}.bn-kind{color:#8a5a14}" +
+      ".bn-on{border:0;background:none;color:inherit;font:inherit;padding:0;text-decoration:underline;text-decoration-color:color-mix(in srgb,#b08a1e 60%,transparent);text-underline-offset:2px;cursor:pointer}.bn-t{margin:3px 0 0;font:400 15px/1.45 var(--rd-font,Georgia),Georgia,serif;white-space:pre-wrap}" +
+      ".bn-acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}.bn-acts button,.bn-a{border:0;background:none;color:#8a5a14;font:11px system-ui,sans-serif;padding:3px 0;cursor:pointer}.bn-warn{color:#8a2a1a!important}.bn-flag{display:block;border:1px dashed #b08a1e;border-radius:8px;background:none;color:inherit;font:11px system-ui,sans-serif;padding:5px 8px;margin:4px 0;text-align:left}" +
+      ".bn-media{position:relative;margin:6px 0 2px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,currentColor 8%,transparent);min-height:44px;border:1px solid color-mix(in srgb,#b08a1e 50%,transparent)}.bn-media img,.bn-media video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#0001}.bn-mlab{position:absolute;right:6px;top:5px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;background:var(--rd-page,#f9dfc8);padding:1px 6px;border-radius:7px;opacity:.9}" +
+      ".bn-card{display:flex;flex-direction:column;gap:3px;width:100%;box-sizing:border-box;margin:6px 0 2px;border:1px solid color-mix(in srgb,#b08a1e 70%,transparent);border-radius:10px;padding:8px 10px;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}.bn-card i{font:italic 14px/1.4 var(--rd-font,Georgia),Georgia,serif}.bn-ck,.bn-prov{font-size:10px;letter-spacing:.08em;color:#8a5a14}.bn-prov{letter-spacing:0;opacity:.85}.bn-lock{cursor:default;font-size:12px;opacity:.75;border-style:dashed}.bn-gridl{flex-direction:row;font-size:12.5px}" +
+      ".bn-essay{margin:6px 0 2px}.bn-essay b{display:block;font:600 15px/1.35 var(--rd-font,Georgia),Georgia,serif}.bn-essay-t{margin-top:6px;font:400 15px/1.5 var(--rd-font,Georgia),Georgia,serif}.bn-fig{display:block;width:100%;height:auto;margin:6px 0 2px;color:inherit}" +
+      ".rw.bn-lit{background:linear-gradient(transparent 58%,rgba(233,185,73,.55) 58%)}.bn-beam{box-decoration-break:clone;-webkit-box-decoration-break:clone;background:linear-gradient(var(--bn-beam),var(--bn-beam)) top/100% 1.5px no-repeat,linear-gradient(var(--bn-beam),var(--bn-beam)) bottom/100% 1.5px no-repeat;padding:3px 0;filter:drop-shadow(0 0 2px var(--bn-beam))}.bn-beam .bn-lens,.bn-lens{background:rgba(255,255,255,var(--bn-glass,.55));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 4px rgba(42,26,18,.18);border-radius:var(--bn-edge,0);padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.bn-t.bn-speaking .bn-beam{filter:none}" +
+      ".bn-set{display:flex;flex-direction:column;gap:7px;padding:8px 10px;border:1px solid color-mix(in srgb,#b08a1e 60%,transparent);border-radius:10px;font-size:12px}.bn-set label{display:flex;align-items:center;gap:8px}.bn-set input[type=range]{flex:1;accent-color:#b08a1e}.bn-set .bn-row{gap:5px}" +
+      "#bn-comp{position:fixed;inset:0;z-index:" + BNEST.Z + ";display:flex;flex-direction:column;justify-content:flex-start;background:rgba(18,8,22,.38);-webkit-tap-highlight-color:transparent}#bn-comp[hidden]{display:none}#bn-comp .bn-cs{padding-bottom:calc(14px + var(--bn-kb,0px))!important}#bn-comp .bn-cs{margin-top:max(8px,env(safe-area-inset-top));max-height:calc(100% - 16px);overflow-y:auto;background:color-mix(in srgb,var(--rd-page,#f9dfc8) 92%,#fff);color:var(--rd-ink,#2a1a12);border-bottom:1px solid #b08a1e;border-radius:0 0 18px 18px;padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)}" +
+      "#bn-comp .bn-line{font:16px/1.6 var(--rd-font,Georgia),Georgia,serif;max-height:22vh;overflow-y:auto;opacity:.85}#bn-comp .bn-line span{cursor:pointer;border-radius:4px}#bn-comp .bn-line .bn-sel{background:#f2d98c;color:#2a1608;padding:1px 2px;opacity:1}#bn-comp textarea{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:12px;background:#fff7ef;color:#2a1a12;padding:10px 12px;font:15px/1.45 var(--rd-font,Georgia),Georgia,serif}" +
+      "#bn-comp .bn-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bn-comp .bn-tool{height:46px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:none;color:inherit;font:10.5px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;cursor:pointer}#bn-comp .bn-tool i{font:400 15px/16px Georgia,serif;font-style:normal;color:#8a5a14}" +
+      "#bn-comp .bn-ed{display:flex;flex-direction:column;gap:7px;border:1px solid color-mix(in srgb,#b08a1e 60%,transparent);border-radius:12px;padding:9px}#bn-comp .bn-ed input[type=text],#bn-comp .bn-ed textarea{min-height:0}#bn-comp .bn-ed input[type=text]{height:38px;border-radius:19px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);background:#fff7ef;padding:0 13px;font:14px system-ui,sans-serif;color:#2a1a12;box-sizing:border-box;width:100%}" +
+      "#bn-comp .bn-res{display:flex;flex-direction:column;max-height:30vh;overflow-y:auto}#bn-comp .bn-res button{border:0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);background:none;color:inherit;text-align:left;font:12.5px/1.4 system-ui,sans-serif;padding:8px 2px;cursor:pointer}#bn-comp .bn-att{display:flex;flex-wrap:wrap;gap:6px}#bn-comp .bn-att span{border:1px solid #b08a1e;border-radius:12px;padding:3px 8px;font-size:11.5px}#bn-comp .bn-att button{border:0;background:none;color:#8a2a1a;padding:0 0 0 6px;font:inherit}" +
+      "#bn-comp .bn-go{display:flex;gap:8px}#bn-comp .bn-go button{flex:1;height:44px;border-radius:22px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);background:none;color:inherit;font:600 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}#bn-comp .bn-go .bn-main{flex:1.4;background:var(--rd-ink,#2a1a12);color:var(--rd-page,#f9dfc8);border-color:var(--rd-ink,#2a1a12)}" +
+      "#bn-page{position:fixed;inset:0;z-index:" + (BNEST.Z_SHEET + 1) + ";display:flex;flex-direction:column;background:color-mix(in srgb,var(--rd-page,#f9dfc8) 94%,#fff);color:var(--rd-ink,#2a1a12);font:14px/1.4 system-ui,sans-serif}#bn-page[hidden]{display:none}#bn-page .bn-hd{padding:max(12px,env(safe-area-inset-top)) 14px 6px;display:flex;flex-direction:column;gap:10px}#bn-page .bn-rod{position:relative;height:30px}#bn-page .bn-rod>i{position:absolute;top:14px;left:0;right:0;height:1px;background:#b08a1e}" +
+      "#bn-page .bn-rod .bn-tk{position:absolute;top:8px;width:1.5px;height:13px;background:#8a5a14;transform:translateX(-50%)}#bn-page .bn-rod .bn-ahead{position:absolute;right:0;top:9px;height:11px;background:repeating-linear-gradient(90deg,color-mix(in srgb,currentColor 14%,transparent) 0 2px,transparent 2px 5px)}#bn-page .bn-rod .bn-you{position:absolute;top:2px;width:2px;height:25px;background:currentColor}#bn-page .bn-rod .bn-you span{position:absolute;left:6px;top:16px;font-size:9.5px;white-space:nowrap}" +
+      "#bn-page .bn-list{flex:1;overflow-y:auto;padding:4px 14px 14px}#bn-page .bn-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent);background:none;color:inherit;padding:9px 0;font:inherit;cursor:pointer}#bn-page .bn-item small{display:block;font-size:10.5px;opacity:.8}#bn-page .bn-item q{display:block;quotes:none;font:15px/1.4 var(--rd-font,Georgia),Georgia,serif;margin-top:2px}#bn-page .bn-ahd{margin:10px 0;border:1px dashed color-mix(in srgb,currentColor 40%,transparent);border-radius:12px;padding:10px 12px;text-align:center;font-size:12px}" +
+      "#bookshelf .bn-gp{position:absolute;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #b08a1e;border-top-width:0;border-radius:0 0 6px 6px;background:#fbeadb;color:#2a1a12;box-shadow:0 10px 24px rgba(58,31,16,.18);transform-origin:top;animation:bn-drop .32s ease-out;font:13px/1.4 system-ui,sans-serif;overflow:hidden}#bookshelf .bn-gp::before{content:'';display:block;height:1px;background:#b08a1e;flex:none}@keyframes bn-drop{from{transform:scaleY(.2);opacity:.3}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){#bookshelf .bn-gp{animation:none}}" +
+      "#bookshelf .bn-gp .bn-gh{display:flex;align-items:center;gap:6px;padding:7px 9px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8a5a14}#bookshelf .bn-gp .bn-gh span{flex:1}#bookshelf .bn-gp .bn-gl{flex:1;overflow-y:auto;padding:0 9px 6px;overscroll-behavior:contain}#bookshelf .bn-gp .bn-gf{padding:6px 8px 8px;border-top:1px solid rgba(42,26,18,.15)}";
+    document.head.appendChild(st); }
+  function bnMakeBtn() { if (bn.btn || !rd.el) return; const hd = rd.el.querySelector(".rd-h"); if (!hd) return; const b = bn.btn = document.createElement("button"); b.type = "button"; b.className = "bn-btn"; b.setAttribute("aria-label", BNEST.T.btn);
+    b.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h14v8H9l-3.5 3v-3H3z"/><path d="M7 8.5h6"/></svg><b></b>';
+    const out = hd.querySelector(".rd-out"); hd.insertBefore(b, out || null); b.addEventListener("click", e => { e.stopPropagation(); bnToggle(); }); }
+  function bnMakeSheet() { if (bn.sheet) return bn.sheet; const s = bn.sheet = document.createElement("div"); s.id = "bn-sheet"; s.hidden = true; s.setAttribute("role", "region"); s.setAttribute("aria-label", BNEST.T.btn); document.body.appendChild(s);
+    s.addEventListener("click", bnSheetClick); ["pointerdown", "touchstart", "touchend", "pointerup", "wheel"].forEach(ev => s.addEventListener(ev, e => e.stopPropagation(), { passive: true })); return s; }
+  function bnVars(el) { const cs = getComputedStyle(rd.el); ["--rd-page", "--rd-ink", "--rd-font"].forEach(v => { const x = cs.getPropertyValue(v); if (x) el.style.setProperty(v, x.trim()); }); el.style.setProperty("--bn-h", BNEST.SHEET_H + "vh"); }
+  function bnToggle(on) { on = on === undefined ? !bn.open : !!on; if (on === bn.open) return; bn.open = on; bnMakeSheet(); rd.el.style.setProperty("--bn-h", BNEST.SHEET_H + "vh"); bnVars(bn.sheet);
+    if (on) { bn.sheet.hidden = false; bnDraw(); requestAnimationFrame(() => { rd.el.classList.add("bn-open"); requestAnimationFrame(() => bn.sheet.classList.add("bn-up")); }); } else { rd.el.classList.remove("bn-open"); bn.sheet.classList.remove("bn-up"); bnAloudStop(); setTimeout(() => { if (!bn.open && bn.sheet) bn.sheet.hidden = true; }, 280); }
+    buzz(BNEST.HAPTIC); bnSyncBtn(); }
+  function bnScopeWord() { return bn.scope === "chapter" ? "chapter" : bn.scope === "sentence" ? "sentence" : "paragraph"; }
+  function bnDraw() { if (!bn.sheet || !rd.key) return; const T = BNEST.T, here = bnHere(), key = rd.key; bnAnchor(key);
+    const go = L => { const roots = here ? bnRoots(key).filter(x => bnVisible(x) && bnInScope(x, here, bn.scope, L)).sort((a, b) => a.p - b.p || a.w0 - b.w0 || a.t - b.t) : [];
+      let h = '<div class="bn-hd"><div class="bn-row"><span class="bn-ttl">' + ESC(T.here(roots.length)) + '</span><button type="button" class="bn-ib" data-bn="whole">' + ESC(T.whole) + '</button><button type="button" class="bn-ib" data-bn="set" aria-label="' + ESC(T.settings) + '">\u2699</button><button type="button" class="bn-ib" data-bn="close" aria-label="' + ESC(T.close) + '">\u2304</button></div>' +
+        '<div class="bn-row" role="group" aria-label="How much of the book">' + BNEST.SCOPES.map(sc => '<button type="button" class="bn-chip" data-scope="' + sc + '" aria-pressed="' + (sc === bn.scope) + '">' + ESC(T.scope[sc]) + "</button>").join("") + "</div>" + (bn.setOpen ? bnSetHtml() : "") + "</div>";
+      h += '<div class="bn-list">' + (roots.length ? roots.map(x => bnNestHtml(x, 0)).join("") : '<p class="bn-none">' + ESC(T.none) + "</p>") + "</div>";
+      h += '<div class="bn-foot"><button type="button" class="bn-write" data-bn="write">' + ESC(T.write("sentence")) + "</button></div>";
+      const top = bn.sheet.querySelector(".bn-list"), keep = top ? top.scrollTop : 0; bn.sheet.innerHTML = h; bnHydrate(bn.sheet); const nl = bn.sheet.querySelector(".bn-list"); if (nl && bn.keepScroll) nl.scrollTop = keep; bn.keepScroll = false; bnSyncBtn(); };
+    if (bn.scope === "chapter") bnChapters(key).then(go); else go(bn.toc && bn.toc.key === key ? bn.toc.list : null); }
+  function bnSetHtml() { const T = BNEST.T;
+    return '<div class="bn-set"><label>' + ESC(T.sEdge) + ' <small>' + ESC(T.sharp) + '</small><input type="range" min="0" max="' + BNEST.LENS_EDGE_MAX + '" step="1" value="' + BNEST.LENS_EDGE + '" data-set="edge"><small>' + ESC(T.soft) + "</small></label>" +
+      '<label>' + ESC(T.sMax) + ' <input type="range" min="1" max="8" step="1" value="' + BNEST.LENS_MAX + '" data-set="max"><small class="bn-mx">' + BNEST.LENS_MAX + "</small></label>" +
+      '<div class="bn-row"><span>' + ESC(T.sBeams) + '</span><button type="button" class="bn-chip" data-beams="sentence" aria-pressed="' + (BNEST.BEAMS === "sentence") + '">' + ESC(T.sentence) + '</button><button type="button" class="bn-chip" data-beams="nest" aria-pressed="' + (BNEST.BEAMS !== "sentence") + '">' + ESC(T.nestWhole) + "</button></div>" +
+      '<div class="bn-row"><span>' + ESC(T.sScope) + "</span>" + BNEST.SCOPES.map(sc => '<button type="button" class="bn-chip" data-defscope="' + sc + '" aria-pressed="' + (sc === BNEST.SCOPE) + '">' + ESC(T.scope[sc]) + "</button>").join("") + "</div></div>"; }
+  function bnSheetClick(e) { e.stopPropagation(); const t = e.target; if (!t.closest) return; const sc = t.closest("[data-scope]"); if (sc) { bn.scope = sc.dataset.scope; buzz(BNEST.HAPTIC); bnDraw(); return; }
+    const ds = t.closest("[data-defscope]"); if (ds) { BNEST.SCOPE = ds.dataset.defscope; bn.scope = BNEST.SCOPE; bnSaveSet(); bnDraw(); return; }
+    const bm = t.closest("[data-beams]"); if (bm) { BNEST.BEAMS = bm.dataset.beams; bnSaveSet(); bnDraw(); return; }
+    const b = t.closest("[data-bn]"); if (b) { const a = b.dataset.bn; if (a === "close") bnToggle(false); else if (a === "whole") bnPageOpen(); else if (a === "set") { bn.setOpen = !bn.setOpen; bnDraw(); } else if (a === "write") bnCompose({ from: "sheet" }); return; }
+    bnNestClick(e, () => { bn.keepScroll = true; bnDraw(); }); }
+  function bnSetInput(e) { const r = e.target.closest && e.target.closest("[data-set]"); if (!r) return; if (r.dataset.set === "edge") BNEST.LENS_EDGE = +r.value; if (r.dataset.set === "max") { BNEST.LENS_MAX = +r.value; const m = r.parentNode.querySelector(".bn-mx"); if (m) m.textContent = r.value; } bnSaveSet(); if (bn.aloud) bnAloudPaint(); }
+  document.addEventListener("input", e => { if (e.target && e.target.closest && e.target.closest("#bn-sheet .bn-set")) bnSetInput(e); });
+  function bnNestClick(e, redraw) { const t = e.target, el = t.closest(".bn-nest"); const x = el ? bnAll().find(y => y.id === el.dataset.id) : null;
+    const go = t.closest("[data-go]"); if (go) { e.stopPropagation(); bnGoTo(go.dataset.go, +go.dataset.p, +go.dataset.w, null); return true; }
+    const gl = t.closest("[data-grid]"); if (gl) { e.stopPropagation(); try { closeReader(true); bksOpen(); if (window.ReadfeedGrids) window.ReadfeedGrids.go(gl.dataset.grid); } catch (err) { /* fine */ } return true; }
+    const es = t.closest("[data-essay]"); if (es) { const d = es.parentNode.querySelector(".bn-essay-t"); if (d) d.hidden = !d.hidden; return true; }
+    if (!x) return false;
+    if (t.closest("[data-lit]")) { if (x.u === "b") return true; bnGoTo(x.key, x.p, x.w0, x); return true; }
+    if (t.closest("[data-fix]")) { bnFix(x, redraw); return true; }
+    const a = t.closest("[data-act]"); if (!a) return false; const act = a.dataset.act;
+    if (act === "remove") { bnRemove(x.id); redraw(); return true; }
+    if (act === "aloud") { bnAloud(x, el); return true; }
+    bnCompose({ parent: x, kind: act === "ask" ? "question" : act === "view" ? "view" : "thought", from: el.closest("#bookshelf") ? "grid" : "sheet", after: redraw }); return true; }
+  function bnRemove(id) { const gone = new Set([id]); let grew = true; while (grew) { grew = false; bnAll().forEach(x => { if (x.parent && gone.has(x.parent) && !gone.has(x.id)) { gone.add(x.id); grew = true; } }); }
+    bnAll().filter(x => gone.has(x.id)).forEach(x => (x.tools || []).forEach(t => { if (t.id) bnDel(t.id); })); bn.list = bnAll().filter(x => !gone.has(x.id)); bnSave(); popup(BNEST.T.gone, null); buzz(BNEST.HAPTIC); }
+  function bnFix(x, redraw) { const h = rd.key === x.key ? bnHere() : null; if (!h) { popup(BNEST.T.unitless, null); return; } x.p = h.p; x.w0 = h.w; x.ed = bnSig(rd.text); delete x.flag; bnSave(); popup(BNEST.T.moved, null); redraw(); }
+  function bnLight(x) { const pEl = rrPara(x.p); if (!pEl) return; const ws = rrWords(pEl), toks = bnToks(bnParaText(x.p)); let li = 0; const map = toks.map(t => /[\p{L}\p{N}]/u.test(t) ? li++ : -1);
+    const on = []; for (let j = x.w0; j < x.w0 + Math.max(1, x.n); j++) { const k = map[j]; if (k >= 0 && ws[k]) on.push(ws[k]); } if (x.u === "g") on.push(...ws);
+    on.forEach(w => w.classList.add("bn-lit")); setTimeout(() => on.forEach(w => w.classList.remove("bn-lit")), BNEST.LIT_MS); }
+  function bnGoTo(key, p, w, x) { const lit = () => { if (x) setTimeout(() => bnLight(x), 260); };
+    if (rd.key === key && !rd.el.hidden) { if (p < rd.lo || p >= rd.hi || !rrPara(p)) { try { glGoPara(p); } catch (err) { /* fine */ } } else { const el = rrPara(p); if (el) { const r = el.getBoundingClientRect(), br = rdBody.getBoundingClientRect(); rdBody.scrollTop += r.top - br.top - 24; } } lit(); bnPageClose(); return; }
+    bnPageClose(); if (bn.grid) bnGridClose(); glOpenBook(key, p).then(ok => { if (ok) setTimeout(lit, 900); }); }
+
+  // ---- the composer ----
+  function bnCompose(o) { if (!rd.key && !o.parent && !o.gridKey) { popup(BNEST.T.unitless, null); return; } bnCss(); const T = BNEST.T;
+    const key = o.parent ? o.parent.key : o.gridKey || rd.key, here = o.anchor ? null : (rd.key === key ? bnHere() : null);
+    const C = bn.comp = { key, parent: o.parent || null, kind: o.kind || "thought", tools: [], after: o.after, from: o.from || "sheet", u: o.u || (o.gridKey ? "b" : "s"), p: 0, pick: 0, text: "", ed: null, vis: "public" };
+    if (o.anchor) { C.p = o.anchor.p; C.text = bnParaText(C.p); C.u = o.anchor.u || "s"; const R = bnUnitRanges(C.text, C.u); C.pick = Math.max(0, R.findIndex(r => o.anchor.w0 >= r[0] && o.anchor.w0 < r[1])); }
+    else if (o.parent) { C.u = o.parent.u; C.p = o.parent.p; }
+    else if (here) { C.p = here.p; C.text = bnParaText(here.p); const R = bnUnitRanges(C.text, C.u); C.pick = Math.max(0, R.findIndex(r => here.w >= r[0] && here.w < r[1])); }
+    let el = document.getElementById("bn-comp"); if (!el) { el = document.createElement("div"); el.id = "bn-comp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T.nestOn); document.body.appendChild(el); el.addEventListener("click", bnCompClick); }
+    el.style.setProperty("--rd-page", getComputedStyle(rd.el).getPropertyValue("--rd-page") || "#f9dfc8"); el.style.setProperty("--rd-ink", getComputedStyle(rd.el).getPropertyValue("--rd-ink") || "#2a1a12");
+    el.style.setProperty("--bn-kb", "0px"); clearInterval(bn.kbT); bn.kbT = setInterval(() => { if (el.hidden) { clearInterval(bn.kbT); return; } const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rfk-h")) || 0, was = parseFloat(el.style.getPropertyValue("--bn-kb")) || 0; if (k > was) el.style.setProperty("--bn-kb", k + "px"); }, 250);   // room under the composer for Leeriana's keys, kept while it is open so nothing jumps when the keys go down
+    el.hidden = false; bnCompDraw(); const ta = el.querySelector("textarea"); if (ta) setTimeout(() => ta.focus(), 60); buzz(BNEST.HAPTIC); }
+  function bnCompUnit() { const C = bn.comp; if (C.parent) return { u: C.parent.u, p: C.parent.p, w0: C.parent.w0, n: C.parent.n, words: C.parent.words }; if (C.u === "b") return { u: "b", p: 0, w0: 0, n: 0, words: "" };
+    const R = bnUnitRanges(C.text, C.u), r = R[Math.max(0, Math.min(R.length - 1, C.pick))] || [0, 0], ws = bnToks(C.text); return { u: C.u, p: C.p, w0: r[0], n: r[1] - r[0], words: ws.slice(r[0], r[1]).join(" ") }; }
+  function bnCompDraw(keepText) { const C = bn.comp, el = document.getElementById("bn-comp"), T = BNEST.T; if (!C || !el) return; const old = el.querySelector("textarea"), val = old ? old.value : "";
+    let h = '<div class="bn-cs"><div class="bn-row" style="display:flex;align-items:center;gap:6px"><b style="flex:1;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase">' + ESC(C.parent ? T.replying(C.parent.who || MINE.SIGN) : T.nestOn) + '</b><button type="button" class="bn-ib" data-c="cancel">' + ESC(T.cancel) + "</button></div>";
+    if (!C.parent) { h += '<div class="bn-row" role="group" aria-label="Unit" style="display:flex;gap:5px">' + BNEST.UNITS.filter(u => u[0] !== "b" || true).map(u => '<button type="button" class="bn-chip" data-u="' + u[0] + '" aria-pressed="' + (u[0] === C.u) + '"' + (!C.text && u[0] !== "b" ? " disabled" : "") + ">" + ESC(u[1]) + "</button>").join("") + "</div>";
+      if (C.u !== "b" && C.text) { const ws = bnToks(C.text), U = bnCompUnit(); h += '<div class="bn-line">' + ws.map((w, i) => '<span data-wi="' + i + '"' + (i >= U.w0 && i < U.w0 + U.n ? ' class="bn-sel"' : "") + ">" + ESC(w) + "</span>").join(" ") + '</div><small style="opacity:.75">' + ESC(T.tapWord) + "</small>"; } }
+    else h += '<div class="bn-line"><span class="bn-sel">' + ESC(C.parent.text ? C.parent.text.slice(0, 160) : bnOnLabel(C.parent)) + "</span></div>";
+    h += '<div class="bn-row" role="group" aria-label="Kind" style="display:flex;gap:5px">' + BNEST.KINDS.map(k => '<button type="button" class="bn-chip" data-k="' + k[0] + '" aria-pressed="' + (k[0] === C.kind) + '">' + ESC(k[1]) + "</button>").join("") + "</div>";
+    h += '<textarea aria-label="' + ESC(T.empty) + '" placeholder="' + ESC(T.empty) + '"></textarea>';
+    if (C.tools.length) h += '<div class="bn-att">' + C.tools.map((t, i) => "<span>" + ESC((BNEST.TOOLS.find(x => x[0] === t.type) || ["", "", t.type])[2]) + (t.title ? ": " + ESC(t.title.slice(0, 24)) : t.text ? ": \u201c" + ESC(t.text.slice(0, 24)) + "\u2026\u201d" : t.name ? ": " + ESC(t.name) : "") + '<button type="button" data-rm="' + i + '" aria-label="Take it out">\u00d7</button></span>').join("") + "</div>";
+    h += C.editor ? bnEdHtml(C.editor) : '<div class="bn-tools" role="group" aria-label="Tools">' + BNEST.TOOLS.map(t => '<button type="button" class="bn-tool" data-tool="' + t[0] + '"><i aria-hidden="true">' + t[1] + "</i>" + ESC(t[2]) + "</button>").join("") + "</div>";
+    h += '<div class="bn-go"><button type="button" data-c="private">' + ESC(T.keep) + '</button><button type="button" class="bn-main" data-c="nest">' + ESC(T.nest) + "</button></div></div>";
+    el.innerHTML = h; const ta = el.querySelector("textarea"); if (ta) ta.value = keepText === false ? "" : val; }
+  function bnEdHtml(E) { const T = BNEST.T, t = E.type;
+    if (t === "picture" || t === "gif" || t === "video") return '<div class="bn-ed"><label class="bn-ib" style="display:grid;place-items:center;height:40px">' + ESC(T.pickFile) + '<input type="file" hidden data-file="' + t + '" accept="' + (t === "picture" ? "image/*" : t === "gif" ? "image/gif,image/*" : "video/*") + '"></label><button type="button" class="bn-ib" data-c="edcancel">' + ESC(T.cancel) + "</button></div>";
+    if (t === "screen") { const can = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
+      return '<div class="bn-ed">' + (can ? '<button type="button" class="bn-ib" style="height:40px" data-c="rec">' + ESC(E.rec ? T.recStop : T.rec) + "</button>" : '<small>' + ESC(T.recNote) + "</small>") + '<label class="bn-ib" style="display:grid;place-items:center;height:40px">' + ESC(T.pickFile) + '<input type="file" hidden data-file="screen" accept="video/*"></label><button type="button" class="bn-ib" data-c="edcancel">' + ESC(T.cancel) + "</button></div>"; }
+    if (t === "essay") return '<div class="bn-ed"><input type="text" data-f="title" placeholder="' + ESC(T.essayTitle) + '"><textarea data-f="body" style="min-height:160px" placeholder="' + ESC(T.essayBody) + '"></textarea><div class="bn-go"><button type="button" data-c="edcancel">' + ESC(T.cancel) + '</button><button type="button" class="bn-main" data-c="edadd">' + ESC(T.add) + "</button></div></div>";
+    if (t === "graph" || t === "cycle" || t === "timeline") return '<div class="bn-ed">' + (t === "graph" ? '<div class="bn-row" style="display:flex;gap:5px"><button type="button" class="bn-chip" data-gs="bars" aria-pressed="' + (E.style !== "line") + '">' + ESC(T.bars) + '</button><button type="button" class="bn-chip" data-gs="line" aria-pressed="' + (E.style === "line") + '">' + ESC(T.line) + "</button></div>" : "") +
+      '<textarea data-f="data" style="min-height:110px" placeholder="' + ESC(t === "graph" ? T.graphHint : t === "cycle" ? T.cycleHint : T.timelineHint) + '"></textarea><div class="bn-go"><button type="button" data-c="edcancel">' + ESC(T.cancel) + '</button><button type="button" class="bn-main" data-c="edadd">' + ESC(T.add) + "</button></div></div>";
+    if (t === "grid") { const G = window.ReadfeedGrids ? window.ReadfeedGrids.list() : []; return '<div class="bn-ed"><div class="bn-res">' + (G.length ? G.map(g => '<button type="button" data-gid="' + ESC(g.id) + '" data-gname="' + ESC(g.name || "") + '">\u25a6 ' + ESC(g.name || g.id) + "</button>").join("") : "<small>" + ESC(T.noGrids) + "</small>") + '</div><button type="button" class="bn-ib" data-c="edcancel">' + ESC(T.cancel) + "</button></div>"; }
+    if (t === "link" || t === "quote") { const other = E.where === "other";
+      let h = '<div class="bn-ed"><div class="bn-row" style="display:flex;gap:5px"><button type="button" class="bn-chip" data-where="this" aria-pressed="' + !other + '">' + ESC(T.thisBook) + '</button><button type="button" class="bn-chip" data-where="other" aria-pressed="' + other + '">' + ESC(T.otherBook) + "</button></div>";
+      if (other && !E.book) h += '<input type="text" data-q="book" placeholder="' + ESC(T.findBook) + '" value="' + ESC(E.bq || "") + '"><div class="bn-res">' + (E.books || []).map(b => '<button type="button" data-book="' + ESC(b.k) + '">' + ESC(b.title) + (b.author ? " \u00b7 " + ESC(b.author) : "") + "</button>").join("") + "</div>";
+      else h += (other ? '<small>' + ESC(bnWorkName(E.book).title) + ' \u00b7 <button type="button" class="bn-a" data-c="rebook">' + ESC(T.back) + "</button></small>" : "") + '<input type="text" data-q="line" placeholder="' + ESC(T.findLine) + '" value="' + ESC(E.lq || "") + '"><div class="bn-res">' + (E.msg ? "<small>" + ESC(E.msg) + "</small>" : "") + (E.hits || []).map((x, i) => '<button type="button" data-hit="' + i + '">' + ESC(x.text) + "</button>").join("") + "</div>";
+      return h + '<button type="button" class="bn-ib" data-c="edcancel">' + ESC(T.cancel) + "</button></div>"; }
+    return ""; }
+  let bnQT = 0;
+  document.addEventListener("input", e => { const C = bn.comp, q = e.target && e.target.closest && e.target.closest("#bn-comp [data-q]"); if (!C || !q || !C.editor) return; const E = C.editor, v = q.value; clearTimeout(bnQT);
+    bnQT = setTimeout(() => { if (q.dataset.q === "book") { E.bq = v; const s = v.trim().toLowerCase(); E.books = s ? bksBooks().filter(b => (b.title + " " + b.author).toLowerCase().indexOf(s) >= 0).slice(0, 12) : []; bnEdRedraw(q); }
+      else { E.lq = v; bnFind(E, v.trim()).then(() => bnEdRedraw(q)); } }, 300); });
+  function bnEdRedraw(q) { const C = bn.comp, el = document.getElementById("bn-comp"); if (!C || !el) return; const box = el.querySelector(".bn-ed"); if (!box) return; const sel = q && q.dataset.q, pos = q ? q.selectionStart : 0;
+    const tmp = document.createElement("div"); tmp.innerHTML = bnEdHtml(C.editor); box.replaceWith(tmp.firstChild); if (sel) { const n = el.querySelector('[data-q="' + sel + '"]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (err) { /* fine */ } } } }
+  async function bnFind(E, q) { const key = E.where === "other" ? E.book : (bn.comp && bn.comp.key) || rd.key; E.hits = []; E.msg = ""; if (!key || q.length < 2) return; E.msg = BNEST.T.searching;
+    let r = null; try { r = await unBookFind({ key, q }); } catch (err) { r = null; } const t = await rdLoad(key); if (!r || !r.hits || !t) { E.msg = BNEST.T.nothing; return; } const P = rdParas(t);
+    E.hits = r.hits.slice(0, 20).map(h => { let lo = 0, hi = P.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (P[mid][0] <= h.a) lo = mid; else hi = mid - 1; }
+      const para = t.slice(P[lo][0], P[lo][1]).replace(/\s+/g, " ").trim(), ws = bnToks(para), S = bnSentences(ws), before = bnToks(t.slice(P[lo][0], h.a)).length, s = S.find(x => before >= x[0] && before < x[1]) || S[0];
+      return { key, p: lo, w0: s[0], n: s[1] - s[0], text: ws.slice(s[0], s[1]).join(" ").slice(0, 400), place: "\u00b6 " + (lo + 1) }; });
+    E.msg = E.hits.length ? "" : BNEST.T.nothing;
+    if (E.hits.length) bnChaptersFor(key, t).then(L => { if (!L.length) return; E.hits.forEach(x => { const c = bnChapterOf(L, P[x.p][0]); if (c >= 0) x.place = L[c].label + " \u00b7 \u00b6 " + (x.p + 1); }); }); }
+  function bnChaptersFor(key, t) { if (key === rd.key) return bnChapters(key); return Promise.resolve(typeof unToc === "function" ? unToc({ key }).catch(() => null) : null).then(r => r && Array.isArray(r.toc) ? r.toc.filter(x => typeof x.a === "number").sort((a, b) => a.a - b.a) : []); }
+  async function bnFile(type, file) { const C = bn.comp; if (!C || !file) return; const id = bnId(); const ok = await bnPut(id, file); if (!ok) { popup("this phone could not keep the file", null); return; } C.tools.push({ type, id, mime: file.type || "", size: file.size || 0 }); C.editor = null; bnCompDraw(); }
+  document.addEventListener("change", e => { const f = e.target && e.target.closest && e.target.closest("#bn-comp [data-file]"); if (f && f.files && f.files[0]) bnFile(f.dataset.file, f.files[0]); });
+  async function bnRec() { const C = bn.comp, E = C && C.editor; if (!E) return; if (E.rec) { try { E.rec.stop(); } catch (err) { /* stopped */ } return; }
+    try { const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }), parts = [], R = new MediaRecorder(stream); E.rec = R; R.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
+      R.onstop = () => { stream.getTracks().forEach(t => t.stop()); E.rec = null; bnFile("screen", new Blob(parts, { type: R.mimeType || "video/webm" })); }; R.start(1000); bnEdRedraw(); } catch (err) { popup(BNEST.T.recNote, null); } }
+  function bnCompClick(e) { const C = bn.comp, el = document.getElementById("bn-comp"), t = e.target; if (!C || !t.closest) return; if (t === el) { bnCompClose(); return; }
+    const u = t.closest("[data-u]"); if (u) { C.u = u.dataset.u; const R = bnUnitRanges(C.text, C.u), U0 = bnCompUnitW(); C.pick = Math.max(0, R.findIndex(r => U0 >= r[0] && U0 < r[1])); bnCompDraw(); return; }
+    const wi = t.closest("[data-wi]"); if (wi) { const i = +wi.dataset.wi, R = bnUnitRanges(C.text, C.u); C.pick = Math.max(0, R.findIndex(r => i >= r[0] && i < r[1])); C.lastW = i; bnCompDraw(); return; }
+    const k = t.closest("[data-k]"); if (k) { C.kind = k.dataset.k; bnCompDraw(); return; }
+    const tl = t.closest("[data-tool]"); if (tl) { C.editor = { type: tl.dataset.tool, where: "this" }; bnCompDraw(); return; }
+    const rm = t.closest("[data-rm]"); if (rm) { const x = C.tools.splice(+rm.dataset.rm, 1)[0]; if (x && x.id) bnDel(x.id); bnCompDraw(); return; }
+    const gs = t.closest("[data-gs]"); if (gs && C.editor) { const v = el.querySelector('.bn-ed [data-f="data"]'); C.editor.data = v ? v.value : ""; C.editor.style = gs.dataset.gs; bnEdRedraw(); const n = el.querySelector('.bn-ed [data-f="data"]'); if (n) n.value = C.editor.data; return; }
+    const gid = t.closest("[data-gid]"); if (gid) { C.tools.push({ type: "grid", gid: gid.dataset.gid, name: gid.dataset.gname }); C.editor = null; bnCompDraw(); return; }
+    const wh = t.closest("[data-where]"); if (wh && C.editor) { C.editor.where = wh.dataset.where; C.editor.hits = []; C.editor.book = null; bnEdRedraw(); return; }
+    const bk = t.closest("[data-book]"); if (bk && C.editor) { C.editor.book = bk.dataset.book; C.editor.hits = []; bnEdRedraw(); return; }
+    const hit = t.closest("[data-hit]"); if (hit && C.editor) { const x = C.editor.hits[+hit.dataset.hit]; if (x) { C.tools.push({ type: C.editor.type, key: x.key, p: x.p, w0: x.w0, n: x.n, text: x.text, place: x.place });
+        if (C.editor.type === "quote") { const ta = el.querySelector(".bn-cs > textarea"), W = bnWorkName(x.key); if (ta) { ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + "\u201c" + x.text + "\u201d (" + [W.author, W.title].filter(Boolean).join(", ") + ")"; } } }
+      C.editor = null; bnCompDraw(); return; }
+    const c = t.closest("[data-c]"); if (!c) return; const a = c.dataset.c;
+    if (a === "cancel") { bnCompClose(true); return; } if (a === "edcancel") { C.editor = null; bnCompDraw(); return; } if (a === "rebook") { C.editor.book = null; bnEdRedraw(); return; } if (a === "rec") { bnRec(); return; }
+    if (a === "edadd") { const E = C.editor, f = n => { const x = el.querySelector('.bn-ed [data-f="' + n + '"]'); return x ? x.value : ""; };
+      if (E.type === "essay") { if (!f("body").trim()) return; C.tools.push({ type: "essay", title: f("title").trim(), body: f("body") }); } else { if (!f("data").trim()) return; C.tools.push({ type: E.type, data: f("data"), style: E.style || "bars", title: f("data").split("\n")[0].slice(0, 24) }); }
+      C.editor = null; bnCompDraw(); return; }
+    if (a === "nest" || a === "private") { C.vis = a === "private" ? "private" : "public"; bnCommit(); } }
+  function bnCompUnitW() { const C = bn.comp; if (C.lastW != null) return C.lastW; const R = bnUnitRanges(C.text, "w"); return (bnUnitRanges(C.text, C.u)[C.pick] || R[0] || [0])[0]; }
+  function bnCommit() { const C = bn.comp, el = document.getElementById("bn-comp"); if (!C || !el) return; const ta = el.querySelector(".bn-cs > textarea"), text = ta ? ta.value.trim() : "";
+    if (!text && !C.tools.length) { if (ta) ta.focus(); return; } const U = bnCompUnit();
+    const rec = { id: bnId(), key: C.key, u: U.u, p: U.p, w0: U.w0, n: U.n, words: U.words, quote: U.words, ed: rd.key === C.key && rd.text ? bnSig(rd.text) : null, parent: C.parent ? C.parent.id : null, kind: C.kind, text, tools: C.tools.slice(), who: MINE.SIGN, t: Date.now(), vis: C.vis };
+    bnAll().push(rec); bnSave(); if (rec.p >= 0 && rec.u !== "b") bnSetFar(rec.key, rec.p); const after = C.after; bnCompClose(); popup(BNEST.T.saved + " \u00b7 " + MINE.SIGN, null); buzz(BNEST.HAPTIC);
+    if (after) after(); else if (C.from === "grid") bnGridRedraw(); else { if (!bn.open) bnToggle(true); else bnDraw(); } bnSyncBtn(); }
+  function bnCompClose(drop) { const el = document.getElementById("bn-comp"); if (drop && bn.comp) bn.comp.tools.forEach(t => { if (t.id) bnDel(t.id); }); if (el) { el.hidden = true; el.innerHTML = ""; } bn.comp = null; }
+
+  // ---- read aloud: the double Beam and the glass lens ----
+  function bnAloudPaint() { const A = bn.aloud; if (!A || !A.el) return; const ws = A.ws, S = bnSentences(ws), cur = A.w, s = S.find(r => cur >= r[0] && cur < r[1]) || S[0];
+    const cap = Math.max(1, BNEST.LENS_MAX), run = typeof runSize === "number" ? Math.max(1, Math.min(runSize, cap)) : cap, r0 = s[0] + Math.floor((cur - s[0]) / run) * run, r1 = Math.min(s[1], r0 + run);
+    const beamAll = BNEST.BEAMS !== "sentence"; let h = beamAll ? '<span class="bn-beam">' : "";
+    S.forEach(r => { const inS = r === s; if (!beamAll && inS) h += '<span class="bn-beam">'; for (let i = r[0]; i < r[1]; i++) { if (inS && i === r0) h += '<span class="bn-lens">'; h += ESC(ws[i]); if (inS && i === r1 - 1) h += "</span>"; h += i < r[1] - 1 || r[1] < ws.length ? " " : ""; } if (!beamAll && inS) h += "</span>"; });
+    if (beamAll) h += "</span>"; A.el.innerHTML = h; A.el.style.setProperty("--bn-beam", BNEST.BEAM); A.el.style.setProperty("--bn-edge", BNEST.LENS_EDGE + "px"); A.el.style.setProperty("--bn-glass", BNEST.GLASS); }
+  function bnAloudStop() { const A = bn.aloud; if (!A) return; bn.aloud = null; window.removeEventListener("message", A.on); try { alPost({ type: "stop" }); } catch (err) { /* none */ } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (err) { /* none */ }
+    if (A.el) { A.el.classList.remove("bn-speaking"); A.el.textContent = A.text; } if (A.btn) A.btn.textContent = BNEST.T.aloud; }
+  function bnAloud(x, nestEl) { const was = bn.aloud && bn.aloud.id === x.id; bnAloudStop(); if (was || !x.text) return; const el = nestEl.querySelector(":scope > .bn-t"); if (!el) return;
+    const ws = bnToks(x.text), text = ws.join(" "), starts = []; let at = 0; ws.forEach(w => { starts.push(at); at += w.length + 1; });
+    const A = bn.aloud = { id: x.id, el, ws, w: 0, text: x.text, btn: nestEl.querySelector(':scope > .bn-acts [data-act="aloud"]') }; el.classList.add("bn-speaking"); if (A.btn) A.btn.textContent = BNEST.T.stop; bnAloudPaint();
+    const step = pos => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= pos) lo = mid; else hi = mid - 1; } if (bn.aloud === A && lo !== A.w) { A.w = lo; bnAloudPaint(); } };
+    if (typeof al !== "undefined" && al.on) { try { alStop(); } catch (err) { /* fine */ } }
+    if (ALOUD && ALOUD.ON) { try { alFrame(); } catch (err) { /* none */ } A.on = e => { const m = e.data; if (!m || m.rf !== 2 || !al.frame || e.source !== al.frame.contentWindow || m.id !== A.sid) return; if (m.type === "word") step(m.start || 0); if (m.type === "end" && bn.aloud === A) bnAloudStop(); };
+      window.addEventListener("message", A.on); alSpeak(text).then(r => { if (bn.aloud === A && !(r && r.stopped)) bnAloudStop(); }); A.sid = al.sid; if (!al.ready) popup(ALOUD.T.loading, null); }
+    else if (window.speechSynthesis) { const ut = new SpeechSynthesisUtterance(text); ut.onboundary = ev => step(ev.charIndex || 0); ut.onend = () => { if (bn.aloud === A) bnAloudStop(); }; A.on = () => {}; speechSynthesis.speak(ut); } }
+
+  // ---- the whole book's comments ----
+  function bnPageOpen(filter) { if (!rd.key) return; bnCss(); let el = bn.page; if (!el) { el = bn.page = document.createElement("div"); el.id = "bn-page"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", BNEST.T.whole); document.body.appendChild(el); el.addEventListener("click", bnPageClick); ["pointerdown", "touchstart", "touchend", "pointerup", "wheel"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true })); }
+    bnVars(el); bn.pf = filter || bn.pf || "all"; el.hidden = false; bnPageDraw(); }
+  function bnPageClose() { if (bn.page) bn.page.hidden = true; }
+  function bnPageDraw() { const el = bn.page, key = rd.key, T = BNEST.T; if (!el || !key) return; const far = Math.max(bnFar(key), (bnHere() || { p: -1 }).p), n = rd.paras ? rd.paras.length : 1, W = bnWorkName(key);
+    const all = bnRoots(key), shown = all.filter(bnVisible), ahead = all.length - shown.length, f = bn.pf;
+    const pass = x => f === "all" || (f === "questions" && x.kind === "question") || (f === "tools" && (x.tools || []).some(t => t.type !== "link" && t.type !== "quote")) || (f === "links" && (x.tools || []).some(t => t.type === "link")) || (f === "mine" && (x.who || MINE.SIGN) === MINE.SIGN);
+    const L = shown.filter(pass).sort((a, b) => (a.u === "b" ? -1 : 0) - (b.u === "b" ? -1 : 0) || a.p - b.p || a.w0 - b.w0), pct = p => Math.max(0, Math.min(100, 100 * p / Math.max(1, n - 1))).toFixed(2) + "%";
+    let h = '<div class="bn-hd"><div class="bn-row" style="display:flex;align-items:center;gap:6px"><button type="button" class="bn-ib" data-pg="back">' + ESC(T.back) + '</button><b style="flex:1;font:400 17px/1.2 var(--rd-font,Georgia),Georgia,serif">' + ESC(T.wholeHead(W.title)) + '</b><small>' + ESC(T.soFar(shown.length)) + "</small></div>";
+    h += '<div class="bn-rod" aria-hidden="true"><i></i><span class="bn-ahead" style="left:' + pct(far) + '"></span>' + shown.filter(x => x.u !== "b").map(x => '<span class="bn-tk" style="left:' + pct(x.p) + '"></span>').join("") + '<span class="bn-you" style="left:' + pct(far) + '"><span>' + ESC(T.here2) + "</span></span></div>";
+    h += '<div class="bn-row" role="group" aria-label="Show" style="display:flex;gap:5px">' + [["all", T.all], ["questions", T.questions], ["tools", T.tools], ["links", T.links], ["mine", T.mine]].map(c => '<button type="button" class="bn-chip" data-pf="' + c[0] + '" aria-pressed="' + (c[0] === f) + '">' + ESC(c[1]) + "</button>").join("") + "</div></div>";
+    h += '<div class="bn-list">' + L.map(x => { const kids = bnKids(x.id).length, tk = (x.tools || []).map(t => (BNEST.TOOLS.find(y => y[0] === t.type) || ["", "", ""])[2]).filter(Boolean);
+      return '<button type="button" class="bn-item" data-pid="' + ESC(x.id) + '"><small>' + ESC(x.u === "b" ? T.onBook : "\u00b6 " + (x.p + 1) + " \u00b7 " + (BNEST.T.on[x.u] || "")) + (x.kind === "question" ? " \u00b7 Question" : x.kind === "view" ? " \u00b7 Point of view" : "") + (tk.length ? " \u00b7 " + ESC(tk.join(", ")) : "") + (kids ? " \u00b7 " + kids + (kids === 1 ? " reply" : " replies") : "") + "</small>" +
+        (x.words ? "<q>\u201c" + ESC(x.words.slice(0, 140)) + "\u201d</q>" : "") + '<span style="display:block;font-size:13px;margin-top:3px">' + ESC((x.text || "").slice(0, 160)) + "</span></button>"; }).join("") + (L.length ? "" : '<p class="bn-none">' + ESC(T.none) + "</p>") + (ahead > 0 ? '<div class="bn-ahd"><b>' + ESC(T.ahead(ahead)) + "</b></div>" : "") + "</div>";
+    el.innerHTML = h; }
+  function bnPageClick(e) { e.stopPropagation(); const t = e.target; if (!t.closest) return; if (t.closest('[data-pg="back"]')) { bnPageClose(); return; } const pf = t.closest("[data-pf]"); if (pf) { bn.pf = pf.dataset.pf; bnPageDraw(); return; }
+    const it = t.closest("[data-pid]"); if (it) { const x = bnAll().find(y => y.id === it.dataset.pid); if (!x) return; bnPageClose(); if (x.u === "b") { bn.scope = "paragraph"; if (!bn.open) bnToggle(true); return; } bnGoTo(x.key, x.p, x.w0, x); bn.scope = "paragraph"; setTimeout(() => { if (!bn.open) bnToggle(true); else bnDraw(); }, 450); } }
+
+  // ---- the Grid: a book square's nests, in a panel that grows down from the square ----
+  function bnGridOpen(k, t) { if (!BNEST.GRID || !t || !bks.el) return; bnCss(); bnGridClose(); const b = cvBookOf(k); if (!b) return; const body = t.closest(".sf-body") || bks.el.querySelector(":scope > .sf-body"); if (!body) return;
+    const p = document.createElement("div"); p.className = "bn-gp"; p.dataset.key = b.k; bn.grid = { el: p, t, key: b.k, body }; body.appendChild(p); if (getComputedStyle(body).position === "static") body.style.position = "relative"; bnGridPlace(); bnGridRedraw();
+    p.addEventListener("click", e => { const x = e.target; if (x.closest('[data-gp="x"]')) { bnGridClose(); return; } if (x.closest('[data-gp="nest"]')) { bnCompose({ gridKey: b.k, u: "b", from: "grid" }); return; } if (x.closest('[data-gp="open"]')) { const key = b.k; bnGridClose(); glOpenBook(key, Math.max(0, bnFar(key))); return; }
+      bnNestClick(e, bnGridRedraw); }); buzz(BNEST.HAPTIC); }
+  function bnGridPlace() { const G = bn.grid; if (!G) return; const r = G.t.getBoundingClientRect(), br = G.body.getBoundingClientRect(), w = Math.max(r.width, Math.min(280, br.width - 8)), left = Math.min(Math.max(4, r.left - br.left + (r.width - w) / 2), br.width - w - 4);
+    G.el.style.left = left + "px"; G.el.style.width = w + "px"; G.el.style.top = (r.bottom - br.top + G.body.scrollTop) + "px"; G.el.style.maxHeight = Math.max(220, Math.min(innerHeight * .6, 460)) + "px"; G.el.style.height = Math.max(220, Math.min(innerHeight * .6, 460)) + "px"; }
+  function bnGridRedraw() { const G = bn.grid; if (!G) return; const T = BNEST.T, roots = bnRoots(G.key).filter(bnVisible).sort((a, b) => (a.u === "b" ? -1 : 0) - (b.u === "b" ? -1 : 0) || a.p - b.p);
+    G.el.innerHTML = '<div class="bn-gh"><span>' + ESC(T.gridHead(roots.length)) + '</span><button type="button" class="bn-ib" data-gp="open">\u2197</button><button type="button" class="bn-ib" data-gp="x" aria-label="' + ESC(T.close) + '">\u2303</button></div><div class="bn-gl">' + (roots.length ? roots.map(x => bnNestHtml(x, 0)).join("") : '<p class="bn-none">' + ESC(T.none) + "</p>") +
+      '</div><div class="bn-gf"><button type="button" class="bn-write" data-gp="nest">' + ESC(T.gridNest) + "</button></div>"; bnHydrate(G.el); }
+  function bnGridClose() { if (bn.grid) { bn.grid.el.remove(); bn.grid = null; } }
+  if (typeof hgArrange === "function" && typeof cvBookOf === "function") {
+    SHELFFRAME.T.nests = "Comments";
+    { const a0 = hgArrange; hgArrange = function (A, k) { const r = a0(A, k); if (BNEST.ON && BNEST.GRID && cvBookOf(k) && r.indexOf("nests") < 0 && hgSt().off.indexOf("nests") < 0) { const i = r.indexOf("cover"); r.splice(i < 0 ? 0 : i + 1, 0, "nests"); hg.full.push("nests"); } return r; }; }
+    { const c0 = hgClick; hgClick = function (m, a, k, t, gid) { if (a === "nests" && BNEST.ON) { try { shmClose(); } catch (err) { /* closed */ } bnGridOpen(k, t); return true; } return c0(m, a, k, t, gid); }; }
+    { const d0 = sfDo; sfDo = function (a, k, gid, t) { if (a === "nests") { bnGridOpen(k, t); return false; } return d0(a, k, gid, t); }; }
+  }
+  document.addEventListener("pointerdown", e => { if (bn.grid && !bn.grid.el.contains(e.target) && !(document.getElementById("bn-comp") || { contains: () => false }).contains(e.target) && !bn.grid.t.contains(e.target) && e.target.closest && e.target.closest("#bookshelf .sf-body")) bnGridClose(); }, true);
+
+  // ---- Carry: Nest is one of the hold sheet's destinations ----
+  if (BNEST.CARRY && typeof CARRY !== "undefined" && CARRY.DESTS && !CARRY.DESTS.some(d => d.id === "nest")) {
+    CARRY.DESTS.splice(1, 0, { id: "nest", glyph: "\u2766", name: BNEST.T.carry, say: BNEST.T.carrySay, station: "made", hue: "#f2d98c" });
+    document.addEventListener("click", e => { const d = e.target.closest && e.target.closest('#carry .cy-d[data-dest="nest"]'); if (!d) return; e.stopPropagation(); e.preventDefault();
+      const s = carry.src, U = carryNow(); if (!s || !U) return; const key = s.key || rd.key;
+      if (!key || rd.key !== key || s.para == null) { carryClose(); popup(BNEST.T.unitless, null); return; }
+      const ptext = bnParaText(s.para), ws = bnToks(ptext), uw = bnToks(U.text), at = bnFindSeq(ws, uw, 0), u = U.u === "s" || U.u === "g" || U.u === "w" || U.u === "p" || U.u === "c" ? U.u : "s";
+      carryClose(); bnCompose({ anchor: { p: s.para, w0: Math.max(0, at), u }, from: "sheet" }); }, true);
+  }
+
+  // ---- with the reader ----
+  function bnWatch() { if (rd.el.hidden || !rd.key) return; const h = bnHere(); if (h) bnSetFar(rd.key, h.p); bnSyncBtn(); if (bn.open && h && (!bn.lastHere || bn.lastHere.p !== h.p || (bn.scope === "sentence" && bn.lastHere.w !== h.w))) { bn.lastHere = h; if (!document.getElementById("bn-comp") || document.getElementById("bn-comp").hidden) { bn.keepScroll = false; bnDraw(); } } }
+  if (BNEST.ON && rd.el) { bnCss(); bnMakeBtn(); bn.watchT = setInterval(bnWatch, BNEST.WATCH_MS);
+    new MutationObserver(() => { if (rd.el.hidden) { if (bn.open) bnToggle(false); bnPageClose(); bnCompClose(); bn.lastHere = null; } else bnSyncBtn(); }).observe(rd.el, { attributes: true, attributeFilter: ["hidden"] }); }
+  if (BNEST.ON && typeof openNest === "function") { const on0 = openNest; openNest = function () { if (rd.el && !rd.el.hidden && rd.key) { bnToggle(); return true; } return on0.apply(this, arguments); }; }   // the nest lever and the nest button, in a whole book, open its comment section
+  window.ReadfeedBookNests = { settings: BNEST, list: () => JSON.parse(JSON.stringify(bnAll())), open: () => bnToggle(true), close: () => bnToggle(false), whole: () => bnPageOpen(), compose: o => bnCompose(o || {}), far: k => bnFar(k), setFar: (k, p) => bnSetFar(k, p), grid: (k, t) => bnGridOpen(k, t), count: () => bnCount(), state: () => ({ open: bn.open, scope: bn.scope, aloud: bn.aloud ? bn.aloud.id : null }) };
+  // ================= end of Readfeed 283 =================
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
   // wiktionary: CC BY-SA 4.0, Wiktionary contributors. dictionary: Webster 1913, public domain. wordnet: WordNet 3.0 licence.

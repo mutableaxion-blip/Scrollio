@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private MindBridge mind;   // the Echo's mind: a small language model run on the phone
     private Voice voice;       // round 215: the phone's ear, for Leeriana's dictation
     private WebSquares squares;   // Readfeed 265: live web pages in the Grid's squares
+    private ScreenRecord rec;     // Readfeed 281: the camera window records the screen (the Grid and you)
     /** The read-aloud voice (assets/tts) is given to its frame under this https address, so its scripts, its worker and its model store all work. Nothing is fetched from that host. */
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     /** round 121 (Jordan): "Enable landscape viewing". How the screen turns, kept on the phone: "turn" = with the phone, upright or sideways, even when the
@@ -125,6 +126,7 @@ public class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 if (!"https".equals(u.getScheme()) || !ASSET_HOST.equals(u.getHost())) return null;   // everything else goes its usual way
                 String p = u.getPath();
+                if (p != null && p.startsWith("/rec/")) { WebResourceResponse r = rec == null ? null : rec.serve(p); return r != null ? r : missing(); }   // Readfeed 281: a finished screen recording, for the page to keep as a video square
                 if (p == null || p.contains("..") || !(p.matches("/tts/[A-Za-z0-9_./-]{1,160}") || p.matches("/works/[a-z0-9-]{1,40}\\.(units|txt)\\.gzt"))) return missing();   // Readfeed 228: + a book's sort and text, for the sorts worker (fetched as bytes; the worker gunzips)
                 try {
                     InputStream in = getAssets().open(p.substring(1));
@@ -145,6 +147,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(voice, "LeerianaVoice");   // round 215: the name Leeriana's 🎤 already knocks on
         squares = new WebSquares(this, root, web);
         web.addJavascriptInterface(squares, "ReadfeedWeb");   // Readfeed 265: web squares on the Grid
+        rec = new ScreenRecord(this, web);
+        web.addJavascriptInterface(rec, "ReadfeedRec");   // Readfeed 281: screen recording for the camera window
         if (state == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(state);
     }
 
@@ -427,6 +431,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == ScreenRecord.REQ && rec != null) { rec.onResult(result, data); return; }   // Readfeed 281
         if (request == MindBridge.REQ_PICK && mind != null) mind.onPicked(result == RESULT_OK && data != null ? data.getData() : null);
         if (request == REQ_FILE && fileBack != null) {   // Readfeed 258: the page's file box gets what was picked
             Uri[] got = null;
@@ -437,7 +442,7 @@ public class MainActivity extends Activity {
             fileBack.onReceiveValue(got); fileBack = null;
         }
     }
-    @Override protected void onDestroy() { if (squares != null) squares.closeAllNow(); if (voice != null) voice.close(); if (mind != null) mind.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (rec != null) rec.close(); if (squares != null) squares.closeAllNow(); if (voice != null) voice.close(); if (mind != null) mind.close(); super.onDestroy(); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
     @Override protected void onPause() { if (squares != null) squares.pauseAll(); web.onPause(); super.onPause(); }
