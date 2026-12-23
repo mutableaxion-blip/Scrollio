@@ -32114,6 +32114,28 @@ body:not(.notesBodyType) > .title, body:not(.notesBodyType) > .epigraph {
     set: o => { if (o && typeof o === "object") { Object.keys(o).forEach(k => { if (k in WEBTV && k !== "T" && k !== "EDGES") WEBTV[k] = o[k]; }); const keep = {}; ["RIM", "GAP", "SCREEN_R", "SET_R", "TICK", "SWELL", "BLUR", "GLASS", "GLARE", "DECK", "DOUBLE", "CLEAR"].forEach(k => keep[k] = WEBTV[k]);
       try { localStorage.setItem(WEBTV.KEY, JSON.stringify(keep)); } catch (e) { /* not kept */ } tvCss(); } return WEBTV; } };
   // ================= end of Readfeed 286 =================
+  // ================= Readfeed 288 (Jordan, 2026-12-23): straight to the Grid, and a Grid-wide bug hunt =================
+  // "Can you fix the error, like when you first open the page, it shows um, the word sentence, all like the semantic unit blobs. It doesn't go straight
+  //  to the grid. I want it to go straight to the grid as soon as you open it." (heard on a call) The Grid-first open (SHELFHOME.FIRST) waited for the
+  // page's load event and a short delay, and in that time the home board of blobs (the squares) showed. Now, with the Grid first, the Grid opens in the
+  // same moment the app starts, before the screen is first drawn, so the blobs never show; the later open does nothing, as the Grid is already open.
+  // GRIDFIX.NOW false brings back the old wait.
+  var GRIDFIX = { ON: true, NOW: true };
+  if (GRIDFIX.ON && GRIDFIX.NOW && SHELFHOME.FIRST && BOOKSHELF.ON) { try { shHome(); } catch (e) { /* the later open still runs */ } }
+  // Bug hunt 1 (found by a stress test of the Grid with its 1,300 squares): every layout of the Grid (a resize, a change of grid, an undo, a new web window)
+  // drew the Grid's picture (the growing tree, or your own picture) anew and turned it into an image, though with covers on (the default, Lit Squares)
+  // no square shows that picture. That drawing was most of the time each layout took. Now the picture is drawn only when some square on the screen shows
+  // it (a square without a cover, as with the "plain" cover style); until then it waits, and a light check draws it the moment one appears.
+  if (GRIDFIX.ON && typeof spicLay === "function") { const spicLay288 = spicLay;
+    const shows = grid => !!grid.querySelector(".shq:not(.shq-gold):not(.cv-on)");
+    spicLay = function (grid, body) { if (grid && !shows(grid)) { grid._picLater = body || true; return; } if (grid) grid._picLater = null; return spicLay288.apply(this, arguments); };
+    setInterval(() => { try { if (!bks.open || !bks.el) return; const grid = bks.el.querySelector(":scope > .sf-body .sf-shq"); if (grid && grid._picLater && shows(grid)) { const b = grid._picLater; grid._picLater = null; spicLay288(grid, b === true ? grid.closest(".sf-body") : b); } } catch (e) { /* next time */ } }, 700); }
+  // Bug hunt 2: sizing the chips row under the header measured each chip right after widening the one before it, so a Grid of many squares was laid out
+  // again once for every chip, on every layout. Now all chips are measured first and then all are sized, in one pass: the same widths, one layout.
+  if (GRIDFIX.ON && typeof suChips === "function") { suChips = function () { const el = bks.el, L = su.L1, chips = el && el.querySelector(":scope > .sf-chips"); if (!chips || !L) return;
+      const B = Array.from(chips.querySelectorAll(":scope > button, :scope > .sf-sec")); B.forEach(b => { b.style.width = ""; }); const W = B.map(b => b.scrollWidth + 2); B.forEach((b, i) => { b.style.width = suSnap(W[i], L) + "px"; });
+      const end = Math.max(0, Math.round(chips.clientWidth - L.P - L.tot)), sec = chips.querySelector(":scope > .sf-sec"); chips.style.paddingRight = end + "px"; if (sec) sec.style.right = "0px"; }; }
+  // ================= end of Readfeed 288 =================
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
   // wiktionary: CC BY-SA 4.0, Wiktionary contributors. dictionary: Webster 1913, public domain. wordnet: WordNet 3.0 licence.
