@@ -104,10 +104,22 @@ function createReadfeedTTS() {
   let engine = null, ctx = null, gain = null;
   let run = null;               // the current speak(): { abort, sentences, ... }
   let state = "idle";           // idle | loading | playing | paused
-  const listeners = { word: new Set(), sentence: new Set(), state: new Set(), progress: new Set(), error: new Set(), firstaudio: new Set() };
+  const listeners = { plan: new Set(), word: new Set(), sentence: new Set(), state: new Set(), progress: new Set(), error: new Set(), firstaudio: new Set() };
   const emit = (k, v) => listeners[k].forEach((f) => { try { f(v); } catch (e) { console.error(e); } });
   const setState = (s) => { if (state !== s) { state = s; emit("state", s); } };
 
+  // Readfeed 295: how long after rendering the sound reaches the ear: the device's own output latency, plus api.delay (ms) for a Bluetooth speaker
+  function lateBy(a) { const o = a && typeof a.outputLatency === "number" && isFinite(a.outputLatency) ? a.outputLatency : 0; return Math.max(0, Math.min(1, o)) + Math.max(0, Math.min(1000, +api.delay || 0)) / 1000; }
+  // Readfeed 295: when a moment on the audio clock reaches the ear, as a wall-clock time (ms since 1970, the same clock in every frame of the page)
+  function wallOf(a, t) {
+    const ts = a.getOutputTimestamp ? a.getOutputTimestamp() : null;
+    if (ts && ts.performanceTime > 0 && ts.contextTime > 0) return performance.timeOrigin + ts.performanceTime + (t - ts.contextTime) * 1000;
+    const o = typeof a.outputLatency === "number" && isFinite(a.outputLatency) ? Math.max(0, Math.min(1, a.outputLatency)) : 0;
+    return performance.timeOrigin + performance.now() + (t + o - a.currentTime) * 1000;
+  }
+  // Readfeed 295: each word is told ahead, with the time it will be heard ("plan"), so the page that shows it can move on time even when this frame is busy or held back;
+  // reset: the earlier plan is void (after a pause, the clock moved). "word" still fires as the word is heard, for pages that do not read plans.
+  function planOut(a, list, reset) { if (!listeners.plan.size || a.state !== "running") return; emit("plan", { reset: !!reset, words: list.map((m) => Object.assign({}, m.payload, { due: wallOf(a, m.t) })) }); }
   function audioCtx() {
     if (!ctx) {
       ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)({ sampleRate: 24000, latencyHint: "playback" });
@@ -156,14 +168,16 @@ function createReadfeedTTS() {
     let cursor = ac.currentTime + 0.08;     // where the next chunk starts on the audio clock
     const marks = [];                       // { t, type, payload } to fire on the audio clock
     let raf = 0;
-    const tick = () => {
-      const now = ac.currentTime;
+    const fire = () => {
+      const now = ac.currentTime - lateBy(ac);   // Readfeed 295: what is sounding now, not what is being rendered
       while (marks.length && marks[0].t <= now) { const m = marks.shift(); emit(m.type, m.payload); }
-      if (!my.aborted) raf = requestAnimationFrame(tick);
     };
+    const tick = () => { fire(); if (!my.aborted) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
-    my.timers.add(() => cancelAnimationFrame(raf));
-    const addMark = (t, type, payload) => { let i = marks.length; while (i > 0 && marks[i - 1].t > t) i--; marks.splice(i, 0, { t, type, payload }); };
+    const iv = setInterval(fire, 20);         // Readfeed 295: a frame that is hidden or off screen may get no animation frames; a timer keeps the marks going
+    my.timers.add(() => { cancelAnimationFrame(raf); clearInterval(iv); });
+    my.ac = ac; my.marks = marks;
+    const addMark = (t, type, payload) => { let i = marks.length; while (i > 0 && marks[i - 1].t > t) i--; const m = { t, type, payload }; marks.splice(i, 0, m); if (type === "word") planOut(ac, [m], false); };
 
     for (let i = 0; i < sentences.length && !my.aborted; i++) {
       const s = sentences[i];
@@ -173,8 +187,11 @@ function createReadfeedTTS() {
       if (cursor < ac.currentTime + 0.05) cursor = ac.currentTime + 0.05;   // fell behind: no overlap
       let t0 = null;                          // set when this sentence's first audio is scheduled
       const spans = wordSpans(text, s.start, s.end);
-      let wi = 0;
-      const early = [];                       // words that arrive before the first chunk
+      let wi = 0, lastSp = null;
+      const early = [];                       // words whose audio has not been scheduled yet
+      const segs = []; let apos = 0;          // Readfeed 295: { a: seconds into this sentence's audio, c: its place on the clock } for every chunk
+      const clockOf = (ts) => { let k = segs.length - 1; while (k > 0 && segs[k].a > ts) k--; return segs[k].c + (ts - segs[k].a); };
+      const place = () => { for (let k = 0; k < early.length;) { if (early[k][0] < apos - 1e-4) { addMark(clockOf(early[k][0]), "word", early[k][1]); early.splice(k, 1); } else k++; } };
       const say = eng.needsNumbersAsWords ? numbersToWords(s.text) : s.text;
       const onWord = (w) => {
         // Match the engine's word to the next span in the original text.
@@ -182,10 +199,12 @@ function createReadfeedTTS() {
         let j = -1;
         for (let k = wi; k < Math.min(spans.length, wi + 4); k++) if (spans[k].key.startsWith(key) || key.startsWith(spans[k].key)) { j = k; break; }
         let sp;
-        if (j < 0) sp = spans[wi];            // spoken form differs ("$12.50" -> "twelve dollars…"): stay on it
+        if (j < 0 && lastSp && lastSp.key.includes(key)) sp = lastSp;   // Readfeed 295: another piece of the word just said ("1702" said in parts): stay on that word, not the next
+        else if (j < 0) sp = spans[wi];       // spoken form differs ("$12.50" -> "twelve dollars…"): stay on it
         else { sp = spans[j]; wi = spans[j].key.length > key.length && spans[j].key.startsWith(key) ? j : j + 1; } // a word split into pieces stays put
-        const payload = { sentence: i, start: sp.start, end: sp.end, text: text.slice(sp.start, sp.end) };
-        if (t0 == null) early.push([w.start, payload]); else addMark(t0 + w.start, "word", payload);
+        lastSp = sp;
+        const payload = { sentence: i, start: sp.start, end: sp.end, text: text.slice(sp.start, sp.end), dur: Math.max(0, (w.end || w.start) - w.start) };
+        early.push([w.start, payload]); if (segs.length) place();
       };
       await eng.synth(say, {
         voice, speed: speedOf(), signal: my.ctrl.signal,
@@ -200,18 +219,19 @@ function createReadfeedTTS() {
           if (t0 == null) {
             t0 = cursor;
             addMark(t0, "sentence", { index: i, start: s.start, end: s.end, text: s.text });
-            for (const [st, p] of early.splice(0)) addMark(t0 + st, "word", p);
             if (i === 0) emit("firstaudio", { latencyMs: performance.now() - startedAt, startsInMs: (t0 - ac.currentTime) * 1000 });
           }
+          segs.push({ a: apos, c: cursor }); apos += buf.duration; place();
           src.start(cursor);
           cursor += buf.duration;
           my.sources.add(src); src.onended = () => my.sources.delete(src);
         },
       });
+      if (early.length && segs.length) { for (const [st, p] of early.splice(0)) addMark(clockOf(Math.min(st, Math.max(0, apos - 0.01))), "word", p); }
       cursor += 0.12; // a breath between sentences
     }
     // Let the tail play out.
-    while (!my.aborted && (ac.currentTime < cursor - 0.1 || marks.length)) await sleep(100);
+    while (!my.aborted && (ac.currentTime - lateBy(ac) < cursor - 0.1 || marks.length)) await sleep(100);
   }
 
   async function speakNative(eng, text, sentences, voice, speedOf, my) {
@@ -242,13 +262,14 @@ function createReadfeedTTS() {
   }
   function resume() {
     if (state !== "paused") return;
-    if (engine?.kind === "native") engine.resume(); else ctx?.resume();
+    if (engine?.kind === "native") engine.resume(); else if (ctx) { const my = run; ctx.resume().then(() => { if (my && run === my && my.marks) planOut(ctx, my.marks.filter((m) => m.type === "word"), true); }); }
     setState("playing");
   }
   const on = (k) => (f) => { listeners[k].add(f); return () => listeners[k].delete(f); };
 
   const api = {
     speed: 1,
+    delay: 0,   // Readfeed 295: ms the words wait for the sound (a Bluetooth speaker's lag)
     /** Picks and loads an engine ("phonon" | "kokoro" | "system"). Falls back to "system" if the
      *  neural one cannot load, unless fallback: false. Returns the engine id in use. */
     async init({ engine: id = "phonon", onProgress, fallback = true } = {}) {
@@ -271,7 +292,7 @@ function createReadfeedTTS() {
     setVolume(v) { audioCtx(); gain.gain.value = v; },
     /** Wakes the audio clock inside a tap: mobile Chrome needs a user gesture before sound. */
     unlock() { const a = audioCtx(); if (a.state === "suspended" && state !== "paused") a.resume(); },
-    onWord: on("word"), onSentence: on("sentence"), onState: on("state"), onProgress: on("progress"), onError: on("error"), onFirstAudio: on("firstaudio"),
+    onPlan: on("plan"), onWord: on("word"), onSentence: on("sentence"), onState: on("state"), onProgress: on("progress"), onError: on("error"), onFirstAudio: on("firstaudio"),
     /** Renders text to one Float32Array (24 kHz) without playing it: for tests and exports. */
     async render(text, { voice, speed = 1 } = {}) {
       if (!engine || engine.kind !== "audio") throw new Error("render needs an audio engine");

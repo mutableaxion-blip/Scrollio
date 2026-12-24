@@ -11606,7 +11606,7 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
     if (typeof oneOn === "function" && oneOn()) { lit = lit.map(w => one.map && one.map.get(w)).filter(x => x && x.isConnected); if (!lit.length) { if (rd.frameShown) { stFrame.hidden = true; rd.frameShown = false; } return; } }
     const run = { first: lit[0], last: lit[lit.length - 1], all: lit, text: lit.map(x => x.textContent).join(" ") };
     if (run.text !== stCur.text || run.first !== stCur.w) stFresh(run);   // round 65: as on the writing page
-    stCur.run = run; stDraw(run, getComputedStyle(rd.el).getPropertyValue("--rd-glow").trim() || "#ffd76a"); rd.frameShown = true;
+    stCur.run = run; stDraw(run, rd.el.style.getPropertyValue("--rd-glow").trim() || "#ffd76a"); rd.frameShown = true;   /* Readfeed 295: the glow as rrShow set it, read without making the browser work out every style each frame */
   }
   function rrTick() {                                        // every frame while the work is open: follow the roll button
     if (rd.el.hidden) return;
@@ -12245,7 +12245,7 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
   function alPost(m) { m.rf = 2; if (!al.hello) { al.out.push(m); return; } try { al.frame.contentWindow.postMessage(m, "*"); } catch (err) { /* gone */ } }
   function alFrame() {                                       // the voice's own small page, made the first time it is wanted
     if (al.frame) return; const f = al.frame = document.createElement("iframe"); f.id = "aloud-frame"; f.title = "The read-aloud voice"; f.setAttribute("allow", "autoplay"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
-    f.style.cssText = "position:fixed;left:-20px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
+    f.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;z-index:-1";   /* Readfeed 295: on the screen (unseen), so the browser keeps its clock running */
     f.src = (location.protocol === "file:" && window.ScrollioBridge ? ALOUD.APP_SRC : ALOUD.SRC) + (ALOUD.MOCK ? "?mock=1" : ""); document.body.appendChild(f);
     al.helloT = setTimeout(() => { if (!al.hello) { popup(ALOUD.T.missing, null); alStop(); } }, ALOUD.HELLO_MS);
   }
@@ -17684,13 +17684,17 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
   function rmRoom(el, on) {                                  // round 120: the room between the lines for marks SIZE times larger: the clear band widens by (SIZE - 1) of itself
     [typeof one !== "undefined" ? one.sent : null, rdCol].forEach(x => { if (x && (!on || x !== el) && x.dataset.rmRoom) { x.style.lineHeight = ""; delete x.dataset.rmRoom; } });
     if (!on || !el || !(RMARK.SIZE > 1)) return;
-    const was = el.style.lineHeight; if (el.dataset.rmRoom) el.style.lineHeight = "";
-    const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 19, lh0 = parseFloat(cs.lineHeight) || fs * 1.62;
-    const c = rmRoom.c || (rmRoom.c = document.createElement("canvas").getContext("2d")); c.font = cs.fontStyle + " " + cs.fontWeight + " " + fs + "px " + cs.fontFamily;
-    const asc = c.measureText("bdfhklt").actualBoundingBoxAscent || fs * 0.74, desc = c.measureText("gjpqy").actualBoundingBoxDescent || fs * 0.22;
+    const was = el.style.lineHeight; let cs = getComputedStyle(el);
+    if (el.dataset.rmRoom && el.parentNode) {   /* Readfeed 295: the line height without our room, read from a hidden twin, so the page is not laid out afresh every time (it was, on every word) */
+      const pr = el.cloneNode(false); pr.style.lineHeight = ""; pr.style.display = "none"; pr.setAttribute("aria-hidden", "true"); el.parentNode.insertBefore(pr, el.nextSibling);
+      const q = getComputedStyle(pr); cs = { fontSize: q.fontSize, lineHeight: q.lineHeight, fontStyle: q.fontStyle, fontWeight: q.fontWeight, fontFamily: q.fontFamily }; pr.remove(); }
+    const fs = parseFloat(cs.fontSize) || 19, lh0 = parseFloat(cs.lineHeight) || fs * 1.62, font = cs.fontStyle + " " + cs.fontWeight + " " + fs + "px " + cs.fontFamily;
+    const c = rmRoom.c || (rmRoom.c = document.createElement("canvas").getContext("2d")), mk = rmRoom.mk || (rmRoom.mk = new Map());
+    if (!mk.has(font)) { c.font = font; mk.set(font, [c.measureText("bdfhklt").actualBoundingBoxAscent || fs * 0.74, c.measureText("gjpqy").actualBoundingBoxDescent || fs * 0.22]); if (mk.size > 40) mk.delete(mk.keys().next().value); }
+    const asc = mk.get(font)[0], desc = mk.get(font)[1];
     const add = Math.max(0, lh0 - asc - desc - 2 * RMARK.PAD) * (RMARK.SIZE - 1);
-    if (add < 0.5) { delete el.dataset.rmRoom; return; }
-    const v = (lh0 + add).toFixed(2) + "px"; el.style.lineHeight = v; el.dataset.rmRoom = "1";
+    if (add < 0.5) { if (el.dataset.rmRoom) el.style.lineHeight = ""; delete el.dataset.rmRoom; return; }
+    const v = (lh0 + add).toFixed(2) + "px"; if (v !== was) el.style.lineHeight = v; el.dataset.rmRoom = "1";
     if (v !== was) { rm.met = null; rm.lines.clear(); }       // the lines lie anew
   }
   function rmRelayout() { if (rm.lay) return; rm.lay = requestAnimationFrame(() => { rm.lay = 0; rm.lines.clear(); rm.met = null; rmWipe(); rmSync(true); }); }
@@ -17701,30 +17705,30 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
     if (!rmOn() || rd.el.hidden || !rd.paras || rr.p < 0 || !rm.ready || (inOne && !RMARK.ONE)) { rmWipe(); return; }
     if (inOne !== rm.inOne || (inOne && rm.layer1.parentNode !== one.sent)) { rmWipe(); rm.inOne = inOne; rm.lines.clear(); rm.met = null; if (inOne) one.sent.appendChild(rm.layer1); }   /* round 94: the page, or the one sentence (made afresh for each sentence) */
     rm.layer = inOne ? rm.layer1 : rm.layer0; rm.src = inOne ? one.sent : rdCol; if (inOne) { rm.met = null; rm.lines.delete("one"); }
-    const pEl = rrPara(rr.p), ws = pEl ? rrWords(pEl) : [], lastW = ws[Math.min(ws.length, rr.w + rr.n) - 1]; if (!lastW) return;
+    const pEl = rrPara(rr.p), ws = pEl ? rrWords(pEl) : [], lastW = (window.__vlHead && window.__vlHead(ws)) || ws[Math.min(ws.length, rr.w + rr.n) - 1]; if (!lastW) return;   /* Readfeed 295: following the voice, the word being said */
     const fr = rmFreshOn() && !inOne ? rmFreshSent(ws, lastW) : null;   // round 122: on the full page, the sentence being read
     if (fr) { if (rm.sk !== fr.key) { rmFreshWipe(); rm.sk = fr.key; } rm.start = { p: rr.p, w: fr.a }; }   /* a new sentence: the marks start fresh at its first word */
     else if (!rm.start || rr.p < rm.start.p || (rr.p === rm.start.p && rr.w < rm.start.w)) rm.start = { p: rr.p, w: rr.w };   // the marks begin where this reading began
     const M = rmMetrics(), want = [], now = performance.now(), quiet = !!still || calm(); let act = null, end = null;
     let headEl = lastW;
     if (inOne) { const Ls = rmLines("one"), mw = one.map && one.map.get(lastW); if (!Ls || !Ls.length || !mw) { rmWipe(); return; }   /* round 94: the lines of the sentence shown */
-      let b = rmLineOf(Ls, mw); const K = "o" + one.key + ":", nx = ws[Math.min(ws.length, rr.w + rr.n)], mn = nx && one.map.get(nx); headEl = mw; act = { key: K + b, L: Ls[b] };
-      if (RMARK.AT_END && (!mn || rmLineOf(Ls, mn) !== b)) { end = act; act = null; b++; if (typeof eyePeek === "function") act = eyePeek(end, Ls, b, act); }
+      let b = rmLineOf(Ls, mw); const K = "o" + one.key + ":", nx = ws[(window.__vlHead && window.__vlHead(ws)) ? ws.indexOf(lastW) + 1 : Math.min(ws.length, rr.w + rr.n)], mn = nx && one.map.get(nx); headEl = mw; act = { key: K + b, L: Ls[b] };
+      if (RMARK.AT_END && !(window.__vlOn && window.__vlOn()) && (!mn || rmLineOf(Ls, mn) !== b)) { end = act; act = null; b++; if (typeof eyePeek === "function") act = eyePeek(end, Ls, b, act); }
       for (let i = 0; i < b; i++) want.push({ key: K + i, L: Ls[i] }); } else
     if (fr) { const Ls = rmSentLines(rr.p, fr.a, fr.b); if (!Ls || !Ls.length) { rmWipe(); return; }   /* round 122: the sentence's own lines */
       const K = "s" + fr.key + ":"; let b = rmLineOf(Ls, lastW); act = { key: K + b, L: Ls[b] };
-      if (RMARK.AT_END && (fr.i + 1 >= fr.b || rmLineOf(Ls, ws[fr.i + 1]) !== b)) { end = act; act = null; b++; if (typeof eyePeek === "function") act = eyePeek(end, Ls, b, act); }
+      if (RMARK.AT_END && !(window.__vlOn && window.__vlOn()) && (fr.i + 1 >= fr.b || rmLineOf(Ls, ws[fr.i + 1]) !== b)) { end = act; act = null; b++; if (typeof eyePeek === "function") act = eyePeek(end, Ls, b, act); }
       for (let i = 0; i < b; i++) want.push({ key: K + i, L: Ls[i] }); } else
     for (let p = rm.start.p; p <= rr.p; p++) { const Ls = rmLines(p); if (!Ls || !Ls.length) continue;
       let a = 0, b = Ls.length;
       if (p === rm.start.p) { const q = rrPara(p), w0 = q && rrWords(q)[rm.start.w]; if (w0) a = rmLineOf(Ls, w0); }
       if (p === rr.p) { b = rmLineOf(Ls, lastW); act = { key: p + ":" + b, L: Ls[b] };
-        const nx = ws[Math.min(ws.length, rr.w + rr.n)]; if (RMARK.AT_END && (!nx || rmLineOf(Ls, nx) !== b)) { end = act; act = null; b++; if (typeof eyePeek === "function") act = eyePeek(end, Ls, b, act); } }   /* round 92: the last word of its line: this line is finished now */
+        const nx = ws[(window.__vlHead && window.__vlHead(ws)) ? ws.indexOf(lastW) + 1 : Math.min(ws.length, rr.w + rr.n)]; if (RMARK.AT_END && !(window.__vlOn && window.__vlOn()) && (!nx || rmLineOf(Ls, nx) !== b)) { end = act; act = null; b++; if (typeof eyePeek === "function") act = eyePeek(end, Ls, b, act); } }   /* round 92: the last word of its line: this line is finished now */
       for (let i = a; i < b; i++) want.push({ key: p + ":" + i, L: Ls[i] }); }
     const keep = want.slice(-RMARK.KEEP), set = new Set(keep.map(x => x.key));
     rm.staffs.forEach((el, k) => { if (!set.has(k)) { rmDrop(el); rm.staffs.delete(k); } });
     rm.leaving = rm.leaving.filter(S => set.has(S.key) || (rmDrop(S.el), false));
-    const T = RMARK.TRACE, trace = T && T.ON && !quiet, fresh = [];
+    const vlOn = !!(window.__vlOn && window.__vlOn()), T = RMARK.TRACE, trace = T && T.ON && !quiet && !vlOn, fresh = [];   /* Readfeed 295: the voice leads: the lines said rest at once */
     rm.queue = rm.queue.filter(q => set.has(q.key)); if (rm.tracing && !rm.leaving.includes(rm.tracing)) rm.tracing = null;
     if (rm.act && (!act || rm.act.key !== act.key)) { const S = rm.act; rm.act = null;      // the line just left: its serpent runs to the end and turns to gold
       if (S.paused || S.unmorph) { S.paused = false; S.unmorph = 0; S.rest = null; S.pw = null; if (set.has(S.key) && !quiet) { S.done = true; rm.leaving.push(S); } else rmDrop(S.el); }   // round 118: a held line left behind: a finished line's staff
@@ -17739,7 +17743,7 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
     if (act) { const hx = Math.max(RMARK.MIN_HEAD, Math.min((headEl.getBoundingClientRect().right - rm.layer.getBoundingClientRect().left - act.L.x0) / M.u - 1.7, act.L.W));
       if (!rm.act) rm.act = rmSerp(act.key, act.L, quiet ? hx : RMARK.MIN_HEAD);
       if (rm.act.paused || rm.act.unmorph) { /* round 118: held: the head waits where it was tapped */ }
-      else if (quiet) { rm.act.head = rm.act.to = hx; rm.act.dur = 0; rm.act.dirty = true; } else rmGo(rm.act, hx, now); }
+      else if (quiet) { rm.act.head = rm.act.to = hx; rm.act.dur = 0; rm.act.dirty = true; } else if (vlOn) window.__vlGo(rm.act, hx, now, M, act.L); else rmGo(rm.act, hx, now); }
     if (!rm.raf) rm.raf = requestAnimationFrame(rmTick);
   }
   function rmLabel() { const rp = document.getElementById("run-pick"), b = rp && rp.querySelector("[data-rmark]"); if (b) { b.textContent = RMARK.LABEL(rm.on, rmTwoOn(), rmWpm()); b.setAttribute("aria-pressed", rm.on ? "true" : "false"); }
@@ -26499,7 +26503,7 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
       if (stAuto.on) stAuto.wpm = w; }
     else RMARK.PACE.WPM = w;
     const now = performance.now();                           // a line being traced takes up the new pace at once
-    [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t);
+    [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin || S.vl) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t);
       S.from = S.from + (S.to - S.from) * t; S.head = S.from; S.t0 = now; S.dur = Math.max(1, left * old / w); });
     rmLabel(); return w;
   }
@@ -27655,7 +27659,7 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
   rmPaceStep = function () { const next = SPM.STEPS.find(v => v > spm.v) || SPM.STEPS[0]; rmSetWpm(next); rmLabel(); return next; };
   rmSetWpm = function (v) {                                  // a new pace: a line being traced takes it up at once
     const old = spm.v, w = spmSet(v); if (w === old) return w; const now = performance.now();
-    [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t);
+    [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin || S.vl) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t);
       S.from = S.from + (S.to - S.from) * t; S.head = S.from; S.t0 = now; S.dur = Math.max(1, left * old / w); });
     rmLabel(); return w;
   };
@@ -27666,7 +27670,7 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
   var VSYNC = { ON: true, ALPHA: 0.3, MIN: 80, MAX: 1400, GAP_MS: 1500 };
   const vsy = { v: 0, t: 0, w: null };
   const rmWpm135 = rmWpm; rmWpm = function () { return VSYNC.ON && vsy.v && document.body.classList.contains("aloud-on") ? vsy.v : rmWpm135(); };
-  function vsRetime(old, w) { if (!old || !w || old === w) return; const now = performance.now(); [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t); S.from = S.from + (S.to - S.from) * t; S.head = S.from; S.t0 = now; S.dur = Math.max(1, left * old / w); }); }
+  function vsRetime(old, w) { if (!old || !w || old === w) return; const now = performance.now(); [rm.act].concat(rm.leaving).forEach(S => { if (!S || !S.dur || !S.lin || S.vl) return; const t = Math.min(1, (now - S.t0) / S.dur), left = S.dur * (1 - t); S.from = S.from + (S.to - S.from) * t; S.head = S.from; S.t0 = now; S.dur = Math.max(1, left * old / w); }); }
   window.__rfVoiceWord = function (el) {                     // a word the voice has just begun: the pace from the word before it
     if (!VSYNC.ON || !el) return; const now = performance.now(), old = rmWpm();
     if (vsy.w && now - vsy.t < VSYNC.GAP_MS) { const inst = syllables(vsy.w.textContent) * 60000 / Math.max(60, now - vsy.t); vsy.v = Math.round(Math.max(VSYNC.MIN, Math.min(VSYNC.MAX, vsy.v ? vsy.v * (1 - VSYNC.ALPHA) + inst * VSYNC.ALPHA : inst))); }
@@ -34136,6 +34140,113 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
     window.ReadfeedRollSound = { settings: ROLLSOUND, state: () => JSON.parse(JSON.stringify(st)), voices: () => all.slice(), groups: () => groups.map(g => [g[0], g[1].slice()]), pick, beneath, open, close, label, met: () => Object.assign({}, met), playing: () => !!G, engine: () => G };
   })();
   // ================= end of Readfeed 294 =================
+  // ================= Readfeed 295 (Jordan, 2026-12-24) =================
+  // "the lens and beam MUST move with the words being spoken by the Read aloud when selected in Read aloud settings make sure that it works yourself".
+  // What was wrong (found here, then fixed): (1) the voice's word times were pinned to the start of each sentence's audio, so when a phone made audio slower
+  // than it plays, the gaps it had to leave pushed the sound later and the words ran ahead of it, more with every late piece (fixed in tts/readfeed-tts.js:
+  // each word is placed through the piece of audio it lies in, and fires when the sound reaches the speaker, after the device's own output delay);
+  // (2) the Beam (and the serpent) ran at a pace it guessed from the voice and traced the lines before at that pace, so it lagged at every new line and
+  // never sat on the word being said; (3) the lens began at the word being said instead of covering the run that holds it.
+  // FOLLOW: when "Follows the voice" is chosen (hold read aloud: Lens and Beam), the voice gives each word as it sounds, with how long it lasts. The lens
+  // covers the run (your roll size: 1 to 5 words, a phrase, a clause or a sentence) that holds the word; the Beam's tip reaches the start of the word as it
+  // begins and its end as it ends, line by line, the lines already said resting at once. The same in a book, the one-sentence view, the feed (while
+  // rolling), the Grid's squares (while their roll reading is on), a voice square's lines and a nest's comment. The voice now always keeps its own place
+  // and reads on, so the setting changes at once while it speaks, both ways, without starting the sentence again.
+  // Sound delay: a Bluetooth speaker plays late; hold read aloud, Sound delay (0 to 400 ms) makes the lens and the Beam wait as long. Kept on the phone.
+  // Every amount is in FOLLOW (window.ReadfeedFollow).
+  var FOLLOW = { ON: true, DELAY: 0, DELAYS: [0, 100, 200, 300, 400], DELAY_KEY: "readfeed-aloud-delay", FRESH_MS: 2500, MIN_MS: 40, WORD_MS: 260,
+    T: { row: "Lens and Beam", delay: "Sound delay", ms: n => n + " ms" } };
+  (function () {
+    if (!FOLLOW.ON || typeof al === "undefined") return;
+    try { const v = +localStorage.getItem(FOLLOW.DELAY_KEY); if (v >= 0 && v <= 1000) FOLLOW.DELAY = v; } catch (e) { /* default */ }
+    const vl = { el: null, dur: 0, t: 0, n: 0, log: [] };      // the word the voice is on: its element, how long it lasts (ms), when it began
+    const sync = () => !!ALOUD.SYNC;
+    window.__vlOn = () => FOLLOW.ON && sync() && al.on && !!vl.el && vl.el.isConnected && performance.now() - vl.t < Math.max(FOLLOW.FRESH_MS, vl.dur + 400) && !rd.el.hidden;
+    window.__vlHead = ws => (window.__vlOn() && ws.indexOf(vl.el) >= 0) ? vl.el : null;
+    window.__vlGo = (S, hx, now, M, L) => {                    // the Beam's tip over the word being said: its start now, its end as the word ends
+      let xl = hx; try { const io = typeof oneOn === "function" && oneOn(), el = io && one.map ? (one.map.get(vl.el) || vl.el) : vl.el; xl = (el.getBoundingClientRect().left - rm.layer.getBoundingClientRect().left - L.x0) / M.u - 1.7; } catch (e) { /* the end only */ }
+      xl = Math.max(RMARK.MIN_HEAD, Math.min(xl, hx)); const left = Math.max(FOLLOW.MIN_MS, vl.dur - (now - vl.t)), start = Math.max(xl, Math.min(S.head, hx));
+      S.head = start; S.from = start; S.to = hx; S.t0 = now; S.dur = left; S.lin = true; S.vl = true; S.vlL = L; S.vlU = M.u; S.dirty = true; };
+    // the run is kept in sight a frame later, when the page is laid out anyway (not by laying it out again at once, on every word)
+    let keepT = 0; const keepSoon = () => { if (keepT) return; keepT = requestAnimationFrame(() => { keepT = 0; const pEl = rrPara(rr.p), first = pEl && rrWords(pEl)[rr.w]; if (!first || rd.el.hidden) return;
+      const r = first.getBoundingClientRect(), br = rdBody.getBoundingClientRect(), y = (r.top - br.top) / rdBody.clientHeight;
+      if (y < READ.KEEP[0] || y > READ.KEEP[1]) rdBody.scrollTo({ top: rdBody.scrollTop + r.top - br.top - rdBody.clientHeight * 0.32, behavior: "smooth" }); }); };
+    const groupOf = (ws, i) => { if (typeof rrRuns !== "function" || !ws.length) return [i, 1]; const R = rrRuns(ws); let g = 0; for (const r of R) { if (r <= i) g = r; else break; } return [g, Math.max(1, rrLen(ws, g))]; };
+    const note = (el, m) => { vl.el = el; vl.dur = m && m.dur > 0 ? m.dur * 1000 : FOLLOW.WORD_MS; vl.t = performance.now(); vl.n++; if (vl.log.length > 400) vl.log.shift(); vl.log.push({ t: vl.t, w: el ? el.textContent : "", dur: vl.dur, at: m && m.at ? m.at : 0 }); };
+    // the voice keeps its own place and reads on, whichever way the lens goes
+    alWork = async function (gen) {
+      if (rr.p < 0) { try { rrSentence(1); } catch (e) { /* none */ } } if (rr.p < 0) return;
+      let vp = rr.p, vw = rr.w;
+      while (al.on && gen === al.gen && !rd.el.hidden) {
+        const pEl = rrPara(vp); if (!pEl) return; const ws = rrWords(pEl); if (!ws.length) { const i0 = alNextPara(vp); if (i0 < 0) return; vp = i0; vw = 0; continue; }
+        const ss = rrSentences(ws), sn = ss.find(x => vw >= x[0] && vw < x[1]) || ss[0], t = alText(ws, sn[0], rrTail, ws.length);
+        al.map = { kind: "work", hand: true, p: vp, a: sn[0], starts: t.starts }; al.last = null; al.vp = vp;
+        const r = await alSpeak(t.text); if (r.stopped || gen !== al.gen) return;
+        const i = alNextPara(vp); if (i < 0) return; vp = i; vw = 0; } };
+    const word294 = alWord;
+    alWord = function (m) { const M = al.map; if (!M) return;
+      if (M.kind === "work") { if (!sync() || rd.el.hidden) return; const pEl = rrPara(M.p); if (!pEl) return; const ws = rrWords(pEl), si = Math.min(ws.length - 1, M.a + alAt(M.starts, m.start)), el = ws[si]; if (!el) return;
+        note(el, m); vl.si = si; const g = groupOf(ws, si); rr.p = M.p; rr.w = g[0]; rr.lever = !roll.on; al.last = { p: rr.p, w: rr.w };
+        if (window.__rfVoiceWord) { try { window.__rfVoiceWord(el); } catch (err) { /* fine */ } } rrShow(false, g[1]); keepSoon(); return; }
+      if (M.kind === "strip") { if (!sync() || currentId !== M.id || !rd.el.hidden) return;
+        if (M.words && roll.on && roll.key === M.key) { const j = alAt(M.starts, m.start), g = groupOf(M.words, j); note(M.words[j], m); roll.i = g[0]; M.words.forEach((w, k) => w.classList.toggle("on", k >= g[0] && k < g[0] + g[1])); if (strip.on) applyStrip(); else placeFrame(); } return; }
+      if (M.kind === "grid") { if (!sync()) return; if (M.line) { lineWord(M, m); return; } if (!M.words || !M.t || !shlOn()) return; const R = shr.rd.get(M.t.dataset.k); if (!R) return; const i = M.from + alAt(M.starts, m.start), n = Math.max(1, shs.run); R.w = i - (i % n); shlMark(M.t); { const c = shrCur(M.t), tx = c && c.querySelector(".shr-t"), w = tx && tx.querySelectorAll(".rw")[i]; if (w) note(w, m); } return; }
+      return word294.apply(this, arguments); };
+    // a voice square's line: its words take a lens as they are said
+    function lineWord(M, m) { const el = M.line; if (!el || !el.isConnected) return; if (!M.ws) { M.html = el.innerHTML;   // wrap each word of the line's own text, keeping its look (the name stays bold)
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; for (let n = tw.nextNode(); n; n = tw.nextNode()) if (/\S/.test(n.data)) nodes.push(n);
+        nodes.forEach(n => { const fr = document.createDocumentFragment(); n.data.split(/(\s+)/).forEach(tok => { if (!tok) return; if (/^\s+$/.test(tok)) fr.appendChild(document.createTextNode(tok)); else { const s = document.createElement("span"); s.className = "ga-w"; s.textContent = tok; fr.appendChild(s); } }); n.parentNode.replaceChild(fr, n); });
+        M.ws = Array.from(el.querySelectorAll(".ga-w")); M.said = []; const re = /\S+/g; let x; while ((x = re.exec(M.text || "")) !== null) M.said.push(x.index); }
+      if (!M.ws.length) return; let j = 0; for (let k = 0; k < M.said.length; k++) if (M.said[k] <= m.start) j = k;
+      if (M.said.length !== M.ws.length && M.said.length) j = Math.round(j * (M.ws.length - 1) / Math.max(1, M.said.length - 1));   // the words counted differently: keep the place in proportion
+      j = Math.max(0, Math.min(M.ws.length - 1, j)); M.ws.forEach((w, k) => w.classList.toggle("on", k === j)); note(M.ws[j], m); }
+    const tile294 = gaTile;
+    gaTile = async function (t, gen) { const k = t.dataset.k || ""; if (!k.startsWith("voice:")) return tile294.apply(this, arguments);
+      const lines = Array.from(t.querySelectorAll(".shv-log .shv-m:not(.shv-bad)"));
+      for (const el of lines) { if (!ga.on || gen !== ga.gen) return; el.classList.add("ga-line"); el.scrollIntoView({ block: "nearest" }); const text = String(el.innerText || "").replace(/\s+/g, " ").trim(); al.map = { kind: "grid", t, line: el, text };
+        const M = al.map, res = await alSpeak(text); if (M.html != null && el.isConnected) el.innerHTML = M.html; el.classList.remove("ga-line"); if (res.stopped) return; } };
+    { const st = document.createElement("style"); st.textContent = ".shv-m .ga-w{border-radius:.25em;transition:background-color .3s,box-shadow .3s}.shv-m .ga-w.on{background:rgba(201,150,42,.34);color:inherit;box-shadow:-.12em 0 0 rgba(201,150,42,.34),.12em 0 0 rgba(201,150,42,.34);transition:none}"; document.head.appendChild(st); }
+    // a nest's comment read aloud follows its words too (it always did); its lens group follows the roll size, as before
+    // the speak message carries the sound delay; a new delay reaches a voice already speaking
+    const post294 = alPost; alPost = function (m) { if (m && m.type === "speak") m.delay = FOLLOW.DELAY; return post294.apply(this, arguments); };
+    function setDelay(v) { FOLLOW.DELAY = Math.max(0, Math.min(1000, +v || 0)); try { localStorage.setItem(FOLLOW.DELAY_KEY, String(FOLLOW.DELAY)); } catch (e) { /* not kept */ } try { alPost({ type: "set", delay: FOLLOW.DELAY }); } catch (e) { /* no voice yet */ } }
+    function setSync(on) { on = !!on; ALOUD.SYNC = on; try { localStorage.setItem(ALOUD.SYNC_KEY, on ? "1" : "0"); } catch (e) { /* not kept */ } if (!on) { vl.el = null; if (rm.act) rm.act.vl = false; try { rmSync(); } catch (e) { /* fine */ } } }   // the voice goes on where it is
+    // the plaque: the row is called Lens and Beam; a row for Sound delay under it
+    const plaque294 = alPlaque, click294 = alPlaqueClick;
+    alPlaque = function (E) { let h = plaque294.apply(this, arguments); h = h.replace('<div class="b-sec">' + E(ALOUD.T2.lens) + "</div>", '<div class="b-sec">' + E(FOLLOW.T.row) + "</div>");
+      const row = '<div class="b-sec">' + E(FOLLOW.T.delay) + '</div><div class="b-chips">' + FOLLOW.DELAYS.map(d => '<button type="button" data-aldelay="' + d + '"' + (d === FOLLOW.DELAY ? ' class="on"' : "") + ">" + E(FOLLOW.T.ms(d)) + "</button>").join("") + "</div>";
+      const i = h.lastIndexOf('<p class="b-wait">'); return i > 0 ? h.slice(0, i) + row + h.slice(i) : h + row; };
+    alPlaqueClick = function (e) { const s = e.target.closest && e.target.closest("[data-alsync]"), d = e.target.closest && e.target.closest("[data-aldelay]");
+      if (s) { setSync(s.dataset.alsync === "1"); barPlaque("aloud", true); return true; } if (d) { setDelay(d.dataset.aldelay); barPlaque("aloud", true); return true; } return click294.apply(this, arguments); };
+    if (window.ReadfeedAloud) Object.assign(window.ReadfeedAloud, { sync: v => { if (v != null) setSync(v); return ALOUD.SYNC; }, delay: v => { if (v != null) setDelay(v); return FOLLOW.DELAY; } });
+    // the voice tells each word ahead, with when it will be heard (tts "plan"); the lens and the Beam move at that moment by this page's own clock, plus the
+    // sound delay. The voice page's own "word" (sent as the word is heard, often late when the page is busy) is then left aside for that speech.
+    const plan = { q: [], raf: 0, tm: 0, ids: new Set(), late: [], skip: 0, cost: [] };
+    const wall = () => performance.timeOrigin + performance.now();
+    const fakeEv = m => ({ data: m, source: al.frame && al.frame.contentWindow, __plan: true });
+    function planFire() { plan.raf = 0; clearTimeout(plan.tm); const t = wall() - FOLLOW.DELAY;
+      let w = null; while (plan.q.length && plan.q[0].due <= t) { const x = plan.q.shift(); if (w && w.id === x.id) plan.skip++; w = x; }   // behind (a busy phone): only the newest word is shown, never a backlog
+      if (w) { const m = { rf: 2, type: "word", id: w.id, start: w.start, end: w.end, dur: w.dur, at: w.due, __plan: true };
+        if (plan.late.length > 400) plan.late.shift(); plan.late.push(t - w.due);
+        const c0 = performance.now(); try { if (m.id === al.sid && al.on) alWord(m); else if (bn && bn.aloud && bn.aloud.sid === m.id && bn.aloud.on) bn.aloud.on(fakeEv(m)); } catch (e) { /* fine */ } if (plan.cost.length > 400) plan.cost.shift(); plan.cost.push(performance.now() - c0); }
+      if (plan.q.length) { plan.raf = requestAnimationFrame(planFire); plan.tm = setTimeout(planFire, Math.max(4, Math.min(100, plan.q[0].due + FOLLOW.DELAY - wall()))); } }
+    window.addEventListener("message", e => { if (!al.frame || e.source !== al.frame.contentWindow) return; const m = e.data; if (!m || m.rf !== 2) return;
+      if (m.type === "plan" && Array.isArray(m.words)) { plan.ids.add(m.id); if (plan.ids.size > 50) plan.ids.delete(plan.ids.values().next().value);
+        if (m.reset) plan.q = plan.q.filter(w => w.id !== m.id); plan.q = plan.q.filter(w => w.id === al.sid || (bn && bn.aloud && w.id === bn.aloud.sid));
+        m.words.forEach(w => { if (w && isFinite(w.due)) plan.q.push({ id: m.id, start: w.start, end: w.end, dur: w.dur, due: w.due }); }); plan.q.sort((a, b) => a.due - b.due);
+        if (!plan.raf) planFire(); }
+      else if (m.type === "state" && m.state !== "playing") plan.q.length = 0; });
+    const word295 = alWord; alWord = function (m) { if (m && !m.__plan && plan.ids.has(m.id)) return; return word295.apply(this, arguments); };
+    if (typeof bnAloud === "function") { const bnA294 = bnAloud; bnAloud = function () { const r = bnA294.apply(this, arguments), A = bn.aloud;
+        if (A && A.on && !A.wrapped) { const on0 = A.on; window.removeEventListener("message", on0); A.on = e => { const d = e && e.data; if (d && d.type === "word" && !e.__plan && plan.ids.has(d.id)) return; return on0(e); }; A.wrapped = true; window.addEventListener("message", A.on); }
+        return r; }; }
+    const tip = () => { const S = rm.act; if (!S || !S.vlL || !rm.layer) return null; const lr = rm.layer.getBoundingClientRect(), io = typeof oneOn === "function" && oneOn(), we = vl.el && (io && one.map ? (one.map.get(vl.el) || vl.el) : vl.el), r = we && we.getBoundingClientRect();
+      return { x: lr.left + S.vlL.x0 + (S.head + 1.7) * S.vlU, w: vl.el ? vl.el.textContent : "", l: r ? r.left : 0, r: r ? r.right : 0, t: r ? r.top : 0 }; };
+    const lit = () => { if (!vl.el) return null; const io = typeof oneOn === "function" && oneOn(), el = io && one.map ? (one.map.get(vl.el) || vl.el) : vl.el, box = el.closest("#reader") || document;
+      return { w: vl.el.textContent, on: el.classList.contains("on"), n: box.querySelectorAll(".rw.on, .ow.on").length, run: typeof runSize === "number" ? runSize : runSize + "", si: vl.si, rw: rr.w, rn: rr.n, starts: typeof rrRuns === "function" && rr.p >= 0 && rrPara(rr.p) ? rrRuns(rrWords(rrPara(rr.p))).slice(0, 400) : [] }; };
+    window.ReadfeedFollow = { sid: () => al.sid, tip, lit, settings: FOLLOW, planLate: () => plan.late.slice(), planSkip: () => plan.skip, planCost: () => plan.cost.slice(), planned: () => plan.ids.size, word: () => vl.el ? { text: vl.el.textContent, dur: vl.dur, t: vl.t, n: vl.n } : null, log: () => vl.log.slice(), on: () => window.__vlOn(), setDelay, setSync };
+  })();
+  // ================= end of Readfeed 295 =================
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
   // wiktionary: CC BY-SA 4.0, Wiktionary contributors. dictionary: Webster 1913, public domain. wordnet: WordNet 3.0 licence.

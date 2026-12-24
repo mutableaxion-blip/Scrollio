@@ -1,7 +1,7 @@
 // Readfeed · the read-aloud door. This page holds the reader module (readfeed-tts.js, used exactly as it came) and answers Readfeed's messages.
 //   from Readfeed: { rf:2, type:"speak", id, text, voice, speed, volume, engine } · "pause" · "resume" · "stop" · "set" { speed, volume } · "load" { engine }
 //   to Readfeed:   "hello" · "progress" { fraction } · "ready" { engine, backend, voices, voice, wordTimings, speedRange } · "state" { state }
-//                  "sentence" / "word" { id, start, end } (places in the text that was sent) · "end" { id, stopped } · "error" { id, message }
+//                  "sentence" / "word" { id, start, end } (places in the text that was sent) · "plan" { id, reset, words: [{ start, end, dur, due }] } (Readfeed 295: each word told ahead, due = when it is heard, ms since 1970) · "end" { id, stopped } · "error" { id, message }
 // ?mock=1 gives a silent stand-in that keeps time like a voice, for tests where the voice model cannot be fetched.
 const q = new URLSearchParams(location.search), MOCK = q.get("mock") === "1";
 const post = (m) => { m.rf = 2; try { parent.postMessage(m, "*"); } catch (e) { /* no one to tell */ } };
@@ -25,7 +25,8 @@ async function load(engine) {                                // the module, then
   if (T && loadedAs) return T;
   if (!loading) loading = (async () => {
     if (!T) { T = MOCK ? mock() : (await import("./readfeed-tts.js")).ReadfeedTTS;
-      T.onWord((w) => { if (w) post({ type: "word", id: cur, start: w.start, end: w.end }); });
+      T.onWord((w) => { if (w) post({ type: "word", id: cur, start: w.start, end: w.end, dur: w.dur || 0, at: performance.timeOrigin + performance.now() }); });
+      if (T.onPlan) T.onPlan((p) => { if (p) post({ type: "plan", id: cur, reset: p.reset, words: p.words.map((w) => ({ start: w.start, end: w.end, dur: w.dur || 0, due: w.due })) }); });   // Readfeed 295
       T.onSentence((s) => { if (s) post({ type: "sentence", id: cur, start: s.start, end: s.end }); });
       T.onState((s) => post({ type: "state", state: s })); }
     loadedAs = await T.init({ engine: engine || "phonon", onProgress: (f) => post({ type: "progress", fraction: f }) });
@@ -38,12 +39,12 @@ addEventListener("message", async (e) => {
   if (e.source !== parent) return; const m = e.data; if (!m || m.rf !== 2) return;
   try {
     if (m.type === "speak") { const id = cur = m.id; const t = await load(m.engine); if (cur !== id) { post({ type: "end", id, stopped: true }); return; }
-      try { t.unlock(); } catch (x) { /* no audio clock yet */ } if (m.volume != null) { try { t.setVolume(m.volume); } catch (x) { /* the phone voice sets its own */ } } if (m.speed) t.speed = m.speed;
+      try { t.unlock(); } catch (x) { /* no audio clock yet */ } if (m.volume != null) { try { t.setVolume(m.volume); } catch (x) { /* the phone voice sets its own */ } } if (m.speed) t.speed = m.speed; if (m.delay != null) t.delay = +m.delay || 0;
       const vs = t.voices().map((v) => v.id), voice = vs.includes(m.voice) ? m.voice : t.defaultVoice();
       try { await t.speak(String(m.text || ""), { voice }); post({ type: "end", id, stopped: cur !== id }); } catch (err) { post({ type: "error", id, message: String((err && err.message) || err) }); post({ type: "end", id, stopped: true }); } }
     else if (m.type === "stop") { cur = 0; if (T) T.stop(); }
     else if (m.type === "pause") { if (T) T.pause(); } else if (m.type === "resume") { if (T) T.resume(); }
-    else if (m.type === "set") { if (T && m.speed) T.speed = m.speed; if (T && m.volume != null) { try { T.setVolume(m.volume); } catch (x) { /* fine */ } } }
+    else if (m.type === "set") { if (T && m.delay != null) T.delay = +m.delay || 0; if (T && m.speed) T.speed = m.speed; if (T && m.volume != null) { try { T.setVolume(m.volume); } catch (x) { /* fine */ } } }
     else if (m.type === "load") await load(m.engine);
   } catch (err) { post({ type: "error", id: m.id || 0, message: String((err && err.message) || err) }); if (m.type === "speak") post({ type: "end", id: m.id, stopped: true }); }
 });
