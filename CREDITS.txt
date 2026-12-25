@@ -1,0 +1,427 @@
+CREDITS FOR THE BOOKS IN READFEED
+
+70 textbooks from OpenStax are in these packs. Each book keeps the book's own licence, and each book shows the credit on the first page in Readfeed.
+
+WHAT THE LICENCES ASK
+  CC BY 4.0 (4 books): share and change freely, with credit.   https://creativecommons.org/licenses/by/4.0/
+  CC BY-NC-SA 4.0 (66 books): share and change with credit, never for money, and pass changes on under the same licence.   https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+WHAT WAS CHANGED
+  The books were turned into plain text for reading: formulas and tables were set as text, and pictures were saved again as smaller WebP files.
+  OpenStax and the authors did not make Readfeed and do not endorse Readfeed.
+
+PICTURES
+  Where a book names a picture's maker and licence, Readfeed shows both under the picture and in the picture's full view.
+  716 of the 25399 pictures were lent to the textbooks by permission (679 by Microsoft). The licence of the book does not cover a lent picture, so the packs hold a short note in the place of each one.
+
+
+THE 70 TEXTBOOKS
+
+Additive Manufacturing Essentials
+  Authors: Timothy E. Simpson, John E. Barnes  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Algebra and Trigonometry 2e
+  Authors: Jay Abramson  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+American Government 4e
+  Authors: Glen Krutz (content lead), Sylvie Waskiewicz (lead editor)  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Anatomy and Physiology 2e
+  Authors: J. Gordon Betts, Peter Desaix, Eddie Johnson, Jody E. Johnson, Oksana Korol, Dean Kruse, Brandon Poe, James A. Wise, Mark Womble, Kelly A. Young  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Astronomy 2e
+  Authors: Andrew Fraknoi, David Morrison, Sidney C. Wolff  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Biology 2e
+  Authors: Mary Ann Clark, Jung Choi, Matthew Douglas  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Biology for AP® Courses
+  Authors: Julianne Zedalis, John Eggebrecht  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Business Ethics
+  Authors: Stephen M. Byars, Kurt Stanberry  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+Business Law I Essentials 2e
+  Authors: Mirande Valbrune, Renee De Assis, Suzanne Cardell, Tess C. Taylor, Natalie Sappleton, C. M. Mitchell, Kenneth Mitchell-Phillips
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Calculus Volume 1
+  Authors: Gilbert Strang, Edwin "Jed" Herman  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Calculus Volume 2
+  Authors: Gilbert Strang, Edwin "Jed" Herman  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Calculus Volume 3
+  Authors: Gilbert Strang, Edwin "Jed" Herman  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Chemistry 2e
+  Authors: Paul Flowers, Klaus Theopold, Richard Langley, William R. Robinson  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Chemistry: Atoms First 2e
+  Authors: Paul Flowers, Klaus Theopold, Richard Langley, Edward J. Neth, William R. Robinson  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+College Algebra 2e
+  Authors: Jay Abramson  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+College Algebra with Corequisite Support 2e
+  Authors: Sharon North, Jay Abramson  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+College Physics 2e
+  Authors: Paul Peter Urone, Roger Hinrichs  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+College Physics for AP® Courses 2e
+  Authors: Irina Lyublinskaya, Gregg Wolfe, Douglas Ingram, Liza Pujji, Sudhi Oberoi, Nathan Czuba, Julie Kretchman, John Stoke, David Anderson, Erika Gasper, Kenneth Podolak, Henry Smith  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+College Success 2e
+  Authors: Amy Baldwin  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+College Success Concise
+  Authors: Amy Baldwin  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Concepts of Biology
+  Authors: Samantha Fowler, Rebecca Roush, James Wise  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Contemporary Mathematics
+  Authors: Donna Kirk  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+Elementary Algebra 2e
+  Authors: Lynn Marecek, MaryAnne Anthony-Smith, Andrea Honeycutt Mathis  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Entrepreneurship
+  Authors: Michael Laverty, Chris Littel  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Foundations of Information Systems
+  Authors: Mahesh S. Raisinghani  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Healthcare Foundations
+  Authors: not named in the book's data
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Intermediate Algebra 2e
+  Authors: Lynn Marecek, Andrea Honeycutt Mathis  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introduction to Anthropology
+  Authors: Jennifer Hasty, David G. Lewis  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introduction to Behavioral Neuroscience
+  Authors: Elizabeth D. Kirby (lead editor), Melissa J. Glenn (editor), Noah J. Sandstrom (editor), Christina L. Williams (editor)  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 18
+
+Introduction to Business 2e
+  Authors: Lawrence J. Gitman, Carl McDaniel, Amit Shah, Monique Reece, Linda Koffel, Bethann Talsma, James C. Hyatt  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introduction to Intellectual Property
+  Authors: David Kline, David Kappos  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY 4.0
+
+Introduction to Philosophy 2e
+  Authors: Nathan Smith  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introduction to Political Science
+  Authors: Mark Carl Rom, Masaki Hidaka, Rachel Bzostek Walker  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introduction to Python Programming
+  Authors: Udayan Das, Aubrey Lawson, Chris Mayfield, Narges Norouzi  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introduction to Sociology 3e
+  Authors: Tonja R. Conerly, Kathleen Holmes, Asha Lal Tamang  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introductory Business Statistics 2e
+  Authors: Alexander Holmes, Barbara Illowsky, Susan Dean  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Introductory Statistics 2e
+  Authors: Barbara Illowsky, Susan Dean  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Life, Liberty, and the Pursuit of Happiness
+  Authors: Bill of Rights Institute with OpenStax: Kirk Higgins (lead editor and author), Tony Williams (editor and author), and the more than 100 contributors named in the book's preface
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY 4.0
+  Pictures lent to the book, left out here: 1
+
+Lifespan Development
+  Authors: Diana K. Riser, Rose Spielman, David Biek  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 2
+
+Microbiology
+  Authors: Nina Parker (content lead), Mark Schneegurt (lead writer), Anh-Hue Thi Tu (senior reviewer), Brian M. Forster, Philip Lister  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Nutrition for Nurses
+  Authors: Emerald Charity Bilbrew, Jody Vogelzang, Kelli Whittington  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Organic Chemistry
+  Authors: John E. McMurry  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Organizational Behavior
+  Authors: J. Stewart Black, David S. Bright, Donald G. Gardner, Eva Hartmann, Jason Lambert, Laura M. Leduc, Joy Leopold, James S. O’Rourke, Jon L. Pierce, Richard M. Steers, Siri Terjesen, Joseph Weiss
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+Pharmacology for Nurses
+  Authors: Tina Barbour-Taylor, Leah Mueller (Sabato), Donna Paris, Dorie Weaver  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+Physics
+  Authors: Paul Peter Urone, Roger Hinrichs  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY 4.0
+
+Population Health for Nurses
+  Authors: Jessica Ochs, Sherry L. Roper, Susan M. Schwartz  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+Prealgebra 2e
+  Authors: Lynn Marecek, MaryAnne Anthony-Smith, Andrea Honeycutt Mathis  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Precalculus 2e
+  Authors: Jay Abramson  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Preparing for College Success
+  Authors: Amy Baldwin  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Accounting, Volume 1: Financial Accounting
+  Authors: Mitchell Franklin, Patty Graybeal, Dixon Cooper  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+Principles of Accounting, Volume 2: Managerial Accounting
+  Authors: Mitchell Franklin, Patty Graybeal, Dixon Cooper  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Data Science
+  Authors: Shaun V. Ault, Soohyun Nam Liao, Larry Musolino  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 30
+
+Principles of Economics 3e
+  Authors: David Shapiro, Daniel MacDonald, Steven A. Greenlaw  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Finance 2e
+  Authors: Julie Dahlquist, Rainford Knight  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Macroeconomics 3e
+  Authors: David Shapiro, Daniel MacDonald, Steven A. Greenlaw  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Macroeconomics for AP® Courses 2e
+  Authors: Steven A. Greenlaw, David Shapiro  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Management
+  Authors: David S. Bright, Anastasia H. Cortes, Donald G. Gardner, Eva Hartmann, Jason Lambert, Laura M. Leduc, Joy Leopold, Jeffrey Muldoon, James S. O’Rourke, K. Praveen Parboteeah, Jon L. Pierce, Monique Reece, Amit Shah, Siri Terjesen, Joseph Weiss, Margaret A. White
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 2
+
+Principles of Marketing
+  Authors: Maria Gomez Albrecht, Mark Green, Linda Hoffman  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 2
+
+Principles of Microeconomics 3e
+  Authors: David Shapiro, Daniel MacDonald, Steven A. Greenlaw  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Principles of Microeconomics for AP® Courses 2e
+  Authors: Steven A. Greenlaw, David Shapiro  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Psychology 2e
+  Authors: Rose M. Spielman (content lead), William J. Jenkins, Marilyn D. Lovett  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Statistics
+  Authors: Barbara Illowsky, Susan Dean  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY 4.0
+
+U.S. History
+  Authors: P. Scott Corbett, Jay Precht, Volker Janssen, John M. Lund, Todd Pfannestiel, Paul Vickery, Sylvie Waskiewicz (lead editor)  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+University Physics Volume 1
+  Authors: Samuel J. Ling, Jeff Sanny, William Moebs  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+University Physics Volume 2
+  Authors: Samuel J. Ling, Jeff Sanny, William Moebs  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+University Physics Volume 3
+  Authors: Samuel J. Ling, Jeff Sanny, William Moebs  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Workplace Software and Skills
+  Authors: Tammie Bolling, Angela Mitchell, Tanya Scott, Nyrobi Wheeler  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 654
+
+World History Volume 1, to 1500
+  Authors: Ann Kordas, Ryan J. Lynch, Brooke Nelson, Julie Tatlock  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+  Pictures lent to the book, left out here: 1
+
+World History Volume 2, from 1400
+  Authors: Ann Kordas, Ryan J. Lynch, Brooke Nelson, Julie Tatlock  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+Writing Guide with Handbook
+  Authors: Michelle Bachelor Robinson, Maria Jerskey, featuring Toby Fulwiler  (the senior authors; the book's preface names every contributor)
+  Source: OpenStax, Rice University. Free at openstax.org
+  Licence: CC BY-NC-SA 4.0
+
+OTHER TEXTS THAT ASK FOR CREDIT
+
+  Terms and policies, 111 documents. Each one ends with the document's own credit. The formatting was removed for reading.
+  GitHub (48): github.com/github/site-policy   CC0 1.0
+  Mozilla (31): github.com/mozilla/legal-docs   CC BY-SA 3.0
+  37signals (15): github.com/basecamp/policies   CC BY 4.0
+  Automattic (10): github.com/Automattic/legalmattic   CC BY-SA 4.0
+  The Matrix.org Foundation (7): github.com/matrix-org/matrix.org   CC BY-SA 4.0
+
+  WordNet 3.0. Copyright 2006 by Princeton University. All rights reserved. Provided as is, without warranty.
+  The full licence: https://wordnet.princeton.edu/license-and-commercial-use
+
+THE APP
+
+Readfeed runs on the Godot Engine (https://godotengine.org).
+
+Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+  Fonts under the SIL Open Font License 1.1 (https://openfontlicense.org): Jost (The Jost Project Authors, 2020), Literata (The Literata Project Authors, 2017),
+  EB Garamond (The EB Garamond Project Authors, 2017), Source Serif 4 (Adobe, 2014 to 2021, reserved font name Source), Pinyon Script (The PinyonScript Project Authors, 2022).
+
+NOT CONFIRMED
+
+  Healthcare Foundations: the book's data name no author. The preface says only that content is coming soon.
+  Healthcare Foundations: the licence stands in the data as an address only (http://creativecommons.org/licenses/by-nc-sa/4.0/). The address is the one of CC BY-NC-SA 4.0.

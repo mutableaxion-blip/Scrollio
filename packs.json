@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "made": "2026-12-25",
+ "packs": [
+  {
+   "name": "texts-00.rfp",
+   "size": 18102476,
+   "sha256": "d7a7ae18b5283f4e135b0b491717f1776ab931e24b01b218cf528f1d15dd2809"
+  },
+  {
+   "name": "texts-01.rfp",
+   "size": 88969849,
+   "sha256": "df73a41955883c50821d6423bafea67b05051166f50846b3f900d56fab57ba96"
+  },
+  {
+   "name": "texts-02.rfp",
+   "size": 89827992,
+   "sha256": "88f6e415f6c29f43b6234fc6a53d862aa7990da21826cf1959a99b4f259a5339"
+  },
+  {
+   "name": "texts-03.rfp",
+   "size": 89850368,
+   "sha256": "fc59e66a13b937207b7f44a576fc5cbf343e714fb280d1408394c144b259f075"
+  },
+  {
+   "name": "texts-04.rfp",
+   "size": 86400426,
+   "sha256": "0be4eb8cc97edeb7cab51fcd5645f4e0008cc87a6ee9f5a8673ab24afe84c549"
+  },
+  {
+   "name": "texts-05.rfp",
+   "size": 38601207,
+   "sha256": "42839de78c7eec458e2b3e5dfa78dab8e28954c6de06dcd7d38819ae262a1df0"
+  },
+  {
+   "name": "search.rfp",
+   "size": 68679410,
+   "sha256": "bd9b15c0b2ef5871bdba4926d31fa38846641a7394e533e86bb3e0a7a71358a8"
+  },
+  {
+   "name": "search-00.rfp",
+   "size": 4803294,
+   "sha256": "b928c186781523ff2a854361ded1fc72f8e560201f2c651dd07e9c174f57d1ba"
+  },
+  {
+   "name": "shelf.rfp",
+   "size": 82812,
+   "sha256": "aa3357b2687f96dd1a4b45be8de83e8a7ade12e0543001c7a59aeabde42b662d"
+  },
+  {
+   "name": "figs-00.rfp",
+   "size": 3655420,
+   "sha256": "ae0e4785baf1e1ceeb54a2ee3d133f52c850442d208d5399a27f0489bd636db6",
+   "group": "pictures",
+   "app": true
+  },
+  {
+   "name": "figs-01.rfp",
+   "size": 89866348,
+   "sha256": "8e829bd05b61bc60fc3fa814fe72a8f24e9cdd327f472edc157f368a79d141ca",
+   "group": "pictures"
+  },
+  {
+   "name": "figs-02.rfp",
+   "size": 89997230,
+   "sha256": "73f4299c5d07bbbfca225a523b9e78198e1f066b7596e3a2d03e4d8f7bdf9c73",
+   "group": "pictures"
+  },
+  {
+   "name": "figs-03.rfp",
+   "size": 89997722,
+   "sha256": "aed4f3cbefb8a854c8db76dea027d7409bd0ca60b3264d3bd08d14d8200f8e24",
+   "group": "pictures"
+  },
+  {
+   "name": "figs-04.rfp",
+   "size": 89992754,
+   "sha256": "91ffdd1cabdbf8c0f24f7093d9d80cfa8fdb583fb734c7862015fcdb89e666d1",
+   "group": "pictures"
+  },
+  {
+   "name": "figs-05.rfp",
+   "size": 89990174,
+   "sha256": "0896e823c9d818dbcddf7958509053163f672cce7ec825d2fd55ec8033056536",
+   "group": "pictures"
+  },
+  {
+   "name": "figs-06.rfp",
+   "size": 80440990,
+   "sha256": "69afa41c717d22debbf1c55701e6ba55ee94eddfdfa1412242b88bdf62d636f0",
+   "group": "pictures"
+  }
+ ]
+}
