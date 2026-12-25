@@ -15456,10 +15456,10 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
       let tm = 0; sc.addEventListener("scroll", () => { if (sc.scrollTop + sc.clientHeight * 3 > sc.scrollHeight) more(); clearTimeout(tm); tm = setTimeout(() => { at.y = Math.round(sc.scrollTop); shqSave(); }, 300); }, { passive: true }); return true; }
     if (style.id === "one") { const L = irSentences(text); body.innerHTML = '<p class="ir-one"></p><i class="ir-n"></i>'; const p = body.querySelector(".ir-one"), n = body.querySelector(".ir-n");
       const show = d => { at.i = Math.max(0, Math.min(L.length - 1, (at.i || 0) + d)); p.textContent = (L[at.i] || "").trim(); n.textContent = (at.i + 1) + " / " + L.length; shqSave();
-        const big = Math.max(11, Math.min(22, Math.sqrt(body.clientWidth * body.clientHeight / Math.max(20, p.textContent.length)) * .62)); p.style.fontSize = big.toFixed(1) + "px"; };
+        const big = Math.max(11, Math.min(22, Math.sqrt(body.clientWidth * body.clientHeight / Math.max(20, p.textContent.length)) * .62)); p.style.fontSize = big.toFixed(1) + "px"; if (window.ReadfeedOneFit) ReadfeedOneFit(p); };
       show(0); body.addEventListener("click", e => { e.stopPropagation(); const r = body.getBoundingClientRect(); show(e.clientY - r.top > r.height * .4 ? 1 : -1); sfBuzz("tick"); });
-      let y0 = null; body.addEventListener("touchstart", e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
-      body.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > 30) { e.preventDefault(); show(dy < 0 ? 1 : -1); } }); return true; }
+      let y0 = null, e0 = null; body.addEventListener("touchstart", e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; e0 = window.ReadfeedOneFit ? ReadfeedOneFit.edges(p) : null; }, { passive: true });
+      body.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > 30 && (!window.ReadfeedOneFit || ReadfeedOneFit.may(p, e0, dy < 0 ? 1 : -1))) { e.preventDefault(); show(dy < 0 ? 1 : -1); } }); return true; }
     if (style.id === "card" && typeof crdMount === "function") { const C = crdMount(body, key, text, at, () => shqSave(), false); crdBar(box.querySelector(".ir-bar"), C); body.classList.add("crd-on"); return true; }
     let page = ""; try { page = rsPage(style); } catch (e) { page = ""; } if (!page) { body.innerHTML = '<p class="ir-wait">' + ESC(SHELFINREAD.T.fail) + "</p>"; return false; }
     const f = document.createElement("iframe"); f.title = style.name; f.setAttribute("allow", "autoplay"); body.innerHTML = ""; body.appendChild(f); irFit(t);
@@ -34434,6 +34434,84 @@ root.RollVoices = { make: RollGuitar, choosers: ROLL_CHOOSERS, defaults: ROLL_DE
 
   // Readfeed 296 (also): the station listens to the spoken word too; once the voice tells its words ahead (295), the late copies are kept from it as well
   if (typeof alWord === "function" && window.ReadfeedFollow && ReadfeedFollow.isPlanned) { const w296 = alWord; alWord = function (m) { if (m && !m.__plan && ReadfeedFollow.isPlanned(m.id)) return; return w296.apply(this, arguments); }; }
+  // ================= Readfeed 297 (Jordan, 2026-12-25): the header folds with the page turn =================
+  // "The page turn on the grid has to fold the header too please". A reader opened inside a Grid square (Reading style, One line) has a bar along its top:
+  // the reader's name, full screen and close. Its next sentence (or the one before) now turns over with the square's own turn, the same one its page
+  // turns use (hold the square: Turn): the cube sideways, the cube up and down, or the page turn. The bar, the frame and the words turn as one, so
+  // nothing stays standing while the page goes. A book page read in a square already carries its title line on the page itself, so it turns whole
+  // as before. A second tap while one turn runs ends that turn at once and starts the next. SHELFFOLD (window.ReadfeedFold): ON, MS (the turn's time),
+  // SHADE (how dark the face coming in starts).
+  var SHELFFOLD = { ON: true, MS: 380, SHADE: 0.5 };
+  (function () {
+    if (!SHELFFOLD.ON || typeof SHELFINREAD === "undefined") return;
+    const kindOf = k => (window.ReadfeedTurn ? ReadfeedTurn.of(k) : "y");
+    const runs = new Map();                                          // a square → its turn under way
+    const finish = t => { const r = runs.get(t); if (!r) return; runs.delete(t); cancelAnimationFrame(r.raf); r.old.remove(); r.box.style.transform = r.box.style.transformOrigin = r.box.style.zIndex = ""; r.box.style.removeProperty("--fold-shade"); r.box.classList.remove("fold-come"); t.classList.remove("fold-on"); };
+    const counter = box => { const n = box.querySelector(".ir-n"); return n ? n.textContent : ""; };
+    const place = s => { const m = /^(\d+)/.exec(s || ""); return m ? +m[1] : null; };
+    // before a tap or a swipe changes the sentence, a still copy of the whole reader (bar, frame, words) is kept; after it, the copy turns away as the reader turns in
+    function arm(box, e) { const t = box.parentElement; if (!t || !box.classList.contains("ir-s-one")) return; finish(t);
+      const before = counter(box), one = box.querySelector(".ir-one"), top = one ? one.scrollTop : 0, old = box.cloneNode(true); old.classList.add("fold-old"); old.setAttribute("aria-hidden", "true"); old.style.pointerEvents = "none";
+      requestAnimationFrame(() => { const after = counter(box), a = place(before), b = place(after); if (!box.isConnected || a == null || b == null || a === b) return; go(t, box, old, b > a ? 1 : -1); const o1 = old.querySelector(".ir-one"); if (o1) o1.scrollTop = top; }); }
+    function go(t, box, old, dir) { const kind = kindOf(t.dataset.k), W = t.clientWidth, H = t.clientHeight; t.appendChild(old); t.classList.add("fold-on"); box.classList.add("fold-come");
+      const r = { box, old, raf: 0, t0: performance.now() }; runs.set(t, r); const ease = x => 1 - Math.pow(1 - x, 3);
+      const draw = p => {
+        if (kind === "page") {                                       // the leaf on the left edge: forward the old page swings away over the new; back the new swings in over the old
+          old.style.transformOrigin = box.style.transformOrigin = "0 50%";
+          if (dir > 0) { old.style.zIndex = 8; box.style.zIndex = 7; old.style.transform = "rotateY(" + (-180 * p).toFixed(1) + "deg)"; box.style.transform = ""; box.style.setProperty("--fold-shade", ((1 - p) * SHELFFOLD.SHADE).toFixed(3)); }
+          else { box.style.zIndex = 8; old.style.zIndex = 7; box.style.transform = "rotateY(" + (-180 * (1 - p)).toFixed(1) + "deg)"; old.style.transform = ""; box.style.setProperty("--fold-shade", "0"); }
+          return; }
+        const ax = kind === "x" ? "X" : "Y", D = (ax === "Y" ? W : H) / 2, o = "50% 50% " + (-D).toFixed(1) + "px", s = ax === "Y" ? -1 : 1, w = dir > 0 ? s : -s;
+        old.style.transformOrigin = box.style.transformOrigin = o; old.style.zIndex = box.style.zIndex = 7;
+        old.style.transform = "rotate" + ax + "(" + (w * 90 * p).toFixed(2) + "deg)"; box.style.transform = "rotate" + ax + "(" + (-w * 90 * (1 - p)).toFixed(2) + "deg)";
+        box.style.setProperty("--fold-shade", ((1 - p) * SHELFFOLD.SHADE).toFixed(3)); };
+      draw(0); const step = now => { if (runs.get(t) !== r) return; const x = Math.min(1, (now - r.t0) / SHELFFOLD.MS); draw(ease(x)); if (x < 1) r.raf = requestAnimationFrame(step); else finish(t); }; r.raf = requestAnimationFrame(step); }
+    // listen ahead of the reader's own tap and swipe
+    document.addEventListener("click", e => { const body = e.target.closest && e.target.closest("#bookshelf .ir-box.ir-s-one:not(.fold-old) > .ir-body"); if (body) arm(body.parentElement, e); }, true);
+    let y0 = null;
+    document.addEventListener("touchstart", e => { const body = e.target.closest && e.target.closest("#bookshelf .ir-box.ir-s-one:not(.fold-old) > .ir-body"); y0 = body && e.touches.length === 1 ? e.touches[0].clientY : null; }, { capture: true, passive: true });
+    document.addEventListener("touchend", e => { const body = e.target.closest && e.target.closest("#bookshelf .ir-box.ir-s-one:not(.fold-old) > .ir-body"); if (!body || y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > 30) arm(body.parentElement, e); }, { capture: true, passive: true });
+    { const st = document.createElement("style"); st.id = "readfeed-fold-css";
+      st.textContent = "#bookshelf .sf-door.fold-on > .ir-box { backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; }" +
+        " #bookshelf .sf-door > .ir-box.fold-come::after { content: ''; position: absolute; inset: 0; background: rgba(60, 30, 5, .22); opacity: var(--fold-shade, 0); pointer-events: none; border-radius: inherit; }" +
+        " #bookshelf .sf-door > .ir-box.fold-old { box-shadow: 4px 0 14px rgba(60, 30, 5, .14); }";
+      document.head.appendChild(st); }
+    window.ReadfeedFold = { settings: SHELFFOLD, busy: () => runs.size > 0 };
+  })();
+
+  // Readfeed 297: a long sentence stays whole inside the square. The One line reader in a Grid square sizes each sentence to the square; a sentence
+  // too long for it used to be cut at the top under the bar and at the bottom into the count. Now the type steps down to a readable floor, and a
+  // sentence still too long at the floor scrolls inside the square, starting at its first line, with a soft fade at the bottom edge while more of it
+  // waits below. A tap still turns to the next sentence (lower part) or back (upper part). A swipe inside a scrolling sentence scrolls it; once its
+  // last line shows, the next swipe up turns to the next sentence, and from its first line a swipe down turns back. SHELFONEFIT
+  // (window.ReadfeedOneFit.settings): ON, FLOOR (the smallest type, px), STEP (px per try), FADE (fade height, px; 0 for none).
+  var SHELFONEFIT = { ON: true, FLOOR: 10, STEP: 0.5, FADE: 14 };
+  (function () {
+    const over = p => { const d = p.style.display; p.style.display = "block"; const o = p.scrollHeight > p.clientHeight + 1; p.style.display = d; return o; };
+    const more = p => p.classList.toggle("ir-one-more", p.classList.contains("ir-one-scroll") && p.scrollTop + p.clientHeight < p.scrollHeight - 2);
+    const watched = new WeakSet();
+    function fit(p) {
+      if (!p) return; p.classList.remove("ir-one-scroll", "ir-one-more"); p.scrollTop = 0; if (!SHELFONEFIT.ON) return;
+      let f = parseFloat(p.style.fontSize) || parseFloat(getComputedStyle(p).fontSize) || 15; const floor = Math.max(6, +SHELFONEFIT.FLOOR || 10), step = Math.max(.25, +SHELFONEFIT.STEP || .5);
+      while (f > floor && over(p)) { f = Math.max(floor, f - step); p.style.fontSize = f.toFixed(2) + "px"; }
+      if (over(p)) { p.classList.add("ir-one-scroll"); p.scrollTop = 0; more(p); }
+      if (!watched.has(p)) { watched.add(p); p.addEventListener("scroll", () => more(p), { passive: true });
+        const body = p.parentElement; if (body && window.ResizeObserver) { let w = body.clientWidth, h = body.clientHeight;
+          new ResizeObserver(() => { if (!p.isConnected || (body.clientWidth === w && body.clientHeight === h)) return; w = body.clientWidth; h = body.clientHeight;
+            const big = Math.max(11, Math.min(22, Math.sqrt(w * h / Math.max(20, p.textContent.length)) * .62)); p.style.fontSize = big.toFixed(1) + "px"; fit(p); }).observe(body); } } }
+    const edges = p => ({ top: p.scrollTop <= 1, bottom: p.scrollTop + p.clientHeight >= p.scrollHeight - 1 });
+    fit.edges = edges;
+    fit.may = (p, e0, dir) => { if (!p.classList.contains("ir-one-scroll")) return true; const e = e0 || edges(p); return dir > 0 ? e.bottom : e.top; };
+    fit.settings = SHELFONEFIT;
+    window.ReadfeedOneFit = fit;
+    { const st = document.createElement("style"); st.id = "readfeed-onefit-css";
+      st.textContent = "#bookshelf .ir-one.ir-one-scroll { display: block; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }" +
+        " #bookshelf .ir-one.ir-one-scroll::-webkit-scrollbar { display: none; }" +
+        " #bookshelf .ir-one.ir-one-more { -webkit-mask-image: linear-gradient(#000 calc(100% - var(--onefit-fade, 14px)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--onefit-fade, 14px)), transparent); }";
+      document.head.appendChild(st); document.documentElement.style.setProperty("--onefit-fade", (+SHELFONEFIT.FADE || 0) + "px"); }
+    document.querySelectorAll("#bookshelf .ir-one").forEach(fit);
+  })();
+  // ================= end of Readfeed 297 =================
 
   }
   // Three-source definitions for the curated words (exact text as pulled; see definitions-3source.json).
