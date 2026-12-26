@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.8.0
+# Readfeed in Godot, version 0.9.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,14 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.9.0
+
+- High Speed Read, a new way of reading: take a book from the bookstore and drive through four parts of a city, reading the words on the road before the police catch you. What a catch costs is yours to choose.
+- A speaking mode in High Speed Read: say the words of the book aloud to drive. A wrong or missed word slows the car. The speaking mode uses the tablet's own speech service and microphone, and has been tried only with typed words so far.
+- A new look for The Run: leaves, sunlit stones, a cloaked runner, and the sentence in the sky.
+- Every button can move and float. A resting button that floats grows smaller and fainter.
+- Conversation fills a tall screen, and the Lens bar has larger letters.
 
 New in 0.8.0
 
@@ -20,6 +28,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.8.0 installs over 0.5.1 and 0.7.0.
+An older version can stay on the tablet: version 0.9.0 installs over 0.5.1, 0.7.0 and 0.8.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
