@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.12.0
+# Readfeed in Godot, version 0.13.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,12 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.13.0
+
+- Bubble Reader, a new way of reading built on Conversation: every word comes as a bubble and waits for your tap. At the end of a sentence the bubbles join into one, under the name of who said the words.
+- One tap can bring a word, two, three, a phrase, a clause or a whole sentence. The ladder at the foot changes the size, and so does a pull on the newest bubble.
+- Sounds and rumble for a bubble that comes, the joining, the whole sentence and a new speaker, each one yours to choose or to switch off.
 
 New in 0.12.0
 
@@ -49,6 +55,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.12.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0 and 0.11.0.
+An older version can stay on the tablet: version 0.13.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0 and 0.12.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
