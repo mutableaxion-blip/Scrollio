@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.13.0
+# Readfeed in Godot, version 0.14.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,13 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.14.0
+
+- Boxer Reader, a new way of reading: a coach holds two pads in a ring at dusk, and you punch the words out of the pads. The words pop up in a speech bubble under the name of who said the words.
+- Punches are gestures, not buttons: a quick tap is a jab and brings a word, a straight swipe up is a cross and brings a phrase, and a curved swipe is a hook and brings the rest of the sentence.
+- A question about the lines you have just read comes as a hit. The right answer parries for extra points, and a swipe to the side slips the hit. What a hit costs is yours to choose, from nothing to a knockdown.
+- One slider goes from pad work to a full bout. The size of each punch, the clock, the coach, the gloves, the sounds and the rumble can be changed too.
 
 New in 0.13.0
 
@@ -55,6 +62,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.13.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0 and 0.12.0.
+An older version can stay on the tablet: version 0.14.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 and 0.13.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
