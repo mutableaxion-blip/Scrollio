@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.10.0
+# Readfeed in Godot, version 0.11.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,14 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.11.0
+
+- High Speed Read, the text in the sky: the words you have read fill the sky down to the road. Pull the text to look back, or tap a word to open the whole text at that word and come back to the same drive.
+- High Speed Read, the road: jump, ramps, a brake, reverse, pause, a drive with nobody behind you, and getting out to run on foot or to take another vehicle.
+- Forks in the road: both endings of Great Expectations, side roads in every other book, and stories with forks that you write yourself.
+- The land of the story: the words of the Bible choose the land, the light and the weather of the road, and every other book can do the same.
+- Caught? Answer a question about the pages you have just read. The real crime is stealing a book and not reading it.
 
 New in 0.10.0
 
@@ -32,6 +40,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.10.0 installs over 0.5.1, 0.7.0, 0.8.0 and 0.9.0.
+An older version can stay on the tablet: version 0.11.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0 and 0.10.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
