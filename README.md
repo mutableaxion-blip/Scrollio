@@ -70,6 +70,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.14.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 and 0.14.0.
+An older version can stay on the tablet: version 0.15.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 and 0.14.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
