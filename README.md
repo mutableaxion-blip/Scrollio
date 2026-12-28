@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.25.0
+# Readfeed in Godot, version 0.26.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,15 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.26.0
+
+- Drop the Gloves, a new way of reading: a cartoon hockey fight, seen by the one who punches. Every punch brings a word or more in a big sharp bubble, and the other player looks worse with every line. A dial goes from no blood at all to everything. Draw the face yourself, or put a face together.
+- Number Reader, a new way of reading: draw a 1 and the first sentence of the chapter appears, and the number becomes a small floating button. Draw any number to jump there. The app counts words, phrases, clauses, sentences or paragraphs, and learns your hand.
+- Loading Screen Reader, a new way of reading: the little loading circle loads the book, and every whole sentence ends with something good.
+- Grass Reader, a new way of reading: a mower cuts tall grass off a soccer pitch in stripes, and the words stand in chalk behind the mower.
+- Grind Rail Reader: fifty chimes, one for each place in a sentence, tiny numbers on the words of the rail, and a trick with a buzz at the end of every sentence.
+- Chopshop, a new shelf in the library: compilations that follow one thread from text to text, with a way back to the source of every moment. Choose words in any book and tap Thread to see the same thread elsewhere. The tool that was called Chop Shop is now the Surgical Reader.
 
 New in 0.25.0
 
@@ -136,6 +145,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.25.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0 and 0.24.0.
+An older version can stay on the tablet: version 0.26.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0 and 0.25.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
