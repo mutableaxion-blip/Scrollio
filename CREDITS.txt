@@ -15,6 +15,12 @@ PICTURES
   716 of the 25399 pictures were lent to the textbooks by permission (679 by Microsoft). The licence of the book does not cover a lent picture, so the packs hold a short note in the place of each one.
 
 
+IN THE APP
+  The Number Reader reads a number with a small network, trained for Readfeed on strokes made by a program and on the MNIST handwritten digits (Yann LeCun, Corinna Cortes and Christopher Burges).
+  Arguments can be taken out and brought in as Argdown, the plain notation for arguments (Copyright (c) 2017 Christian Voigt, MIT License, argdown.org). Readfeed reads and writes the notation with code of its own.
+  The app itself lists every other credit under Settings.
+
+
 THE 70 TEXTBOOKS
 
 Additive Manufacturing Essentials

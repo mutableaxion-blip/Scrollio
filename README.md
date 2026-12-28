@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.26.0
+# Readfeed in Godot, version 0.27.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,24 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.27.0
+
+- Eleven new ways of reading.
+  - Soccer Shootout Reader and Lacrosse Shootout Reader: beat the keeper, and every goal brings the text.
+  - Lumberjack Reader: chop down the tree, read the sentence burnt into the log, and run the log through the chipper.
+  - Campfire Reader: the characters of the open part of the book sit round the fire, their words are breath in the cold air, and the silhouettes of the story rise out of the flames, under stars and northern lights. A second campfire tells the story through smoke, flames and elders.
+  - Maze Reader: a round creature eats the text, and a tap clears the blots of ink that chase the creature.
+  - Catch Reader: draw the route, throw, and tap the receiver. The camera flies along the words on the path of the ball.
+  - Northern Lights Reader: the words are made out of the lights.
+  - Skyscraper Reader: words fall from the sky onto a sliding platform, and finished sentences stack into a tower.
+  - Turnover Reader: the turnover of the Card, and a new version whose core keeps the text.
+  - Domino Reader: every word is a domino, and the sentence falls in rhythm.
+  - Jump Shot Reader: one word is missing, every ball carries a word, and a right guess swishes.
+- Grind Rail Reader: a speed gauge, and momentum with laws of its own. The board starts slowly, a swipe down gives momentum, a swipe up takes the same momentum back, a climb takes pace and the way down returns the pace.
+- Clear lens: roll reading in every reader, from the menu of the reader.
+- Mended: the river of the River Reader runs by itself, a wheel turned by hand turns the words of the Rhythm Reader on, a swipe up or down turns the leaf in Page, the keys of a number lock take the finger, and the library's rows for threads, textbook pictures and the search on the Grid open.
+- Surgical Reader, arguments: mark claims, reasons and objections with brackets and underlines, see the map of the argument beside the text, and take out a brief with every source.
 
 New in 0.26.0
 
@@ -145,6 +163,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.26.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0 and 0.25.0.
+An older version can stay on the tablet: version 0.27.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0 and 0.26.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
