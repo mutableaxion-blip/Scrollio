@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.20.0
+# Readfeed in Godot, version 0.21.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,13 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.21.0
+
+- Shootout Reader is the new name of Slapshot Reader, and the rink looks real: wet, scratched ice that mirrors the lamps, soft shadows, cloth, leather and cord. An arena or a lake at sunset, and every part of the look is a setting.
+- Shootout Reader without the goalie: rest a finger on the goalie, and the goalie skates out. Any shot in the net brings the text, and bullseyes in the corners give extra points.
+- High Speed Read, on foot all round: get out of the car and walk anywhere, over the fence, between the houses and into the fields. One round circle in the lowest fifth of the screen steers. Rest a finger on the circle, drag the circle, and let go to pin. The words come along, or wait on the road. The three lanes stay as a setting.
+- Bubble Reader, loud and whisper: hold the release button, and the bubble grows louder. Hold longer, and the bubble pops and comes back small, a whisper. A tap on a whisper brings the whisper close.
 
 New in 0.20.0
 
@@ -100,6 +107,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.20.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0 and 0.19.0.
+An older version can stay on the tablet: version 0.21.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0 and 0.20.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
