@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.27.0
+# Readfeed in Godot, version 0.28.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,14 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.28.0
+
+- Three new ways of reading.
+  - Bevel Reader: every sentence is a length of pipe. Trace a circle to bevel the end, and push the pipe home into the next sentence, or let Mr. Factory Bevel do the bevel.
+  - Mainliner Reader: dig up the earth until a sentence lies open, then pull a thread and dig deeper: the phrase, the word with its meaning and its roots, and the same thread in other texts.
+  - Downhill Reader: ski down through the words. Five mountains give five paces, and a swipe down swings back for a missed gate.
+- Cube Reader: whole sentences scroll now. A finger up or down turns the finished sentence like a drum to the next sentence or the sentence before, a stroke across cuts the sentence, and the parts of the next sentence come. The small units stand still until the cut. The old way and both ways together are settings.
 
 New in 0.27.0
 
@@ -163,6 +171,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.27.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0 and 0.26.0.
+An older version can stay on the tablet: version 0.28.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0 and 0.27.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
