@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.33.0
+# Readfeed in Godot, version 0.35.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,19 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.35.0 (with everything from 0.34.0, which was never on this page)
+
+- Tunnel Reader, a new way of reading (a working name): one word at a time, big, in the black middle of a tunnel of light. The word flicks straight up off the screen, a small dot of light pops, and the next word is born in the same spot. Twelve other ways for a word to go wait in the settings, and as many as you tick can take turns, in order or shuffled. The opening moves between circle and eye, six times in a minute at first. The colors go round: red, yellow and blue at first, or the rainbow, or purple, gold and green.
+- Tunnel Reader: tap the small words on the rim to go back through what you have read. Two fingers up or down set a dial. As a setting you read by pulling the lower eyelid up with a finger. Pull the thin line at the top down for the whole sentence and the whole text.
+- Full Page Reader, a new way of reading (a working name): the same light on a page that stands still. What you have read is warm, what is ahead is cool, and a tap on a sentence drops into the tunnel there.
+- Counts, in the Tunnel, Full Page and Grind Rail Readers: small numbers count anything from syllables to chapters, up or down, and motifs, questions, names, promises, omens and more. Counts that need judgment are marked as rough. Make counts of your own from a list of words, or mark passages by hand.
+- Pipe Reader, a new way of reading (a working name): read along the pipe, then swipe the next pipe home.
+- Paintball Reader, a new way of reading: paint the words onto a moving belt, a scroll, a mural or a gallery.
+- Skyscraper Reader: seen straight on, with a pause and a dial for the speed. A lean of the tablet moves the platform, and so does a finger. A swipe up or down scrolls the tower and never starts a new sentence.
+- Catch Reader: draw any route by hand, and the words stand along the path of the ball after the catch. One pass holds anything up to a whole book. Linemen and a sack are settings.
+- Ice Reader: a line you mark becomes a blue line across the ice, and one sheet of ice holds anything from a page to the whole book.
+- Dials on the page: drag the small sign beside any dial of the settings onto the page, and the dial stays there as a gauge, square or round.
 
 New in 0.33.0
 
@@ -196,6 +209,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.33.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0 and 0.32.0.
+An older version can stay on the tablet: version 0.35.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0 and 0.33.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
