@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.36.0
+# Readfeed in Godot, version 0.37.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,16 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.37.0
+
+- Blink Reader and Nightlight Reader: the new working names of the Tunnel Reader and the Full Page Reader.
+- Blink Reader: the lids have nine looks. The start is three together: light travels along the strings, the strings give, and the strings gather as the eye closes. The strings alone, silk, lashes, star dust and northern light wait in the settings, each with a dial.
+- Blink Reader: a tap anywhere on the bottom 30 percent of the screen blinks too, and a small dot shows for an instant between two words. Both have a dial.
+- Grind Rail Reader, paths: after a sentence the rail parts, once more to the left or on to the right. Lean, swipe, or tap a name. Choose nothing, and the rail runs as before. A switch turns the paths off.
+- Grind Rail Reader, half pipe: two quick taps raise a half pipe, the rider turns a trick and rides back to the beginning of the sentence. One tap now waits a quarter of a second, in case a second tap follows.
+- Downhill Reader: at the fork every word stands whole on the screen, on a slim phone too, and the camera turns early to the way you head for.
+- Pipe Reader: a tiny tick in the hand with each word, and a rolling rumble on the click, on each word, or on both.
 
 New in 0.36.0
 
@@ -214,6 +224,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.36.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0 and 0.35.0.
+An older version can stay on the tablet: version 0.37.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.35.0 and 0.36.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
