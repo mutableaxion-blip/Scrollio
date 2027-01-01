@@ -1,11 +1,21 @@
-# Readfeed in Godot, version 0.49.0
+# Verpropria, version 0.51.0 (formerly Readfeed in Godot)
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
 1. Open [Readfeed.apk](https://github.com/mutableaxion-blip/scrollio/raw/readfeed-packs/Readfeed.apk) in the tablet's browser, allow the install, and tap Install.
-2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
+2. Open "Verpropria", the new name under the icon. On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.51.0 (with 0.50.0, which was never on this page)
+
+- A new name: the app is called Verpropria now. The download is still called Readfeed.apk, and installs over the version before. Books, notes, grids and settings stay.
+- The notepad on the Grid: pull the two fine lines down from the top of the Grid, and the same notepad comes with the same notes as in the readers. A note written there hangs on the square in the middle of the screen; on a book, the note hangs on your place in the book.
+- Notes by meaning, with a second model on the device: a sorting (embedding) model finds which notes are near each other, and the model you talk with looks the groups over and names them. Bring both files yourself (GGUF), under Echo behind the plus. Each of the two may be missing. Nothing changes in your notes until you tap "Keep as folders", and the notes never leave the device. The app holds no model file.
+- On the Grid the model answers questions about your notes, and sees only the notes closest to the question.
+- Mended: a notepad that was put away could keep web pages on the Grid from coming alive (0.48.0 and 0.49.0).
+
+Tried on a computer only, with two tiny stand-in models: no real model has run yet, so how well the sorting works is not known.
 
 New in 0.49.0
 

@@ -1,6 +1,6 @@
-CREDITS FOR THE BOOKS IN READFEED
+CREDITS FOR THE BOOKS IN VERPROPRIA (FORMERLY READFEED)
 
-70 textbooks from OpenStax are in these packs. Each book keeps the book's own licence, and each book shows the credit on the first page in Readfeed.
+70 textbooks from OpenStax are in these packs. Each book keeps the book's own licence, and each book shows the credit on the first page in Verpropria.
 
 WHAT THE LICENCES ASK
   CC BY 4.0 (4 books): share and change freely, with credit.   https://creativecommons.org/licenses/by/4.0/
@@ -8,16 +8,16 @@ WHAT THE LICENCES ASK
 
 WHAT WAS CHANGED
   The books were turned into plain text for reading: formulas and tables were set as text, and pictures were saved again as smaller WebP files.
-  OpenStax and the authors did not make Readfeed and do not endorse Readfeed.
+  OpenStax and the authors did not make Verpropria and do not endorse Verpropria.
 
 PICTURES
-  Where a book names a picture's maker and licence, Readfeed shows both under the picture and in the picture's full view.
+  Where a book names a picture's maker and licence, Verpropria shows both under the picture and in the picture's full view.
   716 of the 25399 pictures were lent to the textbooks by permission (679 by Microsoft). The licence of the book does not cover a lent picture, so the packs hold a short note in the place of each one.
 
 
 IN THE APP
-  The Number Reader reads a number with a small network, trained for Readfeed on strokes made by a program and on the MNIST handwritten digits (Yann LeCun, Corinna Cortes and Christopher Burges).
-  Arguments can be taken out and brought in as Argdown, the plain notation for arguments (Copyright (c) 2017 Christian Voigt, MIT License, argdown.org). Readfeed reads and writes the notation with code of its own.
+  The Number Reader reads a number with a small network, trained for Verpropria on strokes made by a program and on the MNIST handwritten digits (Yann LeCun, Corinna Cortes and Christopher Burges).
+  Arguments can be taken out and brought in as Argdown, the plain notation for arguments (Copyright (c) 2017 Christian Voigt, MIT License, argdown.org). Verpropria reads and writes the notation with code of its own.
   The app itself lists every other credit under Settings.
 
 
@@ -401,7 +401,7 @@ OTHER TEXTS THAT ASK FOR CREDIT
 
 THE APP
 
-Readfeed runs on the Godot Engine (https://godotengine.org).
+Verpropria runs on the Godot Engine (https://godotengine.org).
 
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
 Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
