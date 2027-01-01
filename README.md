@@ -1,4 +1,4 @@
-# Verpropria, version 0.54.1 (formerly Readfeed in Godot)
+# Verpropria, version 0.55.0 (formerly Readfeed in Godot)
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,36 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Verpropria", the new name under the icon. On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.55.0
+
+**One talk, two views**
+
+- Scroll Strips has a button at the top: "Chat view" turns the strips into a chat, "Strip view" turns the chat back into strips. The talk keeps its place. Both views can do the same things.
+- A talk on the Grid (Echo, or someone from the books) opens full screen in the same page. What is said in the page stands in the square too. Settings > LMR > "Full screen of a talk" chooses chat, strips, the view used last, or the plain talk as before.
+- "+ Who" under the writing line: Echo, everyone who speaks in the books, your own model, or a service with your key. One talk can hold several of them. There too: what the talk looks at on the Grid, spoken answers, what a voice may do on the Grid, "Let the voices talk on", "Put this talk on the Grid".
+- Hold a word of any message for reading aloud, a note on the Grid, covering the message again, the place in the book, and everything that stood there before.
+
+**Register**
+
+- "Register" under the writing line, and in the hold menu of a talk on the Grid: ten gauges from -10 to 10, each with parts behind the plus sign. Above 0 a voice seeks the quality, below 0 a voice avoids the quality, at 0 the quality plays no part.
+- Save a setting of the gauges under a name, and come back to the setting with one tap. Add gauges of your own. A register holds in every talk or only in one.
+- One set serves Scroll Strips and Echo. Real lines from the books stay word for word whatever the register says, and so do the library's own sentences.
+
+**A covered message opens in seven ways (the gear, "Skin, reveal and view")**
+
+- Peel (at the start), Unroll, Glide, Melt, Dust, Rink Rider, and the chrome of before that breaks tap by tap. Or by turns, or no cover.
+- Tap the cover, or pull the cover sideways with a finger. A short pull lets the cover fall back.
+- Rink Rider: the cover is ice, and an ice machine clears the ice line by line, with a round turn at each end. The machine can stay unseen.
+
+**Four skins, and the look of before**
+
+- Parchment, Fresh wrap, Molten seal, Register tint, or today's look (at the start). Any reveal goes with any skin.
+
+**Not the same everywhere**
+
+- The small square on the Grid keeps the plain look. A computer without a web view keeps the plain full screen.
+- Everything was tried on a computer with a stand-in, never on a real tablet, and no real model has run in this version yet.
 
 New in 0.54.1 (with 0.54.0 and the mend of 0.53.1, which were never on this page)
 
