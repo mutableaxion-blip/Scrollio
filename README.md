@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.41.0
+# Readfeed in Godot, version 0.48.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,22 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.48.0 (with everything made since 0.41.0)
+
+- A notepad in every reader: pull two fine lines down from the top. The screen is shared, and the line between the notes and the reader drags. Every note carries the time, the page, the word and the book, and pins itself to the sentence you read.
+- Notes unroll from a slim roll: the thicker the roll, the more the note holds. Tags, folders and chains, swiped sideways. The date opens the month. Quotes from the book, a second place for a note, earlier notes side by side, a bin that gives notes back, and export as plain text, Markdown or W3C Web Annotation. The notes stay on the device.
+- The microphone at the edge takes a spoken note. Hold the button, and a gear takes its place: settings by voice. Slide the button to a side, and only a sliver stays.
+- Square Reader (new, working name): a plain page, and one line that runs round the free space. Tap inside the line, and the next strip of text opens at the top. A square that floats towards you is a setting.
+- Peel Reader (new, working name): a cover over every line, seven ways for a cover to leave, ten covers.
+- Full page in every reader: pull the thin line up from the foot, or from the top as a setting.
+- Ice Reader: the text fills the whole screen, more real ice and machine. One tap on the machine brings a dial for the text size, two quick taps make the text larger.
+- Staircase Reader: the stairs reach over the whole width, and a dial lets the steps come by themselves.
+- Drop the Gloves: a dial lets the fists punch by themselves. Repaired: the fight could stop in the middle of a book, or leave a word out.
+- Reel Reader: rest a thumb on the golden tag, and the tape runs backwards.
+- A test, switched off at the start: mark a place as mattering or as skim, and the text that moves by itself goes slower or quicker there.
+
+Tried on a computer only: the microphone, spoken notes and the ticks in the hand are not known yet on a tablet.
 
 New in 0.41.0
 
@@ -262,6 +278,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.41.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.35.0, 0.36.0, 0.37.0, 0.38.0, 0.39.0 and 0.40.0.
+An older version can stay on the tablet: version 0.48.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.35.0, 0.36.0, 0.37.0, 0.38.0, 0.39.0, 0.40.0 and 0.41.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
