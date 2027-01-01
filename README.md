@@ -1,4 +1,4 @@
-# Readfeed in Godot, version 0.48.0
+# Readfeed in Godot, version 0.49.0
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,16 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Readfeed Godot". On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.49.0
+
+- Models on the device: the plus on Echo takes a model file that you downloaded (GGUF), under any name you give. The model answers on the device, and talks with the model go nowhere. A dial says how far the model reaches, from Scroll Strips only up to all of Readfeed. The app holds no model file.
+- LMR, language model reader: a talk beside the book, in the notepad of every reader. Ask about the page, read a passage together, think out loud, or read in turns (popcorn reading, word for word out of the book). Notes can be sorted by meaning as a suggestion; nothing changes in your notes without your tap.
+- Echo in full screen: a gold sign on Echo.
+- Scroll Strips: talks as strips, with nests, folders and echoes that learn from your words on the device. "Make an echo" makes one of your own. One file holds everything for a move to another device, without your keys.
+- Chimes that count: in the Grind Rail, Blink, Wink and Nightlight Readers the count runs on across sentences up to a hundred. Words, phrases, clauses and sentences each on or off, and a setting for where the count begins again.
+
+Tried on a computer only: no real model has run yet, and Scroll Strips, the microphone and the memory a model needs are not known yet on a phone or a tablet.
 
 New in 0.48.0 (with everything made since 0.41.0)
 
@@ -278,6 +288,6 @@ New in 0.7.0
 - A lock for the Grid, floating Ring and Spiral readers, and square wheels for Rhythm.
 - Every list moves under a finger, so Ring, Gamer, Rhythm and Chop Shop can be reached.
 
-An older version can stay on the tablet: version 0.48.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.35.0, 0.36.0, 0.37.0, 0.38.0, 0.39.0, 0.40.0 and 0.41.0.
+An older version can stay on the tablet: version 0.49.0 installs over 0.5.1, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.35.0, 0.36.0, 0.37.0, 0.38.0, 0.39.0, 0.40.0, 0.41.0 and 0.48.0.
 
 The other files here are the books, the search and the pictures, which the app brings by itself. Makers and licences stand in [CREDITS.txt](CREDITS.txt).
