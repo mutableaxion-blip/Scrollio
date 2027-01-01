@@ -1,4 +1,4 @@
-# Verpropria, version 0.55.0 (formerly Readfeed in Godot)
+# Verpropria, version 0.56.0 (formerly Readfeed in Godot)
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,18 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Verpropria", the new name under the icon. On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.56.0
+
+**A textbook picture as a 3D model: the first one**
+
+- Anatomy and Physiology, chapter 19, Figure 19.5: a small "3D" sign stands on the picture. A tap, and the heart comes out of the picture. One finger turns the heart, two fingers bring the heart near.
+- The line at the foot goes from the picture to the model. The picture lies over the model in front and behind, so picture and model can be compared.
+- A touch names the part, 32 parts in all. "Names" shows every name in sight, "Drawn" gives flat colours with an ink line, "What is added" marks in violet what the picture does not show.
+- "Station" puts the same heart into the Imagination Station. There: "show me the heart model", or the tab "Textbook models".
+- Every textbook can be brought plain or with 3D images. So far only this textbook holds one 3D image, 0.8 MB.
+- Settings > 3D images: fifteen settings.
+- The model follows Figure 19.5 of Anatomy and Physiology 2e, OpenStax, CC BY-NC-SA 4.0, and carries the same licence. The depth and the sides are added.
 
 New in 0.55.0
 

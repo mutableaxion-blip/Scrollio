@@ -15,6 +15,9 @@ PICTURES
   716 of the 25399 pictures were lent to the textbooks by permission (679 by Microsoft). The licence of the book does not cover a lent picture, so the packs hold a short note in the place of each one.
 
 
+3D IMAGES
+  models-os-anatomy.rfm: "The heart from outside", shaped after Figure 19.5, "External Anatomy of the Heart", in Anatomy and Physiology 2e, OpenStax, Rice University. Changed: made into a 3D model; depth, sides and hollow ends are added. Licence of the model: CC BY-NC-SA 4.0, the licence of the textbook. OpenStax did not make the model and does not endorse the model.
+
 IN THE APP
   The Number Reader reads a number with a small network, trained for Verpropria on strokes made by a program and on the MNIST handwritten digits (Yann LeCun, Corinna Cortes and Christopher Burges).
   Arguments can be taken out and brought in as Argdown, the plain notation for arguments (Copyright (c) 2017 Christian Voigt, MIT License, argdown.org). Verpropria reads and writes the notation with code of its own.
