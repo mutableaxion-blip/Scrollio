@@ -1,0 +1,8 @@
+{
+  "name": "handkit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hand Kit: Google's MediaPipe hand tracking with a gesture layer to build on.",
+  "scripts": { "start": "node tools/serve.mjs", "test": "node tests/run.mjs" }
+}

@@ -1,0 +1,185 @@
+HAND KIT 0.1.0
+A working base for hand gestures, with Google's MediaPipe hand tracking inside.
+
+
+WHAT THE KIT IS
+
+A camera (or a video, or a picture) goes in. Google's MediaPipe Hand Landmarker marks 21 points on
+each hand. The kit turns the 21 points into plain measurements (how curled each finger is, how far
+each fingertip is from the thumb, where the palm looks, how the hand moves), and a gesture layer
+turns the measurements into gestures. Google's library and Google's hand model are downloaded into
+the vendor folder, so the kit needs no network once the kit is on a device. The camera picture
+never leaves the device.
+
+
+WHAT IS IN THE FOLDER
+
+  index.html                the bench: the page where hands, gestures and settings are seen
+  bench/                    the bench's look and code (no gesture logic lives here)
+  kit/handkit.js            the heart: hand points in, measurements and gesture events out
+  kit/tracker.js            the wrapper round Google's MediaPipe
+  kit/live.js               camera, video file and picture sources
+  kit/features.js           the measurements
+  kit/gestures.js           the gesture layer (start, move, end, fire)
+  kit/gestures/             ONE FILE FOR EACH GESTURE, plus index.js (the list) and _template.js
+  kit/settings.js           every number the kit uses, as adjustable settings
+  kit/recorder.js           clips: recordings of hand points, and replay
+  kit/outputs.js            how gestures leave the page for another program
+  vendor/mediapipe/         Google's library, engine and hand model (with Google's licence)
+  clips/                    sample clips, and the place for new clips
+  tests/                    checks (see CHECKS below)
+  tools/                    the small local servers
+  Start the kit (Windows).bat, start.sh
+
+
+HOW TO OPEN THE KIT
+
+A browser lets a page use a camera only from an address that starts with https or with localhost.
+So the kit is opened through a tiny server, not by double-clicking index.html.
+
+  Windows laptop   Double-click "Start the kit (Windows).bat". A black window opens (the server)
+                   and the browser opens http://localhost:8377/ . Press "Start the camera" and
+                   allow the camera. Closing the black window closes the server.
+  Mac or Linux     In a terminal:  sh start.sh   then open http://localhost:8377/
+  Tablet or phone  Open the kit's https address in Chrome, press "Start the camera" and allow the
+                   camera. (A page opened from the Downloads folder gets no camera.)
+
+With no camera at hand: press "A sample clip", or give the bench a video or a picture of a hand.
+
+
+THE BENCH IN ONE MINUTE
+
+  Top row      where the hands come from: Camera, Video, Picture (and Clip while a clip plays)
+  Gestures     each gesture with a live meter, an on/off switch and the gesture's own settings
+  Hand         the measurements of each hand, live
+  Clips        record the hand points, replay, save, open
+  Settings     tracker, camera, measurements, steadying, look, and the doors out
+  Log          every gesture event, newest first
+
+
+HOW TO ADD A GESTURE
+
+1. Copy kit/gestures/_template.js to a new file in the same folder, for example wave.js.
+2. In the new file, change the id and the name, list the settings the gesture needs, and write
+   step(). step() runs once per frame for each hand and answers { on, value, data }:
+        on      true while the gesture is happening
+        value   0 to 1, the strength shown on the bench's meter
+        data    anything a listener may want
+   For a one-off moment call ctx.fire('wave', { ... }). The template lists every measurement a
+   hand carries (hand.curl.index, hand.pinch.index, hand.palm.x, hand.vel.speed and the rest).
+3. In kit/gestures/index.js add two lines:
+        import wave from './wave.js';
+        ... and add wave to the list:  [pinch, tap, pinchPull, comeHere, wave]
+4. Reload the bench. The gesture appears under Gestures with a meter, a switch and sliders for
+   every setting, with no page work.
+
+A whole gesture, as small as a gesture gets:
+
+    import { above } from '../helpers.js';
+    export default {
+      id: 'fist', name: 'Fist', about: 'All four fingers curled.',
+      settings: { tight: { name: 'Curled enough over', type: 'number', value: 0.7, min: 0.3, max: 1, step: 0.01 } },
+      step(hand, mem, s) {
+        const least = Math.min(hand.curl.index, hand.curl.middle, hand.curl.ring, hand.curl.pinky);
+        return { on: above(mem, 'shut', least, s.tight, s.tight - 0.15), value: least };
+      },
+    };
+
+
+CLIPS: THE WAY TO BUILD A GESTURE TOGETHER
+
+A clip is a recording of the hand points over time (never the camera picture). On the bench:
+Clips > Record a clip, do the move, Stop, then Save. Send the saved file to Claude. Claude can
+replay the very same move through the kit with no camera, write the gesture against the move, and
+keep the clip as a standing check:
+
+  clips/my-move.json            the clip
+  clips/my-move.expect.json     what the clip must produce, for example
+                                { "fires": { "tap/tap": 2 }, "none": ["pinch-pull"] }
+
+node tests/run.mjs replays every clip that has an expect file.
+
+
+USING THE GESTURES IN ANOTHER PAGE
+
+Every gesture event leaves the bench as a page event:
+
+    window.addEventListener('handkit:gesture', (e) => {
+      const g = e.detail;   // { gesture, name, phase: 'start'|'move'|'end'|'fire', what, hand, value, data }
+      if (g.gesture === 'come-here' && g.phase === 'fire') rollForward();
+    });
+
+Or without the bench at all:
+
+    import { HandKit } from './kit/handkit.js';
+    import { Live } from './kit/live.js';
+    const kit = new HandKit({ storage: localStorage });
+    const live = new Live(kit, document.querySelector('video'));
+    kit.on('gesture', (g) => console.log(g.name, g.phase, g.data));
+    await live.camera();
+
+Settings > Sending gestures out opens two more doors (a BroadcastChannel for other tabs, and
+postMessage for a page that holds the kit in a frame).
+
+
+THE FOUR STARTER GESTURES
+
+Four gestures to start from; no other gesture is switched on.
+  Pinch               thumb tip meets a fingertip and stays (start, move, end)
+  Thumb to index tap  a quick touch and release (fires "tap", counts taps in a row)
+  Pinch and pull      pinch, then carry the pinch (direction, distance, fires "pull" per step)
+  Come-here curl      a straight finger curls in (fires "curl", counts curls in a row)
+Every threshold of every gesture is a slider on the bench.
+
+
+DESIGN CHOICES (each one can be changed)
+
+ 1. A web kit (MediaPipe for Web), because the same code runs in Chrome on a tablet, a phone and a
+    laptop, and because the kit could be run and checked on the computer that built the kit. MediaPipe also exists for Android apps; see NEXT STEPS.
+ 2. The palm's width is the ruler: gaps and movement are counted in palm widths, so a gesture
+    reads the same near the camera and far from the camera.
+ 3. Left and right mean the person's own left and right hands.
+ 4. The front camera is shown like a mirror (Settings > Camera > Mirror).
+ 5. A tap is also a very short pinch, so both gestures speak. Raising Pinch > "Must stay closed
+    for" above the tap's longest touch separates the two.
+ 6. Pinch and pull also reads toward and away from the camera, from how large the hand looks.
+    That reading is rougher than left, right, up and down, and has a switch.
+ 7. The tracker runs on the page's main thread. Google suggests a background worker for live
+    video; the move to a worker is a named later step, not done.
+ 8. Look of the bench: dark stage, thin lines, one gold accent, the Jost typeface.
+ 9. Clips hold hand points only, never the picture.
+10. "Open palm hold" exists only as the template file and is not switched on or listed.
+11. The local address is http://localhost:8377/ .
+
+
+CHECKS
+
+  node tests/run.mjs             41 checks of the gesture layer with a made-up hand and two clips.
+                                 Needs only Node.
+  node tests/browser_check.mjs   22 checks in a real headless Chromium: Google's tracker on five
+                                 of Google's own sample pictures (sides, palm direction, curls),
+                                 both engines, every panel, a clip in the page, the camera path
+                                 with a stand-in camera. The file's first lines say what to install.
+
+WHAT WAS TRIED, AND ON WHAT (Dec 30 2026)
+
+Tried on a computer only (headless Chromium, software graphics): everything in CHECKS,
+plus a video file. All 63 checks held.
+NOT tried: any real device, any real camera, a real moving hand. The pinch thresholds (0.36 and
+0.52 palm widths) and the come-here thresholds are starting values worked out from still pictures
+and a made-up hand, so the first real hand is expected to call for tuning. The Windows start file
+was written with care and never run on Windows. Speed on a tablet is unknown.
+
+
+NEXT STEPS
+
+  - MediaPipe inside an Android app (Google's Android library), once gestures are chosen.
+  - A background worker for the tracker.
+
+
+CREDITS
+
+MediaPipe Tasks Vision 1.5.0 and the Hand Landmarker model (float16, version 1) by Google,
+Apache License 2.0; licence and notice are in vendor/mediapipe/. Google's privacy notice for
+MediaPipe: https://goo.gle/mediapipe-privacy . Jost typeface by Owen Earl, SIL Open Font License
+(bench/fonts/Jost-OFL.txt). One Euro filter after Casiez, Roussel and Vogel (2012).

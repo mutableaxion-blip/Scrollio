@@ -1,0 +1,4 @@
+[
+  { "file": "made-up-hand.json", "name": "Made-up hand: two taps, a pinch and pull, three curls" },
+  { "file": "tracked-sample-hand-moving.json", "name": "Tracked: Google's sample hand moving past the camera" }
+]

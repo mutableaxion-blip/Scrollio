@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hand Kit</title>
+<meta name="claude:search" content="Hand Kit is a workbench for hand gestures. A camera, a video or a picture of a hand goes in; Google's MediaPipe hand tracker finds 21 points on each hand; the bench draws the hand as a slim skeleton and shows pinch, tap, pull and curl gestures with live meters, settings and recordable clips. Dark stage, thin lines, a gold accent.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<link rel="stylesheet" href="bench/bench.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <video id="video" playsinline muted></video>
+  <img id="still" alt="">
+  <canvas id="overlay"></canvas>
+  <div class="veil" id="veil"></div>
+
+  <header class="top">
+    <span class="mark">Hand Kit</span>
+    <nav class="sources" id="sources" aria-label="Where the hands come from"></nav>
+    <span class="reading" id="reading" aria-live="off"></span>
+  </header>
+
+  <section class="hello" id="hello"></section>
+
+  <aside class="panel" id="panel" hidden></aside>
+  <nav class="rail" id="rail" aria-label="Bench panels"></nav>
+</main>
+<input type="file" id="pick-video" accept="video/*" hidden>
+<input type="file" id="pick-picture" accept="image/*" hidden>
+<input type="file" id="pick-json" accept=".json,application/json" hidden>
+<script type="module" src="bench/bench.js"></script>
+</body>
+</html>

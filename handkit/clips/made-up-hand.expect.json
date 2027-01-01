@@ -1,0 +1,13 @@
+{
+  "fires": {
+    "tap/tap": 2,
+    "pinch-pull/pull": [
+      2,
+      3
+    ],
+    "come-here/curl": 3
+  },
+  "starts": {
+    "pinch-pull": 1
+  }
+}
