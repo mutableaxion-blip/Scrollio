@@ -1,4 +1,4 @@
-# Verpropria, version 0.51.0 (formerly Readfeed in Godot)
+# Verpropria, version 0.53.0 (formerly Readfeed in Godot)
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,16 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Verpropria", the new name under the icon. On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.53.0 (with 0.52.0, which was never on this page)
+
+- Your own model (a GGUF file, no key) comes in at two places: under Echo, and inside Scroll Strips ("+ Your model" beside "To:", and the gear, "Your own model"). One store serves both places, a line shows how far the copy is, with Stop, and the same file is never copied twice.
+- Mended: the place for a model file did not show on phones and tablets.
+- Videos of any size on the Grid. A video is copied into the app, so the original may be deleted; the free space of the device is the bound. With too little space the video plays from where it sits, and the app says so. Settings hold the other ways and a limit of your own.
+- Long videos have a line to play, rest and drag, and go on where you stopped.
+- Every "too large" opens the very setting, and a file at the wrong door is shown to the right door.
+- Videos that play: MP4, MOV, 3GP, MKV, WebM, Ogg. AVI depends on the device.
+- Mended: a video or a web page brought near could stay a still picture when a floating button stood over it.
 
 New in 0.51.0 (with 0.50.0, which was never on this page)
 
