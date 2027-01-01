@@ -1,4 +1,4 @@
-# Verpropria, version 0.53.0 (formerly Readfeed in Godot)
+# Verpropria, version 0.54.1 (formerly Readfeed in Godot)
 
 Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and changes nothing in today's Readfeed. Nobody has tried this version on a real tablet yet.
 
@@ -6,6 +6,16 @@ Made first for the Galaxy Tab A11. The app stands beside today's Readfeed and ch
 2. Open "Verpropria", the new name under the icon. On Wi-Fi, tap "Bring the rest" at the foot of the library for the other books and the full search.
 3. The first picture that is missing in a textbook offers the pictures of the textbooks.
 4. Settings > Test this tablet writes a short report to copy.
+
+New in 0.54.1 (with 0.54.0 and the mend of 0.53.1, which were never on this page)
+
+- Speakers of the King James Bible: about 270 speech bubbles carried a wrong name or only half of the names (the wise men under Jesus, Judas under Jesus, and others). About 2,000 names were read by eye and a rule sorted the rest, so a few slips may remain. The names were mended by what the text itself says. Where the text names nobody, no name stands there.
+- Characters of novels: a real line no longer stands under another person who shares a name.
+
+- Scroll Strips: a model on this device (no key) can read any part of the library, search the whole library, and keep the parts you commit to memory. Ask "Read Psalm 23", "Search the whole corpus for forgiveness" or "Commit Psalm 23 to memory". Each passage is a strip with book and place, word for word, and a tap opens the book there.
+- Characters through your model: in a talk on the Grid, a character of a story can answer through the model on your device, handed real lines of this character before every answer. Imagined words stand in slanted letters with a dotted edge and the mark "Imagined by ...", also when copied or sent on. Real lines carry book and place. Writers, other people who lived, and everyone in the holy books keep to real lines at the start. Settings hold every choice, real lines only for all included.
+- Mended: in 0.49.0 to 0.53.0 the pictures of the textbooks could come out wrong or stay empty, because the app carried a list of pictures that did not fit the files on this page. The right list is back.
+- No real model has run in this version yet; everything was tried on a computer with a stand-in.
 
 New in 0.53.0 (with 0.52.0, which was never on this page)
 
